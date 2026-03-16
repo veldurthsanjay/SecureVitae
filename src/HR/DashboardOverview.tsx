@@ -1,0 +1,99 @@
+import React from 'react';
+import { 
+  Users, 
+  Briefcase, 
+  Calendar, 
+  TrendingUp,
+  ArrowUpRight,
+  ArrowDownRight,
+  Clock,
+  Zap
+} from 'lucide-react';
+import { Card } from '../Shared/Card';
+import { Badge } from '../Shared/Badge';
+import { useAuth } from '../Shared/context/AuthContext';
+import { useRealtime } from '../Shared/context/RealtimeContext';
+import { 
+  XAxis, 
+  YAxis, 
+  CartesianGrid, 
+  Tooltip, 
+  ResponsiveContainer,
+  AreaChart,
+  Area
+} from 'recharts';
+
+export function DashboardOverview() {
+  const { jobs, interviews } = useAuth();
+  const { applications } = useRealtime();
+
+  const stats = [
+    { label: 'Total Jobs', value: jobs.length, trend: '0%', up: true, icon: Briefcase, color: 'text-blue-600 dark:text-blue-400', bg: 'bg-blue-50 dark:bg-blue-900/20' },
+    { label: 'Total Applicants', value: applications.length, trend: '+Instant', up: true, icon: Users, color: 'text-purple-600 dark:text-purple-400', bg: 'bg-purple-50 dark:bg-purple-900/20' },
+    { label: 'Interviews', value: interviews.length, trend: '0%', up: false, icon: Calendar, color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-50 dark:bg-amber-900/20' },
+    { label: 'Shortlisted', value: applications.filter(a => a.status === 'shortlisted').length, trend: '+Realtime', up: true, icon: TrendingUp, color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-50 dark:bg-emerald-900/20' },
+  ];
+
+  return (
+    <div className="space-y-6 md:space-y-8">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+        {stats.map((stat, i) => (
+          <Card key={i} className="p-4 md:p-6 rounded-2xl md:rounded-3xl border-amber-100 dark:border-slate-800 bg-white dark:bg-slate-900 hover:shadow-lg transition-all duration-300">
+            <div className="flex items-center justify-between mb-2 md:mb-4">
+              <div className={`w-10 h-10 md:w-12 md:h-12 rounded-xl md:rounded-2xl flex items-center justify-center ${stat.bg}`}>
+                <stat.icon className={stat.color} size={20} />
+              </div>
+              <div className={`hidden md:flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-lg ${stat.up ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400' : 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400'}`}>
+                {stat.up ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />}
+                {stat.trend}
+              </div>
+            </div>
+            <p className="text-[10px] md:text-sm font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider md:tracking-widest">{stat.label}</p>
+            <h3 className="text-xl md:text-3xl font-bold text-slate-900 dark:text-white mt-1">{stat.value}</h3>
+          </Card>
+        ))}
+      </div>
+
+      <div className="grid lg:grid-cols-3 gap-6 md:gap-8">
+        <Card className="p-5 md:p-8 rounded-3xl md:rounded-[2.5rem] border-slate-200 dark:border-slate-800 shadow-sm md:shadow-none">
+          <div className="flex items-center justify-between mb-4 md:mb-6">
+            <h3 className="text-lg md:text-xl font-bold text-slate-900 dark:text-white">Live Activity</h3>
+            <div className="flex items-center gap-2 text-[10px] font-bold text-emerald-600 uppercase tracking-widest animate-pulse">
+              <Zap size={12} fill="currentColor" />
+              Live Sync
+            </div>
+          </div>
+          <div className="space-y-4 md:space-y-6">
+            {applications.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-8 md:py-12 text-slate-400 dark:text-slate-600">
+                <Clock size={32} className="md:w-12 md:h-12 mb-2 md:mb-4 opacity-20" />
+                <p className="text-sm md:text-lg font-bold">No recent activity</p>
+                <p className="hidden md:block text-sm">When applicants apply, they will appear here.</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {applications.slice(0, 5).map((app) => (
+                  <div key={app.id} className="flex items-center gap-4 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
+                    <div className="w-10 h-10 rounded-lg bg-white dark:bg-slate-900 flex items-center justify-center text-emerald-600 font-bold shadow-sm">
+                      {app.name?.[0] || '?'}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{app.name}</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 truncate">Applied for Job #{app.jobId.slice(-4)}</p>
+                    </div>
+                    <Badge className="text-[9px] bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 border-emerald-100">
+                      {app.status}
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+          <button className="w-full mt-4 md:mt-8 py-3 text-sm font-bold text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/10 rounded-xl transition-colors">
+            View All Activity
+          </button>
+        </Card>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,106 @@
+import React from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider, useAuth } from './Shared/context/AuthContext';
+import { ThemeProvider } from './Shared/context/ThemeContext';
+import { RealtimeProvider } from './Shared/context/RealtimeContext';
+import LandingPage from './Shared/LandingPage';
+import LoginPage from './Shared/LoginPage';
+import SignupPage from './Shared/SignupPage';
+import RoleSelectionPage from './Shared/RoleSelectionPage';
+import JobSeekerDashboard from './JobSeeker/JobSeekerDashboard';
+import HRVerificationPage from './HR/HRVerificationPage';
+import HRWaitingPage from './HR/HRWaitingPage';
+import HRDashboard from './HR/HRDashboard';
+import AdminLoginPage from './Admin/AdminLoginPage';
+import AdminDashboard from './Admin/AdminDashboard';
+import EmailVerificationPage from './Shared/EmailVerificationPage';
+
+function ProtectedRoute({ children, role }: { children: React.ReactNode; role?: string }) {
+  const { user } = useAuth();
+
+  if (!user) return <Navigate to="/login" />;
+  if (!user.isEmailVerified && user.role !== 'admin') return <Navigate to="/verify-email" />;
+
+  // If user has no role, they MUST go to role-selection
+  if (!user.role) {
+    if (window.location.pathname !== '/role-selection') {
+      return <Navigate to="/role-selection" />;
+    }
+  } else if (role && user.role !== role) {
+    return <Navigate to="/role-selection" />;
+  }
+
+  return <>{children}</>;
+}
+
+function HRRoute({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+
+  if (!user) return <Navigate to="/login" />;
+  if (user.role !== 'hr') return <Navigate to="/role-selection" />;
+
+  if (user.verificationStatus === 'none') return <Navigate to="/hr/verify" />;
+  if (user.verificationStatus === 'pending' || user.verificationStatus === 'rejected') return <Navigate to="/hr/waiting" />;
+
+  return <>{children}</>;
+}
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <AuthProvider>
+        <RealtimeProvider>
+          <Router>
+            <Routes>
+              {/* Public Routes */}
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/role-selection" element={
+                <ProtectedRoute>
+                  <RoleSelectionPage />
+                </ProtectedRoute>
+              } />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/signup" element={<SignupPage />} />
+              <Route path="/verify-email" element={<EmailVerificationPage />} />
+              <Route path="/admin-login" element={<AdminLoginPage />} />
+
+              {/* Job Seeker Flow */}
+              <Route path="/job-seeker/dashboard" element={
+                <ProtectedRoute role="jobseeker">
+                  <JobSeekerDashboard />
+                </ProtectedRoute>
+              } />
+
+              {/* HR Flow */}
+              <Route path="/hr/verify" element={
+                <ProtectedRoute role="hr">
+                  <HRVerificationPage />
+                </ProtectedRoute>
+              } />
+              <Route path="/hr/waiting" element={
+                <ProtectedRoute role="hr">
+                  <HRWaitingPage />
+                </ProtectedRoute>
+              } />
+              <Route path="/hr/dashboard" element={
+                <HRRoute>
+                  <HRDashboard />
+                </HRRoute>
+              } />
+
+              {/* Admin Flow */}
+              <Route path="/admin/dashboard" element={
+                <ProtectedRoute role="admin">
+                  <AdminDashboard />
+                </ProtectedRoute>
+              } />
+
+              {/* Fallback */}
+              <Route path="*" element={<Navigate to="/" />} />
+            </Routes>
+          </Router>
+        </RealtimeProvider>
+      </AuthProvider>
+    </ThemeProvider>
+  );
+}
