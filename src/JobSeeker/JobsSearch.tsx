@@ -20,6 +20,8 @@ export function JobsSearch() {
     location: '',
     experience: '',
     salaryRange: '',
+    industry: '',
+    department: '',
   });
 
   const experienceLevels = ['Entry Level', 'Mid Level', 'Senior Level', 'Lead/Manager'];
@@ -30,6 +32,9 @@ export function JobsSearch() {
     { label: '₹25L - ₹50L', value: '25-50' },
     { label: '₹50L+', value: '50+' },
   ];
+
+  const industries = ['IT & Software', 'SaaS', 'E-commerce', 'BFSI', 'Healthcare', 'EdTech', 'FinTech', 'Manufacturing', 'Automobile', 'Real Estate', 'Logistics', 'Entertainment', 'Other'];
+  const departments = ['Engineering', 'Design', 'Product', 'Marketing', 'Sales', 'Customer Success', 'HR', 'Finance', 'Operations', 'Legal', 'Quality Assurance', 'Research & Development', 'Support', 'Other'];
 
   const filteredJobs = jobs.filter(job => {
     const jobTitle = String(job.title || '');
@@ -57,6 +62,10 @@ export function JobsSearch() {
 
     const matchesExperience = !filters.experience || jobExperience.toLowerCase().includes(filters.experience.toLowerCase());
 
+    const matchesIndustry = !filters.industry || (job.industry || '').toLowerCase() === filters.industry.toLowerCase();
+    
+    const matchesDepartment = !filters.department || (job.department || '').toLowerCase() === filters.department.toLowerCase();
+
     // Robust salary matching logic that won't crash on undefined/weird salary strings
     const matchesSalary = !filters.salaryRange || (() => {
       try {
@@ -75,12 +84,12 @@ export function JobsSearch() {
       }
     })();
 
-    return matchesSearch && matchesLocation && matchesExperience && matchesSalary;
+    return matchesSearch && matchesLocation && matchesExperience && matchesSalary && matchesIndustry && matchesDepartment;
   // exclude already-applied jobs so they only appear in Applications tab
   }).filter(job => !applicants.some(a => a.jobId === job.id && a.userId === user?.id));
 
   const clearFilters = () => {
-    setFilters({ location: '', experience: '', salaryRange: '' });
+    setFilters({ location: '', experience: '', salaryRange: '', industry: '', department: '' });
     setSearchQuery('');
   };
 
@@ -178,6 +187,36 @@ export function JobsSearch() {
                   >
                     {salaryRanges.map(range => (
                       <option key={range.label} value={range.value}>{range.label}</option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Industry Filter */}
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Industry</label>
+                  <select
+                    value={filters.industry}
+                    onChange={(e) => setFilters({ ...filters, industry: e.target.value })}
+                    className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-transparent rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none text-sm text-slate-900 dark:text-white appearance-none"
+                  >
+                    <option value="">All Industries</option>
+                    {industries.map(ind => (
+                      <option key={ind} value={ind}>{ind}</option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Department Filter */}
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Department</label>
+                  <select
+                    value={filters.department}
+                    onChange={(e) => setFilters({ ...filters, department: e.target.value })}
+                    className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-transparent rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none text-sm text-slate-900 dark:text-white appearance-none"
+                  >
+                    <option value="">All Departments</option>
+                    {departments.map(dept => (
+                      <option key={dept} value={dept}>{dept}</option>
                     ))}
                   </select>
                 </div>

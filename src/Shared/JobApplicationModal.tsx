@@ -5,7 +5,9 @@ import {
   ChevronRight, ChevronLeft, CheckCircle, Briefcase,
   Loader2, AlertCircle, Link, ShieldX, HelpCircle, Zap, Sparkles, Award, Eye
 } from 'lucide-react';
+import { Badge } from './Badge';
 import { Button } from './Button';
+import { LoadingSpinner } from './LoadingSpinner';
 import { useAuth } from './context/AuthContext';
 
 interface ScreeningQuestion {
@@ -57,11 +59,11 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
   const REVIEW_STEP = STEPS.length - 1;
 
   const [step, setStep] = useState(0);
-  const [submitting, setSubmitting] = useState(false);
+  const [isApplying, setIsApplying] = useState(false);
+  const [isMagicWriting, setIsMagicWriting] = useState(false);
   const [error, setError] = useState('');
   const [knockoutQuestion, setKnockoutQuestion] = useState('');
   const [knockedOut, setKnockedOut] = useState(false);
-  const [generatingAI, setGeneratingAI] = useState(false);
   const [showResumePreview, setShowResumePreview] = useState(false);
   const [success, setSuccess] = useState(false);
 
@@ -76,7 +78,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
     coverLetter: '',
     resumeFile: null as File | null,
     resumeFileName: '',
-    useProfileResume: !!(user?.resume?.summary),
+    useProfileResume: !!(user?.resume?.summary || user?.resume?.resumeFileName),
     noticePeriod: '',
     currentSalary: '',
     expectedSalary: '',
@@ -154,7 +156,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
   const back = () => { setError(''); setStep(s => s - 1); };
 
   const generateAICoverLetter = async () => {
-    setGeneratingAI(true);
+    setIsMagicWriting(true);
     setError('');
     try {
       const viteKey = (import.meta as any).env?.VITE_OPENROUTER_API_KEY;
@@ -197,13 +199,13 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
       console.error("AI Generation failed:", err);
       setError("Failed to generate AI cover letter. " + (err.message || ''));
     } finally {
-      setGeneratingAI(false);
+      setIsMagicWriting(false);
     }
   };
 
-  const handleSubmit = async () => {
+  const handleApply = async () => {
     if (!validateStep()) return;
-    setSubmitting(true);
+    setIsApplying(true);
     setError('');
     try {
       const hrId = (job as any).companyId || (job as any).hrId || '';
@@ -228,10 +230,10 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
         skills: form.skills,
       });
       setSuccess(true);
-    } catch (err: any) {
-      setError(err.message || 'Failed to submit application. Please try again.');
+    } catch (error: any) {
+      alert(error.message || 'Failed to submit application.');
     } finally {
-      setSubmitting(false);
+      setIsApplying(false);
     }
   };
 
@@ -508,29 +510,23 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
                   <label className={labelClass}>
                     Cover Letter <span className="normal-case font-normal text-slate-400">(optional)</span>
                   </label>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    loading={isMagicWriting}
+                    onClick={generateAICoverLetter}
+                    className="h-8 text-[10px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 rounded-xl shadow-md shadow-emerald-600/20"
+                  >
+                    <Sparkles size={12} strokeWidth={3} />
+                    Magic Write
+                  </Button>
                   <div className="relative group/cl">
                     <textarea
-                      className={`${inputClass} min-h-[140px] resize-none pr-12`}
+                      className={`${inputClass} min-h-[140px] resize-none`}
                       value={form.coverLetter}
                       onChange={e => updateForm('coverLetter', e.target.value)}
                       placeholder={`Dear Hiring Manager,\n\nI am excited to apply for the ${job.title} position at ${job.companyName}. With my background in...`}
                     />
-                    <button 
-                      onClick={generateAICoverLetter}
-                      disabled={generatingAI}
-                      className="absolute top-3 right-3 p-2 bg-gradient-to-br from-emerald-500 to-teal-600 text-white rounded-lg shadow-lg hover:scale-105 transition-all disabled:opacity-50 disabled:hover:scale-100 group"
-                      title="Generate with Magic AI"
-                    >
-                      {generatingAI ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} className="group-hover:animate-pulse" />}
-                    </button>
-                    {generatingAI && (
-                      <div className="absolute inset-0 bg-white/60 dark:bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center rounded-2xl">
-                        <div className="flex items-center gap-2 text-xs font-bold text-emerald-600 bg-white dark:bg-slate-800 px-3 py-1.5 rounded-full shadow-lg border border-emerald-100 dark:border-emerald-800">
-                          <Loader2 size={14} className="animate-spin" />
-                          Magic Write drafting...
-                        </div>
-                      </div>
-                    )}
                   </div>
                   <p className="text-xs text-slate-400 mt-1 text-right">{form.coverLetter.length} / 2000 characters</p>
                 </div>
@@ -545,8 +541,8 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
                   <div>
                     <p className="text-sm font-bold text-amber-700 dark:text-amber-400">Employer Screening Questions</p>
                     <p className="text-xs text-amber-600 dark:text-amber-500 mt-0.5">
-                      Please answer all questions honestly. Questions marked <strong>Required</strong> must be answered to proceed.
-                      <strong> Knockout</strong> questions are mandatory qualifications — wrong answers will disqualify the application.
+                      Please answer all questions honestly. These questions help the employer identify the best fit for the role.
+                      Questions marked <strong>Mandatory</strong> are essential for this application.
                     </p>
                   </div>
                 </div>
@@ -560,7 +556,9 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
                       </span>
                       <div className="flex-1">
                         <p className="text-sm font-semibold text-slate-900 dark:text-white leading-snug">{q.text}</p>
-                          {/* Removed Yes/No and Knockout badges as requested */}
+                        {q.isKnockout && (
+                          <span className="text-[10px] font-bold uppercase px-2 py-0.5 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 rounded-md mt-1 inline-block">Mandatory Qualification</span>
+                        )}
                       </div>
                     </div>
 
@@ -695,12 +693,12 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
         {/* Footer */}
         <div className="p-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex gap-3 shrink-0">
           {step > 0 && (
-            <Button variant="outline" onClick={back} disabled={submitting} className="rounded-xl px-5 dark:border-slate-700">
+            <Button variant="outline" onClick={back} disabled={isApplying} className="rounded-xl px-5 dark:border-slate-700">
               <ChevronLeft size={18} className="mr-1" /> Back
             </Button>
           )}
           <div className="flex-1" />
-          <Button variant="outline" onClick={onClose} disabled={submitting} className="rounded-xl px-5 dark:border-slate-700">
+          <Button variant="outline" onClick={onClose} disabled={isApplying} className="rounded-xl px-5 dark:border-slate-700">
             Cancel
           </Button>
           {step < STEPS.length - 1 ? (
@@ -708,8 +706,8 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
               Continue <ChevronRight size={18} className="ml-1" />
             </Button>
           ) : (
-            <Button onClick={handleSubmit} disabled={submitting} className="rounded-xl px-6 shadow-lg shadow-emerald-600/20 min-w-[140px]">
-              {submitting ? (
+            <Button onClick={handleApply} disabled={isApplying} className="rounded-xl px-6 shadow-lg shadow-emerald-600/20 min-w-[140px]">
+              {isApplying ? (
                 <><Loader2 size={16} className="animate-spin mr-2" /> Submitting...</>
               ) : (
                 <><CheckCircle size={16} className="mr-2" /> Submit Application</>

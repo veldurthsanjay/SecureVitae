@@ -19,7 +19,8 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
     if ((user.resume?.skills || []).length > 0) score += 15;
     if ((user.resume?.experience || []).length > 0) score += 15;
     if ((user.resume?.education || []).length > 0) score += 10;
-    return score;
+    if (user.resume?.resumeFileName) score += 10;
+    return Math.min(score, 100);
   };
 
   const profileStrength = calculateProfileStrength();

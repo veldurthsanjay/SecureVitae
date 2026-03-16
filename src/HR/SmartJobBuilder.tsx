@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { 
-  ChevronRight, 
-  ChevronLeft, 
-  Check, 
-  Plus, 
-  Trash2, 
+import {
+  ChevronRight,
+  ChevronLeft,
+  Check,
+  Plus,
+  Trash2,
   Info,
   Briefcase,
   Users,
@@ -17,6 +17,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { useAuth } from '../Shared/context/AuthContext';
 import { Card } from '../Shared/Card';
 import { Button } from '../Shared/Button';
 import { Badge } from '../Shared/Badge';
@@ -39,31 +40,36 @@ const steps = [
 ];
 
 const organizationTypes = ['Company', 'Startup', 'Agency', 'Other'];
-const departments = ['Engineering', 'Design', 'Product', 'Marketing', 'Sales', 'Customer Success', 'HR', 'Finance', 'Operations', 'Legal', 'Other'];
+const departments = ['Engineering', 'Design', 'Product', 'Marketing', 'Sales', 'Customer Success', 'HR', 'Finance', 'Operations', 'Legal', 'Quality Assurance', 'Research & Development', 'Support', 'Other'];
+const industryOptions = ['IT & Software', 'SaaS', 'E-commerce', 'BFSI', 'Healthcare', 'EdTech', 'FinTech', 'Manufacturing', 'Automobile', 'Real Estate', 'Logistics', 'Entertainment', 'Other'];
 const jobTypes = ['Full-time', 'Part-time', 'Contract', 'Internship', 'Freelance'];
 const workModes = ['On-site', 'Remote', 'Hybrid'];
 const experienceLevels = ['Fresher', '0-1 Year', '1-2 Years', '1-3 Years', '2-4 Years', '3-5 Years', '5-8 Years', '8-12 Years', '12-15 Years', '15+ Years'];
 const cities = ['Mumbai', 'Delhi', 'Bangalore', 'Hyderabad', 'Ahmedabad', 'Chennai', 'Kolkata', 'Surat', 'Pune', 'Jaipur', 'Remote'];
 const educationOptions = [
   'B.Tech (Computer Science)', 'B.Tech (IT)', 'B.Tech (ECE)', 'B.Tech (Mechanical)', 'B.Tech (Civil)', 'B.Tech (Other)',
-  'BCA', 'MCA', 'B.Sc (CS/IT)', 'M.Sc (CS/IT)', 'MBA', 'B.Com', 'M.Com', 'BBA', 
+  'BCA', 'MCA', 'B.Sc (CS/IT)', 'M.Sc (CS/IT)', 'MBA', 'B.Com', 'M.Com', 'BBA',
   'Bachelor\'s Degree (Other)', 'Master\'s Degree (Other)', 'PhD', 'Diploma', 'High School'
 ];
 const currencies = ['INR (₹)', 'USD ($)', 'EUR (€)', 'GBP (£)'];
 const benefitOptions = [
-  'Health Insurance', 'Dental Insurance', 'Vision Insurance', '401(k) / Retirement', 
-  'Paid Time Off', 'Remote Work', 'Flexible Hours', 'Stock Options', 
+  'Health Insurance', 'Dental Insurance', 'Vision Insurance', '401(k) / Retirement',
+  'Paid Time Off', 'Remote Work', 'Flexible Hours', 'Stock Options',
   'Performance Bonus', 'Gym Membership', 'Learning Stipend', 'Free Meals'
 ];
 
-export function SmartJobBuilder({ onClose, onPublish }: SmartJobBuilderProps) {
+export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobBuilderProps) {
+  const { addJob } = useAuth();
   const [currentStep, setCurrentStep] = useState(1);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isPublishing, setIsPublishing] = useState(false);
   const [formData, setFormData] = useState({
     organizationType: 'Company',
     companyName: '',
+    companyWebsite: '',
     title: '',
     department: '',
+    industry: '',
     experienceLevel: 'Mid Level',
     experienceMin: '',
     experienceMax: '',
@@ -76,7 +82,7 @@ export function SmartJobBuilder({ onClose, onPublish }: SmartJobBuilderProps) {
     openings: '1',
 
     requiredSkills: [] as string[],
-    education: '',
+    education: [] as string[],
     noticePeriod: '',
     genderPreference: 'Any',
     ageRange: '',
@@ -125,14 +131,26 @@ export function SmartJobBuilder({ onClose, onPublish }: SmartJobBuilderProps) {
 
   const jobStrength = calculateJobStrength();
 
+  const onPublish = async (jobData: any) => {
+    try {
+      setIsPublishing(true);
+      await addJob(jobData);
+      onClose();
+    } catch (err: any) {
+      alert('Failed to publish job: ' + err.message);
+    } finally {
+      setIsPublishing(false);
+    }
+  };
+
   const generateWithAI = async () => {
     if (!formData.title) {
       alert("Please enter a job title first.");
       return;
     }
-    
-    setIsGenerating(true);
+
     try {
+      setIsGenerating(true);
       const viteKey = (import.meta as any).env?.VITE_OPENROUTER_API_KEY;
       const apiKey = viteKey || process.env.OPENROUTER_API_KEY;
 
@@ -141,7 +159,7 @@ export function SmartJobBuilder({ onClose, onPublish }: SmartJobBuilderProps) {
         throw new Error("OpenRouter API Key is missing or invalid. Please ensure .env.local exists with VITE_OPENROUTER_API_KEY and RESTART your dev server.");
       }
 
-    const prompt = `Generate professional job details for a "${formData.title}" role in the "${formData.department || 'General'}" department. 
+      const prompt = `Generate professional job details for a "${formData.title}" role in the "${formData.department || 'General'}" department. 
       Organization type: ${formData.organizationType}.
       Please provide:
       1. Required skills (as an array of strings, 5-8 skills)
@@ -149,8 +167,8 @@ export function SmartJobBuilder({ onClose, onPublish }: SmartJobBuilderProps) {
       3. Job requirements/qualifications (detailed, professional, bullet points)
       4. Suggested experience range (min and max years as numbers only)
       5. Experience level (must be one of: ${experienceLevels.join(', ')})
-      6. Suggested education level (e.g. Bachelor's Degree).
-      Return ONLY a raw JSON object with keys: requiredSkills (array of strings), responsibilities (string), requirements (string), experienceMin (string), experienceMax (string), experienceLevel (string), education (string). Do not include markdown formatting like \`\`\`json.`;
+      6. Suggested education level(s) (e.g. Bachelor's Degree, MCA). Provide multiple if relevant.
+      Return ONLY a raw JSON object with keys: requiredSkills (array of strings), responsibilities (string), requirements (string), experienceMin (string), experienceMax (string), experienceLevel (string), education (array of strings). Do not include markdown formatting like \`\`\`json.`;
 
       const openai = new OpenAI({
         baseURL: "https://openrouter.ai/api/v1",
@@ -164,7 +182,7 @@ export function SmartJobBuilder({ onClose, onPublish }: SmartJobBuilderProps) {
       });
 
       const content = response.choices[0].message.content || "";
-      
+
       // Clean up potential markdown formatting before parsing
       const cleanContent = content.trim().replace(/^```(?:json)?/, '').replace(/```$/, '');
       const data = JSON.parse(cleanContent);
@@ -177,7 +195,9 @@ export function SmartJobBuilder({ onClose, onPublish }: SmartJobBuilderProps) {
         experienceMin: data.experienceMin,
         experienceMax: data.experienceMax,
         experienceLevel: data.experienceLevel,
-        education: data.education,
+        education: Array.isArray(data.education)
+          ? data.education
+          : (typeof data.education === 'string' ? data.education.split(',').map((s: string) => s.trim()) : []),
       }));
     } catch (error: any) {
       console.error("AI Generation failed:", error);
@@ -193,7 +213,7 @@ export function SmartJobBuilder({ onClose, onPublish }: SmartJobBuilderProps) {
       alert("Please enter a job title first.");
       return;
     }
-    
+
     setIsGenerating(true);
     try {
       const viteKey = (import.meta as any).env?.VITE_OPENROUTER_API_KEY;
@@ -223,7 +243,7 @@ export function SmartJobBuilder({ onClose, onPublish }: SmartJobBuilderProps) {
       });
 
       const content = response.choices[0].message.content || "";
-      
+
       // Clean up potential markdown formatting before parsing
       const cleanContent = content.trim().replace(/^```(?:json)?/, '').replace(/```$/, '');
       const questions = JSON.parse(cleanContent);
@@ -254,8 +274,8 @@ export function SmartJobBuilder({ onClose, onPublish }: SmartJobBuilderProps) {
                     onClick={() => handleInputChange('organizationType', type)}
                     className={cn(
                       "px-4 py-2 text-sm font-medium rounded-xl border transition-all",
-                      formData.organizationType === type 
-                        ? "bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400" 
+                      formData.organizationType === type
+                        ? "bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400"
                         : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600"
                     )}
                   >
@@ -276,17 +296,28 @@ export function SmartJobBuilder({ onClose, onPublish }: SmartJobBuilderProps) {
             </div>
 
             <div className="space-y-2">
+              <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Company Website</label>
+              <input
+                value={formData.companyWebsite}
+                onChange={e => handleInputChange('companyWebsite', e.target.value)}
+                className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all dark:text-slate-200"
+                placeholder="e.g. https://www.acme.com"
+              />
+            </div>
+
+            <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Job Title</label>
-                <button
-                  type="button"
+                <Button
+                  variant="primary"
+                  size="sm"
+                  loading={isGenerating}
                   onClick={generateWithAI}
-                  disabled={isGenerating || !formData.title}
-                  className="flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-lg shadow-emerald-600/20"
                 >
-                  <Sparkles size={14} className={isGenerating ? "animate-pulse" : ""} />
-                  {isGenerating ? "Generating..." : "Generate with AI"}
-                </button>
+                  <Sparkles size={16} />
+                  Magic Generate (AI)
+                </Button>
               </div>
               <input
                 value={formData.title}
@@ -298,13 +329,14 @@ export function SmartJobBuilder({ onClose, onPublish }: SmartJobBuilderProps) {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Job Type</label>
+                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Industry</label>
                 <select
-                  value={formData.type}
-                  onChange={e => handleInputChange('type', e.target.value)}
+                  value={formData.industry}
+                  onChange={e => handleInputChange('industry', e.target.value)}
                   className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 appearance-none transition-all dark:text-slate-200"
                 >
-                  {jobTypes.map(type => <option key={type} value={type}>{type}</option>)}
+                  <option value="">Select Industry</option>
+                  {industryOptions.map(ind => <option key={ind} value={ind}>{ind}</option>)}
                 </select>
               </div>
 
@@ -323,6 +355,17 @@ export function SmartJobBuilder({ onClose, onPublish }: SmartJobBuilderProps) {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
+                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Job Type</label>
+                <select
+                  value={formData.type}
+                  onChange={e => handleInputChange('type', e.target.value)}
+                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 appearance-none transition-all dark:text-slate-200"
+                >
+                  {jobTypes.map(type => <option key={type} value={type}>{type}</option>)}
+                </select>
+              </div>
+
+              <div className="space-y-2">
                 <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Work Mode</label>
                 <select
                   value={formData.workMode}
@@ -332,21 +375,19 @@ export function SmartJobBuilder({ onClose, onPublish }: SmartJobBuilderProps) {
                   {workModes.map(mode => <option key={mode} value={mode}>{mode}</option>)}
                 </select>
               </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Location (City)</label>
-                <select
-                  value={formData.city}
-                  onChange={e => handleInputChange('city', e.target.value)}
-                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 appearance-none transition-all dark:text-slate-200"
-                >
-                  <option value="">Select City</option>
-                  {cities.map(city => <option key={city} value={city}>{city}</option>)}
-                </select>
-              </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Number of Openings</label>
+                <input
+                  type="number"
+                  value={formData.openings}
+                  onChange={e => handleInputChange('openings', e.target.value)}
+                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all dark:text-slate-200"
+                />
+              </div>
+
               <div className="space-y-2">
                 <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Experience Level</label>
                 <select
@@ -356,16 +397,6 @@ export function SmartJobBuilder({ onClose, onPublish }: SmartJobBuilderProps) {
                 >
                   {experienceLevels.map(level => <option key={level} value={level}>{level}</option>)}
                 </select>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Number of Openings</label>
-                <input
-                  type="number"
-                  value={formData.openings}
-                  onChange={e => handleInputChange('openings', e.target.value)}
-                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all dark:text-slate-200"
-                />
               </div>
             </div>
 
@@ -431,19 +462,34 @@ export function SmartJobBuilder({ onClose, onPublish }: SmartJobBuilderProps) {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-3">
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Education Level</label>
+            <div className="space-y-3">
+              <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Target Education Levels (Mandatory)</label>
+              <div className="flex flex-wrap gap-3 p-4 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl min-h-[100px]">
+                {formData.education.map((edu, i) => (
+                  <span key={i} className="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-sm font-semibold rounded-xl flex items-center gap-2 border border-slate-200 dark:border-slate-700">
+                    {edu}
+                    <button onClick={() => handleInputChange('education', formData.education.filter((_, idx) => idx !== i))}>
+                      <Trash2 size={14} />
+                    </button>
+                  </span>
+                ))}
                 <select
-                  value={formData.education}
-                  onChange={e => handleInputChange('education', e.target.value)}
-                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 appearance-none transition-all dark:text-slate-200"
+                  onChange={e => {
+                    const val = e.target.value;
+                    if (val && !formData.education.includes(val)) {
+                      handleInputChange('education', [...formData.education, val]);
+                    }
+                    e.target.value = '';
+                  }}
+                  className="bg-transparent outline-none text-sm flex-1 min-w-[200px] dark:text-slate-200 cursor-pointer"
                 >
-                  <option value="">Select Education</option>
-                  {educationOptions.map(opt => <option key={opt} value={opt}>{opt}</option>)}
+                  <option value="" className="dark:bg-slate-900">+ Add Education Requirement...</option>
+                  {educationOptions.map(opt => <option key={opt} value={opt} className="dark:bg-slate-900">{opt}</option>)}
                 </select>
               </div>
+            </div>
 
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-3">
                 <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Notice Period</label>
                 <select
@@ -471,8 +517,8 @@ export function SmartJobBuilder({ onClose, onPublish }: SmartJobBuilderProps) {
                       onClick={() => handleInputChange('genderPreference', g)}
                       className={cn(
                         "flex-1 py-3 text-sm font-semibold rounded-xl border transition-all",
-                        formData.genderPreference === g 
-                          ? "bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400" 
+                        formData.genderPreference === g
+                          ? "bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400"
                           : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600"
                       )}
                     >
@@ -519,7 +565,7 @@ export function SmartJobBuilder({ onClose, onPublish }: SmartJobBuilderProps) {
                   <Sparkles size={16} className={isGenerating ? "animate-pulse" : ""} />
                   {isGenerating ? "Generating..." : "Generate Questions"}
                 </Button>
-                <button 
+                <button
                   onClick={() => handleInputChange('aiScreening', !formData.aiScreening)}
                   className={cn(
                     "w-14 h-7 rounded-full transition-all relative shadow-inner",
@@ -692,8 +738,8 @@ export function SmartJobBuilder({ onClose, onPublish }: SmartJobBuilderProps) {
                       onClick={() => handleInputChange('contactMethod', method)}
                       className={cn(
                         "flex items-center gap-4 px-6 py-3.5 rounded-xl border transition-all text-left shadow-sm",
-                        formData.contactMethod === method 
-                          ? "bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400" 
+                        formData.contactMethod === method
+                          ? "bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400"
                           : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600"
                       )}
                     >
@@ -765,7 +811,7 @@ export function SmartJobBuilder({ onClose, onPublish }: SmartJobBuilderProps) {
                   <p className="text-base text-slate-300 dark:text-slate-400 mt-1">Boost visibility and add 'Urgent' badge</p>
                 </div>
               </div>
-              <button 
+              <button
                 onClick={() => handleInputChange('isUrgent', !formData.isUrgent)}
                 className={cn(
                   "w-16 h-8 rounded-full transition-all relative shadow-inner",
@@ -780,7 +826,7 @@ export function SmartJobBuilder({ onClose, onPublish }: SmartJobBuilderProps) {
             </div>
           </div>
         );
-           case 6:
+      case 6:
         return (
           <div className="space-y-8">
             <div className="p-8 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-100 dark:border-emerald-800 rounded-2xl shadow-inner transition-colors duration-200">
@@ -811,7 +857,8 @@ export function SmartJobBuilder({ onClose, onPublish }: SmartJobBuilderProps) {
                   { label: 'Salary', value: formData.salaryMax ? `${formData.salaryCurrency} ${formData.salaryMin}-${formData.salaryMax}` : 'Negotiable' },
                   { label: 'Job Type', value: formData.type },
                   { label: 'Org Type', value: formData.organizationType },
-                  { label: 'Education', value: formData.education || 'Not specified' },
+                  { label: 'Education', value: formData.education.length > 0 ? (formData.education.length > 2 ? `${formData.education[0]} +${formData.education.length - 1}` : formData.education.join(', ')) : 'Not specified' },
+                  { label: 'Industry', value: formData.industry || 'Not specified' },
                   { label: 'Notice Period', value: formData.noticePeriod || 'Not specified' },
                 ].map((item, i) => (
                   <div key={i} className="bg-white/60 dark:bg-slate-800/60 p-5 rounded-xl shadow-sm">
@@ -884,7 +931,7 @@ export function SmartJobBuilder({ onClose, onPublish }: SmartJobBuilderProps) {
     <div className="w-full flex flex-col">
       <div className="flex items-center justify-between mb-8">
         <div className="flex items-center gap-4">
-          <button 
+          <button
             onClick={onClose}
             className="p-1.5 md:p-2 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-all"
           >
@@ -897,14 +944,14 @@ export function SmartJobBuilder({ onClose, onPublish }: SmartJobBuilderProps) {
         </div>
         <div className="hidden md:flex items-center gap-2">
           {steps.map((step) => (
-            <div 
+            <div
               key={step.id}
               className={cn(
                 "w-10 h-10 rounded-xl flex items-center justify-center transition-all",
-                currentStep === step.id 
-                  ? "bg-emerald-600 text-white shadow-lg shadow-emerald-600/20" 
-                  : currentStep > step.id 
-                    ? "bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600" 
+                currentStep === step.id
+                  ? "bg-emerald-600 text-white shadow-lg shadow-emerald-600/20"
+                  : currentStep > step.id
+                    ? "bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600"
                     : "bg-slate-100 dark:bg-slate-800 text-slate-400"
               )}
               title={step.title}
@@ -940,7 +987,7 @@ export function SmartJobBuilder({ onClose, onPublish }: SmartJobBuilderProps) {
             <ChevronLeft size={18} className="md:w-5 md:h-5" />
             Back
           </Button>
-          
+
           <div className="flex items-center gap-3 md:gap-6">
             <div className="flex flex-col items-end sm:items-center">
               <span className="text-[10px] md:text-sm font-bold text-slate-400 md:text-slate-500 uppercase md:normal-case tracking-wider md:tracking-normal">
@@ -950,14 +997,17 @@ export function SmartJobBuilder({ onClose, onPublish }: SmartJobBuilderProps) {
             </div>
 
             {currentStep === steps.length ? (
-              <Button 
-                variant="secondary" 
+              <Button
+                variant="secondary"
                 className="gap-2 md:gap-3 rounded-xl px-5 md:px-10 py-2 md:py-3.5 shadow-lg shadow-emerald-600/20 text-sm md:text-base h-11 md:h-auto"
+                loading={isPublishing}
                 onClick={() => onPublish({
                   title: formData.title,
                   companyName: formData.companyName,
+                  companyWebsite: formData.companyWebsite,
                   companyType: formData.organizationType,
                   department: formData.department,
+                  industry: formData.industry,
                   experience: formData.experienceLevel,
                   location: `${formData.workMode} • ${formData.city}`,
                   type: formData.type,
@@ -986,8 +1036,8 @@ export function SmartJobBuilder({ onClose, onPublish }: SmartJobBuilderProps) {
                 <Check size={18} className="md:w-5 md:h-5" />
               </Button>
             ) : (
-              <Button 
-                variant="secondary" 
+              <Button
+                variant="secondary"
                 className="gap-2 md:gap-3 rounded-xl px-5 md:px-10 py-2 md:py-3.5 shadow-lg shadow-emerald-600/20 text-sm md:text-base h-11 md:h-auto"
                 onClick={nextStep}
               >
@@ -1000,4 +1050,4 @@ export function SmartJobBuilder({ onClose, onPublish }: SmartJobBuilderProps) {
       </Card>
     </div>
   );
-  }
+}

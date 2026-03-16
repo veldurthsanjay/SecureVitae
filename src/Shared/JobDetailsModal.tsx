@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, MapPin, Briefcase, TrendingUp, Users, Calendar, Building2, CheckCircle2, Award, Zap, HelpCircle, Clock, Heart, Mail } from 'lucide-react';
+import { X, MapPin, Briefcase, TrendingUp, Users, Calendar, Building2, CheckCircle2, Award, Zap, HelpCircle, Clock, Heart, Mail, Globe, ChevronRight } from 'lucide-react';
 import { Button } from './Button';
 import { Badge } from './Badge';
 import { Card } from './Card';
@@ -66,73 +66,64 @@ export function JobDetailsModal({
             className="relative w-full max-w-4xl max-h-[90vh] bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col border border-slate-200 dark:border-slate-800"
           >
             {/* Header */}
-            <div className="p-6 md:p-8 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/50">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 md:w-16 md:h-16 bg-white dark:bg-slate-800 rounded-2xl flex items-center justify-center shadow-sm border border-slate-100 dark:border-slate-700">
-                  <Building2 className="text-emerald-600" size={24} md:size={32} />
-                </div>
-                <div>
-                  <h2 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white">{job.title}</h2>
-                  <div className="flex items-center gap-3 mt-1">
-                    <p className="text-emerald-600 dark:text-emerald-400 font-bold">{job.companyName}</p>
-                    <div className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-700 hidden md:block" />
-                    <span className="text-xs text-slate-400 font-medium hidden md:block">Posted {formatDate(job.postedAt)}</span>
+            <div className="p-6 md:p-8 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 md:w-16 md:h-16 bg-white dark:bg-slate-800 rounded-2xl flex items-center justify-center shadow-sm border border-slate-100 dark:border-slate-700 shrink-0">
+                    <Building2 className="text-emerald-600" size={28} />
                   </div>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="hidden md:flex items-center gap-2 mr-4">
-                  <Badge className="bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border-emerald-100 dark:border-emerald-800 px-3 py-1 rounded-lg flex items-center gap-1.5 text-[10px] font-bold">
-                    <CheckCircle2 size={12} />
-                    Verified
-                  </Badge>
-                  {job.isUrgent && (
-                    <Badge className="bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 border-amber-100 dark:border-amber-800 px-3 py-1 rounded-lg flex items-center gap-1.5 text-[10px] font-bold">
-                      <Zap size={12} />
-                      Urgent
-                    </Badge>
-                  )}
-                  {job.deadline && (
-                    <Badge className="bg-rose-50 dark:bg-rose-900/20 text-rose-700 dark:text-rose-400 border-rose-100 dark:border-rose-800 px-3 py-1 rounded-lg flex items-center gap-1.5 text-[10px] font-bold">
-                      <Clock size={12} />
-                      Deadline: {job.deadline}
-                    </Badge>
-                  )}
+                  <div>
+                    <h2 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white">{job.title}</h2>
+                    <p className="text-emerald-600 dark:text-emerald-400 font-bold mt-0.5">{job.companyName}</p>
+                  </div>
                 </div>
                 <button
                   onClick={onClose}
-                  className="p-2 hover:bg-white dark:hover:bg-slate-800 rounded-xl transition-colors text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  className="p-2 hover:bg-white dark:hover:bg-slate-800 rounded-xl transition-colors text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 shrink-0"
                 >
                   <X size={24} />
                 </button>
+              </div>
+
+              {/* Badge row - always visible */}
+              <div className="flex flex-wrap gap-2 mt-4">
+                <Badge className="bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-[10px] font-bold">
+                  <CheckCircle2 size={12} />
+                  Verified Posting
+                </Badge>
+                <Badge className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800 px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-[10px] font-bold">
+                  <Calendar size={12} className="text-blue-500" />
+                  Posted {formatDate(job.postedAt)}
+                </Badge>
+                {job.isUrgent && (
+                  <Badge className="bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800 px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-[10px] font-bold">
+                    <Zap size={12} className="text-amber-500" />
+                    Urgent Hiring
+                  </Badge>
+                )}
+                {job.deadline && (
+                  <Badge className="bg-rose-50 dark:bg-rose-900/20 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800 px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-[10px] font-bold">
+                    <Clock size={12} className="text-rose-500" />
+                    Deadline: {job.deadline}
+                  </Badge>
+                )}
+                {job.companyWebsite && (
+                  <a
+                    href={job.companyWebsite.startsWith('http') ? job.companyWebsite : `https://${job.companyWebsite}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-[10px] font-bold px-3 py-1.5 rounded-lg border bg-violet-50 dark:bg-violet-900/20 text-violet-700 dark:text-violet-400 border-violet-200 dark:border-violet-800 hover:bg-violet-100 transition-colors"
+                  >
+                    <Globe size={12} />
+                    Visit Website
+                  </a>
+                )}
               </div>
             </div>
 
             {/* Content */}
             <div className="flex-1 overflow-y-auto p-6 md:p-10 space-y-6 md:space-y-10 no-scrollbar">
-              {/* Mobile Badges (Visible only on small screens) at the top as requested */}
-              <div className="md:hidden flex flex-wrap gap-2">
-                <Badge className="bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border-emerald-100 dark:border-emerald-800 px-3 py-1 rounded-lg flex items-center gap-1.5 text-[10px] font-bold">
-                  <CheckCircle2 size={12} />
-                  Verified Posting
-                </Badge>
-                {job.isUrgent && (
-                  <Badge className="bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 border-amber-100 dark:border-amber-800 px-3 py-1 rounded-lg flex items-center gap-1.5 text-[10px] font-bold">
-                    <Zap size={12} />
-                    Urgent Hiring
-                  </Badge>
-                )}
-                {job.deadline && (
-                  <Badge className="bg-rose-50 dark:bg-rose-900/20 text-rose-700 dark:text-rose-400 border-rose-100 dark:border-rose-800 px-3 py-1 rounded-lg flex items-center gap-1.5 text-[10px] font-bold">
-                    <Clock size={12} />
-                    Deadline: {job.deadline}
-                  </Badge>
-                )}
-                <Badge className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border-blue-100 dark:border-blue-800 px-3 py-1 rounded-lg flex items-center gap-1.5 text-[10px] font-bold">
-                  <Calendar size={12} />
-                  Posted {formatDate(job.postedAt)}
-                </Badge>
-              </div>
+              {/* Badges are now in the header for all screen sizes */}
 
               {/* Quick Info Grid */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -141,21 +132,38 @@ export function JobDetailsModal({
                   { icon: MapPin, label: 'Location', value: job.location || job.city || 'Remote' },
                   { icon: Briefcase, label: 'Job Type', value: job.type || 'Full-time' },
                   { icon: TrendingUp, label: 'Salary', value: job.salary || 'Negotiable' },
-                  { icon: Award, label: 'Exp Level', value: job.experienceLevel || job.experience || 'Mid Level' },
-                  { icon: Building2, label: 'Department', value: job.department || 'Not specified' },
-                  { icon: HelpCircle, label: 'Education', value: job.education || 'Not specified' },
+                  { icon: Award, label: 'Experience', value: job.experienceLevel || job.experience || 'Mid Level' },
                   { icon: Clock, label: 'Notice Period', value: job.noticePeriod || 'Not specified' },
                   { icon: Users, label: 'Openings', value: job.openings || 1 },
+                  { icon: Building2, label: 'Industry', value: job.industry || 'IT & Software' },
                 ].map((item, i) => (
-                  <div key={i} className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800">
+                  <div key={i} className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800 transition-all hover:bg-slate-100 dark:hover:bg-slate-800">
                     <div className="flex items-center gap-2 text-slate-400 dark:text-slate-500 mb-1">
                       <item.icon size={14} />
                       <span className="text-[10px] font-bold uppercase tracking-wider">{item.label}</span>
                     </div>
-                    <p className="text-sm font-bold text-slate-900 dark:text-white truncate" title={item.value as string}>{item.value}</p>
+                    <p className="text-sm font-bold text-slate-900 dark:text-white truncate" title={String(item.value)}>{item.value}</p>
                   </div>
                 ))}
               </div>
+
+              {/* Education row - displayed separately for full visibility */}
+              {(Array.isArray(job.education) ? job.education.length > 0 : job.education) && (
+                <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800">
+                  <div className="flex items-center gap-2 text-slate-400 dark:text-slate-500 mb-2">
+                    <HelpCircle size={14} />
+                    <span className="text-[10px] font-bold uppercase tracking-wider">Education Required</span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {Array.isArray(job.education)
+                      ? job.education.map((edu: string, i: number) => (
+                        <span key={i} className="px-3 py-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 text-xs font-bold rounded-lg">{edu}</span>
+                      ))
+                      : <span className="text-sm font-bold text-slate-900 dark:text-white">{job.education}</span>
+                    }
+                  </div>
+                </div>
+              )}
 
 
               {/* Main Details */}
@@ -195,7 +203,7 @@ export function JobDetailsModal({
                               <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">{q.text}</p>
                               <div className="flex gap-2 mt-1.5">
                                 <span className="text-[10px] font-bold uppercase py-0.5 px-2 bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400 rounded-md">{q.type}</span>
-                                {q.isKnockout && <span className="text-[10px] font-bold uppercase py-0.5 px-2 bg-rose-100 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 rounded-md">Knockout</span>}
+                                <span className="text-[10px] font-bold uppercase py-0.5 px-2 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 rounded-md">Required</span>
                               </div>
                             </div>
                           </div>

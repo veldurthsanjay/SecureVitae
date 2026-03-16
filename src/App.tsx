@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { AuthProvider, useAuth } from './Shared/context/AuthContext';
 import { ThemeProvider } from './Shared/context/ThemeContext';
 import { RealtimeProvider } from './Shared/context/RealtimeContext';
+import { LoadingSpinner } from './Shared/LoadingSpinner';
 import LandingPage from './Shared/LandingPage';
 import LoginPage from './Shared/LoginPage';
 import SignupPage from './Shared/SignupPage';
@@ -16,8 +17,9 @@ import AdminDashboard from './Admin/AdminDashboard';
 import EmailVerificationPage from './Shared/EmailVerificationPage';
 
 function ProtectedRoute({ children, role }: { children: React.ReactNode; role?: string }) {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
 
+  if (loading) return <LoadingSpinner fullscreen label="Verifying Session" />;
   if (!user) return <Navigate to="/login" />;
   if (!user.isEmailVerified && user.role !== 'admin') return <Navigate to="/verify-email" />;
 
@@ -34,8 +36,9 @@ function ProtectedRoute({ children, role }: { children: React.ReactNode; role?: 
 }
 
 function HRRoute({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
 
+  if (loading) return <LoadingSpinner fullscreen label="Verifying HR Credentials" />;
   if (!user) return <Navigate to="/login" />;
   if (user.role !== 'hr') return <Navigate to="/role-selection" />;
 

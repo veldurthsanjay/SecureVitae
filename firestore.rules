@@ -2,9 +2,67 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Allow everything for now (you can tighten per-collection later)
+    // Helper functions
+    function signedIn() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+    
+    function getRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    // Users collection
+    match /users/{userId} {
+      allow read: if signedIn(); // Users can see names/profiles for discovery
+      allow write: if isOwner(userId);
+      
+      // Allow HR to manage their own jobs and subcollections
+      match /jobs/{jobId} {
+        allow read: if true; // Jobs are public
+        allow write: if isOwner(userId) && getRole() == 'hr';
+      }
+      
+      match /interviews/{docId} {
+        allow read, write: if isOwner(userId) || (signedIn() && resource.data.userId == request.auth.uid);
+      }
+      
+      match /messages/{docId} {
+        allow read, write: if isOwner(userId) || (signedIn() && resource.data.receiverId == request.auth.uid);
+      }
+    }
+
+    // Top-level Applicants collection
+    match /applicants/{appId} {
+      allow create: if signedIn() && getRole() == 'jobseeker';
+      allow read: if signedIn() && (
+        isOwner(resource.data.userId) || 
+        isOwner(resource.data.hrId) ||
+        getRole() == 'admin'
+      );
+      allow update: if signedIn() && (
+        isOwner(resource.data.userId) || 
+        isOwner(resource.data.hrId) ||
+        getRole() == 'admin'
+      );
+      allow delete: if signedIn() && (isOwner(resource.data.hrId) || getRole() == 'admin');
+    }
+
+    // Collection Groups for searching across subcollections
+    match /{path=**}/interviews/{docId} {
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || resource.data.hrId == request.auth.uid);
+    }
+    
+    match /{path=**}/messages/{docId} {
+      allow read: if signedIn() && (resource.data.receiverId == request.auth.uid || resource.data.senderId == request.auth.uid);
+    }
+
+    // Global catch-all (Secure by default)
     match /{document=**} {
-      allow read, write: if true;
+      allow read, write: if false;
     }
   }
 }

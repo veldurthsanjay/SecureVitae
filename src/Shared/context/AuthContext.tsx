@@ -59,7 +59,7 @@ export interface Job {
   isVerified?: boolean;
   reportsCount?: number;
   benefits?: string[];
-  education?: string;
+  education?: string | string[];
   noticePeriod?: string;
   contactMethod?: string;
   contactEmail?: string;
@@ -72,7 +72,7 @@ export interface Applicant {
   jobId: string;
   name: string;
   email: string;
-  status: 'applied' | 'shortlisted' | 'interview' | 'offer' | 'rejected';
+  status: 'applied' | 'viewed' | 'shortlisted' | 'interview' | 'offer' | 'rejected';
   matchScore: number;
   experience: string;
   skills: string[];
@@ -84,6 +84,7 @@ export interface Applicant {
   rating?: number;
   aiInsights?: string;
   suggestedQuestions?: string[];
+  progress?: number;
 }
 
 export interface Interview {
@@ -140,7 +141,13 @@ interface User {
       school: string;
       year: string;
     }[];
+    resumeFileName?: string;
+    resumeUrl?: string;
+    resumeBase64?: string;
   };
+  linkedin?: string;
+  github?: string;
+  portfolio?: string;
 }
 
 interface AuthContextType {
@@ -707,10 +714,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const updateApplicantStatus = async (applicantId: string, status: string) => {
+  const updateApplicantStatus = async (applicantId: string, status: string, progress?: number) => {
     if (user) {
       try {
-        await updateDoc(doc(db, 'applicants', applicantId), cleanData({ status }));
+        await updateDoc(doc(db, 'applicants', applicantId), cleanData({ status, progress }));
       } catch (error) {
         console.error('Error updating applicant status:', error);
         throw error;
@@ -935,7 +942,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           experience: user.resume?.experience || [],
           education: user.resume?.education || [],
           // Status & AI
-          status: 'applied',
+          status: 'applied' as const,
+          progress: 0,
           appliedAt: Timestamp.now(),
           matchScore,
           aiInsights,

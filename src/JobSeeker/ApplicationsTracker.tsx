@@ -102,9 +102,9 @@ export function ApplicationsTracker() {
           const stepIndex = isRejected ? -1 : getStepIndex(app.status);
           const isExpanded = expanded === app.id;
 
-          // Progress bar width: stepIndex / (total - 1) * 100
-          const progressPct = isRejected ? 0 :
-            Math.round((stepIndex / (PIPELINE_STEPS.length - 1)) * 100);
+          // Progress bar width: prefer app.progress from HR, fallback to step-based
+          const progressPct = isRejected ? 0 : 
+            (app.progress !== undefined ? app.progress : Math.round((stepIndex / (PIPELINE_STEPS.length - 1)) * 100));
 
           return (
             <motion.div
@@ -275,7 +275,7 @@ export function ApplicationsTracker() {
                           {app.expectedSalary && (
                             <div className="text-sm">
                               <span className="text-xs text-slate-400 font-semibold block mb-0.5">Expected CTC</span>
-                              <span className="text-slate-700 dark:text-slate-300">{app.expectedSalary}</span>
+                              <span className="text-slate-700 dark:text-slate-300">{Math.round(Number(app.expectedSalary)) || app.expectedSalary}</span>
                             </div>
                           )}
                           {app.resumeFileName && (

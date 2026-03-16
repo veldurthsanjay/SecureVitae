@@ -1,25 +1,32 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  MoreHorizontal, 
-  Mail, 
-  Calendar, 
-  XCircle,
-  Star,
-  ExternalLink,
-  Download,
-  ChevronRight,
-  Eye,
+import {
+  MoreHorizontal,
+  Mail,
+  Calendar,
+  Briefcase,
   Award,
-  Sparkles,
-  MessageSquare,
   TrendingUp,
-  Link,
+  Download,
   Phone,
-  HelpCircle,
-  Zap,
-  FileText,
   MapPin,
-  Briefcase
+  ExternalLink,
+  ChevronRight,
+  ChevronDown,
+  Check,
+  Search,
+  Users,
+  Building2,
+  Clock,
+  Sparkles,
+  Zap,
+  HelpCircle,
+  FileText,
+  Star,
+  Eye,
+  MessageSquare,
+  Link,
+  XCircle,
+  GraduationCap
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../Shared/context/AuthContext';
@@ -42,17 +49,27 @@ export function ApplicantTracking() {
   const { scheduleInterview, addApplicantNote, rateApplicant } = useAuth();
   const { applications, updateStatus } = useRealtime();
   const [selectedApplicantId, setSelectedApplicantId] = useState<string | null>(null);
+  const selectedApplicant = applications.find(a => a.id === selectedApplicantId) || null;
+
+  const handleSelectApplicant = (id: string) => {
+    setSelectedApplicantId(id);
+    setNoteText('');
+    const applicant = applications.find(a => a.id === id);
+    // Automatically mark as viewed if it's currently in 'applied' status
+    if (applicant && applicant.status === 'applied') {
+      updateStatus(applicant.id, 'viewed', 25);
+    }
+  };
+
   const [activeStatus, setActiveStatus] = useState<RealtimeApplication['status']>('applied');
   const [noteText, setNoteText] = useState('');
-
-  const selectedApplicant = applications.find(a => a.id === selectedApplicantId) || null;
 
   // Auto-update to 'viewed' when HR selects an 'applied' applicant
   useEffect(() => {
     if (selectedApplicant && selectedApplicant.status === 'applied') {
       updateStatus(selectedApplicant.id, 'viewed', 10);
     }
-  }, [selectedApplicantId]);
+  }, [selectedApplicantId, selectedApplicant?.status]);
 
   const handleSaveNote = async () => {
     if (!selectedApplicantId) return;
@@ -80,7 +97,15 @@ export function ApplicantTracking() {
   const onDrop = async (e: React.DragEvent, status: RealtimeApplication['status']) => {
     const id = e.dataTransfer.getData('applicantId');
     try {
-      const progress = status === 'shortlisted' ? 100 : (status === 'viewed' ? 50 : 0);
+      const progressMap = {
+        'applied': 0,
+        'viewed': 25,
+        'shortlisted': 50,
+        'interview': 75,
+        'offer': 100,
+        'rejected': 0
+      };
+      const progress = progressMap[status] || 0;
       updateStatus(id, status, progress);
     } catch (err: any) {
       alert('Failed to update applicant status: ' + err.message);
@@ -135,8 +160,7 @@ export function ApplicantTracking() {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               onClick={() => {
-                setSelectedApplicantId(applicant.id);
-                setNoteText('');
+                handleSelectApplicant(applicant.id);
               }}
               className="cursor-pointer"
             >
@@ -178,9 +202,33 @@ export function ApplicantTracking() {
                       <Calendar size={16} />
                     </button>
                   </div>
-                  <div className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-bold text-xs group-hover:translate-x-1 transition-transform">
-                    View Profile
-                    <ChevronRight size={16} />
+                  <div className="flex items-center gap-3">
+                    {applicant.status === 'applied' && (
+                      <button 
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          updateStatus(applicant.id, 'shortlisted', 50);
+                        }}
+                        className="px-4 py-1.5 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold rounded-xl border border-emerald-100 dark:border-emerald-800 hover:bg-emerald-600 hover:text-white transition-all"
+                      >
+                        Shortlist
+                      </button>
+                    )}
+                    {applicant.status === 'viewed' && (
+                      <button 
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          updateStatus(applicant.id, 'shortlisted', 50);
+                        }}
+                        className="px-4 py-1.5 bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400 text-[10px] font-bold rounded-xl border border-indigo-100 dark:border-indigo-800 hover:bg-indigo-600 hover:text-white transition-all"
+                      >
+                        Shortlist
+                      </button>
+                    )}
+                    <div className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-bold text-xs group-hover:translate-x-1 transition-transform">
+                      View Profile
+                      <ChevronRight size={16} />
+                    </div>
                   </div>
                 </div>
               </Card>
@@ -319,13 +367,13 @@ export function ApplicantTracking() {
                   <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl md:rounded-2xl">
                     <p className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-1">Current CTC</p>
                     <p className="font-bold text-slate-900 dark:text-white text-xs md:text-sm">
-                      {selectedApplicant.currentSalary ? (isNaN(Number(selectedApplicant.currentSalary)) ? selectedApplicant.currentSalary : Math.round(Number(selectedApplicant.currentSalary))) : 'Not specified'}
+                      {selectedApplicant.currentSalary ? (Math.round(Number(selectedApplicant.currentSalary)) || selectedApplicant.currentSalary) : 'Not specified'}
                     </p>
                   </div>
                   <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl md:rounded-2xl">
                     <p className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-1">Expected CTC</p>
                     <p className="font-bold text-emerald-600 dark:text-emerald-400 text-xs md:text-sm">
-                      {selectedApplicant.expectedSalary ? (isNaN(Number(selectedApplicant.expectedSalary)) ? selectedApplicant.expectedSalary : Math.round(Number(selectedApplicant.expectedSalary))) : 'Not specified'}
+                      {selectedApplicant.expectedSalary ? (Math.round(Number(selectedApplicant.expectedSalary)) || selectedApplicant.expectedSalary) : 'Not specified'}
                     </p>
                   </div>
                   <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl md:rounded-2xl">
@@ -350,8 +398,8 @@ export function ApplicantTracking() {
                             <div className="flex justify-between items-start gap-4 mb-2">
                               <p className="text-xs font-bold text-slate-900 dark:text-white flex-1">{ans.question}</p>
                               {ans.isKnockout && (
-                                <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 flex items-center gap-1 shrink-0">
-                                  <Zap size={9} /> Knockout
+                                <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center gap-1 shrink-0">
+                                  <Check size={9} /> Required Qualification
                                 </span>
                               )}
                             </div>
@@ -409,14 +457,32 @@ export function ApplicantTracking() {
                             <div className="absolute left-[-9px] top-0 w-4 h-4 rounded-full bg-white dark:bg-slate-900 border-2 border-emerald-500" />
                             <div className="flex flex-col md:flex-row md:justify-between items-start mb-1 gap-1">
                               <div>
-                                <h4 className="text-sm font-bold text-slate-900 dark:text-white">{exp.role}</h4>
+                                <h4 className="text-sm font-bold text-slate-900 dark:text-white">{exp.title || exp.role}</h4>
                                 <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400">{exp.company}</p>
                               </div>
                               <span className="text-[10px] font-bold text-slate-400 uppercase bg-slate-50 dark:bg-slate-800/50 px-2 py-1 rounded-lg">
-                                {exp.duration}
+                                {exp.duration || exp.period}
                               </span>
                             </div>
                             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mt-2">{exp.description}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  )}
+
+                  {selectedApplicant.education && selectedApplicant.education.length > 0 && (
+                    <section>
+                      <h3 className="text-base md:text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+                        <GraduationCap size={20} className="text-emerald-600" />
+                        Education
+                      </h3>
+                      <div className="space-y-4">
+                        {selectedApplicant.education.map((edu: any, i: number) => (
+                          <div key={i} className="p-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 rounded-2xl">
+                            <h4 className="text-sm font-bold text-slate-900 dark:text-white">{edu.degree}</h4>
+                            <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400">{edu.school}</p>
+                            <p className="text-[10px] text-slate-400 mt-1">Class of {edu.year}</p>
                           </div>
                         ))}
                       </div>
@@ -505,7 +571,7 @@ export function ApplicantTracking() {
                       variant="secondary" 
                       className="flex-1 py-3 md:py-4 rounded-xl md:rounded-2xl font-bold text-sm md:text-base"
                       onClick={() => {
-                        updateStatus(selectedApplicant.id, 'shortlisted', 100);
+                        updateStatus(selectedApplicant.id, 'shortlisted', 50);
                         alert('Candidate shortlisted!');
                       }}
                     >
@@ -516,7 +582,7 @@ export function ApplicantTracking() {
                       variant="secondary" 
                       className="flex-1 py-3 md:py-4 rounded-xl md:rounded-2xl font-bold text-sm md:text-base"
                       onClick={() => {
-                        updateStatus(selectedApplicant.id, 'interview', 0);
+                        updateStatus(selectedApplicant.id, 'interview', 75);
                         alert('Interview stage started!');
                       }}
                     >

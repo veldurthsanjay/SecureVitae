@@ -38,7 +38,7 @@ interface RealtimeContextType {
 const RealtimeContext = createContext<RealtimeContextType | undefined>(undefined);
 
 export function RealtimeProvider({ children }: { children: ReactNode }) {
-  const { user, applicants: firebaseApplicants } = useAuth();
+  const { user, applicants: firebaseApplicants, updateApplicantStatus } = useAuth();
   const [applications, setApplications] = useState<RealtimeApplication[]>([]);
   const [ws, setWs] = useState<WebSocket | null>(null);
   const [connected, setConnected] = useState(false);
@@ -106,6 +106,9 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   }, []); // Only connect once on mount
 
   const updateStatus = (id: string, status: RealtimeApplication['status'], progress?: number) => {
+    // Persist to Firebase
+    updateApplicantStatus(id, status, progress);
+
     if (ws && ws.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify({
         type: 'UPDATE_STATUS',
