@@ -55,11 +55,18 @@ export default function LoginPage() {
             transition={{ duration: 0.9, ease: "easeOut" }}
             className="hidden md:flex flex-col items-center justify-center text-center"
           >
-            <img
-              src="assets/Login.gif"
-              alt="SecureVitae Login Illustration"
-              className="w-full max-w-md h-auto drop-shadow-2xl dark:opacity-80"
-            />
+            <div className="w-full max-w-md h-120 overflow-hidden rounded-xl">
+              <video
+                className="w-full h-full object-cover drop-shadow-2xl dark:opacity-80"
+                autoPlay={true}
+                loop={true}
+                muted={true}
+                playsInline={true}
+                controls={false}
+              >
+                <source src="assets/Login.mp4" type="video/mp4" />
+              </video>
+            </div>
             <motion.p
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}

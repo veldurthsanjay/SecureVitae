@@ -58,16 +58,16 @@ export default function SignupPage() {
             <div className="w-full max-w-md h-120 overflow-hidden rounded-xl">
               <video
                 className="w-full h-full object-cover drop-shadow-2xl dark:opacity-80"
-                autoPlay
-                loop
-                muted
-                playsInline
+                autoPlay={true}
+                loop={true}
+                muted={true}
+                playsInline={true}
+                disablePictureInPicture
+                controls={false}
               >
-                <source src="assets/Signup.mp4" type="video/mp4" />
+                <source src="assets/SignUp2.mp4" type="video/mp4" />
               </video>
             </div>
-
-
             <motion.p
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
