@@ -55,14 +55,7 @@ const slides = [
     color: "text-purple-600",
     bg: "bg-purple-50",
   },
-  {
-    title: "AI Mastering",
-    description:
-      "Offering a wide range of AI integrations—from 'Magic Write' job descriptions to instant application summaries—making hiring smart and safe.",
-    icon: Sparkles,
-    color: "text-violet-600",
-    bg: "bg-violet-50",
-  },
+
 ];
 
 export default function LandingPage() {
