@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
-import { Shield, CheckCircle, Users, Lock, ArrowRight } from 'lucide-react';
+import { Shield, CheckCircle, Users, Lock, ArrowRight, UserCheck, Sparkles } from 'lucide-react';
 import { useAuth } from './context/AuthContext';
 import { Button } from './Button';
 import { cn } from './lib/utils';
@@ -24,20 +24,20 @@ const slides = [
     bg: "bg-emerald-50",
   },
   {
+    title: "Verified Candidates",
+    description:
+      "Every seeker profile is strictly verified for education and experience, providing HRs a high-trust talent pool for quality hiring.",
+    icon: UserCheck,
+    color: "text-emerald-600",
+    bg: "bg-emerald-50",
+  },
+  {
     title: "Zero Fake Postings",
     description:
       "Our trust engine stops suspicious listings before they reach you.",
     icon: Lock,
     color: "text-emerald-600",
     bg: "bg-emerald-50",
-  },
-  {
-    title: "SecureVitae Mission",
-    description:
-      "Building the world's most trusted hiring ecosystem where talent meets opportunity without fear.",
-    icon: Users,
-    color: "text-purple-600",
-    bg: "bg-purple-50",
   },
   {
     title: "Post Jobs. Hire Faster.",
@@ -47,6 +47,15 @@ const slides = [
     color: "text-orange-600",
     bg: "bg-orange-50",
   },
+  {
+    title: "SecureVitae Mission",
+    description:
+      "Building the world's most trusted hiring ecosystem where talent meets opportunity without fear.",
+    icon: Users,
+    color: "text-purple-600",
+    bg: "bg-purple-50",
+  },
+
 ];
 
 export default function LandingPage() {

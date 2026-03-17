@@ -22,6 +22,8 @@ export function ProfileManager() {
       skills: [],
       experience: [],
       education: [],
+      projects: [],
+      certifications: [],
       resumeFileName: '',
       resumeBase64: ''
     }
@@ -64,7 +66,7 @@ export function ProfileManager() {
       ...formData,
       resume: {
         ...formData.resume,
-        experience: [...formData.resume.experience, { title: '', company: '', period: '', description: '' }]
+        experience: [...formData.resume.experience, { title: '', company: '', startDate: '', endDate: '', description: '' }]
       }
     });
   };
@@ -83,7 +85,7 @@ export function ProfileManager() {
       ...formData,
       resume: {
         ...formData.resume,
-        education: [...formData.resume.education, { degree: '', school: '', year: '' }]
+        education: [...formData.resume.education, { degree: '', school: '', startDate: '', completionDate: '' }]
       }
     });
   };
@@ -94,6 +96,44 @@ export function ProfileManager() {
     setFormData({
       ...formData,
       resume: { ...formData.resume, education: newEdu }
+    });
+  };
+
+  const addProject = () => {
+    setFormData({
+      ...formData,
+      resume: {
+        ...formData.resume,
+        projects: [...(formData.resume.projects || []), { title: '', description: '', link: '', period: '' }]
+      }
+    });
+  };
+
+  const removeProject = (index: number) => {
+    const newProjects = [...(formData.resume.projects || [])];
+    newProjects.splice(index, 1);
+    setFormData({
+      ...formData,
+      resume: { ...formData.resume, projects: newProjects }
+    });
+  };
+
+  const addCertification = () => {
+    setFormData({
+      ...formData,
+      resume: {
+        ...formData.resume,
+        certifications: [...(formData.resume.certifications || []), { title: '', issuer: '', year: '', link: '' }]
+      }
+    });
+  };
+
+  const removeCertification = (index: number) => {
+    const newCerts = [...(formData.resume.certifications || [])];
+    newCerts.splice(index, 1);
+    setFormData({
+      ...formData,
+      resume: { ...formData.resume, certifications: newCerts }
     });
   };
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -281,7 +321,9 @@ export function ProfileManager() {
                     <div className="absolute left-[-9px] top-0 w-4 h-4 rounded-full bg-emerald-600 border-4 border-white dark:border-slate-900" />
                     <div className="mb-1 flex items-center justify-between">
                       <h4 className="font-bold text-slate-900 dark:text-white">{exp.title}</h4>
-                      <span className="text-xs font-bold text-slate-400">{exp.period}</span>
+                      <span className="text-xs font-bold text-slate-400">
+                        {exp.startDate && exp.endDate ? `${exp.startDate} to ${exp.endDate}` : exp.period}
+                      </span>
                     </div>
                     <p className="text-sm text-emerald-600 font-bold mb-2">{exp.company}</p>
                     <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">{exp.description}</p>
@@ -304,13 +346,77 @@ export function ProfileManager() {
               {user?.resume?.education && user.resume.education.length > 0 ? (
                 user.resume.education.map((edu, idx) => (
                   <div key={idx}>
-                    <h4 className="font-bold text-slate-900 dark:text-white">{edu.degree}</h4>
-                    <p className="text-sm text-blue-600 font-bold mb-1">{edu.school}</p>
-                    <p className="text-xs text-slate-400">Class of {edu.year}</p>
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <h4 className="font-bold text-slate-900 dark:text-white">{edu.degree}</h4>
+                        <p className="text-sm text-blue-600 font-bold mb-1">{edu.school}</p>
+                      </div>
+                      <span className="text-xs font-bold text-slate-400">
+                        {edu.startDate && edu.completionDate ? `${edu.startDate} to ${edu.completionDate}` : `Class of ${edu.year}`}
+                      </span>
+                    </div>
                   </div>
                 ))
               ) : (
                 <p className="text-sm text-slate-400 italic">No education added yet. Click Edit Profile to add your educational background.</p>
+              )}
+            </div>
+          </Card>
+
+          <Card className="p-8 border-violet-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-[2rem]">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-10 h-10 rounded-xl bg-violet-50 dark:bg-violet-900/20 flex items-center justify-center text-violet-600">
+                <Briefcase size={20} />
+              </div>
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white">Projects</h3>
+            </div>
+            <div className="space-y-6">
+              {user?.resume?.projects && user.resume.projects.length > 0 ? (
+                user.resume.projects.map((project, idx) => (
+                  <div key={idx} className="space-y-2">
+                    <div className="flex justify-between items-center">
+                      <h4 className="font-bold text-slate-900 dark:text-white">{project.title}</h4>
+                      <span className="text-xs font-bold text-slate-400">{project.period}</span>
+                    </div>
+                    <p className="text-sm text-slate-500 dark:text-slate-400">{project.description}</p>
+                    {project.link && (
+                      <a href={project.link} target="_blank" rel="noopener noreferrer" className="text-xs text-violet-600 hover:underline flex items-center gap-1">
+                        <Link size={12} /> View Project
+                      </a>
+                    )}
+                  </div>
+                ))
+              ) : (
+                <p className="text-sm text-slate-400 italic">No projects added yet.</p>
+              )}
+            </div>
+          </Card>
+
+          <Card className="p-8 border-amber-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-[2rem]">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-900/20 flex items-center justify-center text-amber-600">
+                <Award size={20} />
+              </div>
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white">Certifications</h3>
+            </div>
+            <div className="space-y-4">
+              {user?.resume?.certifications && user.resume.certifications.length > 0 ? (
+                user.resume.certifications.map((cert, idx) => (
+                  <div key={idx} className="flex justify-between items-center">
+                    <div>
+                      <h4 className="font-bold text-slate-900 dark:text-white">{cert.title}</h4>
+                      <p className="text-sm text-amber-600">{cert.issuer}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-xs font-bold text-slate-400">{cert.year}</p>
+                      {cert.link && (
+                        <a href={cert.link} target="_blank" rel="noopener noreferrer" className="text-[10px] text-emerald-600 hover:underline">Verify</a>
+                      )}
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <p className="text-sm text-slate-400 italic">No certifications added yet.</p>
               )}
             </div>
           </Card>
@@ -398,16 +504,28 @@ export function ProfileManager() {
                           }}
                           className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"
                         />
-                        <input 
-                          placeholder="Period (e.g. 2021 - Present)"
-                          value={exp.period}
-                          onChange={(e) => {
-                            const newExp = [...formData.resume.experience];
-                            newExp[idx].period = e.target.value;
-                            setFormData({ ...formData, resume: { ...formData.resume, experience: newExp } });
-                          }}
-                          className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"
-                        />
+                        <div className="grid grid-cols-2 gap-4">
+                          <input 
+                            placeholder="Start Date (DD-MM-YYYY)"
+                            value={exp.startDate || ''}
+                            onChange={(e) => {
+                              const newExp = [...formData.resume.experience];
+                              newExp[idx].startDate = e.target.value;
+                              setFormData({ ...formData, resume: { ...formData.resume, experience: newExp } });
+                            }}
+                            className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"
+                          />
+                          <input 
+                            placeholder="End Date (or Present)"
+                            value={exp.endDate || ''}
+                            onChange={(e) => {
+                              const newExp = [...formData.resume.experience];
+                              newExp[idx].endDate = e.target.value;
+                              setFormData({ ...formData, resume: { ...formData.resume, experience: newExp } });
+                            }}
+                            className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"
+                          />
+                        </div>
                         <textarea 
                           placeholder="Description"
                           value={exp.description}
@@ -454,16 +572,142 @@ export function ProfileManager() {
                           }}
                           className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"
                         />
+                        <div className="grid grid-cols-2 gap-4">
+                          <input 
+                            placeholder="Start Date"
+                            value={edu.startDate || ''}
+                            onChange={(e) => {
+                              const newEdu = [...formData.resume.education];
+                              newEdu[idx].startDate = e.target.value;
+                              setFormData({ ...formData, resume: { ...formData.resume, education: newEdu } });
+                            }}
+                            className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"
+                          />
+                          <input 
+                            placeholder="Completion Date"
+                            value={edu.completionDate || ''}
+                            onChange={(e) => {
+                              const newEdu = [...formData.resume.education];
+                              newEdu[idx].completionDate = e.target.value;
+                              setFormData({ ...formData, resume: { ...formData.resume, education: newEdu } });
+                            }}
+                            className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">Projects</label>
+                      <button onClick={addProject} className="text-emerald-600 hover:text-emerald-700 flex items-center gap-1 text-xs font-bold">
+                        <Plus size={14} /> Add Project
+                      </button>
+                    </div>
+                    {(formData.resume.projects || []).map((project, idx) => (
+                      <div key={idx} className="p-4 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl space-y-3 relative">
+                        <button onClick={() => removeProject(idx)} className="absolute top-2 right-2 text-red-400 hover:text-red-600">
+                          <Trash2 size={16} />
+                        </button>
                         <input 
-                          placeholder="Year"
-                          value={edu.year}
+                          placeholder="Project Title"
+                          value={project.title}
                           onChange={(e) => {
-                            const newEdu = [...formData.resume.education];
-                            newEdu[idx].year = e.target.value;
-                            setFormData({ ...formData, resume: { ...formData.resume, education: newEdu } });
+                            const newProjects = [...(formData.resume.projects || [])];
+                            newProjects[idx].title = e.target.value;
+                            setFormData({ ...formData, resume: { ...formData.resume, projects: newProjects } });
                           }}
                           className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"
                         />
+                        <input 
+                          placeholder="Period"
+                          value={project.period || ''}
+                          onChange={(e) => {
+                            const newProjects = [...(formData.resume.projects || [])];
+                            newProjects[idx].period = e.target.value;
+                            setFormData({ ...formData, resume: { ...formData.resume, projects: newProjects } });
+                          }}
+                          className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"
+                        />
+                        <input 
+                          placeholder="Project Link (URL)"
+                          value={project.link || ''}
+                          onChange={(e) => {
+                            const newProjects = [...(formData.resume.projects || [])];
+                            newProjects[idx].link = e.target.value;
+                            setFormData({ ...formData, resume: { ...formData.resume, projects: newProjects } });
+                          }}
+                          className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"
+                        />
+                        <textarea 
+                          placeholder="Project Description"
+                          value={project.description}
+                          onChange={(e) => {
+                            const newProjects = [...(formData.resume.projects || [])];
+                            newProjects[idx].description = e.target.value;
+                            setFormData({ ...formData, resume: { ...formData.resume, projects: newProjects } });
+                          }}
+                          className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm min-h-[60px]"
+                        />
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">Certifications</label>
+                      <button onClick={addCertification} className="text-emerald-600 hover:text-emerald-700 flex items-center gap-1 text-xs font-bold">
+                        <Plus size={14} /> Add Certification
+                      </button>
+                    </div>
+                    {(formData.resume.certifications || []).map((cert, idx) => (
+                      <div key={idx} className="p-4 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl space-y-3 relative">
+                        <button onClick={() => removeCertification(idx)} className="absolute top-2 right-2 text-red-400 hover:text-red-600">
+                          <Trash2 size={16} />
+                        </button>
+                        <input 
+                          placeholder="Certification Name"
+                          value={cert.title}
+                          onChange={(e) => {
+                            const newCerts = [...(formData.resume.certifications || [])];
+                            newCerts[idx].title = e.target.value;
+                            setFormData({ ...formData, resume: { ...formData.resume, certifications: newCerts } });
+                          }}
+                          className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"
+                        />
+                        <input 
+                          placeholder="Issuer"
+                          value={cert.issuer}
+                          onChange={(e) => {
+                            const newCerts = [...(formData.resume.certifications || [])];
+                            newCerts[idx].issuer = e.target.value;
+                            setFormData({ ...formData, resume: { ...formData.resume, certifications: newCerts } });
+                          }}
+                          className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"
+                        />
+                        <div className="grid grid-cols-2 gap-4">
+                          <input 
+                            placeholder="Year"
+                            value={cert.year}
+                            onChange={(e) => {
+                              const newCerts = [...(formData.resume.certifications || [])];
+                              newCerts[idx].year = e.target.value;
+                              setFormData({ ...formData, resume: { ...formData.resume, certifications: newCerts } });
+                            }}
+                            className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"
+                          />
+                          <input 
+                            placeholder="Verification Link"
+                            value={cert.link || ''}
+                            onChange={(e) => {
+                              const newCerts = [...(formData.resume.certifications || [])];
+                              newCerts[idx].link = e.target.value;
+                              setFormData({ ...formData, resume: { ...formData.resume, certifications: newCerts } });
+                            }}
+                            className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"
+                          />
+                        </div>
                       </div>
                     ))}
                   </div>

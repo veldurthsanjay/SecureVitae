@@ -121,6 +121,8 @@ interface User {
     website?: string;
     linkedin?: string;
     workEmail?: string;
+    location?: string;
+    about?: string;
   };
   verifiedFields?: string[];
   phone?: string;
@@ -133,13 +135,29 @@ interface User {
     experience: {
       title: string;
       company: string;
-      period: string;
+      period?: string; // Legacy field
+      startDate?: string;
+      endDate?: string;
       description: string;
     }[];
     education: {
       degree: string;
       school: string;
+      year?: string; // Legacy field
+      startDate?: string;
+      completionDate?: string;
+    }[];
+    projects?: {
+      title: string;
+      description: string;
+      link?: string;
+      period?: string;
+    }[];
+    certifications?: {
+      title: string;
+      issuer: string;
       year: string;
+      link?: string;
     }[];
     resumeFileName?: string;
     resumeUrl?: string;

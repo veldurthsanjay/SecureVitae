@@ -31,10 +31,11 @@ export function HRProfile() {
     hrRole: user?.companyDetails?.hrRole || '',
     companyName: user?.companyDetails?.companyName || '',
     cin: user?.companyDetails?.cin || '',
+    officialEmail: user?.companyDetails?.officialEmail || '',
     website: user?.companyDetails?.website || '',
     linkedin: user?.companyDetails?.linkedin || '',
-    workEmail: user?.companyDetails?.workEmail || '',
-    officialEmail: user?.companyDetails?.officialEmail || '',
+    location: user?.companyDetails?.location || '',
+    about: user?.companyDetails?.about || '',
   });
 
   if (!user || user.role !== 'hr') return null;
@@ -58,6 +59,8 @@ export function HRProfile() {
           linkedin: formData.linkedin,
           workEmail: formData.workEmail,
           officialEmail: formData.officialEmail,
+          location: formData.location,
+          about: formData.about,
         }
       });
       setIsEditing(false);
@@ -223,7 +226,7 @@ export function HRProfile() {
                 <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Location</p>
                 <div className="flex items-center gap-2 text-lg font-bold text-slate-900 dark:text-white">
                   <MapPin size={18} className="text-slate-400" />
-                  India (HQ)
+                  {company?.location || 'Not specified'}
                 </div>
               </div>
             </div>
@@ -231,7 +234,7 @@ export function HRProfile() {
             <div className="mt-10 p-6 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800">
               <h4 className="font-bold text-slate-900 dark:text-white mb-2">About the Company</h4>
               <p className="text-slate-500 dark:text-slate-400 text-sm leading-relaxed">
-                {company?.companyName} is a verified organization on SecureVitae. As a verified recruiter, you have access to post jobs and interact with candidates across our trusted network.
+                {company?.about || `${company?.companyName} is a verified organization on SecureVitae. As a verified recruiter, you have access to post jobs and interact with candidates across our trusted network.`}
               </p>
             </div>
           </Card>
@@ -370,6 +373,30 @@ export function HRProfile() {
                         value={formData.linkedin}
                         onChange={(e) => setFormData({ ...formData, linkedin: e.target.value })}
                         className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
+                        Location {isFieldVerified('location') && <Lock size={12} className="text-emerald-500" />}
+                      </label>
+                      <input 
+                        type="text"
+                        disabled={isFieldVerified('location')}
+                        value={formData.location}
+                        onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                        className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                      />
+                    </div>
+                    <div className="md:col-span-2 space-y-2">
+                      <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
+                        About the Company {isFieldVerified('about') && <Lock size={12} className="text-emerald-500" />}
+                      </label>
+                      <textarea 
+                        disabled={isFieldVerified('about')}
+                        value={formData.about}
+                        onChange={(e) => setFormData({ ...formData, about: e.target.value })}
+                        rows={4}
+                        className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white disabled:opacity-50 disabled:cursor-not-allowed resize-none"
                       />
                     </div>
                   </div>
