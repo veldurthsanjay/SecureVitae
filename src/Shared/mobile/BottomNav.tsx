@@ -38,7 +38,7 @@ export function BottomNav({ activeTab, setActiveTab, onOpenMessages }: BottomNav
   const navItems = user?.role === 'hr' ? hrNavItems : jobSeekerNavItems;
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-2 py-1 flex items-center justify-around z-40 pb-safe shadow-[0_-4px_10px_rgba(0,0,0,0.03)] transition-colors duration-200">
+    <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-1 flex items-center justify-around z-50 pb-safe shadow-[0_-4px_12px_rgba(0,0,0,0.05)] transition-all duration-200">
       {navItems.map((item) => (
         <button
           key={item.id}

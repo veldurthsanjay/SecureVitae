@@ -85,38 +85,51 @@ export function JobDetailsModal({
                 </button>
               </div>
 
-              {/* Badge row - always visible */}
-              <div className="flex flex-wrap gap-2 mt-4">
-                <Badge className="bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-[10px] font-bold">
-                  <CheckCircle2 size={12} />
-                  Verified Posting
-                </Badge>
-                <Badge className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800 px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-[10px] font-bold">
-                  <Calendar size={12} className="text-blue-500" />
-                  Posted {formatDate(job.postedAt)}
-                </Badge>
-                {job.isUrgent && (
-                  <Badge className="bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800 px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-[10px] font-bold">
-                    <Zap size={12} className="text-amber-500" />
-                    Urgent Hiring
+              {/* Badge row - responsive grouping */}
+              <div className="flex flex-wrap items-center gap-2 mt-4">
+                {/* Pair 1: Verified + Posted - 50% on mobile, auto on desktop */}
+                <div className="flex items-center gap-2 w-full sm:w-auto">
+                  <Badge className="bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 px-2 sm:px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-[9px] sm:text-[10px] font-bold shrink-0">
+                    <CheckCircle2 size={12} className="mr-1" />
+                    Verified Posting
                   </Badge>
-                )}
-                {job.deadline && (
-                  <Badge className="bg-rose-50 dark:bg-rose-900/20 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800 px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-[10px] font-bold">
-                    <Clock size={12} className="text-rose-500" />
-                    Deadline: {job.deadline}
+                  <Badge className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800 px-2 sm:px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-[9px] sm:text-[10px] font-bold shrink-0">
+                    <Calendar size={12} className="mr-1 text-blue-500" />
+                    Posted {formatDate(job.postedAt)}
                   </Badge>
+                </div>
+
+                {/* Pair 2: Urgent + Deadline - 50% on mobile, auto on desktop */}
+                {(job.isUrgent || job.deadline) && (
+                  <div className="flex items-center gap-2 w-full sm:w-auto">
+                    {job.isUrgent && (
+                      <Badge className="bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800 px-2 sm:px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-[9px] sm:text-[10px] font-bold shrink-0">
+                        <Zap size={12} className="text-amber-500 mr-1" />
+                        Urgent Hiring
+                      </Badge>
+                    )}
+                    {job.deadline && (
+                      <Badge className="bg-rose-50 dark:bg-rose-900/20 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800 px-2 sm:px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-[9px] sm:text-[10px] font-bold shrink-0">
+                        <Clock size={12} className="text-rose-500 mr-1" />
+                        Deadline: {job.deadline}
+                      </Badge>
+                    )}
+                  </div>
                 )}
+
+                {/* Visit Website - Full width on mobile, auto on desktop */}
                 {job.companyWebsite && (
-                  <a
-                    href={job.companyWebsite.startsWith('http') ? job.companyWebsite : `https://${job.companyWebsite}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-[10px] font-bold px-3 py-1.5 rounded-lg border bg-violet-50 dark:bg-violet-900/20 text-violet-700 dark:text-violet-400 border-violet-200 dark:border-violet-800 hover:bg-violet-100 transition-colors"
-                  >
-                    <Globe size={12} />
-                    Visit Website
-                  </a>
+                  <div className="w-full sm:w-auto">
+                    <a
+                      href={job.companyWebsite.startsWith('http') ? job.companyWebsite : `https://${job.companyWebsite}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-1.5 text-[9px] sm:text-[10px] font-bold px-3 py-1.5 rounded-lg border bg-violet-50 dark:bg-violet-900/20 text-violet-700 dark:text-violet-400 border-violet-200 dark:border-violet-800 hover:bg-violet-100 transition-colors w-full sm:w-auto"
+                    >
+                      <Globe size={12} />
+                      Visit Website
+                    </a>
+                  </div>
                 )}
               </div>
             </div>

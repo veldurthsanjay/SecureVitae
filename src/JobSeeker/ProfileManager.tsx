@@ -166,12 +166,12 @@ export function ProfileManager() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-8">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <h2 className="text-2xl md:text-4xl font-bold text-slate-900 dark:text-white">My Profile</h2>
         <Button 
           variant="outline" 
           onClick={() => setIsEditing(true)}
-          className="rounded-xl gap-2 dark:border-slate-800"
+          className="rounded-xl gap-2 dark:border-slate-800 w-full sm:w-auto justify-center"
         >
           <Edit3 size={18} />
           Edit Profile
@@ -181,7 +181,7 @@ export function ProfileManager() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         {/* Sidebar */}
         <div className="space-y-6">
-          <Card className="p-8 text-center border-purple-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-[2rem]">
+          <Card className="p-6 sm:p-8 text-center border-purple-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-[1.5rem] sm:rounded-[2rem]">
             <div className="relative w-32 h-32 mx-auto mb-6">
               <div className="w-full h-full rounded-3xl bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center text-4xl font-bold text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-800 shadow-inner">
                 {user?.name?.[0]?.toUpperCase() || 'U'}
@@ -294,8 +294,8 @@ export function ProfileManager() {
         </div>
 
           {/* Main Content */}
-        <div className="md:col-span-2 space-y-8">
-          <Card className="p-8 border-emerald-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-[2rem]">
+        <div className="md:col-span-2 space-y-6 sm:space-y-8">
+          <Card className="p-6 sm:p-8 border-emerald-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-[1.5rem] sm:rounded-[2rem]">
             <div className="flex items-center gap-3 mb-6">
               <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center text-emerald-600">
                 <FileText size={20} />
@@ -307,7 +307,7 @@ export function ProfileManager() {
             </p>
           </Card>
 
-          <Card className="p-8 border-blue-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-[2rem]">
+          <Card className="p-6 sm:p-8 border-blue-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-[1.5rem] sm:rounded-[2rem]">
             <div className="flex items-center gap-3 mb-6">
               <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center text-emerald-600">
                 <Briefcase size={20} />
@@ -319,9 +319,9 @@ export function ProfileManager() {
                 user.resume.experience.map((exp, idx) => (
                   <div key={idx} className="relative pl-8 border-l-2 border-slate-100 dark:border-slate-800">
                     <div className="absolute left-[-9px] top-0 w-4 h-4 rounded-full bg-emerald-600 border-4 border-white dark:border-slate-900" />
-                    <div className="mb-1 flex items-center justify-between">
-                      <h4 className="font-bold text-slate-900 dark:text-white">{exp.title}</h4>
-                      <span className="text-xs font-bold text-slate-400">
+                    <div className="mb-1 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                      <h4 className="font-bold text-slate-900 dark:text-white text-sm sm:text-base">{exp.title}</h4>
+                      <span className="text-[10px] sm:text-xs font-bold text-slate-400">
                         {exp.startDate && exp.endDate ? `${exp.startDate} to ${exp.endDate}` : exp.period}
                       </span>
                     </div>
@@ -335,7 +335,7 @@ export function ProfileManager() {
             </div>
           </Card>
 
-          <Card className="p-8 border-indigo-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-[2rem]">
+          <Card className="p-6 sm:p-8 border-indigo-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-[1.5rem] sm:rounded-[2rem]">
             <div className="flex items-center gap-3 mb-6">
               <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center text-blue-600">
                 <GraduationCap size={20} />
@@ -346,12 +346,12 @@ export function ProfileManager() {
               {user?.resume?.education && user.resume.education.length > 0 ? (
                 user.resume.education.map((edu, idx) => (
                   <div key={idx}>
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <h4 className="font-bold text-slate-900 dark:text-white">{edu.degree}</h4>
-                        <p className="text-sm text-blue-600 font-bold mb-1">{edu.school}</p>
+                    <div className="flex flex-col sm:flex-row justify-between items-start gap-1">
+                      <div className="min-w-0">
+                        <h4 className="font-bold text-slate-900 dark:text-white text-sm sm:text-base truncate">{edu.degree}</h4>
+                        <p className="text-xs sm:text-sm text-blue-600 font-bold mb-1 truncate">{edu.school}</p>
                       </div>
-                      <span className="text-xs font-bold text-slate-400">
+                      <span className="text-[10px] sm:text-xs font-bold text-slate-400 shrink-0">
                         {edu.startDate && edu.completionDate ? `${edu.startDate} to ${edu.completionDate}` : `Class of ${edu.year}`}
                       </span>
                     </div>
@@ -363,7 +363,7 @@ export function ProfileManager() {
             </div>
           </Card>
 
-          <Card className="p-8 border-violet-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-[2rem]">
+          <Card className="p-6 sm:p-8 border-violet-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-[1.5rem] sm:rounded-[2rem]">
             <div className="flex items-center gap-3 mb-6">
               <div className="w-10 h-10 rounded-xl bg-violet-50 dark:bg-violet-900/20 flex items-center justify-center text-violet-600">
                 <Briefcase size={20} />
@@ -374,9 +374,9 @@ export function ProfileManager() {
               {user?.resume?.projects && user.resume.projects.length > 0 ? (
                 user.resume.projects.map((project, idx) => (
                   <div key={idx} className="space-y-2">
-                    <div className="flex justify-between items-center">
-                      <h4 className="font-bold text-slate-900 dark:text-white">{project.title}</h4>
-                      <span className="text-xs font-bold text-slate-400">{project.period}</span>
+                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-1">
+                      <h4 className="font-bold text-slate-900 dark:text-white text-sm sm:text-base">{project.title}</h4>
+                      <span className="text-[10px] sm:text-xs font-bold text-slate-400">{project.period}</span>
                     </div>
                     <p className="text-sm text-slate-500 dark:text-slate-400">{project.description}</p>
                     {project.link && (
@@ -392,7 +392,7 @@ export function ProfileManager() {
             </div>
           </Card>
 
-          <Card className="p-8 border-amber-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-[2rem]">
+          <Card className="p-6 sm:p-8 border-amber-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-[1.5rem] sm:rounded-[2rem]">
             <div className="flex items-center gap-3 mb-6">
               <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-900/20 flex items-center justify-center text-amber-600">
                 <Award size={20} />
@@ -402,13 +402,13 @@ export function ProfileManager() {
             <div className="space-y-4">
               {user?.resume?.certifications && user.resume.certifications.length > 0 ? (
                 user.resume.certifications.map((cert, idx) => (
-                  <div key={idx} className="flex justify-between items-center">
+                  <div key={idx} className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
                     <div>
-                      <h4 className="font-bold text-slate-900 dark:text-white">{cert.title}</h4>
-                      <p className="text-sm text-amber-600">{cert.issuer}</p>
+                      <h4 className="font-bold text-slate-900 dark:text-white text-sm sm:text-base">{cert.title}</h4>
+                      <p className="text-xs sm:text-sm text-amber-600">{cert.issuer}</p>
                     </div>
-                    <div className="text-right">
-                      <p className="text-xs font-bold text-slate-400">{cert.year}</p>
+                    <div className="text-left sm:text-right shrink-0">
+                      <p className="text-[10px] sm:text-xs font-bold text-slate-400">{cert.year}</p>
                       {cert.link && (
                         <a href={cert.link} target="_blank" rel="noopener noreferrer" className="text-[10px] text-emerald-600 hover:underline">Verify</a>
                       )}
@@ -440,9 +440,9 @@ export function ProfileManager() {
               exit={{ scale: 0.9, opacity: 0 }}
               className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl overflow-hidden"
             >
-              <div className="p-8 md:p-10">
-                <div className="flex justify-between items-center mb-8">
-                  <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Edit Profile</h2>
+              <div className="p-6 md:p-10">
+                <div className="flex justify-between items-center mb-6 md:mb-8">
+                  <h2 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white">Edit Profile</h2>
                   <button onClick={() => setIsEditing(false)} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors">
                     <X size={24} className="text-slate-400" />
                   </button>
@@ -845,11 +845,11 @@ export function ProfileManager() {
                   </div>
                 </div>
 
-                <div className="mt-10 flex gap-4">
+                <div className="mt-8 md:mt-10 flex flex-col sm:flex-row gap-3 md:gap-4">
                   <Button 
                     variant="outline" 
                     onClick={() => setIsEditing(false)}
-                    className="flex-1 py-4 rounded-2xl font-bold dark:border-slate-800"
+                    className="flex-1 py-3 md:py-4 rounded-xl md:rounded-2xl font-bold dark:border-slate-800 order-2 sm:order-1"
                   >
                     Cancel
                   </Button>
@@ -857,7 +857,7 @@ export function ProfileManager() {
                     onClick={handleSave}
                     loading={isSaving}
                     disabled={isSaving}
-                    className="flex-1 py-4 rounded-2xl font-bold shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2"
+                    className="flex-1 py-3 md:py-4 rounded-xl md:rounded-2xl font-bold shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 order-1 sm:order-2"
                   >
                     <Save size={20} />
                     Save Changes

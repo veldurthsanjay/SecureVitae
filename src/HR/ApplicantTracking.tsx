@@ -164,25 +164,25 @@ export function ApplicantTracking() {
               }}
               className="cursor-pointer"
             >
-              <Card className="p-6 border-slate-100 dark:border-slate-800 hover:shadow-xl hover:border-emerald-200 dark:hover:border-emerald-800 transition-all duration-300 group rounded-[2rem]">
-                <div className="flex justify-between items-start mb-6">
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-2xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-400 font-bold group-hover:bg-emerald-50 dark:group-hover:bg-emerald-900/20 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+              <Card className="p-4 sm:p-6 border-slate-100 dark:border-slate-800 hover:shadow-xl hover:border-emerald-200 dark:hover:border-emerald-800 transition-all duration-300 group rounded-[1.5rem] sm:rounded-[2rem]">
+                <div className="flex justify-between items-start mb-4 sm:mb-6 gap-2">
+                  <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-400 font-bold group-hover:bg-emerald-50 dark:group-hover:bg-emerald-900/20 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors shrink-0">
                       {applicant.name?.[0] || '?'}
                     </div>
-                    <div>
-                      <h4 className="font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 transition-colors">{applicant.name}</h4>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Applied {new Date(applicant.appliedAt).toLocaleDateString()}</p>
+                    <div className="min-w-0">
+                      <h4 className="font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 transition-colors truncate text-sm sm:text-base">{applicant.name}</h4>
+                      <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">Applied {new Date(applicant.appliedAt).toLocaleDateString()}</p>
                     </div>
                   </div>
-                  <div className="flex flex-col items-end gap-1.5">
-                    <div className="flex items-center gap-1 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold px-2 py-0.5 rounded-lg border border-emerald-100 dark:border-emerald-800">
+                  <div className="flex flex-col items-end gap-1.5 shrink-0">
+                    <div className="flex items-center gap-1 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 text-[9px] sm:text-[10px] font-bold px-1.5 sm:py-0.5 rounded-lg border border-emerald-100 dark:border-emerald-800">
                       <Star size={10} fill="currentColor" />
                       {applicant.matchScore}%
                     </div>
                     <div className="flex flex-col items-end gap-1">
-                      <span className="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">Progress</span>
-                      <div className="w-20 h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden border border-slate-200/50 dark:border-slate-700/50">
+                      <span className="text-[8px] sm:text-[9px] font-bold text-slate-400 uppercase tracking-tighter">Progress</span>
+                      <div className="w-14 sm:w-20 h-1 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden border border-slate-200/50 dark:border-slate-700/50">
                         <motion.div 
                           initial={{ width: 0 }}
                           animate={{ width: `${applicant.progress}%` }}
@@ -193,23 +193,23 @@ export function ApplicantTracking() {
                   </div>
                 </div>
                 
-                <div className="flex items-center justify-between pt-5 border-t border-slate-50 dark:border-slate-800">
+                <div className="flex flex-wrap items-center justify-between pt-4 sm:pt-5 border-t border-slate-50 dark:border-slate-800 gap-3">
                   <div className="flex gap-2">
-                    <button className="w-9 h-9 rounded-xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-slate-400 dark:text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-all">
-                      <Mail size={16} />
+                    <button className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-slate-400 dark:text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-all">
+                      <Mail size={14} sm:size={16} />
                     </button>
-                    <button className="w-9 h-9 rounded-xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-slate-400 dark:text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-all">
-                      <Calendar size={16} />
+                    <button className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-slate-400 dark:text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-all">
+                      <Calendar size={14} sm:size={16} />
                     </button>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 ml-auto">
                     {applicant.status === 'applied' && (
                       <button 
                         onClick={(e) => {
                           e.stopPropagation();
                           updateStatus(applicant.id, 'shortlisted', 50);
                         }}
-                        className="px-4 py-1.5 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold rounded-xl border border-emerald-100 dark:border-emerald-800 hover:bg-emerald-600 hover:text-white transition-all"
+                        className="px-3 sm:px-4 py-1.5 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 text-[9px] sm:text-[10px] font-bold rounded-xl border border-emerald-100 dark:border-emerald-800 hover:bg-emerald-600 hover:text-white transition-all shadow-sm"
                       >
                         Shortlist
                       </button>
@@ -220,14 +220,14 @@ export function ApplicantTracking() {
                           e.stopPropagation();
                           updateStatus(applicant.id, 'shortlisted', 50);
                         }}
-                        className="px-4 py-1.5 bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400 text-[10px] font-bold rounded-xl border border-indigo-100 dark:border-indigo-800 hover:bg-indigo-600 hover:text-white transition-all"
+                        className="px-3 sm:px-4 py-1.5 bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400 text-[9px] sm:text-[10px] font-bold rounded-xl border border-indigo-100 dark:border-indigo-800 hover:bg-indigo-600 hover:text-white transition-all shadow-sm"
                       >
                         Shortlist
                       </button>
                     )}
-                    <div className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-bold text-xs group-hover:translate-x-1 transition-transform">
-                      View Profile
-                      <ChevronRight size={16} />
+                    <div className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-bold text-[10px] sm:text-xs group-hover:translate-x-1 transition-transform">
+                      View
+                      <ChevronRight size={14} sm:size={16} />
                     </div>
                   </div>
                 </div>

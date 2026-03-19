@@ -33,30 +33,30 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
   ];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 md:space-y-8 pb-4">
       {/* Welcome Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-6">
         <div>
-          <h2 className="text-2xl md:text-4xl font-bold text-slate-900 dark:text-white">Welcome back, {user?.name?.split(' ')?.[0] || 'User'}!</h2>
-          <p className="text-slate-500 dark:text-slate-400 mt-1 md:mt-2">
+          <h2 className="text-xl md:text-4xl font-bold text-slate-900 dark:text-white">Welcome back, {user?.name?.split(' ')?.[0] || 'User'}!</h2>
+          <p className="text-xs md:text-base text-slate-500 dark:text-slate-400 mt-1">
             {profileStrength === 100 
-              ? "Your profile is complete! recruiters are more likely to reach out." 
-              : "Complete your profile to increase your visibility by 3x."}
+              ? "Your profile is complete! Recruiters are watching." 
+              : "Complete your profile to increase visibility."}
           </p>
         </div>
-        <div className="flex items-center gap-3 p-1 bg-white dark:bg-slate-900 border border-purple-100 dark:border-slate-800 rounded-2xl shadow-sm">
-          <div className="px-4 py-2">
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Profile Strength</p>
-            <div className="flex items-center gap-2 mt-1">
-              <div className="w-32 h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+        <div className="flex items-center gap-2 p-1 bg-white dark:bg-slate-900 border border-purple-100 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden shrink-0">
+          <div className="px-3 py-1.5 md:py-2">
+            <p className="text-[8px] md:text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none mb-1">Profile Strength</p>
+            <div className="flex items-center gap-2">
+              <div className="w-20 sm:w-32 h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                 <div className="h-full bg-emerald-500 rounded-full transition-all duration-1000" style={{ width: `${profileStrength}%` }} />
               </div>
-              <span className="text-xs font-bold text-emerald-600">{profileStrength}%</span>
+              <span className="text-[10px] md:text-xs font-bold text-emerald-600">{profileStrength}%</span>
             </div>
           </div>
           <Button
             size="sm"
-            className="rounded-xl px-4 py-2 h-auto"
+            className="rounded-xl px-3 md:px-4 py-1.5 md:py-2 h-auto text-[10px] md:text-xs"
             onClick={() => onNavigate('profile')}
           >
             Complete
@@ -73,14 +73,14 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.1 }}
           >
-            <Card className="p-4 md:p-6 border-amber-100 dark:border-slate-800 bg-white dark:bg-slate-900 transition-all hover:shadow-md rounded-[1.5rem]">
-              <div className="flex items-center gap-4">
-                <div className={`w-10 h-10 md:w-12 md:h-12 rounded-xl ${stat.bg} flex items-center justify-center shrink-0`}>
-                  <stat.icon className={stat.color} size={20} md:size={24} />
+            <Card className="p-3 md:p-6 border-amber-100 dark:border-slate-800 bg-white dark:bg-slate-900 transition-all hover:shadow-md rounded-[1.25rem] md:rounded-[1.5rem]">
+              <div className="flex items-center gap-3 md:gap-4">
+                <div className={`w-9 h-9 md:w-12 md:h-12 rounded-xl ${stat.bg} flex items-center justify-center shrink-0`}>
+                  <stat.icon className={stat.color} size={18} md:size={24} />
                 </div>
-                <div>
-                  <p className="text-[10px] md:text-xs font-bold text-slate-400 uppercase tracking-wider">{stat.label}</p>
-                  <p className="text-lg md:text-2xl font-bold text-slate-900 dark:text-white">{stat.value}</p>
+                <div className="min-w-0">
+                  <p className="text-[9px] md:text-xs font-bold text-slate-400 uppercase tracking-wider truncate">{stat.label}</p>
+                  <p className="text-base md:text-2xl font-bold text-slate-900 dark:text-white truncate">{stat.value}</p>
                 </div>
               </div>
             </Card>

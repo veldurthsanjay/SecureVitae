@@ -55,11 +55,11 @@ export function TopNav({ onPostJob, activeTab, setActiveTab, onOpenMessages }: T
   const displayInitial = user?.name?.[0]?.toUpperCase() || user?.email?.[0]?.toUpperCase() || 'S';
 
   return (
-    <header className="h-16 md:h-20 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 md:px-6 lg:px-8 flex items-center justify-between sticky top-0 z-30 shadow-sm transition-colors duration-200">
+    <header className="h-16 md:h-20 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-3 md:px-6 lg:px-8 flex items-center justify-between sticky top-0 z-50 shadow-sm transition-all duration-200 overflow-hidden">
       {/* Left Section: Logo - Responsive width */}
       <div className="flex-shrink-0 flex items-center pr-2 md:w-48 lg:w-64">
-        <div className="flex items-center gap-2 md:gap-3 cursor-pointer" onClick={() => setActiveTab('dashboard')}>
-          <div className="w-12 h-12 md:w-13 md:h-15 shrink-0">
+        <div className="flex items-center gap-2 md:gap-3 cursor-pointer select-none" onClick={() => setActiveTab('dashboard')}>
+          <div className="w-10 h-10 md:w-13 md:h-15 shrink-0">
             <img 
               src="/assets/securevitae.png"
               alt="SecureVitae Logo" 
@@ -67,9 +67,9 @@ export function TopNav({ onPostJob, activeTab, setActiveTab, onOpenMessages }: T
               referrerPolicy="no-referrer"
             />
           </div>
-          <div className="flex flex-col">
-            <h1 className="text-sm md:text-xl font-bold text-slate-900 dark:text-white tracking-tight">SecureVitae</h1>
-            <p className="text-[7px] md:text-[10px] text-emerald-600 font-bold uppercase tracking-widest leading-none">
+          <div className="flex flex-col min-w-0">
+            <h1 className="text-xs md:text-xl font-bold text-slate-900 dark:text-white tracking-tight truncate">SecureVitae</h1>
+            <p className="text-[6px] md:text-[10px] text-emerald-600 font-bold uppercase tracking-widest leading-none truncate">
               {user?.role === 'hr' ? 'Enterprise' : 'Job Seeker'}
             </p>
           </div>

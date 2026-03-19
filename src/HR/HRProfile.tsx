@@ -78,7 +78,7 @@ export function HRProfile() {
           <div className="absolute inset-0 opacity-20 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')]" />
         </div>
         
-        <div className="px-8 -mt-20 flex flex-col md:flex-row items-end gap-6">
+        <div className="px-4 sm:px-8 -mt-16 md:-mt-20 flex flex-col md:flex-row items-center md:items-end gap-4 md:gap-6 text-center md:text-left">
           <div className="relative group">
             <div className="w-32 h-32 md:w-40 md:h-40 rounded-[2rem] bg-white dark:bg-slate-900 p-1.5 shadow-2xl">
               <div className="w-full h-full rounded-[1.7rem] bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 text-4xl font-bold border-4 border-white dark:border-slate-900">
@@ -91,13 +91,13 @@ export function HRProfile() {
           </div>
           
           <div className="flex-1 pb-4">
-            <div className="flex flex-wrap items-center gap-3 mb-2">
-              <h1 className="text-3xl font-bold text-slate-900 dark:text-white">{user.name}</h1>
-              <Badge className="bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border-emerald-100 dark:border-emerald-900/40 py-1 px-3 flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center justify-center md:justify-start gap-3 mb-2">
+              <h1 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white">{user.name}</h1>
+              <Badge className="bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border-emerald-100 dark:border-emerald-900/40 py-1 px-3 flex items-center gap-1.5 text-[10px] md:text-xs">
                 <ShieldCheck size={14} /> Verified Recruiter
               </Badge>
             </div>
-            <div className="flex flex-wrap items-center gap-4 text-slate-500 dark:text-slate-400 font-medium">
+            <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 text-slate-500 dark:text-slate-400 font-medium text-sm md:text-base">
               <div className="flex items-center gap-1.5">
                 <Briefcase size={16} />
                 {company?.hrRole || 'Talent Acquisition'}
@@ -109,10 +109,10 @@ export function HRProfile() {
             </div>
           </div>
           
-          <div className="pb-4">
+          <div className="pb-4 w-full md:w-auto">
             <Button 
               onClick={() => setIsEditing(true)}
-              className="rounded-xl px-6 py-2.5 flex items-center gap-2 font-bold shadow-lg shadow-emerald-600/20"
+              className="w-full md:w-auto rounded-xl px-6 py-2.5 flex items-center justify-center gap-2 font-bold shadow-lg shadow-emerald-600/20"
             >
               <Edit3 size={18} />
               Edit Profile
@@ -269,9 +269,9 @@ export function HRProfile() {
               exit={{ scale: 0.9, opacity: 0 }}
               className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl overflow-hidden"
             >
-              <div className="p-8 md:p-10">
-                <div className="flex justify-between items-center mb-8">
-                  <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Edit Profile</h2>
+              <div className="p-6 md:p-10">
+                <div className="flex justify-between items-center mb-6 md:mb-8">
+                  <h2 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white">Edit Profile</h2>
                   <button onClick={() => setIsEditing(false)} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors">
                     <X size={24} className="text-slate-400" />
                   </button>
@@ -402,17 +402,17 @@ export function HRProfile() {
                   </div>
                 </div>
 
-                <div className="mt-10 flex gap-4">
+                <div className="mt-8 md:mt-10 flex flex-col sm:flex-row gap-3 md:gap-4">
                   <Button 
                     variant="outline" 
                     onClick={() => setIsEditing(false)}
-                    className="flex-1 py-4 rounded-2xl font-bold dark:border-slate-800"
+                    className="flex-1 py-3 md:py-4 rounded-xl md:rounded-2xl font-bold dark:border-slate-800 order-2 sm:order-1"
                   >
                     Cancel
                   </Button>
                   <Button 
                     onClick={handleSave}
-                    className="flex-1 py-4 rounded-2xl font-bold shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2"
+                    className="flex-1 py-3 md:py-4 rounded-xl md:rounded-2xl font-bold shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 order-1 sm:order-2"
                   >
                     <Save size={20} />
                     Save Changes

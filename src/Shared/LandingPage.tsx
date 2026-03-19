@@ -89,7 +89,7 @@ export default function LandingPage() {
               Verified Network
             </div>
 
-            <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 dark:text-white leading-tight">
+            <h1 className="text-2xl sm:text-4xl font-bold text-slate-900 dark:text-white leading-tight px-2">
               The World's Most <span className="text-emerald-600 dark:text-emerald-400">Trusted</span> Job Portal.
             </h1>
           </div>
@@ -121,7 +121,7 @@ export default function LandingPage() {
                     {slides[currentSlide].title}
                   </h2>
 
-                  <p className="text-slate-600 dark:text-slate-400 text-sm sm:text-base leading-relaxed px-2">
+                  <p className="text-slate-600 dark:text-slate-400 text-[13px] sm:text-base leading-relaxed px-1">
                     {slides[currentSlide].description}
                   </p>
                 </motion.div>
@@ -245,11 +245,11 @@ export default function LandingPage() {
             { label: "Fake Jobs Blocked", value: "450k+" },
             { label: "Active Talent", value: "2M+" }
           ].map((stat, i) => (
-            <div key={i} className="text-center px-4 sm:px-6 py-6 sm:py-8 rounded-2xl border border-amber-100 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
-              <div className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-2">
+            <div key={i} className="text-center px-2 sm:px-6 py-4 sm:py-8 rounded-2xl border border-amber-100 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+              <div className="text-lg sm:text-3xl font-bold text-slate-900 dark:text-white mb-1 md:mb-2">
                 {stat.value}
               </div>
-              <div className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
+              <div className="text-[10px] sm:text-sm text-slate-500 dark:text-slate-400 font-medium leading-none">
                 {stat.label}
               </div>
             </div>

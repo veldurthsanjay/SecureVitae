@@ -190,67 +190,52 @@ export function JobsManagement({ onPostJob }: { onPostJob: () => void }) {
                   </div>
 
                   {/* Stats + Actions */}
-
-                  <div className="flex items-center gap-8">
-
-                    <div className="text-center relative group">
-
-                      <div className="flex items-center gap-1 justify-center">
-                        <p className="text-[10px] text-slate-400 uppercase font-bold tracking-tighter">
-                          Applicants
+                  <div className="flex flex-wrap items-center gap-4 sm:gap-6 lg:gap-8 mt-4 lg:mt-0">
+                    <div className="flex items-center gap-6 sm:gap-8">
+                      <div className="text-center relative group">
+                        <div className="flex items-center gap-1 justify-center">
+                          <p className="text-[10px] text-slate-400 uppercase font-bold tracking-tighter">
+                            Applicants
+                          </p>
+                          <span className="flex h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                        </div>
+                        <div className="flex items-center gap-1 justify-center mt-0.5">
+                          <Users size={16} className="text-slate-400" />
+                          <span className="font-bold text-lg tabular-nums">
+                            {getApplicantCount(job.id)}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="text-center">
+                        <p className="text-xs text-slate-400 uppercase">
+                          Posted
                         </p>
-                        <span className="flex h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                        <p className="text-sm font-bold">
+                          {formatDate(job.postedAt)}
+                        </p>
                       </div>
-
-                      <div className="flex items-center gap-1 justify-center mt-0.5">
-
-                        <Users size={16} className="text-slate-400" />
-
-                        <span className="font-bold text-lg tabular-nums">
-                          {getApplicantCount(job.id)}
-                        </span>
-
-                      </div>
-
                     </div>
 
-                    <div className="text-center">
-
-                      <p className="text-xs text-slate-400 uppercase">
-                        Posted
-                      </p>
-
-                      <p className="text-sm font-bold">
-                        {formatDate(job.postedAt)}
-                      </p>
-
-                    </div>
-
-                    <div className="flex gap-2">
-
+                    <div className="flex gap-2 ml-auto lg:ml-0">
                       <Button
                         variant="outline"
                         size="sm"
                         onClick={() => setSelectedJob(job)}
+                        className="px-3"
                       >
                         <Eye size={16} />
                         View
                       </Button>
-
-                      {/* DELETE BUTTON */}
-
                       <Button
                         variant="outline"
                         size="sm"
-                        className="text-red-600 border-red-300 hover:bg-red-50"
+                        className="text-red-600 border-red-300 hover:bg-red-50 px-3"
                         onClick={() => setDeleteModal(job)}
                       >
                         <Trash2 size={16} />
                         Delete
                       </Button>
-
                     </div>
-
                   </div>
 
                 </div>

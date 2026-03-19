@@ -132,50 +132,50 @@ export function ApplicationsTracker() {
                   </div>
                 )}
 
-                <div className="p-6 md:p-8">
+                <div className="p-5 sm:p-8">
                   {/* Header row */}
-                  <div className="flex items-start justify-between gap-4 mb-6">
-                    <div className="flex items-start gap-4">
+                  <div className="flex flex-col sm:flex-row items-start justify-between gap-4 mb-6">
+                    <div className="flex items-start gap-3 sm:gap-4 min-w-0">
                       <div className={cn(
-                        "w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 border",
+                        "w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0 border",
                         isOffer ? "bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800" :
                         isRejected ? "bg-red-50 dark:bg-red-900/20 border-red-100 dark:border-red-800" :
                         "bg-slate-50 dark:bg-slate-800 border-slate-100 dark:border-slate-700"
                       )}>
-                        <Briefcase size={26} className={cn(
+                        <Briefcase size={22} sm:size={26} className={cn(
                           isOffer ? "text-amber-600" : isRejected ? "text-red-400" : "text-emerald-600"
                         )} />
                       </div>
-                      <div>
-                        <h3 className="text-lg font-bold text-slate-900 dark:text-white leading-tight">
+                      <div className="min-w-0">
+                        <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight truncate">
                           {job?.title || app.jobTitle || 'Position'}
                         </h3>
-                        <p className="text-emerald-600 dark:text-emerald-400 font-bold text-sm mt-0.5">
+                        <p className="text-emerald-600 dark:text-emerald-400 font-bold text-xs sm:text-sm mt-0.5 truncate">
                           {job?.companyName || app.companyName || 'Company'}
                         </p>
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5 text-xs text-slate-400">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5 text-[10px] sm:text-xs text-slate-400">
                           {(job?.location || job?.city) && (
-                            <span className="flex items-center gap-1"><MapPin size={11} />{job.location || job.city}</span>
+                            <span className="flex items-center gap-1"><MapPin size={10} />{job.location || job.city}</span>
                           )}
                           {(job?.jobType || job?.type) && (
-                            <span className="flex items-center gap-1"><Briefcase size={11} />{job.jobType || job.type}</span>
+                            <span className="flex items-center gap-1"><Briefcase size={10} />{job.jobType || job.type}</span>
                           )}
                           <span className="flex items-center gap-1">
-                            <Clock size={11} /> Applied {formatDate(app.appliedAt)}
+                            <Clock size={10} /> {formatDate(app.appliedAt)}
                           </span>
                         </div>
                       </div>
                     </div>
 
-                    <div className="flex flex-col items-end gap-2 shrink-0">
-                      <Badge className={cn("px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border", statusBadgeClass(app.status))}>
+                    <div className="flex flex-row sm:flex-col items-center sm:items-end justify-between sm:justify-start w-full sm:w-auto gap-2 shrink-0 border-t sm:border-t-0 pt-3 sm:pt-0 border-slate-50 dark:border-slate-800/50">
+                      <Badge className={cn("px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full text-[9px] sm:text-xs font-bold uppercase tracking-wider border", statusBadgeClass(app.status))}>
                         {app.status === 'offer' ? '🎉 Offer' :
                          app.status === 'rejected' ? '✕ Not Selected' :
                          app.status.charAt(0).toUpperCase() + app.status.slice(1)}
                       </Badge>
                       {app.matchScore > 0 && (
-                        <span className="text-xs text-slate-400">
-                          AI Match: <strong className="text-slate-600 dark:text-slate-300">{app.matchScore}%</strong>
+                        <span className="text-[10px] sm:text-xs text-slate-400">
+                          Match: <strong className="text-slate-600 dark:text-emerald-400">{app.matchScore}%</strong>
                         </span>
                       )}
                     </div>
@@ -185,23 +185,23 @@ export function ApplicationsTracker() {
                   {!isRejected && (
                     <div className="mb-6">
                       {/* Step labels + icons */}
-                      <div className="flex items-start justify-between relative z-10 mb-3">
+                      <div className="flex items-start justify-between relative z-10 mb-3 gap-1">
                         {PIPELINE_STEPS.map((step, idx) => {
                           const done = idx <= stepIndex;
                           const current = idx === stepIndex;
                           return (
-                            <div key={step.id} className="flex flex-col items-center gap-1.5 flex-1">
+                            <div key={step.id} className="flex flex-col items-center gap-1.5 flex-1 min-w-0">
                               <div className={cn(
-                                "w-9 h-9 rounded-xl flex items-center justify-center transition-all duration-500",
+                                "w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl flex items-center justify-center transition-all duration-500 shrink-0",
                                 done && !current ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/30" :
-                                current && isOffer ? "bg-amber-500 text-white shadow-md shadow-amber-500/30 ring-4 ring-amber-100 dark:ring-amber-900/40" :
-                                current ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/30 ring-4 ring-emerald-100 dark:ring-emerald-900/30" :
+                                current && isOffer ? "bg-amber-500 text-white shadow-md shadow-amber-500/30 ring-2 sm:ring-4 ring-amber-100 dark:ring-amber-900/40" :
+                                current ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/30 ring-2 sm:ring-4 ring-emerald-100 dark:ring-emerald-900/30" :
                                 "bg-slate-100 dark:bg-slate-800 text-slate-300 dark:text-slate-600"
                               )}>
-                                <step.icon size={17} />
+                                <step.icon size={14} sm:size={17} />
                               </div>
                               <span className={cn(
-                                "text-[10px] font-bold uppercase tracking-wider text-center leading-tight",
+                                "text-[8px] sm:text-[10px] font-bold uppercase tracking-tighter sm:tracking-wider text-center leading-tight truncate w-full px-0.5",
                                 done ? (isOffer && current ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400") :
                                 "text-slate-300 dark:text-slate-600"
                               )}>{step.label}</span>
