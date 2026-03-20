@@ -18,8 +18,11 @@ import EmailVerificationPage from './Shared/EmailVerificationPage';
 
 function ProtectedRoute({ children, role }: { children: React.ReactNode; role?: string }) {
   const { user, loading } = useAuth();
+  const isOffline = useNetworkStatus();
 
   if (loading) return <LoadingSpinner fullscreen label="Verifying Session" />;
+  if (isOffline) return <>{children}</>; // Stay on current page if offline
+
   if (!user) return <Navigate to="/login" />;
   if (!user.isEmailVerified && user.role !== 'admin') return <Navigate to="/verify-email" />;
 
@@ -37,8 +40,11 @@ function ProtectedRoute({ children, role }: { children: React.ReactNode; role?: 
 
 function HRRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
+  const isOffline = useNetworkStatus();
 
   if (loading) return <LoadingSpinner fullscreen label="Verifying HR Credentials" />;
+  if (isOffline) return <>{children}</>; // Stay on current page if offline
+  
   if (!user) return <Navigate to="/login" />;
   if (user.role !== 'hr') return <Navigate to="/role-selection" />;
 
