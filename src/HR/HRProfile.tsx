@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  User, 
-  Building2, 
-  Mail, 
-  Globe, 
-  Linkedin, 
-  ShieldCheck, 
-  MapPin, 
-  Edit3, 
+import {
+  User,
+  Building2,
+  Mail,
+  Globe,
+  Linkedin,
+  ShieldCheck,
+  MapPin,
+  Edit3,
   Camera,
   ExternalLink,
   Briefcase,
@@ -74,14 +74,14 @@ export function HRProfile() {
     <div className="max-w-5xl mx-auto space-y-8">
       {/* Header Profile Section */}
       <div className="relative">
-        <div className="h-48 md:h-64 bg-gradient-to-r from-emerald-600 to-teal-700 rounded-[2.5rem] overflow-hidden shadow-lg">
+        <div className="h-48 md:h-64 bg-gradient-to-r from-emerald-600 to-teal-700 rounded-2xl overflow-hidden shadow-lg">
           <div className="absolute inset-0 opacity-20 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')]" />
         </div>
-        
+
         <div className="px-4 sm:px-8 -mt-16 md:-mt-20 flex flex-col md:flex-row items-center md:items-end gap-4 md:gap-6 text-center md:text-left">
           <div className="relative group">
-            <div className="w-32 h-32 md:w-40 md:h-40 rounded-[2rem] bg-white dark:bg-slate-900 p-1.5 shadow-2xl">
-              <div className="w-full h-full rounded-[1.7rem] bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 text-4xl font-bold border-4 border-white dark:border-slate-900">
+            <div className="w-32 h-32 md:w-40 md:h-40 rounded-xl bg-white dark:bg-slate-900 p-1.5 shadow-2xl">
+              <div className="w-full h-full rounded-lg bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 text-4xl font-bold border-4 border-white dark:border-slate-900">
                 {user.name?.[0] || user.email?.[0]}
               </div>
             </div>
@@ -89,7 +89,7 @@ export function HRProfile() {
               <Camera size={20} />
             </button>
           </div>
-          
+
           <div className="flex-1 pb-4">
             <div className="flex flex-wrap items-center justify-center md:justify-start gap-3 mb-2">
               <h1 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white">{user.name}</h1>
@@ -108,9 +108,9 @@ export function HRProfile() {
               </div>
             </div>
           </div>
-          
+
           <div className="pb-4 w-full md:w-auto">
-            <Button 
+            <Button
               onClick={() => setIsEditing(true)}
               className="w-full md:w-auto rounded-xl px-6 py-2.5 flex items-center justify-center gap-2 font-bold shadow-lg shadow-emerald-600/20"
             >
@@ -124,12 +124,12 @@ export function HRProfile() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Left Column: Personal & Contact Info */}
         <div className="lg:col-span-1 space-y-6">
-          <Card className="p-6 rounded-[2rem] border-slate-100 dark:border-slate-800 shadow-sm">
+          <Card className="p-6 rounded-xl border-slate-100 dark:border-slate-800 shadow-sm">
             <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-2">
               <User size={20} className="text-emerald-600" />
               Contact Information
             </h3>
-            
+
             <div className="space-y-5">
               <div className="group">
                 <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Work Email</p>
@@ -138,7 +138,7 @@ export function HRProfile() {
                   <span className="font-medium truncate">{company?.workEmail || user.email}</span>
                 </div>
               </div>
-              
+
               <div className="group">
                 <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Official Email</p>
                 <div className="flex items-center gap-3 text-slate-700 dark:text-slate-300">
@@ -149,9 +149,9 @@ export function HRProfile() {
 
               <div className="group">
                 <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">LinkedIn Profile</p>
-                <a 
-                  href={company?.linkedin} 
-                  target="_blank" 
+                <a
+                  href={company?.linkedin}
+                  target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-3 text-emerald-600 hover:text-emerald-700 transition-colors"
                 >
@@ -163,7 +163,7 @@ export function HRProfile() {
             </div>
           </Card>
 
-          <Card className="p-6 rounded-[2rem] border-slate-100 dark:border-slate-800 shadow-sm bg-emerald-50/30 dark:bg-emerald-900/10">
+          <Card className="p-6 rounded-xl border-slate-100 dark:border-slate-800 shadow-sm bg-emerald-50/30 dark:bg-emerald-900/10">
             <div className="flex items-center gap-4 mb-4">
               <div className="w-12 h-12 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
                 <ShieldCheck size={24} />
@@ -181,15 +181,15 @@ export function HRProfile() {
 
         {/* Right Column: Company Details */}
         <div className="lg:col-span-2 space-y-6">
-          <Card className="p-8 rounded-[2rem] border-slate-100 dark:border-slate-800 shadow-sm">
+          <Card className="p-8 rounded-2xl border-slate-100 dark:border-slate-800 shadow-sm">
             <div className="flex items-center justify-between mb-8">
               <h3 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <Building2 size={24} className="text-emerald-600" />
                 Company Details
               </h3>
-              <Button 
-                variant="ghost" 
-                size="sm" 
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => setIsEditing(true)}
                 className="text-emerald-600 font-bold"
               >
@@ -202,7 +202,7 @@ export function HRProfile() {
                 <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Company Name</p>
                 <p className="text-lg font-bold text-slate-900 dark:text-white">{company?.companyName}</p>
               </div>
-              
+
               <div className="space-y-1">
                 <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Registration ID (CIN)</p>
                 <p className="text-lg font-bold text-slate-900 dark:text-white font-mono">{company?.cin}</p>
@@ -210,9 +210,9 @@ export function HRProfile() {
 
               <div className="space-y-1">
                 <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Website</p>
-                <a 
-                  href={company?.website} 
-                  target="_blank" 
+                <a
+                  href={company?.website}
+                  target="_blank"
                   rel="noopener noreferrer"
                   className="text-lg font-bold text-emerald-600 flex items-center gap-2 hover:underline"
                 >
@@ -239,17 +239,17 @@ export function HRProfile() {
             </div>
           </Card>
         </div>
-          <Card className="p-6 rounded-[2rem] border-red-50 dark:border-red-900/20 shadow-sm bg-red-50/20 dark:bg-red-900/5">
-            <h4 className="font-bold text-slate-900 dark:text-white mb-4">Account Actions</h4>
-            <Button 
-              variant="outline" 
-              onClick={logout}
-              className="w-full rounded-xl border-red-200 dark:border-red-900/40 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 flex items-center justify-center gap-2 font-bold"
-            >
-              <LogOut size={18} />
-              Sign Out
-            </Button>
-          </Card>
+        <Card className="p-6 rounded-xl border-red-50 dark:border-red-900/20 shadow-sm bg-red-50/20 dark:bg-red-900/5">
+          <h4 className="font-bold text-slate-900 dark:text-white mb-4">Account Actions</h4>
+          <Button
+            variant="outline"
+            onClick={logout}
+            className="w-full rounded-xl border-red-200 dark:border-red-900/40 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 flex items-center justify-center gap-2 font-bold"
+          >
+            <LogOut size={18} />
+            Sign Out
+          </Button>
+        </Card>
       </div>
 
       {/* Edit Profile Modal */}
@@ -267,7 +267,7 @@ export function HRProfile() {
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
-              className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl overflow-hidden"
+              className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-xl shadow-2xl overflow-hidden flex flex-col border border-slate-200 dark:border-slate-800"
             >
               <div className="p-6 md:p-10">
                 <div className="flex justify-between items-center mb-6 md:mb-8">
@@ -283,43 +283,43 @@ export function HRProfile() {
                       <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
                         Full Name {isFieldVerified('name') && <Lock size={12} className="text-emerald-500" />}
                       </label>
-                      <input 
+                      <input
                         type="text"
                         disabled={isFieldVerified('name')}
                         value={formData.name}
                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                        className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white disabled:opacity-50 disabled:cursor-not-allowed"
                       />
                     </div>
                     <div className="space-y-2">
                       <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
                         HR Role {isFieldVerified('hrRole') && <Lock size={12} className="text-emerald-500" />}
                       </label>
-                      <input 
+                      <input
                         type="text"
                         disabled={isFieldVerified('hrRole')}
                         value={formData.hrRole}
                         onChange={(e) => setFormData({ ...formData, hrRole: e.target.value })}
-                        className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white disabled:opacity-50 disabled:cursor-not-allowed"
                       />
                     </div>
                     <div className="space-y-2">
                       <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
                         Company Name {isFieldVerified('companyName') && <Lock size={12} className="text-emerald-500" />}
                       </label>
-                      <input 
+                      <input
                         type="text"
                         disabled={isFieldVerified('companyName')}
                         value={formData.companyName}
                         onChange={(e) => setFormData({ ...formData, companyName: e.target.value })}
-                        className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white disabled:opacity-50 disabled:cursor-not-allowed"
                       />
                     </div>
                     <div className="space-y-2">
                       <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
                         CIN {isFieldVerified('cin') && <Lock size={12} className="text-emerald-500" />}
                       </label>
-                      <input 
+                      <input
                         type="text"
                         disabled={isFieldVerified('cin')}
                         value={formData.cin}
@@ -331,67 +331,67 @@ export function HRProfile() {
                       <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
                         Work Email {isFieldVerified('workEmail') && <Lock size={12} className="text-emerald-500" />}
                       </label>
-                      <input 
+                      <input
                         type="email"
                         disabled={isFieldVerified('workEmail')}
                         value={formData.workEmail}
                         onChange={(e) => setFormData({ ...formData, workEmail: e.target.value })}
-                        className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white disabled:opacity-50 disabled:cursor-not-allowed"
                       />
                     </div>
                     <div className="space-y-2">
                       <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
                         Official Email {isFieldVerified('officialEmail') && <Lock size={12} className="text-emerald-500" />}
                       </label>
-                      <input 
+                      <input
                         type="email"
                         disabled={isFieldVerified('officialEmail')}
                         value={formData.officialEmail}
                         onChange={(e) => setFormData({ ...formData, officialEmail: e.target.value })}
-                        className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white disabled:opacity-50 disabled:cursor-not-allowed"
                       />
                     </div>
                     <div className="space-y-2">
                       <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
                         Website {isFieldVerified('website') && <Lock size={12} className="text-emerald-500" />}
                       </label>
-                      <input 
+                      <input
                         type="text"
                         disabled={isFieldVerified('website')}
                         value={formData.website}
                         onChange={(e) => setFormData({ ...formData, website: e.target.value })}
-                        className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white disabled:opacity-50 disabled:cursor-not-allowed"
                       />
                     </div>
                     <div className="space-y-2">
                       <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
                         LinkedIn {isFieldVerified('linkedin') && <Lock size={12} className="text-emerald-500" />}
                       </label>
-                      <input 
+                      <input
                         type="text"
                         disabled={isFieldVerified('linkedin')}
                         value={formData.linkedin}
                         onChange={(e) => setFormData({ ...formData, linkedin: e.target.value })}
-                        className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white disabled:opacity-50 disabled:cursor-not-allowed"
                       />
                     </div>
                     <div className="space-y-2">
                       <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
                         Location {isFieldVerified('location') && <Lock size={12} className="text-emerald-500" />}
                       </label>
-                      <input 
+                      <input
                         type="text"
                         disabled={isFieldVerified('location')}
                         value={formData.location}
                         onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                        className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white disabled:opacity-50 disabled:cursor-not-allowed"
                       />
                     </div>
                     <div className="md:col-span-2 space-y-2">
                       <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
                         About the Company {isFieldVerified('about') && <Lock size={12} className="text-emerald-500" />}
                       </label>
-                      <textarea 
+                      <textarea
                         disabled={isFieldVerified('about')}
                         value={formData.about}
                         onChange={(e) => setFormData({ ...formData, about: e.target.value })}
@@ -403,14 +403,14 @@ export function HRProfile() {
                 </div>
 
                 <div className="mt-8 md:mt-10 flex flex-col sm:flex-row gap-3 md:gap-4">
-                  <Button 
-                    variant="outline" 
+                  <Button
+                    variant="outline"
                     onClick={() => setIsEditing(false)}
                     className="flex-1 py-3 md:py-4 rounded-xl md:rounded-2xl font-bold dark:border-slate-800 order-2 sm:order-1"
                   >
                     Cancel
                   </Button>
-                  <Button 
+                  <Button
                     onClick={handleSave}
                     className="flex-1 py-3 md:py-4 rounded-xl md:rounded-2xl font-bold shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 order-1 sm:order-2"
                   >

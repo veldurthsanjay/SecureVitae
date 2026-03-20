@@ -68,8 +68,8 @@ export function ApplicationsTracker() {
           <h2 className="text-2xl md:text-4xl font-bold text-slate-900 dark:text-white mb-2">My Applications</h2>
           <p className="text-slate-500 dark:text-slate-400 text-sm md:text-lg">Track the status of your job applications in real-time.</p>
         </div>
-        <Card className="p-16 text-center border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-[2rem]">
-          <div className="w-20 h-20 bg-slate-50 dark:bg-slate-800 rounded-3xl flex items-center justify-center mx-auto mb-6">
+        <Card className="p-16 text-center border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl">
+          <div className="w-20 h-20 bg-slate-50 dark:bg-slate-800 rounded-2xl flex items-center justify-center mx-auto mb-6">
             <Briefcase className="text-slate-200 dark:text-slate-700" size={40} />
           </div>
           <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">No applications yet</h3>
@@ -114,7 +114,7 @@ export function ApplicationsTracker() {
               transition={{ delay: i * 0.06 }}
             >
               <Card className={cn(
-                "overflow-hidden border transition-all duration-300 rounded-[2rem]",
+                "overflow-hidden border transition-all duration-300 rounded-2xl",
                 isRejected ? "border-red-100 dark:border-red-900/30 bg-white dark:bg-slate-900" :
                 isOffer ? "border-amber-200 dark:border-amber-800 bg-white dark:bg-slate-900 shadow-amber-100 dark:shadow-amber-900/10 shadow-xl" :
                 "border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 hover:shadow-lg"

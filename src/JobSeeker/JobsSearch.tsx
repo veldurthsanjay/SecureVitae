@@ -145,7 +145,7 @@ export function JobsSearch() {
             exit={{ height: 0, opacity: 0 }}
             className="overflow-hidden"
           >
-            <Card className="p-6 md:p-8 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-[2rem] shadow-sm">
+            <Card className="p-6 md:p-8 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl shadow-sm">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {/* Location Filter */}
                 <div className="space-y-2">
@@ -237,7 +237,7 @@ export function JobsSearch() {
 
       {/* Job Grid */}
       {filteredJobs.length === 0 ? (
-        <div className="py-32 text-center bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 transition-colors duration-200">
+        <div className="py-32 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 transition-colors duration-200">
           <div className="w-20 h-20 bg-slate-50 dark:bg-slate-800 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-sm">
             <Briefcase className="text-slate-200 dark:text-slate-700" size={40} />
           </div>
@@ -253,7 +253,7 @@ export function JobsSearch() {
               animate={{ opacity: 1, y: 0 }}
               layout
             >
-              <Card className="flex flex-col h-full hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 border-blue-100 dark:border-slate-800 p-6 md:p-8 rounded-[2rem] bg-white dark:bg-slate-900 group">
+              <Card className="flex flex-col h-full hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 border-blue-100 dark:border-slate-800 p-6 md:p-8 rounded-2xl bg-white dark:bg-slate-900 group">
                 <div className="flex justify-between items-start mb-8">
                   <div className="w-14 h-14 bg-slate-50 dark:bg-slate-800 rounded-2xl flex items-center justify-center shadow-inner group-hover:bg-emerald-50 dark:group-hover:bg-emerald-900/20 transition-colors">
                     <Briefcase className="text-emerald-600 dark:text-emerald-400" size={28} />

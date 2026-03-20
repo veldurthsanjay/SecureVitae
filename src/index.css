@@ -29,7 +29,7 @@
     -webkit-tap-highlight-color: transparent;
   }
   body {
-    @apply font-sans text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-950 antialiased transition-colors duration-200;
+    @apply font-sans text-slate-900 dark:text-slate-100 bg-[#f4f7fa] dark:bg-slate-950 antialiased transition-colors duration-200;
     overflow-x: hidden;
     width: 100%;
     min-width: 320px;

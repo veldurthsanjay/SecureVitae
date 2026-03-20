@@ -96,7 +96,7 @@ export default function LandingPage() {
 
           <div className="w-full max-w-[90vw] sm:max-w-md">
             <div
-              className="relative h-[320px] sm:h-[380px] overflow-hidden rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-xl mx-auto"
+              className="relative h-[320px] sm:h-[380px] overflow-hidden rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-xl mx-auto"
               onMouseEnter={() => setIsPaused(true)}
               onMouseLeave={() => setIsPaused(false)}
               onTouchStart={() => setIsPaused(true)}
@@ -110,7 +110,7 @@ export default function LandingPage() {
                   transition={{ duration: 0.4 }}
                   className="absolute inset-0 flex flex-col items-center justify-center p-6 sm:p-10 text-center"
                 >
-                  <div className={cn("p-5 sm:p-6 rounded-3xl mb-5 sm:mb-8 shadow-inner", slides[currentSlide].bg)}>
+                  <div className={cn("p-5 sm:p-6 rounded-2xl mb-5 sm:mb-8 shadow-inner", slides[currentSlide].bg)}>
                     {(() => {
                       const Icon = slides[currentSlide].icon;
                       return <Icon size={40} className={slides[currentSlide].color} />;
@@ -189,7 +189,7 @@ export default function LandingPage() {
             </motion.div>
 
             <div className="flex-1 w-full">
-              <div className="relative h-[450px] overflow-hidden rounded-3xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-2xl">
+              <div className="relative h-[450px] overflow-hidden rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-2xl">
 
                 <AnimatePresence mode="wait">
                   <motion.div
@@ -200,7 +200,7 @@ export default function LandingPage() {
                     transition={{ duration: 0.4 }}
                     className="absolute inset-0 flex flex-col items-center justify-center p-12 text-center"
                   >
-                    <div className={cn("p-6 rounded-3xl mb-8 shadow-inner", slides[currentSlide].bg)}>
+                    <div className={cn("p-6 rounded-2xl mb-8 shadow-inner", slides[currentSlide].bg)}>
                       {(() => {
                         const Icon = slides[currentSlide].icon;
                         return <Icon size={56} className={slides[currentSlide].color} />;
@@ -245,7 +245,7 @@ export default function LandingPage() {
             { label: "Fake Jobs Blocked", value: "450k+" },
             { label: "Active Talent", value: "2M+" }
           ].map((stat, i) => (
-            <div key={i} className="text-center px-2 sm:px-6 py-4 sm:py-8 rounded-2xl border border-amber-100 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+            <div key={i} className="text-center px-2 sm:px-6 py-4 sm:py-8 rounded-xl border border-amber-100 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
               <div className="text-lg sm:text-3xl font-bold text-slate-900 dark:text-white mb-1 md:mb-2">
                 {stat.value}
               </div>

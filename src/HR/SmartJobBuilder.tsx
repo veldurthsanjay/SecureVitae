@@ -333,7 +333,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
                 <select
                   value={formData.industry}
                   onChange={e => handleInputChange('industry', e.target.value)}
-                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 appearance-none transition-all dark:text-slate-200"
+                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 appearance-none transition-all dark:text-slate-200"
                 >
                   <option value="">Select Industry</option>
                   {industryOptions.map(ind => <option key={ind} value={ind}>{ind}</option>)}
@@ -345,7 +345,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
                 <select
                   value={formData.department}
                   onChange={e => handleInputChange('department', e.target.value)}
-                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 appearance-none transition-all dark:text-slate-200"
+                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500/20 focus:focus:border-emerald-400 appearance-none transition-all dark:text-slate-200"
                 >
                   <option value="">Select Department</option>
                   {departments.map(dept => <option key={dept} value={dept}>{dept}</option>)}
@@ -359,7 +359,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
                 <select
                   value={formData.type}
                   onChange={e => handleInputChange('type', e.target.value)}
-                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 appearance-none transition-all dark:text-slate-200"
+                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 appearance-none transition-all dark:text-slate-200"
                 >
                   {jobTypes.map(type => <option key={type} value={type}>{type}</option>)}
                 </select>
@@ -370,7 +370,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
                 <select
                   value={formData.workMode}
                   onChange={e => handleInputChange('workMode', e.target.value)}
-                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 appearance-none transition-all dark:text-slate-200"
+                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 appearance-none transition-all dark:text-slate-200"
                 >
                   {workModes.map(mode => <option key={mode} value={mode}>{mode}</option>)}
                 </select>
@@ -384,7 +384,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
                   type="number"
                   value={formData.openings}
                   onChange={e => handleInputChange('openings', e.target.value)}
-                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all dark:text-slate-200"
+                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all dark:text-slate-200"
                 />
               </div>
 
@@ -393,7 +393,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
                 <select
                   value={formData.experienceLevel}
                   onChange={e => handleInputChange('experienceLevel', e.target.value)}
-                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 appearance-none transition-all dark:text-slate-200"
+                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 appearance-none transition-all dark:text-slate-200"
                 >
                   {experienceLevels.map(level => <option key={level} value={level}>{level}</option>)}
                 </select>
@@ -406,8 +406,9 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
                 <select
                   value={formData.salaryCurrency}
                   onChange={e => handleInputChange('salaryCurrency', e.target.value)}
-                  className="w-full sm:w-1/3 px-3 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 appearance-none transition-all dark:text-slate-200 text-sm"
+                  className="w-full sm:w-1/3 px-3 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 appearance-none transition-all dark:text-slate-200 text-sm"
                 >
+
                   {currencies.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
                 <div className="flex items-center gap-3 w-full">
@@ -416,7 +417,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
                     type="number"
                     value={formData.salaryMin}
                     onChange={e => handleInputChange('salaryMin', e.target.value)}
-                    className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all dark:text-slate-200"
+                    className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all dark:text-slate-200"
                   />
                   <span className="text-slate-400">-</span>
                   <input
@@ -424,7 +425,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
                     type="number"
                     value={formData.salaryMax}
                     onChange={e => handleInputChange('salaryMax', e.target.value)}
-                    className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all dark:text-slate-200"
+                    className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all dark:text-slate-200"
                   />
                 </div>
               </div>
@@ -437,7 +438,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
           <div className="space-y-8">
             <div className="space-y-3">
               <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Required Skills (Mandatory)</label>
-              <div className="flex flex-wrap gap-3 p-4 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl min-h-[120px]">
+              <div className="flex flex-wrap gap-3 p-4 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg min-h-[120px]">
                 {formData.requiredSkills.map((skill, i) => (
                   <span key={i} className="px-4 py-2 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 text-sm font-semibold rounded-xl flex items-center gap-2">
                     {skill}
@@ -464,7 +465,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
 
             <div className="space-y-3">
               <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Target Education Levels (Mandatory)</label>
-              <div className="flex flex-wrap gap-3 p-4 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl min-h-[100px]">
+              <div className="flex flex-wrap gap-3 p-4 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg min-h-[100px]">
                 {formData.education.map((edu, i) => (
                   <span key={i} className="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-sm font-semibold rounded-xl flex items-center gap-2 border border-slate-200 dark:border-slate-700">
                     {edu}
@@ -495,7 +496,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
                 <select
                   value={formData.noticePeriod}
                   onChange={e => handleInputChange('noticePeriod', e.target.value)}
-                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 appearance-none transition-all dark:text-slate-200"
+                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 appearance-none transition-all dark:text-slate-200"
                 >
                   <option value="">Select Notice Period</option>
                   <option>Immediate</option>
@@ -533,7 +534,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
                 <input
                   value={formData.ageRange}
                   onChange={e => handleInputChange('ageRange', e.target.value)}
-                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all dark:text-slate-200"
+                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all dark:text-slate-200"
                   placeholder="e.g. 22 - 35"
                 />
               </div>
@@ -591,7 +592,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
               </div>
 
               {formData.questions.map((q, i) => (
-                <Card key={i} className="p-5 border-purple-100 dark:border-slate-700 rounded-xl space-y-4">
+                <Card key={i} className="p-5 border-purple-100 dark:border-slate-700 rounded-lg space-y-4">
                   <div className="flex items-center justify-between">
                     <select
                       value={q.type}
@@ -600,7 +601,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
                         newQs[i].type = e.target.value;
                         handleInputChange('questions', newQs);
                       }}
-                      className="text-sm font-semibold text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-800 px-4 py-2 rounded-xl outline-none border border-slate-200 dark:border-slate-700"
+                      className="text-sm font-semibold text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-800 px-4 py-2 rounded-lg outline-none border border-slate-200 dark:border-slate-700"
                     >
                       <option>Yes/No</option>
                       <option>Multiple Choice</option>
@@ -962,7 +963,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
         </div>
       </div>
 
-      <Card className="flex-1 flex flex-col overflow-hidden shadow-xl border-slate-200 dark:border-slate-800 rounded-3xl bg-white dark:bg-slate-900 transition-colors duration-200">
+      <Card className="flex-1 flex flex-col overflow-hidden shadow-xl border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 transition-colors duration-200">
         <div className="flex-1 overflow-y-auto p-6 md:p-10 no-scrollbar min-h-[500px]">
           <AnimatePresence mode="wait">
             <motion.div

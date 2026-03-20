@@ -8,11 +8,12 @@ import { cn } from '../lib/utils';
 interface HeaderProps {
   onAdd?: () => void;
   onOpenMessages?: () => void;
+  onOpenNotifications?: () => void;
   activeTab?: string;
   setActiveTab?: (tab: string) => void;
 }
 
-export function Header({ onAdd, onOpenMessages, activeTab, setActiveTab }: HeaderProps) {
+export function Header({ onAdd, onOpenMessages, onOpenNotifications, activeTab, setActiveTab }: HeaderProps) {
   const { user } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -45,7 +46,10 @@ export function Header({ onAdd, onOpenMessages, activeTab, setActiveTab }: Heade
           <MessageSquare size={20} />
         </button>
 
-        <button className="p-2 text-slate-400 dark:text-slate-500 hover:text-emerald-600 transition-colors relative">
+        <button 
+          onClick={() => onOpenNotifications?.()}
+          className="p-2 text-slate-400 dark:text-slate-500 hover:text-emerald-600 transition-colors relative"
+        >
           <Bell size={20} />
           <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-white dark:border-slate-900"></span>
         </button>

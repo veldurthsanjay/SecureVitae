@@ -8,11 +8,13 @@ import { ApplicationsTracker } from './ApplicationsTracker';
 import { CompaniesDirectory } from './CompaniesDirectory';
 import { ProfileManager } from './ProfileManager';
 import { MessagesDrawer } from '../Shared/MessagesDrawer';
+import { NotificationsDrawer } from '../Shared/NotificationsDrawer';
 import { BottomNav } from '../Shared/mobile/BottomNav';
 
 export default function JobSeekerDashboard() {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [isMessagesOpen, setIsMessagesOpen] = useState(false);
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
 
   const renderContent = () => {
     switch (activeTab) {
@@ -38,6 +40,7 @@ export default function JobSeekerDashboard() {
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         onOpenMessages={() => setIsMessagesOpen(true)}
+        onOpenNotifications={() => setIsNotificationsOpen(true)}
       />
       
       <main className="max-w-7xl mx-auto p-4 md:p-8 pb-24 md:pb-8">
@@ -55,6 +58,11 @@ export default function JobSeekerDashboard() {
       <MessagesDrawer 
         isOpen={isMessagesOpen} 
         onClose={() => setIsMessagesOpen(false)} 
+      />
+
+      <NotificationsDrawer 
+        isOpen={isNotificationsOpen} 
+        onClose={() => setIsNotificationsOpen(false)} 
       />
 
       {/* Mobile Bottom Navigation */}

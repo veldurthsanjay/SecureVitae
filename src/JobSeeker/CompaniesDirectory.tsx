@@ -46,7 +46,8 @@ export function CompaniesDirectory() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.05 }}
           >
-            <Card className="p-6 md:p-8 border-indigo-100 dark:border-slate-800 bg-white dark:bg-slate-900 hover:shadow-xl transition-all duration-300 rounded-[2rem] group cursor-pointer">
+            <Card className="p-6 md:p-8 border-indigo-100 dark:border-slate-800 bg-white dark:bg-slate-900 hover:shadow-xl transition-all duration-300 rounded-2xl group cursor-pointer">
+
               <div className="flex justify-between items-start mb-8">
                 <div className="w-16 h-16 bg-slate-50 dark:bg-slate-800 rounded-2xl flex items-center justify-center group-hover:bg-emerald-50 dark:group-hover:bg-emerald-900/20 transition-colors">
                   <Building2 size={32} className="text-slate-400 group-hover:text-emerald-600 transition-colors" />

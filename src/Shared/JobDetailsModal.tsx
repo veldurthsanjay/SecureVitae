@@ -63,13 +63,13 @@ export function JobDetailsModal({
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            className="relative w-full max-w-4xl max-h-[90vh] bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col border border-slate-200 dark:border-slate-800"
+            className="relative w-full max-w-4xl max-h-[90vh] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl overflow-hidden flex flex-col border border-slate-200 dark:border-slate-800"
           >
             {/* Header */}
             <div className="p-6 md:p-8 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 md:w-16 md:h-16 bg-white dark:bg-slate-800 rounded-2xl flex items-center justify-center shadow-sm border border-slate-100 dark:border-slate-700 shrink-0">
+                  <div className="w-12 h-12 md:w-16 md:h-16 bg-white dark:bg-slate-800 rounded-xl flex items-center justify-center shadow-sm border border-slate-100 dark:border-slate-700 shrink-0">
                     <Building2 className="text-emerald-600" size={28} />
                   </div>
                   <div>
@@ -150,7 +150,7 @@ export function JobDetailsModal({
                   { icon: Users, label: 'Openings', value: job.openings || 1 },
                   { icon: Building2, label: 'Industry', value: job.industry || 'IT & Software' },
                 ].map((item, i) => (
-                  <div key={i} className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800 transition-all hover:bg-slate-100 dark:hover:bg-slate-800">
+                  <div key={i} className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800 transition-all hover:bg-slate-100 dark:hover:bg-slate-800">
                     <div className="flex items-center gap-2 text-slate-400 dark:text-slate-500 mb-1">
                       <item.icon size={14} />
                       <span className="text-[10px] font-bold uppercase tracking-wider">{item.label}</span>
@@ -162,7 +162,7 @@ export function JobDetailsModal({
 
               {/* Education row - displayed separately for full visibility */}
               {(Array.isArray(job.education) ? job.education.length > 0 : job.education) && (
-                <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800">
+                <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800">
                   <div className="flex items-center gap-2 text-slate-400 dark:text-slate-500 mb-2">
                     <HelpCircle size={14} />
                     <span className="text-[10px] font-bold uppercase tracking-wider">Education Required</span>
@@ -210,7 +210,7 @@ export function JobDetailsModal({
                       </h3>
                       <div className="space-y-3">
                         {job.questions.map((q: any, i: number) => (
-                          <div key={i} className="p-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 rounded-2xl flex items-start gap-3">
+                          <div key={i} className="p-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 rounded-xl flex items-start gap-3">
                             <HelpCircle size={18} className="text-emerald-600 mt-0.5" />
                             <div>
                               <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">{q.text}</p>
@@ -227,7 +227,7 @@ export function JobDetailsModal({
                 </div>
 
                 <div className="space-y-8">
-                  <Card className="p-6 border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-800/20 rounded-3xl">
+                  <Card className="p-6 border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-800/20 rounded-xl">
                     <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-4 uppercase tracking-wider flex items-center gap-2">
                       <Heart size={14} className="text-rose-500" />
                       Job Benefits
@@ -245,7 +245,7 @@ export function JobDetailsModal({
                     </div>
                   </Card>
 
-                  <Card className="p-6 border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-800/20 rounded-3xl">
+                  <Card className="p-6 border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-800/20 rounded-xl">
                     <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-4 uppercase tracking-wider flex items-center gap-2">
                       <Mail size={14} className="text-blue-500" />
                       Application Contact
@@ -269,7 +269,7 @@ export function JobDetailsModal({
                     </div>
                   </Card>
 
-                  <Card className="p-6 border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-800/20 rounded-3xl">
+                  <Card className="p-6 border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-800/20 rounded-xl">
                     <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-4 uppercase tracking-wider">Required Skills</h4>
                     <div className="flex flex-wrap gap-2">
                       {(job.skills || job.tags || []).map((skill: string, i: number) => (
@@ -280,7 +280,7 @@ export function JobDetailsModal({
                     </div>
                   </Card>
 
-                  <Card className="p-6 border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-800/20 rounded-3xl">
+                  <Card className="p-6 border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-800/20 rounded-xl">
                     <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-4 uppercase tracking-wider">About Company</h4>
                     <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                       {job.aboutCompany || 'A verified organization on SecureVitae.'}
@@ -322,12 +322,12 @@ export function JobDetailsModal({
                     onClick={() => onApply?.(job.id, job.companyId)}
                     loading={isApplying}
                     disabled={isApplied}
-                    className={`rounded-2xl px-10 py-3 shadow-lg ${isApplied ? 'bg-slate-200 text-slate-500' : 'shadow-emerald-600/20'}`}
+                    className={`rounded-xl px-10 py-3 shadow-lg ${isApplied ? 'bg-slate-200 text-slate-500' : 'shadow-emerald-600/20'}`}
                   >
                     {isApplied ? 'Already Applied' : 'Apply Now'}
                   </Button>
                 )}
-                <Button variant="outline" onClick={onClose} className="rounded-2xl px-6 py-3">
+                <Button variant="outline" onClick={onClose} className="rounded-xl px-6 py-3">
                   Close
                 </Button>
               </div>

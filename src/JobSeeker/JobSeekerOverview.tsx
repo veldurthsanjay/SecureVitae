@@ -44,7 +44,7 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
               : "Complete your profile to increase visibility."}
           </p>
         </div>
-        <div className="flex items-center gap-2 p-1 bg-white dark:bg-slate-900 border border-purple-100 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden shrink-0">
+        <div className="flex items-center gap-2 p-1 bg-white dark:bg-slate-900 border border-purple-100 dark:border-slate-800 rounded-xl shadow-sm overflow-hidden shrink-0">
           <div className="px-3 py-1.5 md:py-2">
             <p className="text-[8px] md:text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none mb-1">Profile Strength</p>
             <div className="flex items-center gap-2">
@@ -73,7 +73,7 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.1 }}
           >
-            <Card className="p-3 md:p-6 border-amber-100 dark:border-slate-800 bg-white dark:bg-slate-900 transition-all hover:shadow-md rounded-[1.25rem] md:rounded-[1.5rem]">
+            <Card className="p-3 md:p-6 border-amber-100 dark:border-slate-800 bg-white dark:bg-slate-900 transition-all hover:shadow-md rounded-xl md:rounded-2xl">
               <div className="flex items-center gap-3 md:gap-4">
                 <div className={`w-9 h-9 md:w-12 md:h-12 rounded-xl ${stat.bg} flex items-center justify-center shrink-0`}>
                   <stat.icon className={stat.color} size={18} md:size={24} />
@@ -93,7 +93,7 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
         <div className="lg:col-span-2 space-y-8">
           {/* Quick Actions */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Card className="p-6 border-indigo-100 dark:border-emerald-900/30 bg-emerald-50/30 dark:bg-emerald-900/10 rounded-2xl flex items-center gap-4 cursor-pointer hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors">
+            <Card className="p-6 border-indigo-100 dark:border-emerald-900/30 bg-emerald-50/30 dark:bg-emerald-900/10 rounded-xl flex items-center gap-4 cursor-pointer hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors">
               <div className="w-12 h-12 rounded-xl bg-emerald-600 flex items-center justify-center text-white shadow-lg shadow-emerald-600/20">
                 <Zap size={24} />
               </div>
@@ -102,7 +102,7 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
                 <p className="text-xs text-slate-500 dark:text-slate-400">Apply to 5 matched jobs instantly</p>
               </div>
             </Card>
-            <Card className="p-6 border-blue-100 dark:border-blue-900/30 bg-blue-50/30 dark:bg-blue-900/10 rounded-2xl flex items-center gap-4 cursor-pointer hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors">
+            <Card className="p-6 border-blue-100 dark:border-blue-900/30 bg-blue-50/30 dark:bg-blue-900/10 rounded-xl flex items-center gap-4 cursor-pointer hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors">
               <div className="w-12 h-12 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-lg shadow-blue-600/20">
                 <ShieldCheck size={24} />
               </div>
@@ -114,7 +114,7 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
           </div>
 
           {/* Recent Applications */}
-          <Card className="p-6 md:p-8 border-emerald-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-[2rem]">
+          <Card className="p-6 md:p-8 border-emerald-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl">
             <div className="flex items-center justify-between mb-6">
               <h3 className="text-lg font-bold text-slate-900 dark:text-white">Active Applications</h3>
               <button
@@ -129,7 +129,7 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
               {applicants.slice(0, 3).map((app, i) => {
                 const job = jobs.find(j => j.id === app.jobId);
                 return (
-                  <div key={app.id} className="flex items-center justify-between p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
+                  <div key={app.id} className="flex items-center justify-between p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
                     <div className="flex items-center gap-4">
                       <div className="w-10 h-10 bg-white dark:bg-slate-900 rounded-xl flex items-center justify-center border border-emerald-100 dark:border-slate-700">
                         <Briefcase size={20} className="text-emerald-600" />
@@ -167,7 +167,7 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
         {/* Sidebar */}
         <div className="space-y-8">
           {/* Recommended Jobs */}
-          <Card className="p-6 md:p-8 border-blue-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-[2rem]">
+          <Card className="p-6 md:p-8 border-blue-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl">
             <div className="flex items-center gap-2 mb-6">
               <Sparkles size={18} className="text-emerald-600" />
               <h3 className="text-lg font-bold text-slate-900 dark:text-white">Smart Recommendations</h3>
@@ -214,7 +214,7 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
           </Card>
 
           {/* Trust Network Widget */}
-          <Card className="p-6 border-rose-100 dark:border-slate-800 bg-gradient-to-br from-emerald-600 to-emerald-700 rounded-[2rem] text-white">
+          <Card className="p-6 border-rose-100 dark:border-slate-800 bg-gradient-to-br from-emerald-600 to-emerald-700 rounded-2xl text-white">
             <ShieldCheck size={32} className="mb-4 opacity-80" />
             <h3 className="text-lg font-bold mb-2">Verified Network</h3>
             <p className="text-xs text-emerald-50/80 leading-relaxed mb-6">

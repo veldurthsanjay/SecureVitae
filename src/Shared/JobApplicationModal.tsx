@@ -237,7 +237,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
     }
   };
 
-  const inputClass = "w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all text-slate-900 dark:text-white text-sm placeholder:text-slate-400";
+  const inputClass = "w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all text-slate-900 dark:text-white text-sm placeholder:text-slate-400";
   const labelClass = "block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5";
 
   // ── Success screen ──────────────────────────────────────────────
@@ -247,7 +247,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" />
         <motion.div
           initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-          className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-2xl p-8 text-center"
+          className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl p-8 text-center"
         >
           <div className="w-20 h-20 rounded-full bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center mx-auto mb-6">
             <CheckCircle size={48} className="text-emerald-500" />
@@ -320,7 +320,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
         animate={{ scale: 1, opacity: 1, y: 0 }}
         exit={{ scale: 0.95, opacity: 0, y: 20 }}
         transition={{ type: 'spring', damping: 25 }}
-        className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+        className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
@@ -335,7 +335,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
                 {(job.location || job.city) && <> · <MapPin size={13} /> {job.location || job.city}</>}
               </p>
             </div>
-            <button onClick={onClose} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors shrink-0">
+            <button onClick={onClose} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors shrink-0">
               <X size={20} className="text-slate-400" />
             </button>
           </div>
@@ -419,7 +419,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
                   <label className={labelClass}><Award size={11} className="inline mr-1" />Skills Mapping <span className="text-slate-300 font-normal normal-case">(pre-filled)</span></label>
                   <div className="flex flex-wrap gap-2 mt-2">
                     {form.skills.map((skill, idx) => (
-                      <span key={idx} className="px-3 py-1.5 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 text-xs font-bold rounded-xl border border-emerald-100 dark:border-emerald-800 flex items-center gap-1.5">
+                      <span key={idx} className="px-3 py-1.5 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 text-xs font-bold rounded-lg border border-emerald-100 dark:border-emerald-800 flex items-center gap-1.5">
                         {skill}
                         <X size={12} className="cursor-pointer hover:text-emerald-900" onClick={() => setForm(f => ({ ...f, skills: f.skills.filter((_, i) => i !== idx) }))} />
                       </span>
@@ -461,7 +461,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
                   {user?.resume?.summary && (
                     <div
                       onClick={() => { updateForm('useProfileResume', true); updateForm('resumeFile', null); updateForm('resumeFileName', ''); }}
-                      className={`flex items-center gap-4 p-4 border-2 rounded-2xl cursor-pointer transition-all mb-3 ${
+                      className={`flex items-center gap-4 p-4 border-2 rounded-lg cursor-pointer transition-all mb-3 ${
                         form.useProfileResume ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20' : 'border-slate-200 dark:border-slate-700 hover:border-slate-300'
                       }`}
                     >
@@ -480,7 +480,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
                   )}
                   <div
                     onClick={() => { updateForm('useProfileResume', false); fileInputRef.current?.click(); }}
-                    className={`border-2 border-dashed rounded-2xl p-6 cursor-pointer transition-all text-center ${
+                    className={`border-2 border-dashed rounded-lg p-6 cursor-pointer transition-all text-center ${
                       !form.useProfileResume && form.resumeFile ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20' :
                       'border-slate-200 dark:border-slate-700 hover:border-emerald-400 hover:bg-slate-50 dark:hover:bg-slate-800'
                     }`}
@@ -488,7 +488,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
                     <input ref={fileInputRef} type="file" className="hidden" accept=".pdf,.doc,.docx" onChange={handleFileChange} />
                     {form.resumeFile ? (
                       <div className="flex items-center justify-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center">
+                        <div className="w-10 h-10 rounded-lg bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center">
                           <FileText size={20} className="text-emerald-600" />
                         </div>
                         <div className="text-left">
@@ -515,7 +515,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
                     size="sm"
                     loading={isMagicWriting}
                     onClick={generateAICoverLetter}
-                    className="h-8 text-[10px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 rounded-xl shadow-md shadow-emerald-600/20"
+                    className="h-8 text-[10px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 rounded-lg shadow-md shadow-emerald-600/20"
                   >
                     <Sparkles size={12} strokeWidth={3} />
                     Magic Write
@@ -536,7 +536,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
             {/* ── STEP 2 (conditional): Screening Questions ── */}
             {step === SCREENING_STEP && hasScreening && (
               <motion.div key="stepScreening" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-5">
-                <div className="flex items-start gap-3 p-4 bg-amber-50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-800 rounded-2xl">
+                <div className="flex items-start gap-3 p-4 bg-amber-50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-800 rounded-lg">
                   <HelpCircle size={18} className="text-amber-600 shrink-0 mt-0.5" />
                   <div>
                     <p className="text-sm font-bold text-amber-700 dark:text-amber-400">Employer Screening Questions</p>
@@ -548,7 +548,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
                 </div>
 
                 {screeningQuestions.map((q, i) => (
-                  <div key={i} className="p-5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 space-y-3">
+                  <div key={i} className="p-5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 space-y-3">
                     {/* Question header */}
                     <div className="flex items-start gap-2">
                       <span className="w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-xs font-bold text-slate-500 shrink-0 mt-0.5">
@@ -569,7 +569,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
                           <button
                             key={opt}
                             onClick={() => setAnswers(prev => ({ ...prev, [i]: opt }))}
-                            className={`flex-1 py-2.5 rounded-xl text-sm font-semibold border-2 transition-all ${
+                            className={`flex-1 py-2.5 rounded-lg text-sm font-semibold border-2 transition-all ${
                               answers[i] === opt
                                 ? opt === 'Yes'
                                   ? 'border-emerald-500 bg-emerald-600 text-white'
@@ -589,7 +589,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
                           <button
                             key={opt}
                             onClick={() => setAnswers(prev => ({ ...prev, [i]: opt }))}
-                            className={`w-full text-left py-2.5 px-4 rounded-xl text-sm border-2 transition-all ${
+                            className={`w-full text-left py-2.5 px-4 rounded-lg text-sm border-2 transition-all ${
                               answers[i] === opt
                                 ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300 font-semibold'
                                 : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-300'
@@ -620,13 +620,13 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
               <motion.div key="stepReview" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-4">
                 <p className="text-sm text-slate-500 dark:text-slate-400">Review your application before submitting.</p>
 
-                <div className="p-4 rounded-2xl border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
+                <div className="p-4 rounded-lg border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
                   <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Applying To</p>
                   <p className="font-bold text-slate-900 dark:text-white">{job.title}</p>
                   <p className="text-sm text-slate-500">{job.companyName} · {job.location || job.city || 'Location not specified'}</p>
                 </div>
 
-                <div className="p-4 rounded-2xl border border-slate-100 dark:border-slate-800 space-y-3">
+                <div className="p-4 rounded-lg border border-slate-100 dark:border-slate-800 space-y-3">
                   <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Your Details</p>
                   {[
                     { label: 'Name', value: form.fullName },
@@ -645,7 +645,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
                   ))}
                 </div>
 
-                <div className="p-4 rounded-2xl border border-slate-100 dark:border-slate-800">
+                <div className="p-4 rounded-lg border border-slate-100 dark:border-slate-800">
                   <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Resume</p>
                   <div className="flex items-center gap-3">
                     <FileText size={18} className="text-emerald-600" />
@@ -656,14 +656,14 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
                 </div>
 
                 {form.coverLetter && (
-                  <div className="p-4 rounded-2xl border border-slate-100 dark:border-slate-800">
+                  <div className="p-4 rounded-lg border border-slate-100 dark:border-slate-800">
                     <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Cover Letter</p>
                     <p className="text-sm text-slate-600 dark:text-slate-400 whitespace-pre-line line-clamp-4">{form.coverLetter}</p>
                   </div>
                 )}
 
                 {hasScreening && Object.keys(answers).length > 0 && (
-                  <div className="p-4 rounded-2xl border border-slate-100 dark:border-slate-800 space-y-2">
+                  <div className="p-4 rounded-lg border border-slate-100 dark:border-slate-800 space-y-2">
                     <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Screening Answers</p>
                     {screeningQuestions.map((q, i) => (
                       <div key={i} className="text-sm">
@@ -683,7 +683,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
 
           {/* Error */}
           {error && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center gap-3 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl text-sm text-red-600 dark:text-red-400">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center gap-3 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-sm text-red-600 dark:text-red-400">
               <AlertCircle size={16} className="shrink-0" />
               {error}
             </motion.div>
@@ -724,7 +724,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowResumePreview(false)} className="absolute inset-0 bg-slate-900/80 backdrop-blur-md" />
             <motion.div
               initial={{ scale: 0.9, opacity: 0, y: 20 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 0.9, opacity: 0, y: 20 }}
-              className="relative w-full max-w-3xl bg-white dark:bg-slate-900 rounded-[2rem] shadow-2xl flex flex-col max-h-[85vh] overflow-hidden"
+              className="relative w-full max-w-3xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl flex flex-col max-h-[85vh] overflow-hidden"
               onClick={e => e.stopPropagation()}
             >
               <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
@@ -745,7 +745,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
               <div className="flex-1 overflow-y-auto p-8 bg-slate-50 dark:bg-slate-950/40 no-scrollbar">
                 {form.resumeFile ? (
                   <div className="flex flex-col items-center justify-center h-full text-center space-y-4">
-                    <div className="w-20 h-20 rounded-3xl bg-white dark:bg-slate-800 shadow-xl flex items-center justify-center border border-slate-100 dark:border-slate-700">
+                    <div className="w-20 h-20 rounded-2xl bg-white dark:bg-slate-800 shadow-xl flex items-center justify-center border border-slate-100 dark:border-slate-700">
                       <FileText size={40} className="text-emerald-500" />
                     </div>
                     <div>
@@ -760,7 +760,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
                     <p className="text-xs text-slate-400 max-w-xs leading-relaxed mt-4">For security reasons, full in-browser rendering of documents is only available after HR downloads the official copy.</p>
                   </div>
                 ) : (
-                   <div className="max-w-2xl mx-auto space-y-8 bg-white dark:bg-slate-900 p-10 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-800">
+                   <div className="max-w-2xl mx-auto space-y-8 bg-white dark:bg-slate-900 p-10 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800">
                       <div className="flex justify-between items-start pb-6 border-b border-slate-100 dark:border-slate-800">
                         <div>
                           <h2 className="text-3xl font-bold text-slate-900 dark:text-white">{user?.name}</h2>

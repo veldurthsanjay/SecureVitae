@@ -42,7 +42,7 @@ export default function HRWaitingPage() {
         animate={{ opacity: 1, y: 0 }}
         className="w-full max-w-3xl lg:max-w-4xl"
       >
-        <Card className="relative p-6 sm:p-8 lg:p-12 text-center shadow-xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl transition-colors duration-200">
+        <Card className="relative p-6 sm:p-8 lg:p-12 text-center shadow-xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl transition-colors duration-200">
           {/* Top Actions */}
           <div className="absolute top-5 left-5 right-5 sm:top-8 sm:left-8 sm:right-8 flex justify-between items-center">
             <button
@@ -67,7 +67,7 @@ export default function HRWaitingPage() {
           </p>
 
           {!user.verificationStatus || user.verificationStatus === 'pending' ? (
-            <div className="bg-slate-50 dark:bg-slate-800/50 rounded-2xl sm:rounded-3xl p-6 sm:p-10 mb-8 sm:mb-10 border border-slate-100 dark:border-slate-800 mx-auto max-w-xs sm:max-w-md">
+            <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl sm:rounded-2xl p-6 sm:p-10 mb-8 sm:mb-10 border border-slate-100 dark:border-slate-800 mx-auto max-w-xs sm:max-w-md">
               <div className="text-5xl sm:text-6xl font-mono font-bold text-emerald-600 dark:text-emerald-400 mb-2 sm:mb-3 tracking-tighter">
                 {formatTime(timeLeft)}
               </div>

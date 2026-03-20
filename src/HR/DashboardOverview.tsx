@@ -38,9 +38,9 @@ export function DashboardOverview() {
     <div className="space-y-6 md:space-y-8">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
         {stats.map((stat, i) => (
-          <Card key={i} className="p-4 md:p-6 rounded-2xl md:rounded-3xl border-amber-100 dark:border-slate-800 bg-white dark:bg-slate-900 hover:shadow-lg transition-all duration-300">
+          <Card key={i} className="p-4 md:p-6 rounded-xl md:rounded-2xl border-amber-100 dark:border-slate-800 bg-white dark:bg-slate-900 hover:shadow-lg transition-all duration-300">
             <div className="flex items-center justify-between mb-2 md:mb-4">
-              <div className={`w-10 h-10 md:w-12 md:h-12 rounded-xl md:rounded-2xl flex items-center justify-center ${stat.bg}`}>
+              <div className={`w-10 h-10 md:w-12 md:h-12 rounded-lg md:rounded-xl flex items-center justify-center ${stat.bg}`}>
                 <stat.icon className={stat.color} size={20} />
               </div>
               <div className={`hidden md:flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-lg ${stat.up ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400' : 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400'}`}>
@@ -55,7 +55,7 @@ export function DashboardOverview() {
       </div>
 
       <div className="grid lg:grid-cols-3 gap-6 md:gap-8">
-        <Card className="p-5 md:p-8 rounded-3xl md:rounded-[2.5rem] border-slate-200 dark:border-slate-800 shadow-sm md:shadow-none">
+        <Card className="p-5 md:p-8 rounded-2xl border-slate-200 dark:border-slate-800 shadow-sm md:shadow-none">
           <div className="flex items-center justify-between mb-4 md:mb-6">
             <h3 className="text-lg md:text-xl font-bold text-slate-900 dark:text-white">Live Activity</h3>
             <div className="flex items-center gap-2 text-[10px] font-bold text-emerald-600 uppercase tracking-widest animate-pulse">
@@ -73,7 +73,7 @@ export function DashboardOverview() {
             ) : (
               <div className="space-y-4">
                 {applications.slice(0, 5).map((app) => (
-                  <div key={app.id} className="flex items-center gap-4 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
+                  <div key={app.id} className="flex items-center gap-4 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
                     <div className="w-10 h-10 rounded-lg bg-white dark:bg-slate-900 flex items-center justify-center text-emerald-600 font-bold shadow-sm">
                       {app.name?.[0] || '?'}
                     </div>
@@ -89,7 +89,7 @@ export function DashboardOverview() {
               </div>
             )}
           </div>
-          <button className="w-full mt-4 md:mt-8 py-3 text-sm font-bold text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/10 rounded-xl transition-colors">
+          <button className="w-full mt-4 md:mt-8 py-3 text-sm font-bold text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/10 rounded-lg transition-colors">
             View All Activity
           </button>
         </Card>

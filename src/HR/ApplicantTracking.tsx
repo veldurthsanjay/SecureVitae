@@ -126,7 +126,7 @@ export function ApplicantTracking() {
           <button
             key={status.id}
             onClick={() => setActiveStatus(status.id)}
-            className={`flex items-center gap-2 px-5 py-3 rounded-2xl text-sm font-bold whitespace-nowrap transition-all border ${
+            className={`flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-bold whitespace-nowrap transition-all border ${
               activeStatus === status.id 
                 ? 'bg-emerald-600 text-white border-emerald-600 shadow-lg shadow-emerald-600/20' 
                 : 'bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
@@ -146,8 +146,8 @@ export function ApplicantTracking() {
       {/* List View - Unified for all screens */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {filteredApplicants.length === 0 ? (
-          <div className="col-span-full py-24 text-center bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-sm transition-colors duration-200">
-            <div className="w-20 h-20 bg-slate-50 dark:bg-slate-800 rounded-3xl flex items-center justify-center mx-auto mb-6">
+          <div className="col-span-full py-24 text-center bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm transition-colors duration-200">
+            <div className="w-20 h-20 bg-slate-50 dark:bg-slate-800 rounded-2xl flex items-center justify-center mx-auto mb-6">
               <Star className="text-slate-200 dark:text-slate-700" size={40} />
             </div>
             <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">No candidates found</h3>
@@ -164,10 +164,10 @@ export function ApplicantTracking() {
               }}
               className="cursor-pointer"
             >
-              <Card className="p-4 sm:p-6 border-slate-100 dark:border-slate-800 hover:shadow-xl hover:border-emerald-200 dark:hover:border-emerald-800 transition-all duration-300 group rounded-[1.5rem] sm:rounded-[2rem]">
+              <Card className="p-4 sm:p-6 border-slate-100 dark:border-slate-800 hover:shadow-xl hover:border-emerald-200 dark:hover:border-emerald-800 transition-all duration-300 group rounded-xl sm:rounded-2xl">
                 <div className="flex justify-between items-start mb-4 sm:mb-6 gap-2">
                   <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-400 font-bold group-hover:bg-emerald-50 dark:group-hover:bg-emerald-900/20 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors shrink-0">
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-400 font-bold group-hover:bg-emerald-50 dark:group-hover:bg-emerald-900/20 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors shrink-0">
                       {applicant.name?.[0] || '?'}
                     </div>
                     <div className="min-w-0">
@@ -195,10 +195,10 @@ export function ApplicantTracking() {
                 
                 <div className="flex flex-wrap items-center justify-between pt-4 sm:pt-5 border-t border-slate-50 dark:border-slate-800 gap-3">
                   <div className="flex gap-2">
-                    <button className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-slate-400 dark:text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-all">
+                    <button className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-slate-400 dark:text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-all">
                       <Mail size={14} sm:size={16} />
                     </button>
-                    <button className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-slate-400 dark:text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-all">
+                    <button className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-slate-400 dark:text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-all">
                       <Calendar size={14} sm:size={16} />
                     </button>
                   </div>
@@ -209,7 +209,7 @@ export function ApplicantTracking() {
                           e.stopPropagation();
                           updateStatus(applicant.id, 'shortlisted', 50);
                         }}
-                        className="px-3 sm:px-4 py-1.5 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 text-[9px] sm:text-[10px] font-bold rounded-xl border border-emerald-100 dark:border-emerald-800 hover:bg-emerald-600 hover:text-white transition-all shadow-sm"
+                        className="px-3 sm:px-4 py-1.5 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 text-[9px] sm:text-[10px] font-bold rounded-lg border border-emerald-100 dark:border-emerald-800 hover:bg-emerald-600 hover:text-white transition-all shadow-sm"
                       >
                         Shortlist
                       </button>
@@ -262,7 +262,7 @@ export function ApplicantTracking() {
               <div className="p-6 md:p-8">
                 <div className="flex justify-between items-start mb-6 md:mb-10">
                   <div className="flex flex-col md:flex-row gap-4 md:gap-6">
-                    <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl md:rounded-3xl bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 text-2xl md:text-3xl font-bold">
+                    <div className="w-16 h-16 md:w-20 md:h-20 rounded-xl md:rounded-2xl bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 text-2xl md:text-3xl font-bold">
                       {selectedApplicant.name?.[0] || '?'}
                     </div>
                     <div>
@@ -323,7 +323,7 @@ export function ApplicantTracking() {
                   </div>
                   <button 
                     onClick={() => setSelectedApplicantId(null)}
-                    className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors"
+                    className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
                   >
                     <XCircle size={24} className="text-slate-400 dark:text-slate-500" />
                   </button>
@@ -331,7 +331,7 @@ export function ApplicantTracking() {
 
                 {/* Real-time Progress Control for HR */}
                 {(selectedApplicant.status === 'viewed' || selectedApplicant.status === 'shortlisted' || selectedApplicant.status === 'interview') && (
-                  <Card className="p-6 border-indigo-100 dark:border-slate-800 bg-indigo-50/10 dark:bg-slate-800/20 rounded-3xl mb-8">
+                  <Card className="p-6 border-indigo-100 dark:border-slate-800 bg-indigo-50/10 dark:bg-slate-800/20 rounded-xl mb-8">
                     <div className="flex items-center justify-between mb-4">
                       <h3 className="text-sm font-bold text-indigo-900 dark:text-indigo-400 uppercase tracking-wider flex items-center gap-2">
                         <TrendingUp size={16} /> Progress Control
@@ -360,23 +360,23 @@ export function ApplicantTracking() {
                 )}
 
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 mb-8 md:mb-10">
-                  <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl md:rounded-2xl">
+                  <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-lg md:rounded-xl">
                     <p className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-1">Notice Period</p>
                     <p className="font-bold text-slate-900 dark:text-white text-xs md:text-sm">{selectedApplicant.noticePeriod || 'Not specified'}</p>
                   </div>
-                  <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl md:rounded-2xl">
+                  <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-lg md:rounded-xl">
                     <p className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-1">Current CTC</p>
                     <p className="font-bold text-slate-900 dark:text-white text-xs md:text-sm">
                       {selectedApplicant.currentSalary ? (Math.round(Number(selectedApplicant.currentSalary)) || selectedApplicant.currentSalary) : 'Not specified'}
                     </p>
                   </div>
-                  <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl md:rounded-2xl">
+                  <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-lg md:rounded-xl">
                     <p className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-1">Expected CTC</p>
                     <p className="font-bold text-emerald-600 dark:text-emerald-400 text-xs md:text-sm">
                       {selectedApplicant.expectedSalary ? (Math.round(Number(selectedApplicant.expectedSalary)) || selectedApplicant.expectedSalary) : 'Not specified'}
                     </p>
                   </div>
-                  <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl md:rounded-2xl">
+                  <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-lg md:rounded-xl">
                     <p className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-1">Applied Date</p>
                     <p className="font-bold text-slate-900 dark:text-white text-xs md:text-sm">{new Date(selectedApplicant.appliedAt).toLocaleDateString()}</p>
                   </div>
@@ -421,7 +421,7 @@ export function ApplicantTracking() {
                         <FileText size={20} className="text-emerald-600" />
                         Cover Letter
                       </h3>
-                      <div className="p-6 bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700 rounded-[2rem] text-sm text-slate-600 dark:text-slate-300 leading-relaxed overflow-hidden">
+                      <div className="p-6 bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700 rounded-xl text-sm text-slate-600 dark:text-slate-300 leading-relaxed overflow-hidden">
                         <ContentRenderer content={selectedApplicant.coverLetter} />
                       </div>
                     </section>

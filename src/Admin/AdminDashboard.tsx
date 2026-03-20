@@ -102,7 +102,7 @@ export default function AdminDashboard() {
               
               <div className="space-y-6">
                 {pendingHRs.length === 0 ? (
-                  <div className="p-12 text-center border-2 border-dashed border-rose-100 dark:border-slate-800 rounded-3xl">
+                  <div className="p-12 text-center border-2 border-dashed border-rose-100 dark:border-slate-800 rounded-2xl">
                     <div className="w-12 h-12 bg-slate-50 dark:bg-slate-900 rounded-full flex items-center justify-center mx-auto mb-4">
                       <Check className="text-slate-300 dark:text-slate-700" size={24} />
                     </div>

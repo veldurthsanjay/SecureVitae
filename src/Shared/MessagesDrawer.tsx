@@ -32,7 +32,7 @@ export function MessagesDrawer({ isOpen, onClose }: MessagesDrawerProps) {
             {/* Header */}
             <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+                <div className="w-10 h-10 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
                   <MessageSquare size={20} />
                 </div>
                 <div>
@@ -42,7 +42,7 @@ export function MessagesDrawer({ isOpen, onClose }: MessagesDrawerProps) {
               </div>
               <button 
                 onClick={onClose}
-                className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
               >
                 <X size={24} />
               </button>
@@ -50,7 +50,7 @@ export function MessagesDrawer({ isOpen, onClose }: MessagesDrawerProps) {
 
             {/* Content */}
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
-              <div className="w-24 h-24 bg-slate-50 dark:bg-slate-800 rounded-[2rem] flex items-center justify-center mb-6 relative">
+              <div className="w-24 h-24 bg-slate-50 dark:bg-slate-800 rounded-lg flex items-center justify-center mb-6 relative">
                 <MessageSquare className="text-slate-200 dark:text-slate-700" size={48} />
                 <div className="absolute -top-2 -right-2 w-10 h-10 bg-emerald-100 dark:bg-emerald-900/40 rounded-full flex items-center justify-center text-emerald-600 dark:text-emerald-400 border-4 border-white dark:border-slate-900">
                   <Clock size={20} />

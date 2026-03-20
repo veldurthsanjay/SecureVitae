@@ -29,6 +29,7 @@ interface TopNavProps {
   activeTab: string;
   setActiveTab: (tab: string) => void;
   onOpenMessages?: () => void;
+  onOpenNotifications?: () => void;
 }
 
 const hrNavItems = [
@@ -47,7 +48,7 @@ const jobSeekerNavItems = [
   { id: 'profile', label: 'Profile', icon: User },
 ];
 
-export function TopNav({ onPostJob, activeTab, setActiveTab, onOpenMessages }: TopNavProps) {
+export function TopNav({ onPostJob, activeTab, setActiveTab, onOpenMessages, onOpenNotifications }: TopNavProps) {
   const { user } = useAuth();
   const { theme, toggleTheme } = useTheme();
 
@@ -143,7 +144,10 @@ export function TopNav({ onPostJob, activeTab, setActiveTab, onOpenMessages }: T
           <MessageSquare size={18} className="md:w-5 md:h-5" />
         </button>
 
-        <button className="relative p-2 text-slate-500 dark:text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-slate-800 rounded-xl transition-all">
+        <button 
+          onClick={() => onOpenNotifications?.()}
+          className="relative p-2 text-slate-500 dark:text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-slate-800 rounded-xl transition-all"
+        >
           <Bell size={18} className="md:w-5 md:h-5" />
           <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 md:w-2 md:h-2 bg-red-500 rounded-full border-2 border-white dark:border-slate-900"></span>
         </button>

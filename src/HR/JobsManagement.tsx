@@ -84,7 +84,7 @@ export function JobsManagement({ onPostJob }: { onPostJob: () => void }) {
               placeholder="Search your job postings..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-14 pr-6 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[2rem] outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 text-base transition-all dark:text-slate-200 shadow-sm"
+              className="w-full pl-14 pr-6 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 text-base transition-all dark:text-slate-200 shadow-sm"
             />
 
           </div>

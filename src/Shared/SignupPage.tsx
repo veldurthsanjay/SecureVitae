@@ -91,7 +91,7 @@ export default function SignupPage() {
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.9, ease: "easeOut", delay: 0.2 }}
           >
-            <Card className="p-8 shadow-2xl border border-slate-100/80 dark:border-slate-800 rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm transition-colors duration-200">
+            <Card className="p-8 shadow-2xl border border-slate-100/80 dark:border-slate-800 rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm transition-colors duration-200">
               <div className="text-center mb-10 md:mb-12">
                 <h1 className="text-3xl md:text-4xl font-bold text-slate-900 dark:text-white">Create Account</h1>
                 <p className="text-slate-500 dark:text-slate-400 mt-3 text-lg">
@@ -106,7 +106,7 @@ export default function SignupPage() {
                       initial={{ opacity: 0, y: -10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -10 }}
-                      className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/40 text-red-700 dark:text-red-400 text-sm rounded-xl"
+                      className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/40 text-red-700 dark:text-red-400 text-sm rounded-lg"
                     >
                       {error}
                     </motion.div>
@@ -119,7 +119,7 @@ export default function SignupPage() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="peer w-full pl-11 pr-4 pt-6 pb-2 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-400 hover:border-slate-300 dark:hover:border-slate-600 hover:shadow-sm transition-all duration-200 bg-transparent text-slate-900 dark:text-white"
+                    className="peer w-full pl-11 pr-4 pt-6 pb-2 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-400 hover:border-slate-300 dark:hover:border-slate-600 hover:shadow-sm transition-all duration-200 bg-transparent text-slate-900 dark:text-white"
                     placeholder=" "
                   />
                   <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 peer-focus:text-emerald-500 transition-colors" size={18} />

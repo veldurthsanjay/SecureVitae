@@ -8,6 +8,7 @@ import { ApplicantTracking } from './ApplicantTracking';
 import { SmartJobBuilder } from './SmartJobBuilder';
 import { HRProfile } from './HRProfile';
 import { MessagesDrawer } from '../Shared/MessagesDrawer';
+import { NotificationsDrawer } from '../Shared/NotificationsDrawer';
 import { BottomNav } from '../Shared/mobile/BottomNav';
 
 export default function HRDashboard() {
@@ -15,6 +16,7 @@ export default function HRDashboard() {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [isPosting, setIsPosting] = useState(false);
   const [isMessagesOpen, setIsMessagesOpen] = useState(false);
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
 
   const handlePostJob = async (jobData: any) => {
     try {
@@ -88,6 +90,7 @@ export default function HRDashboard() {
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         onOpenMessages={() => setIsMessagesOpen(true)}
+        onOpenNotifications={() => setIsNotificationsOpen(true)}
       />
       
       <main className="max-w-7xl mx-auto p-4 md:p-8 pb-24 md:pb-8 min-h-[calc(100vh-80px)]">
@@ -108,6 +111,11 @@ export default function HRDashboard() {
       <MessagesDrawer 
         isOpen={isMessagesOpen} 
         onClose={() => setIsMessagesOpen(false)} 
+      />
+
+      <NotificationsDrawer 
+        isOpen={isNotificationsOpen} 
+        onClose={() => setIsNotificationsOpen(false)} 
       />
 
       {/* Mobile Bottom Navigation */}
