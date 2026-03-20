@@ -93,7 +93,7 @@ export default function HRDashboard() {
         onOpenNotifications={() => setIsNotificationsOpen(true)}
       />
       
-      <main className="max-w-7xl mx-auto p-4 md:p-8 pb-24 md:pb-8 min-h-[calc(100vh-80px)]">
+      <main className="max-w-7xl mx-auto p-4 md:p-8 pb-24 md:pb-8 min-h-[calc(100vh-80px)] pt-20 md:pt-28">
         <AnimatePresence mode="wait">
           <motion.div
             key={activeTab}

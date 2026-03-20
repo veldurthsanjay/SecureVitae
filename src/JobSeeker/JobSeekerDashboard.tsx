@@ -43,7 +43,7 @@ export default function JobSeekerDashboard() {
         onOpenNotifications={() => setIsNotificationsOpen(true)}
       />
       
-      <main className="max-w-7xl mx-auto p-4 md:p-8 pb-24 md:pb-8">
+      <main className="max-w-7xl mx-auto p-4 md:p-8 pb-24 md:pb-8 pt-20 md:pt-28">
         <motion.div
           key={activeTab}
           initial={{ opacity: 0, y: 10 }}

@@ -56,7 +56,7 @@ export function TopNav({ onPostJob, activeTab, setActiveTab, onOpenMessages, onO
   const displayInitial = user?.name?.[0]?.toUpperCase() || user?.email?.[0]?.toUpperCase() || 'S';
 
   return (
-    <header className="h-16 md:h-20 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-3 md:px-6 lg:px-8 flex items-center justify-between sticky top-0 z-50 shadow-sm transition-all duration-200 overflow-hidden">
+    <header className="h-16 md:h-20 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-3 md:px-6 lg:px-8 flex items-center justify-between fixed top-0 left-0 right-0 z-50 shadow-sm transition-all duration-200 overflow-hidden">
       {/* Left Section: Logo - Responsive width */}
       <div className="flex-shrink-0 flex items-center pr-2 md:w-48 lg:w-64">
         <div className="flex items-center gap-2 md:gap-3 cursor-pointer select-none" onClick={() => setActiveTab('dashboard')}>

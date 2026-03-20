@@ -173,37 +173,52 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
               <h3 className="text-lg font-bold text-slate-900 dark:text-white">Smart Recommendations</h3>
             </div>
             <div className="space-y-6">
-              {jobs.slice(0, 3).map((job, i) => {
-                const jobRequirements = job.requirements || '';
-                const isMatch = user?.resume?.skills?.some(skill =>
-                  jobRequirements.toLowerCase().includes(skill.toLowerCase())
-                );
+              {(() => {
+                const userSkills = user?.resume?.skills || [];
+                // 1. Get matches
+                const matchingJobs = jobs.filter(job => {
+                  const jobReqs = (job.requirements || '').toLowerCase();
+                  return userSkills.some(skill => jobReqs.includes(skill.toLowerCase()));
+                });
+
+                // 2. Decide what to display (prioritize matches, fallback to latest)
+                const recommendedJobs = matchingJobs.length > 0 
+                  ? matchingJobs.slice(0, 3)
+                  : jobs.slice(0, 3);
+
+                if (recommendedJobs.length === 0) {
+                  return <p className="text-sm text-slate-400 text-center py-8 italic">No recommendations yet.</p>;
+                }
+
+                return recommendedJobs.map((job) => {
+                  const jobRequirements = job.requirements || '';
+                  const isMatch = userSkills.some(skill =>
+                    jobRequirements.toLowerCase().includes(skill.toLowerCase())
+                  );
  
-                return (
-                  <div key={job.id} className="group cursor-pointer">
-                    <div className="flex items-start gap-4">
-                      <div className="w-10 h-10 bg-slate-50 dark:bg-slate-800 rounded-xl flex items-center justify-center shrink-0 group-hover:bg-emerald-50 dark:group-hover:bg-emerald-900/20 transition-colors">
-                        <Briefcase size={20} className="text-slate-400 dark:text-slate-500 group-hover:text-emerald-600 transition-colors" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <p className="font-bold text-slate-900 dark:text-white text-sm truncate group-hover:text-emerald-600 transition-colors">{job.title || 'Job Posting'}</p>
-                          {isMatch && (
-                            <span className="flex items-center gap-0.5 px-1.5 py-0.5 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 text-[8px] font-bold rounded uppercase tracking-tighter">
-                              <Sparkles size={8} /> Match
-                            </span>
-                          )}
+                  return (
+                    <div key={job.id} className="group cursor-pointer">
+                      <div className="flex items-start gap-4">
+                        <div className="w-10 h-10 bg-slate-50 dark:bg-slate-800 rounded-xl flex items-center justify-center shrink-0 group-hover:bg-emerald-50 dark:group-hover:bg-emerald-900/20 transition-colors">
+                          <Briefcase size={20} className="text-slate-400 dark:text-slate-500 group-hover:text-emerald-600 transition-colors" />
                         </div>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{job.companyName || 'Verified Partner'} • {job.location || job.city || 'Remote'}</p>
-                        <p className="text-[10px] font-bold text-emerald-600 mt-1 uppercase tracking-wider">{job.salary || 'Negotiable'}</p>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <p className="font-bold text-slate-900 dark:text-white text-sm truncate group-hover:text-emerald-600 transition-colors">{job.title || 'Job Posting'}</p>
+                            {isMatch && (
+                              <span className="flex items-center gap-0.5 px-1.5 py-0.5 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 text-[8px] font-bold rounded uppercase tracking-tighter">
+                                <Sparkles size={8} /> Match
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{job.companyName || 'Verified Partner'} • {job.location || job.city || 'Remote'}</p>
+                          <p className="text-[10px] font-bold text-emerald-600 mt-1 uppercase tracking-wider">{job.salary || (job.salaryMin ? `₹${job.salaryMin}L+` : 'Negotiable')}</p>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                );
-              })}
-              {jobs.length === 0 && (
-                <p className="text-sm text-slate-400 text-center py-8 italic">No recommendations yet.</p>
-              )}
+                  );
+                });
+              })()}
             </div>
             <button
               onClick={() => onNavigate('jobs')}
