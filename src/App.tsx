@@ -48,11 +48,17 @@ function HRRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+import { OfflineOverlay } from './Shared/OfflineOverlay';
+import { useNetworkStatus } from './Shared/hooks/useNetworkStatus';
+
 export default function App() {
+  const isOffline = useNetworkStatus();
+
   return (
     <ThemeProvider>
       <AuthProvider>
         <RealtimeProvider>
+          <OfflineOverlay isOffline={isOffline} />
           <Router>
             <Routes>
               {/* Public Routes */}
