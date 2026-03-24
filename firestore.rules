@@ -18,7 +18,7 @@ service cloud.firestore {
     // Users collection
     match /users/{userId} {
       allow read: if signedIn(); // Users can see names/profiles for discovery
-      allow write: if isOwner(userId);
+      allow write: if isOwner(userId) || getRole() == 'admin';
       
       // Allow HR to manage their own jobs and subcollections
       match /jobs/{jobId} {
@@ -52,6 +52,10 @@ service cloud.firestore {
     }
 
     // Collection Groups for searching across subcollections
+    match /{path=**}/jobs/{jobId} {
+      allow read: if true; // Jobs are public
+    }
+
     match /{path=**}/interviews/{docId} {
       allow read: if signedIn() && (resource.data.userId == request.auth.uid || resource.data.hrId == request.auth.uid);
     }
