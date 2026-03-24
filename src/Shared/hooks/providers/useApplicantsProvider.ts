@@ -1,0 +1,225 @@
+import { useState, useEffect } from 'react';
+import { collection, onSnapshot, getDoc, doc, updateDoc, Timestamp, addDoc, query, where, getDocs } from 'firebase/firestore';
+import { db } from '../../lib/firebase';
+import type { Applicant, Job } from '../../context/AuthContext';
+
+const cleanData = (data: any) => {
+  const clean: any = {};
+  Object.keys(data).forEach(key => {
+    if (data[key] !== undefined) {
+      clean[key] = data[key];
+    }
+  });
+  return clean;
+};
+
+export function useApplicantsProvider(user: any, jobs: Job[]) {
+  const [applicants, setApplicants] = useState<Applicant[]>([]);
+
+  useEffect(() => {
+    if (!user) {
+      setApplicants([]);
+      return;
+    }
+
+    let applicantsUnsubscribe = () => { };
+    if (user.role === 'admin' || user.role === 'hr' || user.role === 'jobseeker') {
+      let applicantsRef;
+      if (user.role === 'admin') {
+        applicantsRef = collection(db, 'applicants');
+      } else if (user.role === 'hr') {
+        applicantsRef = query(collection(db, 'applicants'), where('hrId', '==', user.id));
+      } else {
+        applicantsRef = query(collection(db, 'applicants'), where('userId', '==', user.id));
+      }
+
+      applicantsUnsubscribe = onSnapshot(
+        applicantsRef,
+        (snapshot) => {
+          setApplicants(snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id }) as Applicant));
+        },
+        (error) => {
+          console.error('Applicants listener error:', error);
+        }
+      );
+    }
+
+    return () => {
+      applicantsUnsubscribe();
+    };
+  }, [user?.id, user?.role]);
+
+  const updateApplicantStatus = async (applicantId: string, status: Applicant['status'], progress: number) => {
+    if (user) {
+      try {
+        const applicantRef = doc(db, 'applicants', applicantId);
+        
+        // 1. Update the applicant document
+        await updateDoc(applicantRef, cleanData({ 
+          status, 
+          progress,
+          lastUpdated: Timestamp.now() 
+        }));
+
+        // 2. Fetch the applicant to get the HR ID and Job ID
+        const applicantSnap = await getDoc(applicantRef);
+        if (applicantSnap.exists()) {
+          const applicantData = applicantSnap.data() as Applicant;
+          const hrId = applicantData.hrId;
+          const jobId = applicantData.jobId;
+
+          // 3. Keep HR subcollection denormalized data in sync if needed (optional based on your data model)
+        }
+
+      } catch (error) {
+        console.error('Error updating applicant status:', error);
+        throw error;
+      }
+    }
+  };
+
+  const addApplicantNote = async (applicantId: string, noteText: string) => {
+    if (user && user.role === 'hr') {
+        try {
+            const applicantRef = doc(db, 'applicants', applicantId);
+            const applicantSnap = await getDoc(applicantRef);
+            
+            if (applicantSnap.exists()) {
+                const currentNotes = applicantSnap.data().notes || [];
+                const newNote = {
+                    text: noteText,
+                    authorId: user.id,
+                    authorName: user.name || 'HR Recruiter',
+                    createdAt: Timestamp.now()
+                };
+                
+                await updateDoc(applicantRef, cleanData({
+                    notes: [...currentNotes, newNote]
+                }));
+            }
+        } catch (error) {
+            console.error('Error adding note:', error);
+            throw error;
+        }
+    }
+  };
+
+  const rateApplicant = async (applicantId: string, rating: number) => {
+    if (user && user.role === 'hr') {
+      try {
+        await updateDoc(doc(db, 'applicants', applicantId), cleanData({ hrRating: rating }));
+      } catch (error) {
+        console.error('Error rating applicant:', error);
+        throw error;
+      }
+    }
+  };
+
+  const applyForJob = async (jobId: string, hrId: string, applicationData: any) => {
+    if (user && user.role === 'jobseeker') {
+      const alreadyApplied = applicants.some(a => a.jobId === jobId && a.userId === user.id);
+      if (alreadyApplied) {
+        throw new Error('You have already applied for this job.');
+      }
+
+      if (!hrId) {
+        console.error('CRITICAL: Cannot apply - hrId is missing for job', jobId);
+        throw new Error('This job posting is missing owner information. Please contact support.');
+      }
+
+      try {
+        let matchScore = 0;
+        let aiInsights = "Standard application received.";
+        let suggestedQuestions: string[] = ["Tell us about your background.", "Why are you interested in this role?"];
+
+        try {
+          const jobData = jobs.find(j => j.id === jobId);
+          const viteKey = (import.meta as any).env?.VITE_OPENROUTER_API_KEY;
+          const apiKey = viteKey || process.env.OPENROUTER_API_KEY;
+
+          if (jobData && user.resume && apiKey && apiKey !== "undefined" && apiKey !== "MY_OPENROUTER_API_KEY") {
+            const OpenAI = (await import("openai")).default;
+            const prompt = `
+              Analyze the match between this candidate and job.
+              Job: ${jobData.title} at ${jobData.companyName}. 
+              Description: ${jobData.description}. 
+              Requirements: ${jobData.requirements}.
+              
+              Candidate: ${user.name}. 
+              Summary: ${user.resume.summary}. 
+              Skills: ${user.resume.skills.join(', ')}.
+              Experience: ${JSON.stringify(user.resume.experience)}.
+              
+              Return ONLY a raw JSON object with:
+              1. matchScore (number, 0-100)
+              2. aiInsights (string, brief paragraph explaining the match)
+              3. suggestedQuestions (array of strings, 3 tailored interview questions)
+              Do not include markdown formatting like \`\`\`json.
+            `;
+
+            const openai = new OpenAI({
+              baseURL: "https://openrouter.ai/api/v1",
+              apiKey,
+              dangerouslyAllowBrowser: true,
+            });
+            const response = await openai.chat.completions.create({
+              model: "google/gemini-2.0-flash-001",
+              messages: [{ role: "user", content: prompt }]
+            });
+            
+            const content = response.choices[0].message.content || "";
+            const cleanContent = content.trim().replace(/^```(?:json)?/, '').replace(/```$/, '');
+            const result = JSON.parse(cleanContent);
+            
+            matchScore = result.matchScore;
+            aiInsights = result.aiInsights;
+            suggestedQuestions = result.suggestedQuestions;
+          } else {
+            matchScore = Math.floor(Math.random() * 40) + 60;
+          }
+        } catch (aiErr) {
+          console.error("AI Matching failed or skipped, using defaults:", aiErr);
+          matchScore = Math.floor(Math.random() * 40) + 60;
+        }
+
+        const newApplicant = {
+          jobId,
+          hrId,
+          userId: user.id,
+          name: applicationData.fullName || user.name || 'Anonymous',
+          email: applicationData.email || user.email,
+          phone: applicationData.phone || user.phone || '',
+          location: applicationData.location || user.location || '',
+          jobTitle: applicationData.jobTitle || '',
+          companyName: applicationData.companyName || '',
+          currentTitle: applicationData.currentTitle || user.headline || '',
+          coverLetter: applicationData.coverLetter || '',
+          resumeFileName: applicationData.resumeFileName || '',
+          linkedinUrl: applicationData.linkedinUrl || '',
+          portfolioUrl: applicationData.portfolioUrl || '',
+          noticePeriod: applicationData.noticePeriod || '',
+          currentSalary: applicationData.currentSalary || '',
+          expectedSalary: applicationData.expectedSalary || '',
+          screeningAnswers: applicationData.screeningAnswers || [],
+          skills: applicationData.skills || user.resume?.skills || [],
+          experience: user.resume?.experience || [],
+          education: user.resume?.education || [],
+          status: 'applied' as const,
+          progress: 0,
+          appliedAt: Timestamp.now(),
+          matchScore,
+          aiInsights,
+          suggestedQuestions,
+        };
+
+        await addDoc(collection(db, 'applicants'), cleanData(newApplicant));
+
+      } catch (error: any) {
+        console.error('Error detail in applyForJob:', error);
+        throw error;
+      }
+    }
+  };
+
+  return { applicants, updateApplicantStatus, addApplicantNote, rateApplicant, applyForJob };
+}

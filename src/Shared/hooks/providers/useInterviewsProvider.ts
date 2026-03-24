@@ -1,0 +1,70 @@
+import { useState, useEffect } from 'react';
+import { collection, collectionGroup, onSnapshot, query, where, addDoc } from 'firebase/firestore';
+import { db } from '../../lib/firebase';
+import type { Interview } from '../../context/AuthContext';
+
+const cleanData = (data: any) => {
+  const clean: any = {};
+  Object.keys(data).forEach(key => {
+    if (data[key] !== undefined) {
+      clean[key] = data[key];
+    }
+  });
+  return clean;
+};
+
+export function useInterviewsProvider(user: any) {
+  const [interviews, setInterviews] = useState<Interview[]>([]);
+
+  useEffect(() => {
+    if (!user) {
+      setInterviews([]);
+      return;
+    }
+
+    let interviewsUnsubscribe = () => { };
+    if (user.role === 'admin' || user.role === 'hr' || user.role === 'jobseeker') {
+      let interviewsRef;
+      if (user.role === 'admin') {
+        interviewsRef = collectionGroup(db, 'interviews');
+      } else if (user.role === 'hr') {
+        interviewsRef = collection(db, 'users', user.id, 'interviews');
+      } else {
+        interviewsRef = query(collectionGroup(db, 'interviews'), where('applicantId', '==', user.id));
+      }
+
+      interviewsUnsubscribe = onSnapshot(
+        interviewsRef,
+        (snapshot) => {
+          setInterviews(snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id }) as Interview));
+        },
+        (error) => {
+          const ignored = ['permission-denied', 'failed-precondition', 'unimplemented'];
+          if (!ignored.includes(error.code) && !error.message?.includes('requires a')) {
+            console.error('Interviews listener error:', error);
+          }
+        }
+      );
+    }
+
+    return () => {
+      interviewsUnsubscribe();
+    };
+  }, [user?.id, user?.role]);
+
+  const scheduleInterview = async (interviewData: Omit<Interview, 'id'>) => {
+    if (user) {
+      try {
+        await addDoc(collection(db, 'users', user.id, 'interviews'), cleanData({
+          ...interviewData,
+          status: 'scheduled'
+        }));
+      } catch (error) {
+        console.error('Error scheduling interview:', error);
+        throw error;
+      }
+    }
+  };
+
+  return { interviews, scheduleInterview };
+}
