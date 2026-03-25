@@ -1,0 +1,116 @@
+import React from 'react';
+import { Building2, Info } from 'lucide-react';
+import { ContentRenderer } from '../../Shared/ContentRenderer';
+import { StepProps } from './types';
+
+export const Step6Preview: React.FC<StepProps> = ({ formData }) => {
+  const calculateJobStrength = () => {
+    let score = 0;
+    if (formData.title) score += 15;
+    if (formData.companyName) score += 10;
+    if (formData.responsibilities) score += 15;
+    if (formData.requirements) score += 15;
+    if (formData.requiredSkills.length > 0) score += 15;
+    if (formData.salaryMax) score += 10;
+    if (formData.questions.length > 0) score += 10;
+    if (formData.benefits.length > 0) score += 10;
+    return score;
+  };
+
+  const jobStrength = calculateJobStrength();
+
+  return (
+    <div className="space-y-8">
+      <div className="p-4 sm:p-8 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-100 dark:border-emerald-800 rounded-2xl shadow-inner transition-colors duration-200">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 mb-8 mt-2 sm:mt-0">
+          <div className="flex items-center gap-4 sm:gap-5 w-full sm:w-auto">
+            <div className="w-14 h-14 sm:w-16 sm:h-16 bg-white dark:bg-slate-800 rounded-xl flex items-center justify-center shadow-md shrink-0">
+              <Building2 className="text-emerald-600 dark:text-emerald-400 w-7 h-7 sm:w-8 sm:h-8" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white truncate">{formData.title || 'Untitled Job'}</h3>
+              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 mt-1 truncate">{formData.companyName} • {formData.city}</p>
+            </div>
+          </div>
+          <div className="text-left sm:text-right w-full sm:w-auto bg-white/40 dark:bg-slate-800/40 p-3 sm:p-0 rounded-xl sm:bg-transparent">
+            <p className="text-xs sm:text-sm font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Job Strength</p>
+            <div className="flex items-center gap-3 mt-2">
+              <div className="w-full sm:w-40 h-3 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden flex-1 sm:flex-none">
+                <div className="h-full bg-emerald-500 transition-all duration-500" style={{ width: `${jobStrength}%` }} />
+              </div>
+              <span className="text-base sm:text-lg font-bold text-emerald-600 dark:text-emerald-400 shrink-0">{jobStrength}%</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 mb-8">
+          {[
+            { label: 'Experience', value: formData.experienceLevel },
+            { label: 'Salary', value: formData.salaryMax ? `${formData.salaryCurrency} ${formData.salaryMin}-${formData.salaryMax}` : 'Negotiable' },
+            { label: 'Job Type', value: formData.type },
+            { label: 'Org Type', value: formData.organizationType },
+            { label: 'Education', value: formData.education.length > 0 ? (formData.education.length > 2 ? `${formData.education[0]} +${formData.education.length - 1}` : formData.education.join(', ')) : 'Not specified' },
+            { label: 'Industry', value: formData.industry || 'Not specified' },
+            { label: 'Notice Period', value: formData.noticePeriod || 'Not specified' },
+          ].map((item, i) => (
+            <div key={i} className="bg-white/60 dark:bg-slate-800/60 p-4 sm:p-5 rounded-xl shadow-sm">
+              <p className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{item.label}</p>
+              <p className="text-lg font-bold text-slate-900 dark:text-white mt-2">{item.value}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="space-y-5 mb-8">
+          <div className="flex flex-col gap-6">
+            <div>
+              <h4 className="text-base font-bold text-slate-900 dark:text-white mb-3">Required Skills</h4>
+              <div className="flex flex-wrap gap-2">
+                {formData.requiredSkills.map((skill, i) => (
+                  <span key={i} className="px-4 py-2 bg-white dark:bg-slate-800 border border-emerald-100 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 text-sm font-bold rounded-xl shadow-sm">
+                    {skill}
+                  </span>
+                ))}
+              </div>
+            </div>
+            {formData.benefits.length > 0 && (
+              <div>
+                <h4 className="text-base font-bold text-slate-900 dark:text-white mb-3">Company Benefits</h4>
+                <div className="flex flex-wrap gap-2">
+                  {formData.benefits.map((benefit, i) => (
+                    <span key={i} className="px-4 py-2 bg-emerald-50 dark:bg-emerald-900/10 border border-emerald-100 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400 text-xs font-bold rounded-xl">
+                      {benefit}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="border-t border-slate-200 dark:border-slate-700 pt-8 space-y-8">
+          <div className="space-y-3">
+            <h4 className="text-base font-bold text-slate-900 dark:text-white">Responsibilities</h4>
+            <ContentRenderer content={formData.responsibilities || 'No responsibilities listed.'} />
+          </div>
+
+          <div className="space-y-3">
+            <h4 className="text-base font-bold text-slate-900 dark:text-white">Requirements</h4>
+            <ContentRenderer content={formData.requirements || 'No requirements listed.'} />
+          </div>
+
+          <div className="space-y-3">
+            <h4 className="text-base font-bold text-slate-900 dark:text-white">About Company</h4>
+            <ContentRenderer content={formData.aboutCompany || 'No company description listed.'} />
+          </div>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-4 p-6 bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800 rounded-xl">
+        <Info className="text-blue-600 dark:text-blue-400 shrink-0" size={24} />
+        <p className="text-sm text-blue-700 dark:text-blue-300 leading-relaxed">
+          By publishing, this job will be visible to millions of candidates on SecureVitae and partner networks.
+        </p>
+      </div>
+    </div>
+  );
+};

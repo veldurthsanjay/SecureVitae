@@ -259,7 +259,7 @@ export function ApplicantTracking() {
               {/* Mobile handle */}
               <div className="md:hidden w-12 h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full mx-auto mt-4 mb-2" onClick={() => setSelectedApplicantId(null)} />
               
-              <div className="p-6 md:p-8">
+              <div className="p-4 sm:p-6 md:p-8">
                 <div className="flex justify-between items-start mb-6 md:mb-10">
                   <div className="flex flex-col md:flex-row gap-4 md:gap-6">
                     <div className="w-16 h-16 md:w-20 md:h-20 rounded-xl md:rounded-2xl bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 text-2xl md:text-3xl font-bold">
@@ -331,7 +331,7 @@ export function ApplicantTracking() {
 
                 {/* Real-time Progress Control for HR */}
                 {(selectedApplicant.status === 'viewed' || selectedApplicant.status === 'shortlisted' || selectedApplicant.status === 'interview') && (
-                  <Card className="p-6 border-indigo-100 dark:border-slate-800 bg-indigo-50/10 dark:bg-slate-800/20 rounded-xl mb-8">
+                  <Card className="p-4 sm:p-6 border-indigo-100 dark:border-slate-800 bg-indigo-50/10 dark:bg-slate-800/20 rounded-xl mb-8">
                     <div className="flex items-center justify-between mb-4">
                       <h3 className="text-sm font-bold text-indigo-900 dark:text-indigo-400 uppercase tracking-wider flex items-center gap-2">
                         <TrendingUp size={16} /> Progress Control
@@ -421,7 +421,7 @@ export function ApplicantTracking() {
                         <FileText size={20} className="text-emerald-600" />
                         Cover Letter
                       </h3>
-                      <div className="p-6 bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700 rounded-xl text-sm text-slate-600 dark:text-slate-300 leading-relaxed overflow-hidden">
+                      <div className="p-4 sm:p-6 bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700 rounded-xl text-sm text-slate-600 dark:text-slate-300 leading-relaxed overflow-hidden">
                         <ContentRenderer content={selectedApplicant.coverLetter} />
                       </div>
                     </section>

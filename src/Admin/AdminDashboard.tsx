@@ -54,10 +54,10 @@ export default function AdminDashboard() {
 
   return (
     <div className="min-h-screen bg-white dark:bg-slate-950 transition-colors duration-200">
-      <header className="bg-slate-900 text-white px-4 md:px-8 py-4 md:py-6 sticky top-0 z-20 shadow-lg">
+      <header className="bg-slate-900 text-white px-4 md:px-8 lg:px-10 xl:px-12 py-4 md:py-6 lg:py-7 xl:py-8 sticky top-0 z-20 shadow-lg transition-all duration-300">
         <div className="max-w-7xl mx-auto flex justify-between items-center">
           <div className="flex items-center gap-2 md:gap-3">
-            <div className="w-8 h-8 md:w-10 md:h-10 shrink-0">
+            <div className="w-8 h-8 md:w-10 md:h-10 lg:w-12 lg:h-12 xl:w-[56px] xl:h-[56px] shrink-0 transition-all duration-300">
               <img 
                 src="/assets/securevitae.png" 
                 alt="SecureVitae Logo" 
@@ -66,22 +66,22 @@ export default function AdminDashboard() {
               />
             </div>
             <div>
-              <h1 className="text-lg md:text-xl font-bold tracking-tight">SecureVitae Admin</h1>
-              <p className="hidden xs:block text-[8px] md:text-[10px] text-slate-400 font-bold uppercase tracking-widest">Compliance Control</p>
+              <h1 className="text-lg md:text-xl lg:text-2xl xl:text-3xl font-bold tracking-tight transition-all duration-300">SecureVitae Admin</h1>
+              <p className="hidden xs:block text-[8px] md:text-[10px] lg:text-xs xl:text-sm text-slate-400 font-bold uppercase tracking-widest transition-all duration-300">Compliance Control</p>
             </div>
           </div>
           
           <div className="flex items-center gap-2 md:gap-4">
             <button 
               onClick={toggleTheme}
-              className="p-2 text-slate-400 hover:text-white hover:bg-white/10 rounded-xl transition-all"
+              className="p-2 lg:p-2.5 xl:p-3 text-slate-400 hover:text-white hover:bg-white/10 rounded-xl transition-all"
               title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             >
-              {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
+              {theme === 'dark' ? <Sun className="w-5 h-5 lg:w-6 lg:h-6 xl:w-7 xl:h-7" /> : <Moon className="w-5 h-5 lg:w-6 lg:h-6 xl:w-7 xl:h-7" />}
             </button>
             
-            <Button variant="ghost" className="text-slate-300 hover:text-white hover:bg-white/10 px-3 py-2 h-auto text-sm" onClick={logout}>
-              <LogOut size={18} className="md:mr-2" />
+            <Button variant="ghost" className="text-slate-300 hover:text-white hover:bg-white/10 px-3 lg:px-4 xl:px-5 py-2 lg:py-2.5 xl:py-3 h-auto text-sm lg:text-base xl:text-lg transition-all duration-300" onClick={logout}>
+              <LogOut className="w-[18px] h-[18px] lg:w-5 lg:h-5 xl:w-6 xl:h-6 md:mr-2" />
               <span className="hidden sm:inline">Logout</span>
             </Button>
           </div>

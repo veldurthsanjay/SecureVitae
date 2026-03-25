@@ -134,7 +134,7 @@ export function JobsManagement({ onPostJob }: { onPostJob: () => void }) {
               animate={{ opacity: 1, y: 0 }}
             >
 
-              <Card className="p-6 border border-slate-200 dark:border-slate-800 hover:shadow-lg transition">
+              <Card className="p-4 sm:p-6 border border-slate-200 dark:border-slate-800 hover:shadow-lg transition">
 
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
 
