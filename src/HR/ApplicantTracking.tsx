@@ -565,7 +565,7 @@ export function ApplicantTracking() {
                   </section>
                 </div>
 
-                <div className="sticky bottom-0 bg-white dark:bg-slate-900 pt-6 pb-8 border-t border-slate-200 dark:border-slate-800 mt-10 flex flex-wrap gap-3 md:gap-4 transition-colors duration-200">
+                <div className="sticky bottom-0 bg-white dark:bg-slate-900 pt-6 pb-24 md:pb-8 border-t border-slate-200 dark:border-slate-800 mt-10 flex flex-wrap gap-3 md:gap-4 transition-colors duration-200">
                   {selectedApplicant.status === 'applied' || selectedApplicant.status === 'viewed' ? (
                     <Button 
                       variant="secondary" 

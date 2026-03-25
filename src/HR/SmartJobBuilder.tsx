@@ -120,7 +120,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
       const apiKey = viteKey || process.env.OPENROUTER_API_KEY;
 
       if (!apiKey || apiKey === "undefined" || apiKey === "MY_OPENROUTER_API_KEY") {
-        throw new Error("OpenRouter API Key is missing or invalid. Please ensure .env.local exists with VITE_OPENROUTER_API_KEY and RESTART your dev server.");
+        throw new Error("The AI Assistant is currently unavailable due to missing API configuration. Please contact the system administrator to update the deployment environment variables.");
       }
 
       const prompt = `Generate professional job details for a "${formData.title}" role. 
@@ -292,7 +292,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
           </AnimatePresence>
         </div>
 
-        <div className="px-4 md:px-10 py-4 md:py-6 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/40 dark:bg-slate-900/50 shrink-0 transition-colors duration-200">
+        <div className="p-4 pb-24 md:pb-6 lg:pb-8 md:p-6 lg:p-8 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-200 dark:border-slate-700 flex flex-col-reverse sm:flex-row justify-between items-center gap-4 transition-colors duration-200">
           <Button
             variant="outline"
             onClick={prevStep}
