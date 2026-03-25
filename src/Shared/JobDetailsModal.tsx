@@ -44,7 +44,7 @@ export function JobDetailsModal({
       d = new Date(date);
     }
     if (isNaN(d.getTime())) return 'Just now';
-    return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+    return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
   };
 
   return (
@@ -91,7 +91,7 @@ export function JobDetailsModal({
                   <CheckCircle2 size={12} className="mr-1" />
                   Verified Posting
                 </Badge>
-                <Badge className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800 px-2 sm:px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-[9px] sm:text-[10px] font-bold shrink-0 line-clamp-1 truncate">
+                <Badge className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800 px-2 sm:px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-[9px] sm:text-[10px] font-bold shrink-0">
                   <Calendar size={12} className="mr-1 text-blue-500 shrink-0" />
                   Posted {formatDate(job.postedAt)}
                 </Badge>
@@ -103,7 +103,7 @@ export function JobDetailsModal({
                   </Badge>
                 )}
                 {job.deadline && (
-                  <Badge className="bg-rose-50 dark:bg-rose-900/20 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800 px-2 sm:px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-[9px] sm:text-[10px] font-bold shrink-0 line-clamp-1 truncate">
+                  <Badge className="bg-rose-50 dark:bg-rose-900/20 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800 px-2 sm:px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-[9px] sm:text-[10px] font-bold shrink-0">
                     <Clock size={12} className="text-rose-500 mr-1 shrink-0" />
                     Deadline: {job.deadline}
                   </Badge>
