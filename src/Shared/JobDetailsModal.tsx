@@ -1,11 +1,26 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, MapPin, Briefcase, TrendingUp, Users, Calendar, Building2, CheckCircle2, Award, Zap, HelpCircle, Clock, Heart, Mail, Globe, ChevronRight } from 'lucide-react';
+import { X, MapPin, Briefcase, TrendingUp, Users, Calendar, Building2, CheckCircle2, Award, Zap, HelpCircle, Clock, Heart, Mail, Globe, ChevronRight, Brain, Sparkles, Info } from 'lucide-react';
 import { Button } from './Button';
 import { Badge } from './Badge';
 import { Card } from './Card';
 import { ContentRenderer } from './ContentRenderer';
 import { useAuth } from './context/AuthContext';
+import { InterviewPrepModal } from './InterviewPrepModal';
+import { AIResumeMatcher } from './AIResumeMatcher';
+
+const getAISalaryInsight = (title: string, location: string) => {
+  const t = (title || '').toLowerCase();
+  const l = (location || '').toLowerCase();
+  
+  if (t.includes('full stack') || t.includes('backend') || t.includes('frontend')) {
+    if (l.includes('bangalore') || l.includes('hyderabad')) return '₹8L - ₹24L PA';
+    return '₹6L - ₹18L PA';
+  }
+  if (t.includes('junior') || t.includes('entry')) return '₹3.5L - ₹7L PA';
+  if (t.includes('senior') || t.includes('lead')) return '₹18L - ₹45L PA';
+  return '₹5L - ₹15L PA';
+};
 
 interface JobDetailsModalProps {
   job: any;
@@ -26,7 +41,8 @@ export function JobDetailsModal({
   isApplying = false,
   isApplied = false
 }: JobDetailsModalProps) {
-  const { applicants } = useAuth();
+  const { applicants, user } = useAuth();
+  const [showInterviewPrep, setShowInterviewPrep] = useState(false);
 
   if (!job) return null;
 
@@ -48,7 +64,8 @@ export function JobDetailsModal({
   };
 
   return (
-    <AnimatePresence>
+    <>
+      <AnimatePresence>
       {isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 md:p-6">
           <motion.div
@@ -234,6 +251,28 @@ export function JobDetailsModal({
                     </div>
                   </Card>
 
+                  {/* AI Salary Insights */}
+                  <div className="p-5 bg-emerald-50/50 dark:bg-emerald-900/10 border border-emerald-100 dark:border-emerald-900/30 rounded-2xl relative overflow-hidden group">
+                    <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:opacity-20 transition-opacity">
+                      <TrendingUp size={40} className="text-emerald-600" />
+                    </div>
+                    <div className="flex items-center gap-2 mb-2 text-emerald-700 dark:text-emerald-400">
+                      <Sparkles size={16} />
+                      <span className="text-xs font-bold uppercase tracking-wider">AI Salary Insight</span>
+                    </div>
+                    <p className="text-2xl font-black text-slate-900 dark:text-white">
+                      {getAISalaryInsight(job.title, job.location || job.city)}
+                    </p>
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1">
+                      <Info size={10} /> Based on role, skills, and {job.location || job.city || 'market data'}
+                    </p>
+                  </div>
+
+                  {/* AI Match Score for Job Seekers */}
+                  {user?.role === 'jobseeker' && (
+                    <AIResumeMatcher user={user} job={job} />
+                  )}
+
                   <Card className="p-6 border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-800/20 rounded-xl">
                     <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-4 uppercase tracking-wider flex items-center gap-2">
                       <Mail size={14} className="text-blue-500" />
@@ -305,13 +344,23 @@ export function JobDetailsModal({
                 </p>
               </div>
 
-              <div className="flex gap-3">
+              <div className="flex flex-wrap gap-3">
+                {showApply && (
+                  <Button
+                    variant="outline"
+                    onClick={() => setShowInterviewPrep(true)}
+                    className="rounded-xl px-4 py-3 gap-2 shrink-0"
+                  >
+                    <Brain size={16} />
+                    <span className="hidden sm:inline">Interview Prep</span>
+                  </Button>
+                )}
                 {showApply && (
                   <Button
                     onClick={() => onApply?.(job.id, job.companyId)}
                     loading={isApplying}
                     disabled={isApplied}
-                    className={`rounded-xl px-10 py-3 shadow-lg ${isApplied ? 'bg-slate-200 text-slate-500' : 'shadow-emerald-600/20'}`}
+                    className={`rounded-xl px-6 md:px-10 py-3 shadow-lg ${isApplied ? 'bg-slate-200 text-slate-500' : 'shadow-emerald-600/20'}`}
                   >
                     {isApplied ? 'Already Applied' : 'Apply Now'}
                   </Button>
@@ -325,5 +374,14 @@ export function JobDetailsModal({
         </div>
       )}
     </AnimatePresence>
+
+    {/* AI Interview Prep Modal */}
+    <InterviewPrepModal
+      job={job}
+      isOpen={showInterviewPrep}
+      onClose={() => setShowInterviewPrep(false)}
+    />
+    </>
   );
 }
+

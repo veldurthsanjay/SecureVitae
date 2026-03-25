@@ -172,7 +172,12 @@ export function ApplicantTracking() {
                     </div>
                     <div className="min-w-0">
                       <h4 className="font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 transition-colors truncate text-sm sm:text-base">{applicant.name}</h4>
-                      <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">Applied {new Date(applicant.appliedAt).toLocaleDateString()}</p>
+                       <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">Applied {(() => {
+                          const raw = applicant.appliedAt;
+                          if (!raw) return 'Recently';
+                          const d = raw?.seconds ? new Date(raw.seconds * 1000) : new Date(raw);
+                          return isNaN(d.getTime()) ? 'Recently' : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+                        })()}</p>
                     </div>
                   </div>
                   <div className="flex flex-col items-end gap-1.5 shrink-0">

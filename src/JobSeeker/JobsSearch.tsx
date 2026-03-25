@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Search, Filter, Briefcase, MapPin, CheckCircle, Eye, PartyPopper } from 'lucide-react';
+import { Search, Filter, Briefcase, MapPin, CheckCircle, Eye, PartyPopper, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../Shared/context/AuthContext';
 import { Card } from '../Shared/Card';
 import { Button } from '../Shared/Button';
@@ -22,6 +22,7 @@ export function JobsSearch() {
     salaryRange: '',
     industry: '',
     department: '',
+    verifiedOnly: false,
   });
 
   const experienceLevels = ['Entry Level', 'Mid Level', 'Senior Level', 'Lead/Manager'];
@@ -65,6 +66,8 @@ export function JobsSearch() {
     const matchesIndustry = !filters.industry || (job.industry || '').toLowerCase() === filters.industry.toLowerCase();
     
     const matchesDepartment = !filters.department || (job.department || '').toLowerCase() === filters.department.toLowerCase();
+    
+    const matchesVerified = !filters.verifiedOnly || job.verified || job.companyVerified;
 
     // Robust salary matching logic that won't crash on undefined/weird salary strings
     const matchesSalary = !filters.salaryRange || (() => {
@@ -84,12 +87,12 @@ export function JobsSearch() {
       }
     })();
 
-    return matchesSearch && matchesLocation && matchesExperience && matchesSalary && matchesIndustry && matchesDepartment;
+    return matchesSearch && matchesLocation && matchesExperience && matchesSalary && matchesIndustry && matchesDepartment && matchesVerified;
   // exclude already-applied jobs so they only appear in Applications tab
   }).filter(job => !applicants.some(a => a.jobId === job.id && a.userId === user?.id));
 
   const clearFilters = () => {
-    setFilters({ location: '', experience: '', salaryRange: '', industry: '', department: '' });
+    setFilters({ location: '', experience: '', salaryRange: '', industry: '', department: '', verifiedOnly: false });
     setSearchQuery('');
   };
 
@@ -219,6 +222,25 @@ export function JobsSearch() {
                       <option key={dept} value={dept}>{dept}</option>
                     ))}
                   </select>
+                </div>
+
+                {/* Verified Only Toggle */}
+                <div className="md:col-span-3 flex items-center gap-3 p-4 bg-emerald-50/30 dark:bg-emerald-900/10 rounded-xl border border-emerald-100/50 dark:border-emerald-800/30 cursor-pointer hover:bg-emerald-50 transition-colors"
+                  onClick={() => setFilters({ ...filters, verifiedOnly: !filters.verifiedOnly })}
+                >
+                  <div className={cn(
+                    "w-10 h-6 rounded-full p-1 transition-colors duration-200",
+                    filters.verifiedOnly ? "bg-emerald-600" : "bg-slate-300 dark:bg-slate-700"
+                  )}>
+                    <div className={cn(
+                      "w-4 h-4 bg-white rounded-full shadow-sm transition-transform duration-200",
+                      filters.verifiedOnly ? "translate-x-4" : "translate-x-0"
+                    )} />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck size={16} className="text-emerald-600" />
+                    <span className="text-sm font-bold text-slate-700 dark:text-slate-300 tracking-tight">Show Only Verified Jobs</span>
+                  </div>
                 </div>
               </div>
 

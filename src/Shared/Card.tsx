@@ -4,6 +4,7 @@ import { cn } from './lib/utils';
 interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   children: ReactNode;
   className?: string;
+  onClick?: React.MouseEventHandler<HTMLDivElement>;
   key?: any;
 }
 

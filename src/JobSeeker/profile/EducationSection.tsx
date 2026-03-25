@@ -7,6 +7,33 @@ interface EducationSectionProps {
   education?: UserResume['education'];
 }
 
+const formatEduDate = (raw: string | undefined): string => {
+  if (!raw) return '';
+  const trimmed = raw.trim();
+  // Year-only (e.g. "2024")
+  if (/^\d{4}$/.test(trimmed)) return trimmed;
+  // DD-MM-YYYY
+  const parts = trimmed.split('-');
+  if (parts.length === 3) {
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const day = parseInt(parts[0], 10);
+    const monthIdx = parseInt(parts[1], 10) - 1;
+    const year = parts[2];
+    if (monthIdx >= 0 && monthIdx < 12 && !isNaN(day) && day > 0) {
+      return `${months[monthIdx]} ${year}`;
+    }
+    return year; // fallback to just the year
+  }
+  // ISO string (e.g. "2024-01-15T...")
+  try {
+    const d = new Date(trimmed);
+    if (!isNaN(d.getTime())) {
+      return d.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
+    }
+  } catch { /* ignore */ }
+  return trimmed;
+};
+
 export function EducationSection({ education }: EducationSectionProps) {
   return (
     <Card className="p-4 sm:p-6 lg:p-8 border-indigo-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl">
@@ -25,8 +52,12 @@ export function EducationSection({ education }: EducationSectionProps) {
                   <h4 className="font-bold text-slate-900 dark:text-white text-sm sm:text-base truncate">{edu.degree}</h4>
                   <p className="text-xs sm:text-sm text-blue-600 font-bold mb-1 truncate">{edu.school}</p>
                 </div>
-                <span className="text-[10px] sm:text-xs font-bold text-slate-400 shrink-0">
-                  {edu.startDate && edu.completionDate ? `${edu.startDate} to ${edu.completionDate}` : `Class of ${edu.year}`}
+                <span className="text-[10px] sm:text-xs font-bold text-slate-400 shrink-0 mt-1 sm:mt-0">
+                  {edu.startDate && edu.completionDate
+                    ? `${formatEduDate(edu.startDate)} – ${formatEduDate(edu.completionDate)}`
+                    : edu.year
+                    ? `Class of ${edu.year}`
+                    : ''}
                 </span>
               </div>
             </div>

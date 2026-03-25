@@ -56,7 +56,7 @@ export function TopNav({ onPostJob, activeTab, setActiveTab, onOpenMessages, onO
   const displayInitial = user?.name?.[0]?.toUpperCase() || user?.email?.[0]?.toUpperCase() || 'S';
 
   return (
-    <header className="h-16 md:h-[84px] lg:h-[88px] xl:h-[94px] bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-3 md:px-6 lg:px-8 xl:px-12 flex items-center justify-between fixed top-0 left-0 right-0 z-50 shadow-sm transition-all duration-300 overflow-hidden">
+    <header className="h-16 md:h-[84px] lg:h-[88px] xl:h-[94px] bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-3 md:px-6 lg:px-8 xl:px-12 flex items-center justify-between fixed top-0 left-0 right-0 z-50 shadow-sm transition-all duration-300">
       {/* Left Section: Logo - Responsive width */}
       <div className="flex-shrink-0 flex items-center pr-2 md:w-48 lg:w-64">
         <div className="flex items-center gap-2 md:gap-3 cursor-pointer select-none" onClick={() => setActiveTab('dashboard')}>
@@ -69,8 +69,8 @@ export function TopNav({ onPostJob, activeTab, setActiveTab, onOpenMessages, onO
             />
           </div>
           <div className="flex flex-col min-w-0">
-            <h1 className="text-xs md:text-xl lg:text-2xl xl:text-[28px] font-bold text-slate-900 dark:text-white tracking-tight truncate transition-all duration-300">SecureVitae</h1>
-            <p className="text-[6px] md:text-[10px] lg:text-[11px] xl:text-xs text-emerald-600 font-bold uppercase tracking-widest leading-none truncate transition-all duration-300">
+            <h1 className="text-xs md:text-xl lg:text-2xl xl:text-[28px] font-bold text-slate-900 dark:text-white tracking-tight whitespace-nowrap transition-all duration-300">SecureVitae</h1>
+            <p className="text-[6px] md:text-[10px] lg:text-[11px] xl:text-xs text-emerald-600 font-bold uppercase tracking-widest leading-none whitespace-nowrap transition-all duration-300">
               {user?.role === 'hr' ? 'Enterprise' : 'Job Seeker'}
             </p>
           </div>

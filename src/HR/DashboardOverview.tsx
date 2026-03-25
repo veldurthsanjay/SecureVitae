@@ -7,7 +7,8 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   Clock,
-  Zap
+  Zap,
+  ShieldCheck
 } from 'lucide-react';
 import { Card } from '../Shared/Card';
 import { Badge } from '../Shared/Badge';
@@ -24,8 +25,10 @@ import {
 } from 'recharts';
 
 export function DashboardOverview() {
-  const { jobs, interviews } = useAuth();
+  const { jobs, interviews, user } = useAuth();
   const { applications } = useRealtime();
+
+  const isVerified = user?.verificationStatus === 'approved';
 
   const stats = [
     { label: 'Total Jobs', value: jobs.length, trend: '0%', up: true, icon: Briefcase, color: 'text-blue-600 dark:text-blue-400', bg: 'bg-blue-50 dark:bg-blue-900/20' },
@@ -36,6 +39,21 @@ export function DashboardOverview() {
 
   return (
     <div className="space-y-6 md:space-y-8">
+      {isVerified && (
+        <div className="p-4 bg-emerald-50/50 dark:bg-emerald-900/10 border border-emerald-100 dark:border-emerald-800/30 rounded-2xl flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center">
+              <ShieldCheck size={20} className="text-emerald-600" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-slate-900 dark:text-white">Official Verified Organization</p>
+              <p className="text-[10px] text-slate-500 dark:text-slate-400">Your jobs are now prioritized with the "Verified" trust badge.</p>
+            </div>
+          </div>
+          <Badge className="bg-emerald-600 text-white border-none shadow-lg shadow-emerald-600/20">Active Shield</Badge>
+        </div>
+      )}
+
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
         {stats.map((stat, i) => (
           <Card key={i} className="p-4 md:p-6 rounded-xl md:rounded-2xl border-amber-100 dark:border-slate-800 bg-white dark:bg-slate-900 hover:shadow-lg transition-all duration-300">
