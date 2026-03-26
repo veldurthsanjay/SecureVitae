@@ -13,7 +13,6 @@ import {
   ChevronRight,
   ChevronDown,
   Check,
-  Search,
   Users,
   Building2,
   Clock,

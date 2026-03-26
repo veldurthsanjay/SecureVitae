@@ -1,21 +1,16 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { 
-  Search, 
   Bell, 
   MessageSquare, 
-  ChevronDown,
   Plus,
   User,
-  Shield,
   LayoutDashboard,
   Briefcase,
   Users,
   Calendar,
-  Settings,
   Moon,
   Sun,
-  Bookmark,
   CheckCircle2,
   Building2
 } from 'lucide-react';
@@ -112,19 +107,7 @@ export function TopNav({ onPostJob, activeTab, setActiveTab, onOpenMessages, onO
 
       {/* Right Section: Actions - Responsive width */}
       <div className="flex-shrink-0 flex items-center justify-end gap-2 md:gap-3 lg:gap-5 pl-2 md:w-48 lg:w-64">
-        {user?.role !== 'hr' && (
-          <div className="hidden xl:block w-48">
-            <div className="relative group">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-emerald-600 transition-colors w-4 h-4 lg:w-5 lg:h-5" />
-              <input
-                type="text"
-                placeholder="Search..."
-                className="w-full pl-10 lg:pl-12 pr-4 py-2 lg:py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl lg:rounded-2xl flex items-center focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400 outline-none transition-all text-xs lg:text-sm dark:text-slate-200"
-              />
-            </div>
-          </div>
-        )}
-
+        {/* Post a Job button only for HR */}
         {user?.role === 'hr' && (
           <Button 
             variant="secondary"

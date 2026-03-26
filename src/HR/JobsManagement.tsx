@@ -283,7 +283,7 @@ export function JobsManagement({ onPostJob }: { onPostJob: () => void }) {
               </h3>
 
               <p className="text-sm text-slate-500 mb-6">
-                Are you sure you want to delete this job? This will remove all over job portal.
+                Are you sure you want to delete this job? This will remove it from the entire job portal permanently.
               </p>
 
               <div className="flex justify-end gap-3">
