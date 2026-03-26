@@ -133,6 +133,10 @@ export interface User {
     experience: {
       title: string;
       company: string;
+      employmentType?: string;
+      location?: string;
+      locationType?: string;
+      skills?: string[];
       period?: string;
       startDate?: string;
       endDate?: string;
@@ -150,6 +154,7 @@ export interface User {
       description: string;
       link?: string;
       period?: string;
+      skills?: string[];
     }[];
     certifications?: {
       title: string;

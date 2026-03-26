@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Sparkles, Brain, CheckCircle2, AlertCircle, Loader2, Target, TrendingUp, Info } from 'lucide-react';
 import { Button } from './Button';
 import OpenAI from 'openai';
+import { extractFeatures, calculateCosineSimilarity } from './lib/mlEngine';
 
 interface AIResumeMatcherProps {
   user: any;
@@ -21,6 +22,20 @@ export function AIResumeMatcher({ user, job }: AIResumeMatcherProps) {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [result, setResult] = useState<MatchResult | null>(null);
   const [error, setError] = useState('');
+
+  // ── Phase 35: Real-time ML Quick Match ─────────────────────────────────────
+  const userFeatures = extractFeatures([
+    user?.headline || '',
+    user?.resume?.summary || '',
+    ...(user?.resume?.skills || [])
+  ]);
+  const jobFeatures = extractFeatures([
+    job?.title || '',
+    job?.description || '',
+    job?.requirements || '',
+    ...(job?.skills || [])
+  ]);
+  const quickMatchScore = calculateCosineSimilarity(userFeatures, jobFeatures);
 
   const analyzeMatch = async () => {
     setIsAnalyzing(true);
@@ -107,13 +122,21 @@ export function AIResumeMatcher({ user, job }: AIResumeMatcherProps) {
           <h3 className="text-base font-bold text-slate-900 dark:text-white">AI Match Score</h3>
         </div>
         {!result && !isAnalyzing && (
-          <Button 
-            size="sm" 
-            onClick={analyzeMatch}
-            className="gap-2 bg-gradient-to-r from-indigo-600 to-emerald-600 border-none hover:shadow-lg hover:grow"
-          >
-            <Sparkles size={14} /> Analyze Match
-          </Button>
+          <div className="flex items-center gap-4">
+            {quickMatchScore > 0 && (
+              <div className="flex items-center gap-1.5 px-3 py-1 bg-slate-50 dark:bg-slate-800 rounded-lg border border-slate-100 dark:border-slate-700">
+                <Target size={14} className="text-emerald-500" />
+                <span className="text-xs font-bold text-slate-600 dark:text-slate-300">{Math.round(quickMatchScore * 100)}% Quick Match</span>
+              </div>
+            )}
+            <Button 
+              size="sm" 
+              onClick={analyzeMatch}
+              className="gap-2 bg-gradient-to-r from-indigo-600 to-emerald-600 border-none hover:shadow-lg hover:grow"
+            >
+              <Sparkles size={14} /> Analyze Match
+            </Button>
+          </div>
         )}
       </div>
 

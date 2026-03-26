@@ -8,6 +8,8 @@ import { Badge } from '../Shared/Badge';
 import { cn } from '../Shared/lib/utils';
 import { JobDetailsModal } from '../Shared/JobDetailsModal';
 import { JobApplicationModal } from '../Shared/JobApplicationModal';
+import { extractFeatures, calculateCosineSimilarity } from '../Shared/lib/mlEngine';
+import { Brain } from 'lucide-react';
 
 export function JobsSearch() {
   const { jobs, user, applicants } = useAuth();
@@ -24,6 +26,7 @@ export function JobsSearch() {
     department: '',
     verifiedOnly: false,
   });
+  const [sortBy, setSortBy] = useState<'date' | 'relevance'>('date');
 
   const experienceLevels = ['Entry Level', 'Mid Level', 'Senior Level', 'Lead/Manager'];
   const salaryRanges = [
@@ -89,7 +92,27 @@ export function JobsSearch() {
 
     return matchesSearch && matchesLocation && matchesExperience && matchesSalary && matchesIndustry && matchesDepartment && matchesVerified;
   // exclude already-applied jobs so they only appear in Applications tab
-  }).filter(job => !applicants.some(a => a.jobId === job.id && a.userId === user?.id));
+  }).filter(job => !applicants.some(a => a.jobId === job.id && a.userId === user?.id))
+    .map(job => {
+      // If searching, calculate real-time relevance score
+      if (searchQuery.length > 2) {
+        const queryVec = extractFeatures(searchQuery);
+        const jobVec = extractFeatures([job.title, job.description || '', job.requirements || '', ...(job.skills || [])]);
+        return { ...job, relevanceScore: calculateCosineSimilarity(queryVec, jobVec) };
+      }
+      return { ...job, relevanceScore: 0 };
+    });
+
+  // ── Sorting Logic (Date vs. ML Relevance) ──────────────────────────────────
+  const sortedJobs = [...filteredJobs].sort((a, b) => {
+    if (sortBy === 'relevance' && searchQuery.length > 2) {
+      return (b.relevanceScore || 0) - (a.relevanceScore || 0);
+    }
+    // Default: Sort by Date
+    const dateA = a.postedAt?.seconds || 0;
+    const dateB = b.postedAt?.seconds || 0;
+    return dateB - dateA;
+  });
 
   const clearFilters = () => {
     setFilters({ location: '', experience: '', salaryRange: '', industry: '', department: '', verifiedOnly: false });
@@ -118,6 +141,14 @@ export function JobsSearch() {
         </div>
 
         <div className="flex gap-3">
+          <select 
+            value={sortBy} 
+            onChange={(e) => setSortBy(e.target.value as any)}
+            className="hidden md:block px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl outline-none text-sm font-bold text-slate-600 dark:text-slate-300 focus:ring-2 focus:ring-emerald-500"
+          >
+            <option value="date">Sort by Date</option>
+            <option value="relevance" disabled={searchQuery.length <= 2}>Sort by Relevance</option>
+          </select>
           <div className="relative flex-1 md:flex-none">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" size={20} />
             <input
@@ -268,7 +299,7 @@ export function JobsSearch() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
-          {filteredJobs.map((job) => (
+          {sortedJobs.map((job) => (
             <motion.div
               key={job.id}
               initial={{ opacity: 0, y: 10 }}
@@ -280,9 +311,16 @@ export function JobsSearch() {
                   <div className="w-14 h-14 bg-slate-50 dark:bg-slate-800 rounded-2xl flex items-center justify-center shadow-inner group-hover:bg-emerald-50 dark:group-hover:bg-emerald-900/20 transition-colors">
                     <Briefcase className="text-emerald-600 dark:text-emerald-400" size={28} />
                   </div>
-                  <Badge className="bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border-emerald-100 dark:border-emerald-900/40 text-xs py-1 px-3">
-                    Verified
-                  </Badge>
+                  <div className="flex flex-col items-end gap-2">
+                    <Badge className="bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border-emerald-100 dark:border-emerald-900/40 text-xs py-1 px-3">
+                      Verified
+                    </Badge>
+                    {(job.relevanceScore || 0) > 0.3 && (
+                      <span className="flex items-center gap-1 text-[10px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-tighter">
+                        <Brain size={12} /> {Math.round((job.relevanceScore || 0) * 100)}% Relevance
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 <div className="mb-6">

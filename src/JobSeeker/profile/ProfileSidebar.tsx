@@ -112,17 +112,6 @@ export function ProfileSidebar({ setIsEditing }: ProfileSidebarProps) {
         )}
       </Card>
 
-      <Card className="p-6 border-red-50 dark:border-red-900/20 bg-red-50/20 dark:bg-red-900/5 rounded-xl sm:rounded-2xl">
-        <h4 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider mb-4">Account Actions</h4>
-        <Button
-          variant="outline"
-          onClick={logout}
-          className="w-full rounded-xl border-red-200 dark:border-red-900/40 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 flex items-center justify-center gap-2 font-bold"
-        >
-          <LogOut size={18} />
-          Sign Out
-        </Button>
-      </Card>
     </div>
   );
 }

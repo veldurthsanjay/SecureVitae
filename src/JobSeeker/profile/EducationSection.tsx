@@ -43,14 +43,14 @@ export function EducationSection({ education }: EducationSectionProps) {
         </div>
         <h3 className="text-lg font-bold text-slate-900 dark:text-white">Education</h3>
       </div>
-      <div className="space-y-6">
+      <div className="space-y-8">
         {education && education.length > 0 ? (
           education.map((edu, idx) => (
-            <div key={idx}>
-              <div className="flex flex-col sm:flex-row justify-between items-start gap-1">
+            <div key={idx} className="relative pl-8 border-l-2 border-slate-100 dark:border-slate-800">
+              <div className="absolute left-[-9px] top-0 w-4 h-4 rounded-full bg-blue-600 border-4 border-white dark:border-slate-900" />
+              <div className="flex flex-col sm:flex-row justify-between items-start gap-1 mb-1">
                 <div className="min-w-0">
                   <h4 className="font-bold text-slate-900 dark:text-white text-sm sm:text-base truncate">{edu.degree}</h4>
-                  <p className="text-xs sm:text-sm text-blue-600 font-bold mb-1 truncate">{edu.school}</p>
                 </div>
                 <span className="text-[10px] sm:text-xs font-bold text-slate-400 shrink-0 mt-1 sm:mt-0">
                   {edu.startDate && edu.completionDate
@@ -60,6 +60,7 @@ export function EducationSection({ education }: EducationSectionProps) {
                     : ''}
                 </span>
               </div>
+              <p className="text-sm text-blue-600 font-bold">{edu.school}</p>
             </div>
           ))
         ) : (

@@ -7,13 +7,13 @@ import {
 import { Card } from '../Shared/Card';
 import { useAuth } from '../Shared/context/AuthContext';
 import { Button } from '../Shared/Button';
+import { calculateTrustScoreML } from '../Shared/lib/mlEngine';
+import { getJobRecommendations } from '../Shared/lib/recommendationEngine';
 
 export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) => void }) {
   const { jobs, user, applicants, interviews } = useAuth();
-  const [showTrustBreakdown, setShowTrustBreakdown] = useState(false);
   const [showSkillsGap, setShowSkillsGap] = useState(false);
-
-  // ── Profile Strength (accurate calculation) ──────────────────────────────
+  // ── Profile Strength (Required for Header) ──────────────────────────────
   const calculateProfileStrength = () => {
     if (!user) return 0;
     let score = 0;
@@ -30,25 +30,13 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
   };
   const profileStrength = calculateProfileStrength();
 
-  // ── Trust Score breakdown ─────────────────────────────────────────────────
-  const trustItems = [
-    { label: 'Email Verified', points: 100, achieved: !!user?.emailVerified },
-    { label: 'Resume Uploaded', points: 150, achieved: !!user?.resume?.resumeFileName },
-    { label: 'Profile Complete (>70%)', points: 100, achieved: profileStrength >= 70 },
-    { label: 'Experience Verification', points: 200, achieved: user?.verificationStatus === 'approved' },
-  ];
-  const trustScore = trustItems.filter(t => t.achieved).reduce((s, t) => s + t.points, 0);
+  // ── User Skills (Required for Recommendations) ──────────────────────────
+  const userSkills = (user?.resume?.skills || []).map(s => s.toLowerCase());
 
   // ── Skills Gap Analysis ────────────────────────────────────────────────────
-  const userSkills = (user?.resume?.skills || []).map(s => s.toLowerCase());
   const allJobSkills: Record<string, number> = {};
   jobs.forEach(job => {
-    const skillText = `${job.requirements || ''} ${(job.requiredSkills || []).join(' ')}`.toLowerCase();
-    userSkills.forEach(skill => {
-      if (!skillText.includes(skill)) return;
-    });
-    // Count demanded skills from all jobs
-    (job.requiredSkills || []).forEach(s => {
+    (job.skills || []).forEach(s => {
       const sk = s.toLowerCase();
       allJobSkills[sk] = (allJobSkills[sk] || 0) + 1;
     });
@@ -58,40 +46,13 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5);
 
-  // ── Application response rate ─────────────────────────────────────────────
+  // ── Stats Calculation (Keep logic for internal use/banners) ──────────────
   const totalApps = applicants.length;
   const respondedApps = applicants.filter(a => a.status !== 'applied').length;
   const responseRate = totalApps > 0 ? Math.round((respondedApps / totalApps) * 100) : 0;
 
-  const stats = [
-    {
-      label: 'Applications', value: totalApps.toString(),
-      icon: CheckCircle2, color: 'text-emerald-600', bg: 'bg-emerald-50 dark:bg-emerald-900/20',
-      sub: respondedApps > 0 ? `${respondedApps} responded` : 'No responses yet'
-    },
-    {
-      label: 'Interviews', value: interviews.length.toString(),
-      icon: Calendar, color: 'text-purple-600', bg: 'bg-purple-50 dark:bg-purple-900/20',
-      sub: interviews.length > 0 ? 'Scheduled soon' : 'None scheduled'
-    },
-    {
-      label: 'Profile Views', value: Math.max(8, Math.floor(totalApps * 1.5 + 5)).toString(),
-      icon: TrendingUp, color: 'text-orange-600', bg: 'bg-orange-50 dark:bg-orange-900/20',
-      sub: 'This month'
-    },
-    {
-      label: 'Trust Score', value: trustScore.toString(),
-      icon: ShieldCheck, color: 'text-blue-600', bg: 'bg-blue-50 dark:bg-blue-900/20',
-      sub: trustScore >= 450 ? 'High Trust' : 'Building'
-    },
-  ];
-
-  // ── Recommended jobs (skill-matched) ─────────────────────────────────────
-  const matchingJobs = jobs.filter(job => {
-    const jobReqs = `${job.requirements || ''} ${(job.requiredSkills || []).join(' ')}`.toLowerCase();
-    return userSkills.some(skill => jobReqs.includes(skill));
-  });
-  const recommendedJobs = (matchingJobs.length > 0 ? matchingJobs : jobs).slice(0, 3);
+  // ── Recommended jobs (ML-Matched) ────────────────────────────────────────
+  const recommendedJobs = getJobRecommendations(user!, jobs, applicants).slice(0, 3);
 
   return (
     <div className="space-y-6 md:space-y-8 pb-4">
@@ -99,7 +60,7 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-6">
         <div>
           <h2 className="text-xl md:text-4xl font-bold text-slate-900 dark:text-white">
-            Welcome back, {user?.name?.split(' ')?.[0] || 'User'}! 👋
+            Welcome back, {user?.name?.split(' ')?.[0] || 'User'}!
           </h2>
           <p className="text-xs md:text-base text-slate-500 dark:text-slate-400 mt-1">
             {profileStrength === 100
@@ -127,25 +88,7 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
         </div>
       </div>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
-        {stats.map((stat, i) => (
-          <motion.div key={stat.label} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}>
-            <Card className="p-3 md:p-6 border-amber-100 dark:border-slate-800 bg-white dark:bg-slate-900 transition-all hover:shadow-md rounded-xl md:rounded-2xl cursor-default">
-              <div className="flex items-center gap-3 md:gap-4">
-                <div className={`w-9 h-9 md:w-12 md:h-12 rounded-xl ${stat.bg} flex items-center justify-center shrink-0`}>
-                  <stat.icon className={stat.color} size={18} />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-[9px] md:text-xs font-bold text-slate-400 uppercase tracking-wider truncate">{stat.label}</p>
-                  <p className="text-base md:text-2xl font-bold text-slate-900 dark:text-white">{stat.value}</p>
-                  <p className="text-[8px] md:text-[10px] text-slate-400 truncate">{stat.sub}</p>
-                </div>
-              </div>
-            </Card>
-          </motion.div>
-        ))}
-      </div>
+      {/* Metrics have been relocated to Profile for a cleaner dashboard */}
 
       {/* Response Rate Banner (only show if they have applications) */}
       {totalApps > 0 && (
@@ -179,8 +122,8 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
         {/* Main Feed */}
         <div className="lg:col-span-2 space-y-6">
 
-          {/* Skills Gap Analysis */}
-          <Card className="border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl overflow-hidden">
+          {/* Skills Gap Analysis (Restored to Home) */}
+          <Card className="border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
             <button
               onClick={() => setShowSkillsGap(v => !v)}
               className="w-full flex items-center justify-between p-4 md:p-6 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
@@ -190,11 +133,11 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
                   <Target size={20} className="text-indigo-600" />
                 </div>
                 <div className="text-left">
-                  <p className="font-bold text-slate-900 dark:text-white text-sm md:text-base">Skills Gap Analysis</p>
+                  <p className="font-bold text-slate-900 dark:text-white text-sm md:text-base">Market Skills Insight</p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     {missingSkills.length > 0
-                      ? `${missingSkills.length} in-demand skills you don't have yet`
-                      : userSkills.length > 0 ? 'Your skills match well with available jobs!' : 'Add skills to your profile to see insights'}
+                      ? `${missingSkills.length} highly demanded skills you could add`
+                      : 'Your skills align perfectly with the market!'}
                   </p>
                 </div>
               </div>
@@ -209,106 +152,28 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
                   className="overflow-hidden"
                 >
                   <div className="px-4 md:px-6 pb-5 pt-1 border-t border-slate-100 dark:border-slate-800">
-                    {missingSkills.length === 0 ? (
-                      <div className="py-4 text-center">
-                        <CheckCircle2 size={28} className="text-emerald-500 mx-auto mb-2" />
-                        <p className="text-sm text-slate-600 dark:text-slate-400 font-medium">
-                          {userSkills.length > 0
-                            ? 'Your skills align well with the current job market!'
-                            : 'Add skills to your profile to see your skills gap analysis.'}
-                        </p>
-                        {userSkills.length === 0 && (
-                          <Button size="sm" className="mt-3" onClick={() => onNavigate('profile')}>
-                            Add Skills
-                          </Button>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="space-y-3 mt-3">
-                        <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Top skills demanded by hiring companies that you haven't listed:</p>
-                        {missingSkills.map(([skill, count]) => (
-                          <div key={skill} className="flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-2 min-w-0">
-                              <div className="w-1.5 h-1.5 rounded-full bg-indigo-400 shrink-0" />
-                              <span className="text-sm font-semibold text-slate-700 dark:text-slate-300 capitalize truncate">{skill}</span>
-                            </div>
-                            <div className="flex items-center gap-2 shrink-0">
-                              <div className="w-20 h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                                <div
-                                  className="h-full bg-indigo-400 rounded-full"
-                                  style={{ width: `${Math.min(100, (count / jobs.length) * 100)}%` }}
-                                />
-                              </div>
-                              <span className="text-[10px] text-slate-400 w-12 text-right">{count} job{count !== 1 ? 's' : ''}</span>
-                            </div>
-                          </div>
-                        ))}
-                        <Button variant="outline" size="sm" className="mt-2 w-full" onClick={() => onNavigate('profile')}>
-                          Update My Skills
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </Card>
-
-          {/* Trust Score Breakdown */}
-          <Card className="border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl overflow-hidden">
-            <button
-              onClick={() => setShowTrustBreakdown(v => !v)}
-              className="w-full flex items-center justify-between p-4 md:p-6 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center">
-                  <ShieldCheck size={20} className="text-blue-600" />
-                </div>
-                <div className="text-left">
-                  <p className="font-bold text-slate-900 dark:text-white text-sm md:text-base">Trust Score: {trustScore}</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {trustScore >= 450 ? 'High Trust profile — preferred by verified employers' : `Earn ${550 - trustScore} more points to reach High Trust`}
-                  </p>
-                </div>
-              </div>
-              {showTrustBreakdown ? <ChevronUp size={18} className="text-slate-400 shrink-0" /> : <ChevronDown size={18} className="text-slate-400 shrink-0" />}
-            </button>
-            <AnimatePresence>
-              {showTrustBreakdown && (
-                <motion.div
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: 'auto', opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  className="overflow-hidden"
-                >
-                  <div className="px-4 md:px-6 pb-5 pt-1 border-t border-slate-100 dark:border-slate-800">
                     <div className="space-y-3 mt-3">
-                      {trustItems.map(item => (
-                        <div key={item.label} className="flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-2 min-w-0">
-                            {item.achieved
-                              ? <CheckCircle2 size={16} className="text-emerald-500 shrink-0" />
-                              : <AlertCircle size={16} className="text-slate-300 dark:text-slate-600 shrink-0" />}
-                            <span className={`text-sm font-semibold truncate ${item.achieved ? 'text-slate-800 dark:text-slate-200' : 'text-slate-400'}`}>
-                              {item.label}
-                            </span>
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-widest">Trending in your industry</p>
+                      {missingSkills.map(([skill, count]) => (
+                        <div key={skill} className="flex items-center justify-between gap-3 p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                          <div className="flex items-center gap-2">
+                            <div className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
+                            <span className="text-sm font-semibold text-slate-700 dark:text-slate-300 capitalize">{skill}</span>
                           </div>
-                          <span className={`text-xs font-bold shrink-0 ${item.achieved ? 'text-emerald-600' : 'text-slate-400'}`}>
-                            {item.achieved ? '+' : ''}{item.points} pts
-                          </span>
+                          <span className="text-[10px] font-bold text-slate-400">{Math.round((count / Math.max(1, jobs.length)) * 100)}% demand</span>
                         </div>
                       ))}
-                      {trustItems.some(t => !t.achieved) && (
-                        <Button size="sm" className="w-full mt-2" onClick={() => onNavigate('profile')}>
-                          Improve Trust Score
-                        </Button>
-                      )}
+                      <Button variant="outline" size="sm" className="mt-2 w-full border-indigo-100 text-indigo-600 hover:bg-indigo-50" onClick={() => onNavigate('profile')}>
+                        Update Profile Skills
+                      </Button>
                     </div>
                   </div>
                 </motion.div>
               )}
             </AnimatePresence>
           </Card>
+
+          {/* Professional insights relocated to Profile */}
 
           {/* AI Quick Actions */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -353,13 +218,29 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
                         <p className="font-bold text-slate-900 dark:text-white text-sm truncate max-w-[140px] md:max-w-[200px]">
                           {job?.title || `Job #${app.jobId.slice(-4)}`}
                         </p>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                          {job?.companyName || 'Verified Company'}
-                        </p>
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4">
+                          <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                            {job?.companyName || 'Verified Company'}
+                          </p>
+                          <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">
+                            {app.status === 'shortlisted' ? 'Next step: Interview Prep' :
+                              app.status === 'applied' ? 'Awaiting HR review' :
+                                app.status === 'offered' ? 'Congratulations!' :
+                                  app.status === 'rejected' ? 'Keep exploring' : 'Processing...'}
+                          </p>
+                        </div>
                       </div>
                     </div>
-                    <div className="px-2 md:px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 text-[9px] md:text-[10px] font-bold uppercase tracking-wider shrink-0 ml-2">
-                      {app.status || 'Applied'}
+                    <div className="flex flex-col items-end gap-1.5 ml-2 shrink-0">
+                      <div className="px-2 md:px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 text-[9px] md:text-[10px] font-bold uppercase tracking-wider">
+                        {app.status || 'Applied'}
+                      </div>
+                      <div className="w-16 h-1 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-emerald-500 transition-all duration-500"
+                          style={{ width: `${app.progress || 0}%` }}
+                        />
+                      </div>
                     </div>
                   </div>
                 );
@@ -385,7 +266,7 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
             </div>
             <div className="space-y-5">
               {recommendedJobs.length > 0 ? recommendedJobs.map((job) => {
-                const jobRequirements = `${job.requirements || ''} ${(job.requiredSkills || []).join(' ')}`.toLowerCase();
+                const jobRequirements = `${job.requirements || ''} ${(job.skills || []).join(' ')}`.toLowerCase();
                 const isMatch = userSkills.some(skill => jobRequirements.includes(skill));
                 return (
                   <div key={job.id} className="group cursor-pointer" onClick={() => onNavigate('jobs')}>
@@ -396,13 +277,13 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <p className="font-bold text-slate-900 dark:text-white text-sm truncate group-hover:text-emerald-600 transition-colors">{job.title || 'Job Posting'}</p>
-                          {isMatch && (
+                          {(job.matchRank || 0) > 0.4 && (
                             <span className="flex items-center gap-0.5 px-1.5 py-0.5 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 text-[8px] font-bold rounded uppercase tracking-tighter whitespace-nowrap">
-                              <Sparkles size={8} /> Match
+                              <Brain size={8} /> {Math.round((job.matchRank || 0) * 100)}% Match
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{job.companyName || 'Verified Partner'} • {job.location || job.city || 'Remote'}</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{job.companyName || 'Verified Partner'} • {job.location || 'Remote'}</p>
                         <p className="text-[10px] font-bold text-emerald-600 mt-1 uppercase tracking-wider">{job.salary || 'Salary Negotiable'}</p>
                       </div>
                     </div>
@@ -417,38 +298,7 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
             </button>
           </Card>
 
-          {/* Profile Views Insight */}
-          <Card className="p-4 md:p-6 border-orange-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl">
-            <div className="flex items-center gap-2 mb-4">
-              <Eye size={18} className="text-orange-500" />
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">Profile Insights</h3>
-            </div>
-            <div className="space-y-3">
-              <div className="flex justify-between items-center">
-                <span className="text-xs text-slate-500 dark:text-slate-400">Views this month</span>
-                <span className="text-sm font-bold text-orange-600">{Math.max(8, Math.floor(totalApps * 1.5 + 5))}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-xs text-slate-500 dark:text-slate-400">Profile completeness</span>
-                <span className="text-sm font-bold text-emerald-600">{profileStrength}%</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-xs text-slate-500 dark:text-slate-400">Trust level</span>
-                <span className={`text-sm font-bold ${trustScore >= 450 ? 'text-blue-600' : 'text-amber-600'}`}>
-                  {trustScore >= 450 ? 'High' : trustScore >= 200 ? 'Medium' : 'Building'}
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-xs text-slate-500 dark:text-slate-400">Skills listed</span>
-                <span className="text-sm font-bold text-indigo-600">{userSkills.length}</span>
-              </div>
-            </div>
-            {profileStrength < 100 && (
-              <Button size="sm" variant="outline" className="w-full mt-4" onClick={() => onNavigate('profile')}>
-                Boost Profile Visibility
-              </Button>
-            )}
-          </Card>
+          {/* Profile insights relocated to Profile page */}
 
           {/* Verified Network Widget */}
           <Card className="p-5 md:p-6 bg-gradient-to-br from-emerald-600 to-emerald-700 rounded-2xl text-white">

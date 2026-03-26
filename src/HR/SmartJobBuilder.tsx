@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../Shared/context/AuthContext';
+import { detectFraudPattern } from '../Shared/lib/mlEngine';
+import { AlertTriangle } from 'lucide-react';
 import { Card } from '../Shared/Card';
 import { Button } from '../Shared/Button';
 import { cn } from '../Shared/lib/utils';
@@ -82,6 +84,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
     isUrgent: false,
     benefits: [],
   });
+  const [fraudWarning, setFraudWarning] = useState<string | null>(null);
 
   const nextStep = () => setCurrentStep(prev => Math.min(prev + 1, steps.length));
   const prevStep = () => setCurrentStep(prev => Math.max(prev - 1, 1));
@@ -97,6 +100,13 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
   };
 
   const onPublish = async (jobData: any) => {
+    // 1. Final Fraud Check
+    const combinedContent = `${jobData.title} ${jobData.description}`;
+    const fraudResult = detectFraudPattern(combinedContent);
+    if (fraudResult.isSuspicious && !confirm(`WARNING: Our AI detected potential issues with this posting: "${fraudResult.reason}". Are you sure you want to proceed?`)) {
+      return;
+    }
+
     try {
       setIsPublishing(true);
       await addJob(jobData);
@@ -278,6 +288,29 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
       </div>
 
       <Card className="flex-1 flex flex-col overflow-hidden shadow-xl border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 transition-colors duration-200">
+        {/* Fraud Warning Banner */}
+        <AnimatePresence>
+          {(() => {
+            const result = detectFraudPattern(`${formData.title} ${formData.responsibilities} ${formData.requirements}`);
+            if (result.isSuspicious) {
+              return (
+                <motion.div
+                  initial={{ height: 0 }}
+                  animate={{ height: 'auto' }}
+                  exit={{ height: 0 }}
+                  className="bg-amber-50 dark:bg-amber-900/20 border-b border-amber-100 dark:border-amber-900/30 px-6 py-3 flex items-center gap-3"
+                >
+                  <AlertTriangle className="text-amber-600 shrink-0" size={18} />
+                  <p className="text-xs font-medium text-amber-800 dark:text-amber-400">
+                    <span className="font-bold">AI Insight:</span> This posting might be flagged as suspicious: {result.reason}. Consider revising for better trust.
+                  </p>
+                </motion.div>
+              );
+            }
+            return null;
+          })()}
+        </AnimatePresence>
+
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-10 no-scrollbar min-h-[500px]">
           <AnimatePresence mode="wait">
             <motion.div

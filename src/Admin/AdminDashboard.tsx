@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Check, X, Building2, User, Mail, Shield, LogOut, Briefcase, Users, Calendar, MessageSquare, Activity, Globe, Linkedin, Sun, Moon } from 'lucide-react';
 import { useAuth } from '../Shared/context/AuthContext';
 import { useTheme } from '../Shared/context/ThemeContext';
@@ -7,10 +7,12 @@ import { Card } from '../Shared/Card';
 
 import { motion } from 'motion/react';
 import { Badge } from '../Shared/Badge';
+import { SignOutCard } from '../Shared/components/SignOutCard';
 
 export default function AdminDashboard() {
   const { user, loading, allUsers, jobs, applicants, interviews, messages, updateVerificationStatus, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const [isConfirmingLogout, setIsConfirmingLogout] = useState(false);
 
   if (loading || !user) {
     return (
@@ -80,10 +82,32 @@ export default function AdminDashboard() {
               {theme === 'dark' ? <Sun className="w-5 h-5 lg:w-6 lg:h-6 xl:w-7 xl:h-7" /> : <Moon className="w-5 h-5 lg:w-6 lg:h-6 xl:w-7 xl:h-7" />}
             </button>
             
-            <Button variant="ghost" className="text-slate-300 hover:text-white hover:bg-white/10 px-3 lg:px-4 xl:px-5 py-2 lg:py-2.5 xl:py-3 h-auto text-sm lg:text-base xl:text-lg transition-all duration-300" onClick={logout}>
-              <LogOut className="w-[18px] h-[18px] lg:w-5 lg:h-5 xl:w-6 xl:h-6 md:mr-2" />
-              <span className="hidden sm:inline">Logout</span>
-            </Button>
+            {isConfirmingLogout ? (
+              <div className="flex items-center gap-2 bg-red-500/10 p-1 rounded-xl border border-red-500/20">
+                <Button 
+                  variant="ghost" 
+                  className="text-slate-300 hover:text-white hover:bg-white/5 py-1.5 h-auto text-xs font-bold"
+                  onClick={() => setIsConfirmingLogout(false)}
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  className="bg-red-600 hover:bg-red-700 text-white py-1.5 h-auto text-xs font-bold px-3 rounded-lg shadow-lg shadow-red-600/20"
+                  onClick={logout}
+                >
+                  Confirm Exit
+                </Button>
+              </div>
+            ) : (
+              <Button 
+                variant="ghost" 
+                className="text-slate-300 hover:text-white hover:bg-white/10 px-3 lg:px-4 xl:px-5 py-2 lg:py-2.5 xl:py-3 h-auto text-sm lg:text-base xl:text-lg transition-all duration-300" 
+                onClick={() => setIsConfirmingLogout(true)}
+              >
+                <LogOut className="w-[18px] h-[18px] lg:w-5 lg:h-5 xl:w-6 xl:h-6 md:mr-2" />
+                <span className="hidden sm:inline">Logout</span>
+              </Button>
+            )}
           </div>
         </div>
       </header>
@@ -419,6 +443,8 @@ export default function AdminDashboard() {
             </section>
           </div>
         </div>
+        
+        <SignOutCard className="mt-12 lg:hidden" />
       </main>
     </div>
   );

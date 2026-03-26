@@ -26,7 +26,8 @@ import {
   MessageSquare,
   Link,
   XCircle,
-  GraduationCap
+  GraduationCap,
+  Sparkle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../Shared/context/AuthContext';
@@ -35,6 +36,8 @@ import { Card } from '../Shared/Card';
 import { Badge } from '../Shared/Badge';
 import { Button } from '../Shared/Button';
 import { ContentRenderer } from '../Shared/ContentRenderer';
+import { getCandidateMatches } from '../Shared/lib/recommendationEngine';
+import { Brain } from 'lucide-react';
 
 const columns: { id: RealtimeApplication['status'], label: string, color: string }[] = [
   { id: 'applied', label: 'Applied', color: 'bg-blue-500' },
@@ -46,9 +49,10 @@ const columns: { id: RealtimeApplication['status'], label: string, color: string
 ];
 
 export function ApplicantTracking() {
-  const { scheduleInterview, addApplicantNote, rateApplicant } = useAuth();
+  const { scheduleInterview, addApplicantNote, rateApplicant, jobs, allUsers } = useAuth();
   const { applications, updateStatus } = useRealtime();
   const [selectedApplicantId, setSelectedApplicantId] = useState<string | null>(null);
+  const [selectedJobId, setSelectedJobId] = useState<string>('');
   const selectedApplicant = applications.find(a => a.id === selectedApplicantId) || null;
 
   const handleSelectApplicant = (id: string) => {
@@ -118,8 +122,30 @@ export function ApplicantTracking() {
 
   const filteredApplicants = applications.filter(a => a.status === activeStatus);
 
+  // ── Suggested Candidates (ML Match) ──────────────────────────────────────
+  const activeJob = jobs.find(j => j.id === selectedJobId) || jobs[0];
+  const suggestedCandidates = (activeJob && allUsers) 
+    ? getCandidateMatches(activeJob, allUsers).filter(m => !applications.some(a => a.userId === m.user.id && a.jobId === activeJob.id))
+    : [];
+
   return (
     <div className="space-y-6">
+      {/* Job Selector for Filtering/Matching */}
+      <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center text-white">
+            <Briefcase size={20} />
+          </div>
+          <select 
+            value={selectedJobId} 
+            onChange={(e) => setSelectedJobId(e.target.value)}
+            className="bg-transparent border-none font-bold text-lg md:text-xl text-slate-900 dark:text-white focus:ring-0 outline-none cursor-pointer"
+          >
+            <option value="">All Active Jobs</option>
+            {jobs.map(j => <option key={j.id} value={j.id}>{j.title}</option>)}
+          </select>
+        </div>
+      </div>
       {/* Status Tabs - Unified for all screens */}
       <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar scroll-smooth overscroll-x-contain">
         {columns.map((status) => (
@@ -241,6 +267,38 @@ export function ApplicantTracking() {
           ))
         )}
       </div>
+
+      {/* Suggested Candidates Sidebar/Section */}
+      {activeJob && suggestedCandidates.length > 0 && (
+        <section className="mt-12">
+          <div className="flex items-center gap-2 mb-6">
+            <Sparkle size={20} className="text-emerald-600" />
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white">Suggested Candidates for this Role</h3>
+            <Badge className="bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 border-emerald-100 dark:border-emerald-800 text-[10px]">ML MATCH</Badge>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {suggestedCandidates.map(({ user: candidate, matchRank }) => (
+              <Card key={candidate.id} className="p-4 border-emerald-100 dark:border-slate-800 bg-emerald-50/10 dark:bg-slate-900 hover:shadow-lg transition-all rounded-2xl group">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-emerald-100 dark:border-slate-700 flex items-center justify-center font-bold text-slate-400">
+                    {candidate.name?.[0]}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-bold text-sm text-slate-900 dark:text-white truncate">{candidate.name}</p>
+                    <p className="text-[10px] text-slate-500 truncate">{candidate.headline || 'No headline'}</p>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between mt-auto">
+                  <div className="flex items-center gap-1 text-emerald-600 font-bold text-xs">
+                    <Brain size={12} /> {Math.round(matchRank * 100)}%
+                  </div>
+                  <Button size="sm" variant="outline" className="h-7 px-3 text-[10px] rounded-lg">Invite to Apply</Button>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Candidate Profile Panel (Responsive) */}
 

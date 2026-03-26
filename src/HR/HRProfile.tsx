@@ -22,6 +22,7 @@ import { useAuth } from '../Shared/context/AuthContext';
 import { Card } from '../Shared/Card';
 import { Button } from '../Shared/Button';
 import { Badge } from '../Shared/Badge';
+import { SignOutCard } from '../Shared/components/SignOutCard';
 
 export function HRProfile() {
   const { user, logout, updateProfile } = useAuth();
@@ -239,17 +240,8 @@ export function HRProfile() {
             </div>
           </Card>
         </div>
-        <Card className="p-6 rounded-xl border-red-50 dark:border-red-900/20 shadow-sm bg-red-50/20 dark:bg-red-900/5">
-          <h4 className="font-bold text-slate-900 dark:text-white mb-4">Account Actions</h4>
-          <Button
-            variant="outline"
-            onClick={logout}
-            className="w-full rounded-xl border-red-200 dark:border-red-900/40 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 flex items-center justify-center gap-2 font-bold"
-          >
-            <LogOut size={18} />
-            Sign Out
-          </Button>
-        </Card>
+
+        <SignOutCard className="mt-8 lg:col-span-3" />
       </div>
 
       {/* Edit Profile Modal */}

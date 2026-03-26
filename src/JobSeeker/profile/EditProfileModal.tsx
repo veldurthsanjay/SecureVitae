@@ -71,7 +71,7 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
     }));
   };
 
-  const addExperience = () => updateResume({ experience: [...(formData.resume?.experience || []), { title: '', company: '', startDate: '', endDate: '', description: '' }] });
+  const addExperience = () => updateResume({ experience: [...(formData.resume?.experience || []), { title: '', company: '', employmentType: 'Full-time', location: '', locationType: 'On-site', skills: [], startDate: '', endDate: '', description: '' }] });
   const removeExperience = (index: number) => {
     const newExp = [...(formData.resume?.experience || [])];
     newExp.splice(index, 1);
@@ -85,7 +85,7 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
     updateResume({ education: newEdu });
   };
 
-  const addProject = () => updateResume({ projects: [...(formData.resume?.projects || []), { title: '', description: '', link: '', period: '' }] });
+  const addProject = () => updateResume({ projects: [...(formData.resume?.projects || []), { title: '', description: '', link: '', period: '', skills: [] }] });
   const removeProject = (index: number) => {
     const newProj = [...(formData.resume?.projects || [])];
     newProj.splice(index, 1);
@@ -203,6 +203,46 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
                     className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"
                   />
                   <div className="grid grid-cols-2 gap-4">
+                    <select
+                      value={exp.employmentType || 'Full-time'}
+                      onChange={(e) => {
+                        const newExp = [...(formData.resume?.experience || [])];
+                        newExp[idx].employmentType = e.target.value;
+                        updateResume({ experience: newExp });
+                      }}
+                      className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm appearance-none"
+                    >
+                      <option value="Full-time">Full-time</option>
+                      <option value="Part-time">Part-time</option>
+                      <option value="Internship">Internship</option>
+                      <option value="Contract">Contract</option>
+                      <option value="Freelance">Freelance</option>
+                    </select>
+                    <select
+                      value={exp.locationType || 'On-site'}
+                      onChange={(e) => {
+                        const newExp = [...(formData.resume?.experience || [])];
+                        newExp[idx].locationType = e.target.value;
+                        updateResume({ experience: newExp });
+                      }}
+                      className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm appearance-none"
+                    >
+                      <option value="On-site">On-site</option>
+                      <option value="Hybrid">Hybrid</option>
+                      <option value="Remote">Remote</option>
+                    </select>
+                  </div>
+                  <input
+                    placeholder="Location (e.g. Bangalore, India)"
+                    value={exp.location || ''}
+                    onChange={(e) => {
+                      const newExp = [...(formData.resume?.experience || [])];
+                      newExp[idx].location = e.target.value;
+                      updateResume({ experience: newExp });
+                    }}
+                    className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"
+                  />
+                  <div className="grid grid-cols-2 gap-4">
                     <input
                       placeholder="Start Date (DD-MM-YYYY)"
                       value={exp.startDate || ''}
@@ -224,6 +264,16 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
                       className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"
                     />
                   </div>
+                  <input
+                    placeholder="Skills used (comma separated)"
+                    value={(exp.skills || []).join(', ')}
+                    onChange={(e) => {
+                      const newExp = [...(formData.resume?.experience || [])];
+                    newExp[idx].skills = e.target.value.split(',').map(s => s.trim());
+                      updateResume({ experience: newExp });
+                    }}
+                    className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"
+                  />
                   <textarea
                     placeholder="Description"
                     value={exp.description}
@@ -334,6 +384,16 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
                     onChange={(e) => {
                       const newProjects = [...(formData.resume?.projects || [])];
                       newProjects[idx].link = e.target.value;
+                      updateResume({ projects: newProjects });
+                    }}
+                    className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"
+                  />
+                  <input
+                    placeholder="Tech Stack / Skills (comma separated)"
+                    value={(project.skills || []).join(', ')}
+                    onChange={(e) => {
+                      const newProjects = [...(formData.resume?.projects || [])];
+                      newProjects[idx].skills = e.target.value.split(',').map(s => s.trim());
                       updateResume({ projects: newProjects });
                     }}
                     className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"

@@ -16,20 +16,27 @@ export function CertificationsSection({ certifications }: CertificationsSectionP
         </div>
         <h3 className="text-lg font-bold text-slate-900 dark:text-white">Certifications</h3>
       </div>
-      <div className="space-y-4">
+      <div className="space-y-8">
         {certifications && certifications.length > 0 ? (
           certifications.map((cert, idx) => (
-            <div key={idx} className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-              <div>
+            <div key={idx} className="relative pl-8 border-l-2 border-slate-100 dark:border-slate-800">
+              <div className="absolute left-[-9px] top-0 w-4 h-4 rounded-full bg-amber-600 border-4 border-white dark:border-slate-900" />
+              <div className="flex flex-col sm:flex-row justify-between items-start gap-1 mb-1">
                 <h4 className="font-bold text-slate-900 dark:text-white text-sm sm:text-base">{cert.title}</h4>
-                <p className="text-xs sm:text-sm text-amber-600">{cert.issuer}</p>
+                <p className="text-[10px] sm:text-xs font-bold text-slate-400 shrink-0">{cert.year}</p>
               </div>
-              <div className="text-left sm:text-right shrink-0">
-                <p className="text-[10px] sm:text-xs font-bold text-slate-400">{cert.year}</p>
-                {cert.link && (
-                  <a href={cert.link} target="_blank" rel="noopener noreferrer" className="text-[10px] text-emerald-600 hover:underline">Verify</a>
-                )}
-              </div>
+              <p className="text-sm text-amber-600 font-bold mb-3">{cert.issuer}</p>
+              
+              {cert.link && (
+                <a 
+                  href={cert.link} 
+                  target="_blank" 
+                  rel="noopener noreferrer" 
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 dark:bg-slate-800 text-emerald-600 hover:text-white hover:bg-emerald-600 rounded-lg text-[10px] font-bold transition-all border border-emerald-100 dark:border-slate-700 uppercase tracking-wider"
+                >
+                   Verify Credential
+                </a>
+              )}
             </div>
           ))
         ) : (
