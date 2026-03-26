@@ -1,8 +1,9 @@
-import React from 'react';
-import { Mail, Phone, MapPin, Link as LinkIcon, ShieldCheck, FileText, Eye, LogOut } from 'lucide-react';
+import { Mail, Phone, MapPin, Link as LinkIcon, ShieldCheck, FileText, Eye, LogOut, Sun, Moon } from 'lucide-react';
 import { Card } from '../../Shared/Card';
 import { Button } from '../../Shared/Button';
 import { useAuth } from '../../Shared/context/AuthContext';
+import { useTheme } from '../../Shared/context/ThemeContext';
+import { cn } from '../../Shared/lib/utils';
 
 interface ProfileSidebarProps {
   setIsEditing: (val: boolean) => void;
@@ -10,6 +11,7 @@ interface ProfileSidebarProps {
 
 export function ProfileSidebar({ setIsEditing }: ProfileSidebarProps) {
   const { user, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   
   return (
     <div className="space-y-6">
@@ -112,6 +114,38 @@ export function ProfileSidebar({ setIsEditing }: ProfileSidebarProps) {
         )}
       </Card>
 
+      <Card className="p-6 border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl">
+        <div className="flex items-center gap-2 mb-4">
+          <Sun size={18} className="text-orange-500" />
+          <h4 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">Appearance</h4>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <button
+            onClick={() => theme !== 'light' && toggleTheme()}
+            className={cn(
+              "flex flex-col items-center gap-2 p-3 rounded-xl border-2 transition-all",
+              theme === 'light' 
+                ? "border-emerald-500 bg-emerald-50/50 dark:bg-emerald-900/10" 
+                : "border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700"
+            )}
+          >
+            <Sun size={20} className={theme === 'light' ? "text-emerald-600" : "text-slate-400"} />
+            <span className={cn("text-[10px] font-bold uppercase", theme === 'light' ? "text-emerald-700" : "text-slate-500")}>Light</span>
+          </button>
+          <button
+            onClick={() => theme !== 'dark' && toggleTheme()}
+            className={cn(
+              "flex flex-col items-center gap-2 p-3 rounded-xl border-2 transition-all",
+              theme === 'dark' 
+                ? "border-emerald-500 bg-emerald-50/50 dark:bg-emerald-900/10" 
+                : "border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700"
+            )}
+          >
+            <Moon size={20} className={theme === 'dark' ? "text-emerald-600" : "text-slate-400"} />
+            <span className={cn("text-[10px] font-bold uppercase", theme === 'dark' ? "text-emerald-700" : "text-slate-500")}>Dark</span>
+          </button>
+        </div>
+      </Card>
     </div>
   );
 }

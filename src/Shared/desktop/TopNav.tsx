@@ -134,13 +134,6 @@ export function TopNav({ onPostJob, activeTab, setActiveTab, onOpenMessages, onO
           <span className="absolute top-1 right-1 md:top-1.5 md:right-1.5 w-1.5 h-1.5 md:w-2 md:h-2 bg-red-500 rounded-full border-2 border-white dark:border-slate-900"></span>
         </button>
         
-        <button 
-          onClick={toggleTheme}
-          className="p-1.5 md:p-2 lg:p-2.5 xl:p-3 text-slate-500 dark:text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-slate-800 rounded-xl transition-all"
-          title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-        >
-          {theme === 'dark' ? <Sun className="w-[18px] h-[18px] md:w-5 md:h-5 lg:w-[22px] lg:h-[22px] xl:w-6 xl:h-6" /> : <Moon className="w-[18px] h-[18px] md:w-5 md:h-5 lg:w-[22px] lg:h-[22px] xl:w-6 xl:h-6" />}
-        </button>
       </div>
     </header>
   );

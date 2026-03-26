@@ -272,7 +272,7 @@ export function JobsSearch() {
   const [activeSearchRoles, setActiveSearchRoles] = useState<string[]>([]);
   const [activeSearchLocations, setActiveSearchLocations] = useState<string[]>([]);
   const [activeSearchExperience, setActiveSearchExperience] = useState<string>('');
-  
+
   const [viewMode, setViewMode] = useState<'explore' | 'saved'>('explore');
   const hasSearched = activeSearchRoles.length > 0 || activeSearchLocations.length > 0;
   const [showFilters, setShowFilters] = useState(false);
@@ -305,27 +305,27 @@ export function JobsSearch() {
     const jobExperience = String(job.experience || job.experienceLevel || '');
 
     const matchesSearch =
-      activeSearchRoles.length === 0 || activeSearchRoles.some(role => 
-        jobTitle.toLowerCase().includes(role.toLowerCase()) || 
+      activeSearchRoles.length === 0 || activeSearchRoles.some(role =>
+        jobTitle.toLowerCase().includes(role.toLowerCase()) ||
         (job.skills || []).some((s: string) => s.toLowerCase().includes(role.toLowerCase()))
       );
 
-    const matchesLocation = 
-      activeSearchLocations.length === 0 || activeSearchLocations.some(loc => 
+    const matchesLocation =
+      activeSearchLocations.length === 0 || activeSearchLocations.some(loc =>
         jobLocation.toLowerCase().includes(loc.toLowerCase())
       );
 
-    const matchesExperience = !filters.experience && !activeSearchExperience 
-      ? true 
+    const matchesExperience = !filters.experience && !activeSearchExperience
+      ? true
       : (() => {
-          const targetExp = activeSearchExperience || filters.experience;
-          if (!targetExp) return true;
-          return jobExperience.toLowerCase().includes(targetExp.toLowerCase());
-        })();
+        const targetExp = activeSearchExperience || filters.experience;
+        if (!targetExp) return true;
+        return jobExperience.toLowerCase().includes(targetExp.toLowerCase());
+      })();
     const matchesIndustry = !filters.industry || (job.industry || '').toLowerCase() === filters.industry.toLowerCase();
     const matchesDepartment = !filters.department || (job.department || '').toLowerCase() === filters.department.toLowerCase();
     const matchesEmployment = !filters.employmentType || (job.type || '').toLowerCase() === filters.employmentType.toLowerCase();
-    
+
     const jobApplicants = applicants.filter(a => a.jobId === job.id).length;
     const matchesAppCount = !filters.applicationsRange || (() => {
       const parts = filters.applicationsRange.split('-');
@@ -415,7 +415,7 @@ export function JobsSearch() {
               icon={<MapPin size={18} className="text-slate-400" />}
               suggestions={LOCATIONS}
             />
-            <ExperienceSelector 
+            <ExperienceSelector
               value={searchExperience}
               onChange={setSearchExperience}
               icon={<Briefcase size={18} className="text-slate-400" />}
@@ -429,7 +429,7 @@ export function JobsSearch() {
               Search
             </Button>
           </div>
-          
+
           <div className="flex items-center gap-3 w-full lg:w-auto overflow-x-auto no-scrollbar pb-1 lg:pb-0 shrink-0">
             <div className="group relative">
               <Button
@@ -541,7 +541,7 @@ export function JobsSearch() {
           {sortedJobs.map((job) => (
             <motion.div key={job.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} layout>
               <Card className="relative flex flex-col h-full hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 border-blue-100 dark:border-slate-800 p-6 md:p-8 rounded-2xl bg-white dark:bg-slate-900 group">
-                <button 
+                <button
                   onClick={(e) => { e.stopPropagation(); toggleSaveJob(job.id); }}
                   className={cn(
                     "absolute top-0 right-0 w-12 h-12 flex items-center justify-center transition-all duration-300 z-10 rounded-tr-2xl rounded-bl-2xl shadow-sm",

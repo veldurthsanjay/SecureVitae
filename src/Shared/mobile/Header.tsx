@@ -54,13 +54,6 @@ export function Header({ onAdd, onOpenMessages, onOpenNotifications, activeTab, 
           <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-white dark:border-slate-900"></span>
         </button>
         
-        <button 
-          onClick={toggleTheme}
-          className="p-2 text-slate-400 dark:text-slate-500 hover:text-emerald-600 transition-colors"
-          title="Toggle Theme"
-        >
-          {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
-        </button>
       </div>
     </header>
   );
