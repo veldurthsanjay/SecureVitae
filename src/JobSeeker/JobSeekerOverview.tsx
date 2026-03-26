@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Briefcase, CheckCircle2, Calendar, ArrowRight, TrendingUp, ShieldCheck, Zap,
-  Sparkles, Target, Brain, ChevronDown, ChevronUp, AlertCircle, Star, Eye, Send, Award
+  Sparkles, Target, Brain, ChevronDown, ChevronUp, AlertCircle, Star, Eye, Send, Award, Bookmark
 } from 'lucide-react';
 import { Card } from '../Shared/Card';
 import { useAuth } from '../Shared/context/AuthContext';
@@ -258,6 +258,25 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
 
         {/* Sidebar */}
         <div className="space-y-6">
+          {/* Saved Jobs Quick Access */}
+          <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
+            <Card 
+              className="p-4 md:p-6 border-blue-50 dark:border-blue-900/30 bg-blue-50/20 dark:bg-blue-900/10 rounded-2xl cursor-pointer hover:shadow-lg transition-all border-dashed border-2 group"
+              onClick={() => onNavigate('jobs')}
+            >
+              <div className="flex items-center justify-between mb-3">
+                <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-lg shadow-blue-600/20">
+                  <Bookmark size={20} className="fill-current" />
+                </div>
+                <span className="text-xl font-bold text-blue-600 dark:text-blue-400">
+                  {(user?.savedJobIds || []).length}
+                </span>
+              </div>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-blue-600 transition-colors">Saved for Later</h3>
+              <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">Review and apply to your bookmarked jobs</p>
+            </Card>
+          </motion.div>
+
           {/* Recommended Jobs */}
           <Card className="p-4 md:p-6 border-blue-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl">
             <div className="flex items-center gap-2 mb-5">

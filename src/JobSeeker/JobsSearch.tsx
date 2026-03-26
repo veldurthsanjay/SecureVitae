@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, KeyboardEvent, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Search, Filter, Briefcase, MapPin, CheckCircle, Eye, PartyPopper, ShieldCheck } from 'lucide-react';
+import { Search, Filter, Briefcase, MapPin, CheckCircle, Eye, PartyPopper, ShieldCheck, Bookmark, X, Brain, Sparkles, ChevronDown } from 'lucide-react';
 import { useAuth } from '../Shared/context/AuthContext';
 import { Card } from '../Shared/Card';
 import { Button } from '../Shared/Button';
@@ -9,118 +9,267 @@ import { cn } from '../Shared/lib/utils';
 import { JobDetailsModal } from '../Shared/JobDetailsModal';
 import { JobApplicationModal } from '../Shared/JobApplicationModal';
 import { extractFeatures, calculateCosineSimilarity } from '../Shared/lib/mlEngine';
-import { Brain } from 'lucide-react';
+import { JobsFilter } from './components/JobsFilter';
+import { LOCATIONS, ROLES } from '../Shared/data/searchData';
+
+// --- Helper Component: TagInput with Autocomplete ---
+interface TagInputProps {
+  placeholder: string;
+  tags: string[];
+  setTags: (tags: string[]) => void;
+  max?: number;
+  icon?: React.ReactNode;
+  suggestions?: string[];
+}
+
+function TagInput({ placeholder, tags, setTags, max = 3, icon, suggestions = [] }: TagInputProps) {
+  const [input, setInput] = useState('');
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const filteredSuggestions = suggestions
+    .filter(s => s.toLowerCase().includes(input.toLowerCase()) && !tags.includes(s))
+    .slice(0, 10);
+
+  const processInput = (val: string) => {
+    const newTags = val.split(',').map(t => t.trim()).filter(t => t && !tags.includes(t));
+    if (newTags.length > 0) {
+      const combined = [...tags, ...newTags].slice(0, max);
+      setTags(combined);
+      setInput('');
+      setShowSuggestions(false);
+    }
+  };
+
+  const addTag = (tag: string) => {
+    if (tags.length < max && !tags.includes(tag)) {
+      setTags([...tags, tag]);
+      setInput('');
+      setShowSuggestions(false);
+    }
+  };
+
+  const removeTag = (tagToRemove: string) => {
+    setTags(tags.filter(t => t !== tagToRemove));
+  };
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (showSuggestions && filteredSuggestions[selectedIndex]) {
+        addTag(filteredSuggestions[selectedIndex]);
+      } else {
+        processInput(input);
+      }
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setSelectedIndex(prev => Math.min(prev + 1, filteredSuggestions.length - 1));
+      setShowSuggestions(true);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setSelectedIndex(prev => Math.max(prev - 1, 0));
+    } else if (e.key === 'Escape') {
+      setShowSuggestions(false);
+    } else if (e.key === 'Backspace' && !input && tags.length > 0) {
+      removeTag(tags[tags.length - 1]);
+    }
+  };
+
+  // Close suggestions when clicking outside
+  useEffect(() => {
+    const handleClick = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, []);
+
+  return (
+    <div className="relative flex-1 group" ref={dropdownRef}>
+      <div className={cn(
+        "flex flex-wrap items-center gap-2 w-full pl-4 pr-4 py-2 min-h-[52px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl focus-within:ring-2 focus-within:ring-emerald-500 transition-all shadow-sm",
+        tags.length >= max && "opacity-90"
+      )}>
+        {icon && <div className="shrink-0">{icon}</div>}
+        <div className="flex flex-wrap gap-1.5 flex-1 min-w-[120px]">
+          {tags.map(tag => (
+            <span key={tag} className="flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 rounded-lg text-xs font-bold border border-emerald-100 dark:border-emerald-800/50 animate-in zoom-in-95 duration-200">
+              {tag}
+              <button onClick={() => removeTag(tag)} className="hover:text-emerald-900 dark:hover:text-white transition-colors">
+                <X size={12} />
+              </button>
+            </span>
+          ))}
+          {tags.length < max && (
+            <input
+              type="text"
+              value={input}
+              onChange={(e) => {
+                const val = e.target.value;
+                setInput(val);
+                if (val.includes(',')) {
+                  processInput(val);
+                } else {
+                  setShowSuggestions(val.length > 0);
+                  setSelectedIndex(0);
+                }
+              }}
+              onFocus={() => input.length > 0 && setShowSuggestions(true)}
+              onKeyDown={handleKeyDown}
+              placeholder={tags.length === 0 ? placeholder : ""}
+              className="flex-1 bg-transparent outline-none text-sm text-slate-900 dark:text-white min-w-[60px]"
+            />
+          )}
+        </div>
+        {tags.length > 0 && (
+          <div className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-tighter">
+            {tags.length}/{max}
+          </div>
+        )}
+      </div>
+
+      {/* Autocomplete Dropdown */}
+      <AnimatePresence>
+        {showSuggestions && filteredSuggestions.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            className="absolute left-0 right-0 top-full mt-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl z-[100] overflow-hidden max-h-[300px] overflow-y-auto no-scrollbar"
+          >
+            {filteredSuggestions.map((s, i) => (
+              <button
+                key={s}
+                onClick={() => addTag(s)}
+                onMouseEnter={() => setSelectedIndex(i)}
+                className={cn(
+                  "w-full text-left px-4 py-3 text-sm font-medium transition-colors border-b last:border-0 border-slate-50 dark:border-slate-800",
+                  i === selectedIndex
+                    ? "bg-emerald-50 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400"
+                    : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                )}
+              >
+                <div className="flex items-center justify-between">
+                  <span>{s}</span>
+                  {i === selectedIndex && <ChevronDown size={14} className="-rotate-90 opacity-50" />}
+                </div>
+              </button>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
 
 export function JobsSearch() {
-  const { jobs, user, applicants } = useAuth();
+  const { jobs, user, applicants, toggleSaveJob } = useAuth();
   const [selectedJob, setSelectedJob] = useState<any>(null);
   const [applyingJob, setApplyingJob] = useState<any>(null);
   const [successJob, setSuccessJob] = useState<string>('');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchRoles, setSearchRoles] = useState<string[]>([]);
+  const [searchLocations, setSearchLocations] = useState<string[]>([]);
+  const [activeSearchRoles, setActiveSearchRoles] = useState<string[]>([]);
+  const [activeSearchLocations, setActiveSearchLocations] = useState<string[]>([]);
+  
+  const [viewMode, setViewMode] = useState<'explore' | 'saved'>('explore');
+  const hasSearched = activeSearchRoles.length > 0 || activeSearchLocations.length > 0;
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState({
-    location: '',
     experience: '',
     salaryRange: '',
     industry: '',
     department: '',
+    employmentType: '',
+    applicationsRange: '',
+    datePosted: '',
+    minRelevance: 0,
     verifiedOnly: false,
   });
-  const [sortBy, setSortBy] = useState<'date' | 'relevance'>('date');
 
-  const experienceLevels = ['Entry Level', 'Mid Level', 'Senior Level', 'Lead/Manager'];
-  const salaryRanges = [
-    { label: 'Any Salary', value: '' },
-    { label: '₹0 - ₹10L', value: '0-10' },
-    { label: '₹10L - ₹25L', value: '10-25' },
-    { label: '₹25L - ₹50L', value: '25-50' },
-    { label: '₹50L+', value: '50+' },
-  ];
-
-  const industries = ['IT & Software', 'SaaS', 'E-commerce', 'BFSI', 'Healthcare', 'EdTech', 'FinTech', 'Manufacturing', 'Automobile', 'Real Estate', 'Logistics', 'Entertainment', 'Other'];
-  const departments = ['Engineering', 'Design', 'Product', 'Marketing', 'Sales', 'Customer Success', 'HR', 'Finance', 'Operations', 'Legal', 'Quality Assurance', 'Research & Development', 'Support', 'Other'];
+  const triggerSearch = () => {
+    setActiveSearchRoles(searchRoles);
+    setActiveSearchLocations(searchLocations);
+    setSearchRoles([]);
+    setSearchLocations([]);
+    // Smooth scroll to results
+    window.scrollTo({ top: 300, behavior: 'smooth' });
+  };
 
   const filteredJobs = jobs.filter(job => {
     const jobTitle = String(job.title || '');
-    const jobCompany = String(job.companyName || '');
     const jobLocation = String(job.location || job.city || '');
     const jobExperience = String(job.experience || job.experienceLevel || '');
 
-    // Handle salary string construction if it doesn't exist but min/max do
-    let jobSalary = String(job.salary || '');
-    if (!jobSalary && (job.salaryMin || job.salaryMax)) {
-      if (job.salaryMin && job.salaryMax) {
-        jobSalary = `${job.salaryMin} - ${job.salaryMax}`;
-      } else if (job.salaryMin) {
-        jobSalary = `${job.salaryMin}+`;
-      }
-    }
-    if (!jobSalary) jobSalary = '0';
-
     const matchesSearch =
-      jobTitle.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      jobCompany.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      jobLocation.toLowerCase().includes(searchQuery.toLowerCase());
+      activeSearchRoles.length === 0 || activeSearchRoles.some(role => 
+        jobTitle.toLowerCase().includes(role.toLowerCase()) || 
+        (job.skills || []).some((s: string) => s.toLowerCase().includes(role.toLowerCase()))
+      );
 
-    const matchesLocation = !filters.location || jobLocation.toLowerCase().includes(filters.location.toLowerCase());
+    const matchesLocation = 
+      activeSearchLocations.length === 0 || activeSearchLocations.some(loc => 
+        jobLocation.toLowerCase().includes(loc.toLowerCase())
+      );
 
     const matchesExperience = !filters.experience || jobExperience.toLowerCase().includes(filters.experience.toLowerCase());
-
     const matchesIndustry = !filters.industry || (job.industry || '').toLowerCase() === filters.industry.toLowerCase();
-    
     const matchesDepartment = !filters.department || (job.department || '').toLowerCase() === filters.department.toLowerCase();
+    const matchesEmployment = !filters.employmentType || (job.type || '').toLowerCase() === filters.employmentType.toLowerCase();
     
-    const matchesVerified = !filters.verifiedOnly || job.verified || job.companyVerified;
-
-    // Robust salary matching logic that won't crash on undefined/weird salary strings
-    const matchesSalary = !filters.salaryRange || (() => {
-      try {
-        const jobSalaryNum = parseInt(jobSalary.replace(/[^0-9]/g, '')) || 0;
-        if (filters.salaryRange === '50+') return jobSalaryNum >= 50;
-
-        const parts = filters.salaryRange.split('-');
-        if (parts.length < 2) return true;
-
-        const min = parseInt(parts[0]) || 0;
-        const max = parseInt(parts[1]) || 999;
-
-        return jobSalaryNum >= min && jobSalaryNum <= max;
-      } catch (e) {
-        return true; // If somehow it still parses wrong, don't drop the job
-      }
+    const jobApplicants = applicants.filter(a => a.jobId === job.id).length;
+    const matchesAppCount = !filters.applicationsRange || (() => {
+      const parts = filters.applicationsRange.split('-');
+      const min = parseInt(parts[0]);
+      const max = parseInt(parts[1]);
+      if (filters.applicationsRange === '100+') return jobApplicants >= 100;
+      return jobApplicants >= min && jobApplicants <= (max || 999);
     })();
 
-    return matchesSearch && matchesLocation && matchesExperience && matchesSalary && matchesIndustry && matchesDepartment && matchesVerified;
-  // exclude already-applied jobs so they only appear in Applications tab
+    const matchesDate = !filters.datePosted || (() => {
+      if (!job.postedAt) return true;
+      const postedDate = job.postedAt.seconds ? new Date(job.postedAt.seconds * 1000) : new Date(job.postedAt);
+      const diffDays = (new Date().getTime() - postedDate.getTime()) / (1000 * 3600 * 24);
+      return diffDays <= parseInt(filters.datePosted);
+    })();
+
+    const matchesVerified = !filters.verifiedOnly || job.verified || job.companyVerified;
+    const isJobSaved = (user?.savedJobIds || []).includes(job.id);
+    const matchesViewMode = viewMode === 'explore' ? true : isJobSaved;
+
+    return matchesSearch && matchesLocation && matchesExperience && matchesIndustry && matchesDepartment && matchesEmployment && matchesAppCount && matchesDate && matchesVerified && matchesViewMode;
   }).filter(job => !applicants.some(a => a.jobId === job.id && a.userId === user?.id))
     .map(job => {
-      // If searching, calculate real-time relevance score
-      if (searchQuery.length > 2) {
-        const queryVec = extractFeatures(searchQuery);
+      if (activeSearchRoles.length > 0) {
+        const queryVec = extractFeatures(activeSearchRoles.join(' '));
         const jobVec = extractFeatures([job.title, job.description || '', job.requirements || '', ...(job.skills || [])]);
         return { ...job, relevanceScore: calculateCosineSimilarity(queryVec, jobVec) };
       }
       return { ...job, relevanceScore: 0 };
-    });
+    }).filter(job => !filters.minRelevance || (job.relevanceScore * 100) >= filters.minRelevance);
 
-  // ── Sorting Logic (Date vs. ML Relevance) ──────────────────────────────────
   const sortedJobs = [...filteredJobs].sort((a, b) => {
-    if (sortBy === 'relevance' && searchQuery.length > 2) {
+    if (activeSearchRoles.length > 0 && (b.relevanceScore || 0) !== (a.relevanceScore || 0)) {
       return (b.relevanceScore || 0) - (a.relevanceScore || 0);
     }
-    // Default: Sort by Date
-    const dateA = a.postedAt?.seconds || 0;
-    const dateB = b.postedAt?.seconds || 0;
+    const dateA = a.postedAt?.seconds ? a.postedAt.seconds : new Date(a.postedAt || 0).getTime() / 1000;
+    const dateB = b.postedAt?.seconds ? b.postedAt.seconds : new Date(b.postedAt || 0).getTime() / 1000;
     return dateB - dateA;
   });
 
   const clearFilters = () => {
-    setFilters({ location: '', experience: '', salaryRange: '', industry: '', department: '', verifiedOnly: false });
-    setSearchQuery('');
+    setFilters({ experience: '', salaryRange: '', industry: '', department: '', employmentType: '', applicationsRange: '', datePosted: '', minRelevance: 0, verifiedOnly: false });
+    setSearchRoles([]);
+    setSearchLocations([]);
+    setActiveSearchRoles([]);
+    setActiveSearchLocations([]);
+    setViewMode('explore');
   };
 
-  const isApplied = (jobId: string) =>
-    applicants.some(a => a.jobId === jobId && a.userId === user?.id);
+  const isApplied = (jobId: string) => applicants.some(a => a.jobId === jobId && a.userId === user?.id);
 
   const handleApplyClick = (job: any) => {
     if (!user) { alert('Please login to apply for jobs'); return; }
@@ -130,48 +279,71 @@ export function JobsSearch() {
   return (
     <div className="space-y-8">
       {/* Search & Filter Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 md:gap-6">
-        <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold uppercase tracking-widest mb-4 transition-colors duration-200">
-            <CheckCircle size={12} />
-            Trust Shield Active
+      <div className="flex flex-col gap-8 mb-10">
+        <div className="flex flex-col gap-3 w-full">
+          <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 rounded-lg w-fit border border-emerald-100 dark:border-emerald-900/30">
+            <ShieldCheck size={16} />
+            <span className="text-[10px] md:text-xs font-bold uppercase tracking-widest">Trust Shield Active</span>
           </div>
-          <h2 className="text-2xl md:text-4xl font-bold text-slate-900 dark:text-white">Verified Opportunities</h2>
-          <p className="text-slate-500 dark:text-slate-400 mt-2 text-sm md:text-lg">Hand-picked jobs from registered organizations.</p>
+          <h2 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white tracking-tight leading-tight">Verified Opportunities</h2>
+          <p className="text-slate-500 dark:text-slate-400 text-sm md:text-lg font-medium max-w-2xl px-1">Hand-picked jobs from registered organizations.</p>
         </div>
 
-        <div className="flex gap-3">
-          <select 
-            value={sortBy} 
-            onChange={(e) => setSortBy(e.target.value as any)}
-            className="hidden md:block px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl outline-none text-sm font-bold text-slate-600 dark:text-slate-300 focus:ring-2 focus:ring-emerald-500"
-          >
-            <option value="date">Sort by Date</option>
-            <option value="relevance" disabled={searchQuery.length <= 2}>Sort by Relevance</option>
-          </select>
-          <div className="relative flex-1 md:flex-none">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" size={20} />
-            <input
-              type="text"
-              placeholder="Search verified jobs..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full md:w-80 pl-12 pr-6 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none text-base transition-all text-slate-900 dark:text-white"
+        <div className="flex flex-col lg:flex-row items-center gap-4 w-full">
+          <div className="flex-[3] flex flex-col md:flex-row gap-4 w-full relative">
+            <TagInput
+              placeholder="Roles (e.g. Frontend, Java)"
+              tags={searchRoles}
+              setTags={setSearchRoles}
+              max={3}
+              icon={<Search size={18} className="text-slate-400" />}
+              suggestions={ROLES}
             />
+            <TagInput
+              placeholder="Locations (e.g. Remote, Delhi)"
+              tags={searchLocations}
+              setTags={setSearchLocations}
+              max={3}
+              icon={<MapPin size={18} className="text-slate-400" />}
+              suggestions={LOCATIONS}
+            />
+            <Button
+              onClick={triggerSearch}
+              disabled={searchRoles.length === 0 && searchLocations.length === 0}
+              className="rounded-2xl px-12 py-3.5 h-auto transition-all bg-slate-900 dark:bg-emerald-600 hover:bg-black dark:hover:bg-emerald-500 text-white font-black uppercase tracking-widest shadow-xl flex items-center justify-center gap-2 group shrink-0"
+            >
+              <Sparkles size={20} className="group-hover:animate-spin-slow" />
+              Search
+            </Button>
           </div>
-          <Button
-            variant={showFilters ? "primary" : "outline"}
-            onClick={() => setShowFilters(!showFilters)}
-            className="rounded-2xl px-6 dark:border-slate-800 dark:text-slate-300"
-          >
-            <Filter size={20} className="md:mr-2" />
-            <span className="hidden md:inline">Filters</span>
-          </Button>
+          
+          <div className="flex items-center gap-3 w-full lg:w-auto overflow-x-auto no-scrollbar pb-1 lg:pb-0 shrink-0">
+            <div className="group relative">
+              <Button
+                variant={showFilters ? "primary" : "outline"}
+                disabled={!hasSearched}
+                onClick={() => setShowFilters(!showFilters)}
+                className={cn(
+                  "rounded-2xl px-6 py-3.5 h-auto transition-all",
+                  showFilters ? "bg-emerald-600 border-emerald-600" : "dark:border-slate-800 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800",
+                  !hasSearched && "opacity-50 grayscale cursor-not-allowed"
+                )}
+              >
+                <Filter size={20} className="mr-2" />
+                <span className="whitespace-nowrap">Advanced Filters</span>
+              </Button>
+              {!hasSearched && (
+                <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 px-3 py-1.5 bg-slate-900 text-white text-[10px] font-bold rounded-lg opacity-0 group-hover:opacity-100 transition-opacity z-50 whitespace-nowrap shadow-xl pointer-events-none">
+                  Search first to unlock filters 🛡️
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       </div>
 
       {/* Advanced Filters Panel */}
-      <AnimatePresence>
+      <AnimatePresence mode="wait">
         {showFilters && (
           <motion.div
             initial={{ height: 0, opacity: 0 }}
@@ -179,147 +351,108 @@ export function JobsSearch() {
             exit={{ height: 0, opacity: 0 }}
             className="overflow-hidden"
           >
-            <Card className="p-6 md:p-8 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl shadow-sm">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {/* Location Filter */}
-                <div className="space-y-2">
-                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Location</label>
-                  <div className="relative">
-                    <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-                    <input
-                      type="text"
-                      placeholder="e.g. Bangalore, Remote"
-                      value={filters.location}
-                      onChange={(e) => setFilters({ ...filters, location: e.target.value })}
-                      className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-transparent rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none text-sm text-slate-900 dark:text-white"
-                    />
-                  </div>
-                </div>
-
-                {/* Experience Filter */}
-                <div className="space-y-2">
-                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Experience Level</label>
-                  <select
-                    value={filters.experience}
-                    onChange={(e) => setFilters({ ...filters, experience: e.target.value })}
-                    className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-transparent rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none text-sm text-slate-900 dark:text-white appearance-none"
-                  >
-                    <option value="">All Experience Levels</option>
-                    {experienceLevels.map(level => (
-                      <option key={level} value={level}>{level}</option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Salary Filter */}
-                <div className="space-y-2">
-                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Salary Range</label>
-                  <select
-                    value={filters.salaryRange}
-                    onChange={(e) => setFilters({ ...filters, salaryRange: e.target.value })}
-                    className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-transparent rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none text-sm text-slate-900 dark:text-white appearance-none"
-                  >
-                    {salaryRanges.map(range => (
-                      <option key={range.label} value={range.value}>{range.label}</option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Industry Filter */}
-                <div className="space-y-2">
-                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Industry</label>
-                  <select
-                    value={filters.industry}
-                    onChange={(e) => setFilters({ ...filters, industry: e.target.value })}
-                    className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-transparent rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none text-sm text-slate-900 dark:text-white appearance-none"
-                  >
-                    <option value="">All Industries</option>
-                    {industries.map(ind => (
-                      <option key={ind} value={ind}>{ind}</option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Department Filter */}
-                <div className="space-y-2">
-                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Department</label>
-                  <select
-                    value={filters.department}
-                    onChange={(e) => setFilters({ ...filters, department: e.target.value })}
-                    className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-transparent rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none text-sm text-slate-900 dark:text-white appearance-none"
-                  >
-                    <option value="">All Departments</option>
-                    {departments.map(dept => (
-                      <option key={dept} value={dept}>{dept}</option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Verified Only Toggle */}
-                <div className="md:col-span-3 flex items-center gap-3 p-4 bg-emerald-50/30 dark:bg-emerald-900/10 rounded-xl border border-emerald-100/50 dark:border-emerald-800/30 cursor-pointer hover:bg-emerald-50 transition-colors"
-                  onClick={() => setFilters({ ...filters, verifiedOnly: !filters.verifiedOnly })}
-                >
-                  <div className={cn(
-                    "w-10 h-6 rounded-full p-1 transition-colors duration-200",
-                    filters.verifiedOnly ? "bg-emerald-600" : "bg-slate-300 dark:bg-slate-700"
-                  )}>
-                    <div className={cn(
-                      "w-4 h-4 bg-white rounded-full shadow-sm transition-transform duration-200",
-                      filters.verifiedOnly ? "translate-x-4" : "translate-x-0"
-                    )} />
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <ShieldCheck size={16} className="text-emerald-600" />
-                    <span className="text-sm font-bold text-slate-700 dark:text-slate-300 tracking-tight">Show Only Verified Jobs</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-6 pt-6 border-t border-slate-50 dark:border-slate-800 flex justify-end gap-4">
-                <Button variant="ghost" size="sm" onClick={clearFilters} className="text-slate-500">
-                  Clear All
-                </Button>
-                <Button size="sm" onClick={() => setShowFilters(false)} className="rounded-xl px-6">
-                  Apply Filters
-                </Button>
-              </div>
-            </Card>
+            <JobsFilter
+              filters={filters}
+              setFilters={setFilters}
+              clearFilters={clearFilters}
+              closeFilters={() => setShowFilters(false)}
+              employmentTypes={['Full-time', 'Part-time', 'Internship', 'Contract', 'Freelance', 'Remote']}
+              dateOptions={[
+                { label: 'Anytime', value: '' },
+                { label: 'Last 24 Hours', value: '1' },
+                { label: 'Last 7 Days', value: '7' },
+                { label: 'Last 30 Days', value: '30' }
+              ]}
+              applicationRanges={[
+                { label: 'Any', value: '' },
+                { label: 'Under 10', value: '0-10' },
+                { label: '10-50', value: '10-50' },
+                { label: '50-100', value: '50-100' },
+                { label: '100+', value: '100+' }
+              ]}
+              experienceLevels={['Entry Level', 'Mid Level', 'Senior Level', 'Lead/Manager']}
+              salaryRanges={[
+                { label: 'Any Salary', value: '' },
+                { label: '₹0 - ₹10L', value: '0-10' },
+                { label: '₹10L - ₹25L', value: '10-25' },
+                { label: '₹25L - ₹50L', value: '25-50' },
+                { label: '₹50L+', value: '50+' },
+              ]}
+            />
           </motion.div>
         )}
       </AnimatePresence>
 
+      {/* Discovery Tabs */}
+      <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 mb-8">
+        <button
+          onClick={() => setViewMode('explore')}
+          className={cn(
+            "px-6 py-4 text-sm font-bold transition-all relative",
+            viewMode === 'explore' ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+          )}
+        >
+          Explore Jobs
+          {viewMode === 'explore' && (
+            <motion.div layoutId="tab-indicator" className="absolute bottom-0 left-0 right-0 h-1 bg-emerald-600 dark:bg-emerald-400 rounded-t-full" />
+          )}
+        </button>
+        <button
+          onClick={() => setViewMode('saved')}
+          className={cn(
+            "px-6 py-4 text-sm font-bold transition-all relative flex items-center gap-2",
+            viewMode === 'saved' ? "text-blue-600 dark:text-blue-400" : "text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+          )}
+        >
+          Saved Collection
+          <Badge className={cn("text-[10px] px-1.5 py-0", viewMode === 'saved' ? "bg-blue-100 dark:bg-blue-900/40 text-blue-600" : "bg-slate-100 dark:bg-slate-800 text-slate-500")}>
+            {(user?.savedJobIds || []).length}
+          </Badge>
+          {viewMode === 'saved' && (
+            <motion.div layoutId="tab-indicator" className="absolute bottom-0 left-0 right-0 h-1 bg-blue-600 dark:bg-blue-400 rounded-t-full" />
+          )}
+        </button>
+      </div>
+
       {/* Job Grid */}
       {filteredJobs.length === 0 ? (
-        <div className="py-32 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 transition-colors duration-200">
+        <div className="py-32 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
           <div className="w-20 h-20 bg-slate-50 dark:bg-slate-800 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-sm">
             <Briefcase className="text-slate-200 dark:text-slate-700" size={40} />
           </div>
-          <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">No jobs found</h3>
-          <p className="text-slate-400 dark:text-slate-500 max-w-xs mx-auto px-4">Try adjusting your search or filters to find more opportunities.</p>
+          <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">No matches found</h3>
+          <p className="text-slate-400 dark:text-slate-500 max-w-xs mx-auto px-4">Try relaxing your filters or adjusting your search tags to see more opportunities.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
           {sortedJobs.map((job) => (
-            <motion.div
-              key={job.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              layout
-            >
-              <Card className="flex flex-col h-full hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 border-blue-100 dark:border-slate-800 p-6 md:p-8 rounded-2xl bg-white dark:bg-slate-900 group">
+            <motion.div key={job.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} layout>
+              <Card className="relative flex flex-col h-full hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 border-blue-100 dark:border-slate-800 p-6 md:p-8 rounded-2xl bg-white dark:bg-slate-900 group">
+                <button 
+                  onClick={(e) => { e.stopPropagation(); toggleSaveJob(job.id); }}
+                  className={cn(
+                    "absolute top-0 right-0 w-12 h-12 flex items-center justify-center transition-all duration-300 z-10 rounded-tr-2xl rounded-bl-2xl shadow-sm",
+                    (user?.savedJobIds || []).includes(job.id)
+                      ? "bg-blue-600 text-white shadow-lg shadow-blue-600/20"
+                      : "bg-slate-100/90 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-blue-600 hover:bg-white dark:hover:bg-slate-700 border-b border-l border-slate-200 dark:border-slate-700"
+                  )}
+                >
+                  <Bookmark size={20} className={cn((user?.savedJobIds || []).includes(job.id) && "fill-current scale-110")} />
+                </button>
+
                 <div className="flex justify-between items-start mb-8">
-                  <div className="w-14 h-14 bg-slate-50 dark:bg-slate-800 rounded-2xl flex items-center justify-center shadow-inner group-hover:bg-emerald-50 dark:group-hover:bg-emerald-900/20 transition-colors">
-                    <Briefcase className="text-emerald-600 dark:text-emerald-400" size={28} />
-                  </div>
-                  <div className="flex flex-col items-end gap-2">
-                    <Badge className="bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border-emerald-100 dark:border-emerald-900/40 text-xs py-1 px-3">
-                      Verified
-                    </Badge>
-                    {(job.relevanceScore || 0) > 0.3 && (
-                      <span className="flex items-center gap-1 text-[10px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-tighter">
-                        <Brain size={12} /> {Math.round((job.relevanceScore || 0) * 100)}% Relevance
-                      </span>
-                    )}
+                  <div className="flex items-center gap-4">
+                    <div className="w-14 h-14 bg-slate-50 dark:bg-slate-800 rounded-2xl flex items-center justify-center shadow-inner group-hover:bg-emerald-50 dark:group-hover:bg-emerald-900/20 transition-colors shrink-0">
+                      <Briefcase className="text-emerald-600 dark:text-emerald-400" size={28} />
+                    </div>
+                    <div className="flex flex-col gap-1.5 py-1 justify-center h-14">
+                      <Badge className="bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border-emerald-100 dark:border-emerald-900/40 text-[10px] py-0.5 px-2 w-fit">Verified</Badge>
+                      {(job.relevanceScore || 0) > 0.3 && (
+                        <span className="flex items-center gap-1 text-[9px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-tighter">
+                          <Brain size={10} /> {Math.round((job.relevanceScore || 0) * 100)}% Match
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
 
@@ -330,15 +463,11 @@ export function JobsSearch() {
 
                 <div className="grid grid-cols-1 gap-4 mb-8">
                   <div className="flex items-center gap-3 text-slate-500 dark:text-slate-400 text-sm font-medium">
-                    <div className="w-8 h-8 rounded-lg bg-slate-50 dark:bg-slate-800 flex items-center justify-center">
-                      <MapPin size={16} />
-                    </div>
+                    <div className="w-8 h-8 rounded-lg bg-slate-50 dark:bg-slate-800 flex items-center justify-center"><MapPin size={16} /></div>
                     {job.location || job.city || 'Location not specified'}
                   </div>
                   <div className="flex items-center gap-3 text-slate-500 dark:text-slate-400 text-sm font-medium">
-                    <div className="w-8 h-8 rounded-lg bg-slate-50 dark:bg-slate-800 flex items-center justify-center">
-                      <Briefcase size={16} />
-                    </div>
+                    <div className="w-8 h-8 rounded-lg bg-slate-50 dark:bg-slate-800 flex items-center justify-center"><Briefcase size={16} /></div>
                     {job.type || job.jobType || 'Full-time'}
                   </div>
                   <div className="flex items-center gap-3 text-slate-900 dark:text-white font-bold text-base">
@@ -349,30 +478,19 @@ export function JobsSearch() {
                   </div>
                 </div>
 
-                <div className="mt-auto pt-6 border-t border-slate-50 dark:border-slate-800">
-                  <div className="flex flex-col gap-3">
-                    <Button
-                      variant="outline"
-                      className="w-full py-3 rounded-2xl font-bold border-2"
-                      onClick={() => setSelectedJob(job)}
-                    >
-                      <Eye size={18} className="mr-2" />
-                      View Details
+                <div className="mt-auto pt-6 border-t border-slate-50 dark:border-slate-800 flex flex-col gap-3">
+                  <Button variant="outline" className="w-full py-3 rounded-2xl font-bold border-2" onClick={() => setSelectedJob(job)}>
+                    <Eye size={18} className="mr-2" /> View Details
+                  </Button>
+                  {isApplied(job.id) ? (
+                    <div className="w-full py-3.5 rounded-2xl flex items-center justify-center gap-2 bg-emerald-50 dark:bg-emerald-900/10 text-emerald-600 dark:text-emerald-400 border-2 border-emerald-100 dark:border-emerald-900/30 font-bold text-sm">
+                      <CheckCircle size={18} className="stroke-[2.5px]" /> Application Submitted
+                    </div>
+                  ) : (
+                    <Button className="w-full py-4 rounded-2xl font-bold shadow-lg shadow-emerald-600/10" onClick={() => handleApplyClick(job)}>
+                      Apply Now
                     </Button>
-
-                    {isApplied(job.id) ? (
-                      <div className="w-full py-3.5 rounded-2xl flex items-center justify-center gap-2 bg-emerald-50 dark:bg-emerald-900/10 text-emerald-600 dark:text-emerald-400 border-2 border-emerald-100 dark:border-emerald-900/30 font-bold text-sm">
-                        <CheckCircle size={18} className="stroke-[2.5px]" /> Application Submitted
-                      </div>
-                    ) : (
-                      <Button
-                        className="w-full py-4 rounded-2xl font-bold shadow-lg shadow-emerald-600/10"
-                        onClick={() => handleApplyClick(job)}
-                      >
-                        Apply Now
-                      </Button>
-                    )}
-                  </div>
+                  )}
                 </div>
               </Card>
             </motion.div>
@@ -380,7 +498,7 @@ export function JobsSearch() {
         </div>
       )}
 
-      {/* Job Details Modal */}
+      {/* Modals */}
       <JobDetailsModal
         job={selectedJob}
         isOpen={!!selectedJob}
@@ -394,7 +512,6 @@ export function JobsSearch() {
         isApplied={isApplied(selectedJob?.id)}
       />
 
-      {/* Multi-step Application Modal */}
       <AnimatePresence>
         {applyingJob && (
           <JobApplicationModal
@@ -409,7 +526,6 @@ export function JobsSearch() {
         )}
       </AnimatePresence>
 
-      {/* Success Toast */}
       <AnimatePresence>
         {successJob && (
           <motion.div
@@ -432,4 +548,3 @@ export function JobsSearch() {
     </div>
   );
 }
-

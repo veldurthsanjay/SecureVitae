@@ -13,10 +13,17 @@ import { BottomNav } from '../Shared/mobile/BottomNav';
 
 export default function HRDashboard() {
   const { addJob } = useAuth();
-  const [activeTab, setActiveTab] = useState('dashboard');
-  const [isPosting, setIsPosting] = useState(false);
-  const [isMessagesOpen, setIsMessagesOpen] = useState(false);
-  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [activeTab, setActiveTab] = React.useState(() => {
+    return localStorage.getItem('hrActiveTab') || 'dashboard';
+  });
+
+  React.useEffect(() => {
+    localStorage.setItem('hrActiveTab', activeTab);
+  }, [activeTab]);
+
+  const [isPosting, setIsPosting] = React.useState(false);
+  const [isMessagesOpen, setIsMessagesOpen] = React.useState(false);
+  const [isNotificationsOpen, setIsNotificationsOpen] = React.useState(false);
 
   const handlePostJob = async (jobData: any) => {
     try {

@@ -15,6 +15,7 @@ import HRDashboard from './HR/HRDashboard';
 import AdminLoginPage from './Admin/AdminLoginPage';
 import AdminDashboard from './Admin/AdminDashboard';
 import EmailVerificationPage from './Shared/EmailVerificationPage';
+import { ScrollToTop } from './Shared/components/ScrollToTop';
 
 function ProtectedRoute({ children, role }: { children: React.ReactNode; role?: string }) {
   const { user, loading } = useAuth();
@@ -66,6 +67,7 @@ export default function App() {
         <RealtimeProvider>
           <OfflineOverlay isOffline={isOffline} />
           <Router>
+            <ScrollToTop />
             <Routes>
               {/* Public Routes */}
               <Route path="/" element={<LandingPage />} />

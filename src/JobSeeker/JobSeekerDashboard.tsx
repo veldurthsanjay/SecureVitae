@@ -12,9 +12,16 @@ import { NotificationsDrawer } from '../Shared/NotificationsDrawer';
 import { BottomNav } from '../Shared/mobile/BottomNav';
 
 export default function JobSeekerDashboard() {
-  const [activeTab, setActiveTab] = useState('dashboard');
-  const [isMessagesOpen, setIsMessagesOpen] = useState(false);
-  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [activeTab, setActiveTab] = React.useState(() => {
+    return localStorage.getItem('jobSeekerActiveTab') || 'dashboard';
+  });
+
+  React.useEffect(() => {
+    localStorage.setItem('jobSeekerActiveTab', activeTab);
+  }, [activeTab]);
+
+  const [isMessagesOpen, setIsMessagesOpen] = React.useState(false);
+  const [isNotificationsOpen, setIsNotificationsOpen] = React.useState(false);
 
   const renderContent = () => {
     switch (activeTab) {

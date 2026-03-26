@@ -169,6 +169,7 @@ export interface User {
   linkedin?: string;
   github?: string;
   portfolio?: string;
+  savedJobIds?: string[];
 }
 
 interface AuthContextType {
@@ -199,6 +200,7 @@ interface AuthContextType {
   deleteJob: (jobId: string) => Promise<void>;
   reportJob: (jobId: string, reason: string) => Promise<void>;
   applyForJob: (jobId: string, hrId: string, applicationData: any) => Promise<void>;
+  toggleSaveJob: (jobId: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -512,12 +514,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const toggleSaveJob = async (jobId: string) => {
+    if (!user) return;
+    
+    const currentSaved = user.savedJobIds || [];
+    const isSaved = currentSaved.includes(jobId);
+    let newSaved: string[];
+    
+    if (isSaved) {
+      newSaved = currentSaved.filter(id => id !== jobId);
+    } else {
+      newSaved = [...currentSaved, jobId];
+    }
+    
+    // Update local state first for instant UI feedback
+    const updatedUser = { ...user, savedJobIds: newSaved };
+    setUser(updatedUser);
+    
+    try {
+      await updateDoc(doc(db, 'users', user.id), { savedJobIds: newSaved });
+    } catch (error) {
+      console.error('Error toggling saved job:', error);
+      // Revert local state on error
+      setUser(user);
+      throw error;
+    }
+  };
+
   return (
     <AuthContext.Provider value={{
       user, login, loginWithGoogle, logout, signup, setRole, submitVerification,
       updateVerificationStatus, updateProfile, sendVerificationEmail, checkEmailVerification, allUsers, jobs, applicants, interviews, messages,
       addJob, updateJobStatus, updateApplicantStatus, addApplicantNote, rateApplicant,
-      scheduleInterview, sendMessage, deleteJob, reportJob, applyForJob
+      scheduleInterview, sendMessage, deleteJob, reportJob, applyForJob, toggleSaveJob
     }}>
       {!loading && children}
     </AuthContext.Provider>

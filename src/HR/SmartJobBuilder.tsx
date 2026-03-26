@@ -325,25 +325,32 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
           </AnimatePresence>
         </div>
 
-        <div className="p-4 pb-24 md:pb-6 lg:pb-8 md:p-6 lg:p-8 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-200 dark:border-slate-700 flex flex-col-reverse sm:flex-row justify-between items-center gap-4 transition-colors duration-200">
+        <div className="p-4 md:p-6 lg:p-8 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between gap-4 transition-colors duration-200">
           <Button
             variant="outline"
             onClick={prevStep}
             disabled={currentStep === 1}
-            className="gap-1.5 md:gap-2 rounded-xl px-4 md:px-8 py-2 md:py-3 text-sm md:text-base dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 h-11 md:h-auto"
+            className={cn(
+              "gap-1.5 md:gap-2 rounded-xl px-4 md:px-8 py-2 md:py-3 text-sm md:text-base dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 h-11 md:h-auto",
+              currentStep === 1 && "opacity-0 pointer-events-none" // Hide instead of disable for better balance
+            )}
           >
             <ChevronLeft size={18} className="md:w-5 md:h-5" />
-            Back
+            <span className="hidden sm:inline">Back</span>
           </Button>
 
-          <div className="flex items-center gap-3 md:gap-6">
-            <div className="flex flex-col items-end sm:items-center">
-              <span className="text-[10px] md:text-sm font-bold text-slate-400 md:text-slate-500 uppercase md:normal-case tracking-wider md:tracking-normal">
-                Step {currentStep} <span className="hidden sm:inline">of {steps.length}</span>
-                <span className="sm:hidden">/ {steps.length}</span>
-              </span>
+          <div className="flex flex-col items-center flex-1">
+            <span className="text-[10px] md:text-sm font-bold text-slate-400 md:text-slate-500 uppercase tracking-widest whitespace-nowrap">
+              Step {currentStep} <span className="text-slate-300 dark:text-slate-700 mx-1">/</span> {steps.length}
+            </span>
+            <div className="hidden md:flex gap-1 mt-1.5">
+              {steps.map(s => (
+                <div key={s.id} className={cn("w-6 h-1 rounded-full", s.id <= currentStep ? "bg-emerald-500" : "bg-slate-200 dark:bg-slate-700")} />
+              ))}
             </div>
+          </div>
 
+          <div className="flex items-center gap-3">
             {currentStep === steps.length ? (
               <Button
                 variant="secondary"
@@ -380,7 +387,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
                   postedAt: new Date().toISOString()
                 })}
               >
-                Publish
+                Publish Job
                 <Check size={18} className="md:w-5 md:h-5" />
               </Button>
             ) : (
@@ -389,7 +396,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
                 className="gap-2 md:gap-3 rounded-xl px-5 md:px-10 py-2 md:py-3.5 shadow-lg shadow-emerald-600/20 text-sm md:text-base h-11 md:h-auto"
                 onClick={nextStep}
               >
-                Continue
+                <span>Continue</span>
                 <ChevronRight size={18} className="md:w-5 md:h-5" />
               </Button>
             )}
