@@ -165,102 +165,6 @@ function TagInput({ placeholder, tags, setTags, max = 3, icon, suggestions = [] 
   );
 }
 
-// --- Helper Component: Experience Selector (Custom Dropdown) ---
-interface ExperienceSelectorProps {
-  value: string;
-  onChange: (val: string) => void;
-  icon?: React.ReactNode;
-}
-
-const EXPERIENCE_OPTIONS = [
-  { label: 'Fresher', sub: 'less than 1 year', value: 'Entry Level' },
-  { label: '1 year', value: '1 year' },
-  { label: '2 years', value: '2 years' },
-  { label: '3 years', value: '3 years' },
-  { label: '4 years', value: '4 years' },
-  { label: '5 years', value: '5 years' },
-  { label: '5+ years', value: 'Senior Level' }
-];
-
-function ExperienceSelector({ value, onChange, icon }: ExperienceSelectorProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClick = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
-  }, []);
-
-  const selectedOption = EXPERIENCE_OPTIONS.find(opt => opt.value === value);
-
-  return (
-    <div className="relative group min-w-[180px]" ref={dropdownRef}>
-      <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center justify-between w-full pl-4 pr-3 py-3 min-h-[52px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl focus:ring-2 focus:ring-emerald-500 transition-all shadow-sm hover:border-slate-300 dark:hover:border-slate-700"
-      >
-        <div className="flex items-center gap-3 overflow-hidden text-left">
-          {icon && <div className="shrink-0">{icon}</div>}
-          <div className="truncate">
-            {selectedOption ? (
-              <span className="text-sm font-bold text-slate-900 dark:text-white">
-                {selectedOption.label} <span className="text-[10px] text-slate-400 font-medium ml-1">{selectedOption.sub}</span>
-              </span>
-            ) : (
-              <span className="text-sm text-slate-400">Select experience</span>
-            )}
-          </div>
-        </div>
-        <ChevronDown size={18} className={cn("text-slate-400 transition-transform duration-300", isOpen && "rotate-180")} />
-      </button>
-
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 10 }}
-            className="absolute left-0 right-0 top-full mt-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl z-[110] overflow-hidden"
-          >
-            <div className="py-2">
-              <button
-                onClick={() => { onChange(''); setIsOpen(false); }}
-                className="w-full text-left px-5 py-3 text-sm font-bold text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
-              >
-                Clear Selection
-              </button>
-              <div className="h-px bg-slate-50 dark:bg-slate-800 mx-5 mb-1" />
-              {EXPERIENCE_OPTIONS.map((opt) => (
-                <button
-                  key={opt.value}
-                  onClick={() => { onChange(opt.value); setIsOpen(false); }}
-                  className={cn(
-                    "w-full text-left px-5 py-3 transition-all flex items-center justify-between group/opt",
-                    value === opt.value
-                      ? "bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400"
-                      : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800"
-                  )}
-                >
-                  <div className="flex flex-col">
-                    <span className="text-sm font-bold">{opt.label}</span>
-                    {opt.sub && <span className="text-[10px] text-slate-400 group-hover/opt:text-emerald-500/60 transition-colors">{opt.sub}</span>}
-                  </div>
-                  {value === opt.value && <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
-                </button>
-              ))}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
-}
-
 export function JobsSearch() {
   const { jobs, user, applicants, toggleSaveJob } = useAuth();
   const [selectedJob, setSelectedJob] = useState<any>(null);
@@ -268,10 +172,8 @@ export function JobsSearch() {
   const [successJob, setSuccessJob] = useState<string>('');
   const [searchRoles, setSearchRoles] = useState<string[]>([]);
   const [searchLocations, setSearchLocations] = useState<string[]>([]);
-  const [searchExperience, setSearchExperience] = useState<string>('');
   const [activeSearchRoles, setActiveSearchRoles] = useState<string[]>([]);
   const [activeSearchLocations, setActiveSearchLocations] = useState<string[]>([]);
-  const [activeSearchExperience, setActiveSearchExperience] = useState<string>('');
   
   const [viewMode, setViewMode] = useState<'explore' | 'saved'>('explore');
   const hasSearched = activeSearchRoles.length > 0 || activeSearchLocations.length > 0;
@@ -291,12 +193,10 @@ export function JobsSearch() {
   const triggerSearch = () => {
     setActiveSearchRoles(searchRoles);
     setActiveSearchLocations(searchLocations);
-    setActiveSearchExperience(searchExperience);
     setSearchRoles([]);
     setSearchLocations([]);
-    // Don't clear experience immediately so user sees what they selected
     // Smooth scroll to results
-    window.scrollTo({ top: 400, behavior: 'smooth' });
+    window.scrollTo({ top: 300, behavior: 'smooth' });
   };
 
   const filteredJobs = jobs.filter(job => {
@@ -315,13 +215,7 @@ export function JobsSearch() {
         jobLocation.toLowerCase().includes(loc.toLowerCase())
       );
 
-    const matchesExperience = !filters.experience && !activeSearchExperience 
-      ? true 
-      : (() => {
-          const targetExp = activeSearchExperience || filters.experience;
-          if (!targetExp) return true;
-          return jobExperience.toLowerCase().includes(targetExp.toLowerCase());
-        })();
+    const matchesExperience = !filters.experience || jobExperience.toLowerCase().includes(filters.experience.toLowerCase());
     const matchesIndustry = !filters.industry || (job.industry || '').toLowerCase() === filters.industry.toLowerCase();
     const matchesDepartment = !filters.department || (job.department || '').toLowerCase() === filters.department.toLowerCase();
     const matchesEmployment = !filters.employmentType || (job.type || '').toLowerCase() === filters.employmentType.toLowerCase();
@@ -370,10 +264,8 @@ export function JobsSearch() {
     setFilters({ experience: '', salaryRange: '', industry: '', department: '', employmentType: '', applicationsRange: '', datePosted: '', minRelevance: 0, verifiedOnly: false });
     setSearchRoles([]);
     setSearchLocations([]);
-    setSearchExperience('');
     setActiveSearchRoles([]);
     setActiveSearchLocations([]);
-    setActiveSearchExperience('');
     setViewMode('explore');
   };
 
@@ -415,14 +307,9 @@ export function JobsSearch() {
               icon={<MapPin size={18} className="text-slate-400" />}
               suggestions={LOCATIONS}
             />
-            <ExperienceSelector 
-              value={searchExperience}
-              onChange={setSearchExperience}
-              icon={<Briefcase size={18} className="text-slate-400" />}
-            />
             <Button
               onClick={triggerSearch}
-              disabled={searchRoles.length === 0 && searchLocations.length === 0 && !searchExperience}
+              disabled={searchRoles.length === 0 && searchLocations.length === 0}
               className="rounded-2xl px-12 py-3.5 h-auto transition-all bg-slate-900 dark:bg-emerald-600 hover:bg-black dark:hover:bg-emerald-500 text-white font-black uppercase tracking-widest shadow-xl flex items-center justify-center gap-2 group shrink-0"
             >
               <Sparkles size={20} className="group-hover:animate-spin-slow" />
