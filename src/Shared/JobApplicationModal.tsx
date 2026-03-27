@@ -373,6 +373,14 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-6 space-y-5">
+          {/* Error (Moved to top for better visibility) */}
+          {error && (
+            <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-3 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-sm text-red-600 dark:text-red-400 sticky top-0 z-10 shadow-sm backdrop-blur-sm">
+              <AlertCircle size={16} className="shrink-0" />
+              {error}
+            </motion.div>
+          )}
+
           <AnimatePresence mode="wait">
 
             {/* ── STEP 0: Contact Info ── */}
@@ -688,13 +696,6 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
             )}
           </AnimatePresence>
 
-          {/* Error */}
-          {error && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center gap-3 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-sm text-red-600 dark:text-red-400">
-              <AlertCircle size={16} className="shrink-0" />
-              {error}
-            </motion.div>
-          )}
         </div>
 
         {/* Footer */}
