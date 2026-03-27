@@ -64,7 +64,6 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
   const [error, setError] = useState('');
   const [knockoutQuestion, setKnockoutQuestion] = useState('');
   const [knockedOut, setKnockedOut] = useState(false);
-  const [showResumePreview, setShowResumePreview] = useState(false);
   const [success, setSuccess] = useState(false);
 
   const [form, setForm] = useState({
@@ -101,7 +100,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (file.size > 5 * 1024 * 1024) { setError('Resume file must be under 5MB.'); return; }
+      if (file.size > 500 * 1024) { setError('Resume file must be under 500KB.'); return; }
       if (!['application/pdf', 'application/msword',
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
       ].includes(file.type)) { setError('Only PDF or Word (.doc/.docx) files are accepted.'); return; }
@@ -109,7 +108,6 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
       updateForm('resumeFile', file);
       updateForm('resumeFileName', file.name);
       updateForm('useProfileResume', false);
-      setShowResumePreview(true);
     }
   };
 
@@ -130,7 +128,14 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
     }
 
     if (step === 1) {
-      if (!form.useProfileResume && !form.resumeFile) {
+      if (form.useProfileResume) {
+        const hasProfileResume = !!(user?.resume?.summary || user?.resume?.resumeFileName);
+        if (!hasProfileResume) {
+          setError("Your profile doesn't have a resume yet. Please upload one below.");
+          setForm(prev => ({ ...prev, useProfileResume: false }));
+          return false;
+        }
+      } else if (!form.resumeFile) {
         setError('Please upload your resume or use your profile resume.');
         return false;
       }
@@ -502,20 +507,20 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
                   >
                     <input ref={fileInputRef} type="file" className="hidden" accept=".pdf,.doc,.docx" onChange={handleFileChange} />
                     {form.resumeFile ? (
-                      <div className="flex items-center justify-center gap-3">
-                        <div className="w-10 h-10 rounded-lg bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center">
-                          <FileText size={20} className="text-emerald-600" />
+                      <div className="flex flex-col items-center justify-center gap-2">
+                        <div className="w-16 h-16 rounded-xl bg-white dark:bg-slate-800 shadow-lg flex items-center justify-center border border-emerald-100 dark:border-emerald-900/40">
+                          <FileText size={32} className="text-emerald-500" />
                         </div>
-                        <div className="text-left">
-                          <p className="text-sm font-semibold text-slate-900 dark:text-white">{form.resumeFile.name}</p>
-                          <p className="text-xs text-slate-400">{(form.resumeFile.size / 1024).toFixed(0)} KB · Click to replace</p>
+                        <div className="text-center">
+                          <p className="text-sm font-bold text-slate-900 dark:text-white max-w-[200px] truncate">{form.resumeFile.name}</p>
+                          <p className="text-[10px] text-emerald-600 font-bold uppercase tracking-wider">{(form.resumeFile.size / 1024).toFixed(0)} KB · Verified</p>
                         </div>
                       </div>
                     ) : (
                       <>
                         <Upload size={28} className="mx-auto mb-3 text-slate-300" />
                         <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">Upload Resume / CV</p>
-                        <p className="text-xs text-slate-400 mt-1">PDF or Word · Max 5MB</p>
+                        <p className="text-xs text-slate-400 mt-1">PDF or Word · Max 500KB</p>
                       </>
                     )}
                   </div>
@@ -724,87 +729,6 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
           )}
         </div>
       </motion.div>
-
-      {/* Resume Preview Overlay */}
-      <AnimatePresence>
-        {showResumePreview && (form.resumeFile || (form.useProfileResume && user?.resume)) && (
-          <div className="absolute inset-0 z-[60] flex items-center justify-center p-4">
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowResumePreview(false)} className="absolute inset-0 bg-slate-900/80 backdrop-blur-md" />
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0, y: 20 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 0.9, opacity: 0, y: 20 }}
-              className="relative w-full max-w-3xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl flex flex-col max-h-[85vh] overflow-hidden"
-              onClick={e => e.stopPropagation()}
-            >
-              <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center text-emerald-600">
-                    <FileText size={20} />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-bold text-slate-900 dark:text-white">Resume Preview</h3>
-                    <p className="text-xs text-slate-500">{form.useProfileResume ? 'System Generated Profile Resume' : form.resumeFileName}</p>
-                  </div>
-                </div>
-                <button onClick={() => setShowResumePreview(false)} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors">
-                  <X size={20} className="text-slate-400" />
-                </button>
-              </div>
-
-              <div className="flex-1 overflow-y-auto p-8 bg-slate-50 dark:bg-slate-950/40 no-scrollbar">
-                {form.resumeFile ? (
-                  <div className="flex flex-col items-center justify-center h-full text-center space-y-4">
-                    <div className="w-20 h-20 rounded-2xl bg-white dark:bg-slate-800 shadow-xl flex items-center justify-center border border-slate-100 dark:border-slate-700">
-                      <FileText size={40} className="text-emerald-500" />
-                    </div>
-                    <div>
-                      <h4 className="text-lg font-bold text-slate-900 dark:text-white">{form.resumeFile.name}</h4>
-                      <p className="text-sm text-slate-500 mt-1">{(form.resumeFile.size / (1024 * 1024)).toFixed(2)} MB · {form.resumeFile.type.split('/')[1].toUpperCase()}</p>
-                    </div>
-                    {form.resumeFile.type === 'application/pdf' ? (
-                      <p className="px-6 py-2 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 text-xs font-bold rounded-full">PDF document confirmed for upload</p>
-                    ) : (
-                      <p className="px-6 py-2 bg-blue-50 dark:bg-blue-900/20 text-blue-600 text-xs font-bold rounded-full">Word document confirmed for upload</p>
-                    )}
-                    <p className="text-xs text-slate-400 max-w-xs leading-relaxed mt-4">For security reasons, full in-browser rendering of documents is only available after HR downloads the official copy.</p>
-                  </div>
-                ) : (
-                   <div className="max-w-2xl mx-auto space-y-8 bg-white dark:bg-slate-900 p-10 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800">
-                      <div className="flex justify-between items-start pb-6 border-b border-slate-100 dark:border-slate-800">
-                        <div>
-                          <h2 className="text-3xl font-bold text-slate-900 dark:text-white">{user?.name}</h2>
-                          <p className="text-emerald-600 dark:text-emerald-400 font-bold mt-1">{user?.headline}</p>
-                        </div>
-                        <div className="text-right text-xs text-slate-400 font-medium">
-                          {user?.email}<br/>{user?.phone}<br/>{user?.location}
-                        </div>
-                      </div>
-                      <section className="space-y-3">
-                        <h4 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                          <Eye size={14} className="text-emerald-500" /> Professional Summary
-                        </h4>
-                        <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed italic">{user?.resume?.summary}</p>
-                      </section>
-                      <section className="space-y-4">
-                        <h4 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">Experience</h4>
-                        {user?.resume?.experience?.map((exp: any, i: number) => (
-                           <div key={i} className="pl-4 border-l-2 border-slate-100 dark:border-slate-800">
-                              <h5 className="font-bold text-slate-900 dark:text-white text-sm">{exp.role || exp.title}</h5>
-                              <p className="text-xs font-bold text-emerald-600">{exp.company}</p>
-                              <p className="text-xs text-slate-500 mt-1">{exp.description}</p>
-                           </div>
-                        ))}
-                      </section>
-                   </div>
-                )}
-              </div>
-              
-              <div className="p-6 border-t border-slate-100 dark:border-slate-800 flex justify-end">
-                <Button onClick={() => setShowResumePreview(false)} className="rounded-xl px-8">Close Preview</Button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }
