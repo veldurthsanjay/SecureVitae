@@ -64,7 +64,7 @@ export default function LoginPage() {
                 playsInline={true}
                 controls={false}
               >
-                <source src="assets/Login.mp4" type="video/mp4" />
+                <source src="/assets/Login.mp4" type="video/mp4" />
               </video>
             </div>
             <motion.p

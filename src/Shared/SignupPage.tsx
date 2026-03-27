@@ -65,7 +65,7 @@ export default function SignupPage() {
                 disablePictureInPicture
                 controls={false}
               >
-                <source src="assets/SignUp2.mp4" type="video/mp4" />
+                <source src="/assets/SignUp2.mp4" type="video/mp4" />
               </video>
             </div>
             <motion.p
