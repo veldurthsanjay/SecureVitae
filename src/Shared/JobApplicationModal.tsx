@@ -58,6 +58,9 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
   const SCREENING_STEP = hasScreening ? 2 : -1;
   const REVIEW_STEP = STEPS.length - 1;
 
+  // Helper to check if user has a valid profile resume
+  const hasProfileResumeData = !!(user?.resume?.summary || user?.resume?.resumeFileName);
+
   const [step, setStep] = useState(0);
   const [isApplying, setIsApplying] = useState(false);
   const [isMagicWriting, setIsMagicWriting] = useState(false);
@@ -77,7 +80,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
     coverLetter: '',
     resumeFile: null as File | null,
     resumeFileName: '',
-    useProfileResume: !!(user?.resume?.summary || user?.resume?.resumeFileName),
+    useProfileResume: hasProfileResumeData,
     noticePeriod: '',
     currentSalary: '',
     expectedSalary: '',
@@ -129,8 +132,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
 
     if (step === 1) {
       if (form.useProfileResume) {
-        const hasProfileResume = !!(user?.resume?.summary || user?.resume?.resumeFileName);
-        if (!hasProfileResume) {
+        if (!hasProfileResumeData) {
           setError("Your profile doesn't have a resume yet. Please upload one below.");
           setForm(prev => ({ ...prev, useProfileResume: false }));
           return false;
@@ -478,7 +480,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
               <motion.div key="step1" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-5">
                 <div>
                   <label className={labelClass}>Resume / CV <span className="text-red-500">*</span></label>
-                  {user?.resume?.summary && (
+                  {hasProfileResumeData && (
                     <div
                       onClick={() => { updateForm('useProfileResume', true); updateForm('resumeFile', null); updateForm('resumeFileName', ''); }}
                       className={`flex items-center gap-4 p-4 border-2 rounded-lg cursor-pointer transition-all mb-3 ${
@@ -491,8 +493,11 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
                       <div className="flex-1">
                         <p className="text-sm font-semibold text-slate-900 dark:text-white">Use my profile resume</p>
                         <p className="text-xs text-slate-400 mt-0.5">
-                          Skills: {(user.resume.skills || []).slice(0, 4).join(', ')}
-                          {(user.resume.skills || []).length > 4 && ` +${(user.resume.skills || []).length - 4} more`}
+                          {user?.resume?.summary ? (
+                            <>Skills: {(user.resume.skills || []).slice(0, 4).join(', ')}{(user.resume.skills || []).length > 4 && ` +${(user.resume.skills || []).length - 4} more`}</>
+                          ) : (
+                            <>Using your profile's saved resume file</>
+                          )}
                         </p>
                       </div>
                       <FileText size={20} className={form.useProfileResume ? 'text-emerald-600' : 'text-slate-300'} />
