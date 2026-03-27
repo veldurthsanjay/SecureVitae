@@ -120,6 +120,13 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
       if (!form.fullName.trim()) { setError('Full name is required.'); return false; }
       if (!form.email.trim()) { setError('Email is required.'); return false; }
       if (!form.phone.trim()) { setError('Phone number is required.'); return false; }
+      if (!form.location.trim()) { setError('Location is required.'); return false; }
+      if (!form.currentTitle.trim()) { setError('Current Title is required.'); return false; }
+      if (!form.noticePeriod.trim()) { setError('Notice Period is required.'); return false; }
+      if (!form.currentSalary.trim()) { setError('Current CTC is required.'); return false; }
+      if (!form.expectedSalary.trim()) { setError('Expected CTC is required.'); return false; }
+      if (!form.linkedinUrl.trim()) { setError('LinkedIn URL is required.'); return false; }
+      if (!form.portfolioUrl.trim()) { setError('Portfolio/GitHub URL is required.'); return false; }
     }
 
     if (step === 1) {
@@ -386,16 +393,16 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
                     <input className={inputClass} type="tel" value={form.phone} onChange={e => updateForm('phone', e.target.value)} placeholder="+91 98765 43210" />
                   </div>
                   <div>
-                    <label className={labelClass}><MapPin size={11} className="inline mr-1" />Location <span className="text-slate-300 font-normal normal-case">(optional)</span></label>
-                    <input className={inputClass} value={form.location} onChange={e => updateForm('location', e.target.value)} placeholder="City, State" />
+                    <label className={labelClass}><MapPin size={11} className="inline mr-1" />Location <span className="text-red-500">*</span></label>
+                    <input required className={inputClass} value={form.location} onChange={e => updateForm('location', e.target.value)} placeholder="City, State" />
                   </div>
                   <div>
-                    <label className={labelClass}><Briefcase size={11} className="inline mr-1" />Current Title <span className="text-slate-300 font-normal normal-case">(optional)</span></label>
-                    <input className={inputClass} value={form.currentTitle} onChange={e => updateForm('currentTitle', e.target.value)} placeholder="e.g. Senior Developer" />
+                    <label className={labelClass}><Briefcase size={11} className="inline mr-1" />Current Title <span className="text-red-500">*</span></label>
+                    <input required className={inputClass} value={form.currentTitle} onChange={e => updateForm('currentTitle', e.target.value)} placeholder="e.g. Senior Developer" />
                   </div>
                   <div>
-                    <label className={labelClass}>Notice Period <span className="text-slate-300 font-normal normal-case">(optional)</span></label>
-                    <select className={inputClass} value={form.noticePeriod} onChange={e => updateForm('noticePeriod', e.target.value)}>
+                    <label className={labelClass}>Notice Period <span className="text-red-500">*</span></label>
+                    <select required className={inputClass} value={form.noticePeriod} onChange={e => updateForm('noticePeriod', e.target.value)}>
                       <option value="">Select notice period</option>
                       <option>Immediately Available</option>
                       <option>15 Days</option>
@@ -405,12 +412,12 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
                     </select>
                   </div>
                   <div>
-                    <label className={labelClass}>Current CTC <span className="text-slate-300 font-normal normal-case">(optional)</span></label>
-                    <input type="number" className={inputClass} value={form.currentSalary} onChange={e => updateForm('currentSalary', e.target.value)} placeholder="e.g. 800000" />
+                    <label className={labelClass}>Current CTC <span className="text-red-500">*</span></label>
+                    <input required type="number" className={inputClass} value={form.currentSalary} onChange={e => updateForm('currentSalary', e.target.value)} placeholder="e.g. 800000" />
                   </div>
                   <div>
-                    <label className={labelClass}>Expected CTC <span className="text-slate-300 font-normal normal-case">(optional)</span></label>
-                    <input type="number" className={inputClass} value={form.expectedSalary} onChange={e => updateForm('expectedSalary', e.target.value)} placeholder="e.g. 1200000" />
+                    <label className={labelClass}>Expected CTC <span className="text-red-500">*</span></label>
+                    <input required type="number" className={inputClass} value={form.expectedSalary} onChange={e => updateForm('expectedSalary', e.target.value)} placeholder="e.g. 1200000" />
                   </div>
                 </div>
 
@@ -442,12 +449,12 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                   <div>
-                    <label className={labelClass}><Link size={11} className="inline mr-1" />LinkedIn <span className="text-slate-300 font-normal normal-case">(optional)</span></label>
-                    <input className={inputClass} value={form.linkedinUrl} onChange={e => updateForm('linkedinUrl', e.target.value)} placeholder="linkedin.com/in/yourname" />
+                    <label className={labelClass}><Link size={11} className="inline mr-1" />LinkedIn <span className="text-red-500">*</span></label>
+                    <input required className={inputClass} value={form.linkedinUrl} onChange={e => updateForm('linkedinUrl', e.target.value)} placeholder="linkedin.com/in/yourname" />
                   </div>
                   <div>
-                    <label className={labelClass}><Link size={11} className="inline mr-1" />Portfolio / GitHub <span className="text-slate-300 font-normal normal-case">(optional)</span></label>
-                    <input className={inputClass} value={form.portfolioUrl} onChange={e => updateForm('portfolioUrl', e.target.value)} placeholder="github.com/yourname" />
+                    <label className={labelClass}><Link size={11} className="inline mr-1" />Portfolio / GitHub <span className="text-red-500">*</span></label>
+                    <input required className={inputClass} value={form.portfolioUrl} onChange={e => updateForm('portfolioUrl', e.target.value)} placeholder="github.com/yourname" />
                   </div>
                 </div>
               </motion.div>
