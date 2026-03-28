@@ -1,5 +1,5 @@
 import React from 'react';
-import { Building2, Info } from 'lucide-react';
+import { Building2, Info, Check } from 'lucide-react';
 import { ContentRenderer } from '../../Shared/ContentRenderer';
 import { StepProps } from './types';
 
@@ -43,19 +43,21 @@ export const Step6Preview: React.FC<StepProps> = ({ formData }) => {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 mb-8">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 mb-8">
           {[
-            { label: 'Experience', value: formData.experienceLevel },
+            { label: 'Experience', value: `${formData.experienceMin}-${formData.experienceMax} Years` },
             { label: 'Salary', value: formData.salaryMax ? `${formData.salaryCurrency} ${formData.salaryMin}-${formData.salaryMax}` : 'Negotiable' },
             { label: 'Job Type', value: formData.type },
-            { label: 'Org Type', value: formData.organizationType },
+            { label: 'Company Type', value: formData.companyType },
             { label: 'Education', value: formData.education.length > 0 ? (formData.education.length > 2 ? `${formData.education[0]} +${formData.education.length - 1}` : formData.education.join(', ')) : 'Not specified' },
             { label: 'Industry', value: formData.industry || 'Not specified' },
             { label: 'Notice Period', value: formData.noticePeriod || 'Not specified' },
+            { label: 'Gender Pref.', value: formData.genderPreference || 'Any' },
+            { label: 'Age Range', value: (formData.ageMin && formData.ageMax) ? `${formData.ageMin}-${formData.ageMax} Yrs` : 'Any' },
           ].map((item, i) => (
-            <div key={i} className="bg-white/60 dark:bg-slate-800/60 p-4 sm:p-5 rounded-xl shadow-sm">
-              <p className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{item.label}</p>
-              <p className="text-lg font-bold text-slate-900 dark:text-white mt-2">{item.value}</p>
+            <div key={i} className="bg-white/60 dark:bg-slate-800/60 p-4 sm:p-5 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800">
+              <p className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{item.label}</p>
+              <p className="text-sm sm:text-base font-bold text-slate-900 dark:text-white mt-2">{item.value}</p>
             </div>
           ))}
         </div>
@@ -88,6 +90,47 @@ export const Step6Preview: React.FC<StepProps> = ({ formData }) => {
         </div>
 
         <div className="border-t border-slate-200 dark:border-slate-700 pt-8 space-y-8">
+          {((formData.languages || []).length > 0 || (formData.interviewSteps || []).length > 0) && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pb-8 border-b border-slate-100 dark:border-slate-800/50">
+              {(formData.languages || []).length > 0 && (
+                <div className="space-y-3">
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-tight">Language Requirements</h4>
+                  <div className="flex flex-wrap gap-2">
+                    {formData.languages.map((lang, idx) => (
+                      <div key={idx} className="px-3 py-1.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700 rounded-lg flex items-center gap-2 shadow-sm">
+                        <span className="text-sm font-bold text-slate-700 dark:text-slate-300">{lang.name}</span>
+                        <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase bg-emerald-50 dark:bg-emerald-900/20 px-1.5 py-0.5 rounded-md">
+                          {lang.proficiency}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {(formData.interviewSteps || []).length > 0 && (
+                <div className="space-y-3">
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-tight">Interview Roadmap</h4>
+                  <div className="flex items-center gap-3 overflow-x-auto pb-2 scrollbar-hide">
+                    {formData.interviewSteps.map((step, idx) => (
+                      <React.Fragment key={idx}>
+                        <div className="flex-shrink-0 text-center">
+                          <div className="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] font-bold mx-auto shadow-sm">
+                            {idx + 1}
+                          </div>
+                          <p className="text-[10px] font-bold text-slate-500 dark:text-slate-400 mt-1.5 max-w-[70px] truncate">{step}</p>
+                        </div>
+                        {idx < formData.interviewSteps.length - 1 && (
+                          <div className="flex-shrink-0 w-4 h-px bg-slate-200 dark:bg-slate-700 mb-4" />
+                        )}
+                      </React.Fragment>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="space-y-3">
             <h4 className="text-base font-bold text-slate-900 dark:text-white">Responsibilities</h4>
             <ContentRenderer content={formData.responsibilities || 'No responsibilities listed.'} />

@@ -24,6 +24,8 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
     linkedin: user?.linkedin || '',
     github: user?.github || '',
     portfolio: user?.portfolio || '',
+    preferredLocation: user?.preferredLocation || '',
+    preferredWorkMode: user?.preferredWorkMode || '',
     verifiedFields: user?.verifiedFields || [],
     resume: user?.resume || {
       summary: '',
@@ -53,6 +55,8 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
         linkedin: formData.linkedin,
         github: formData.github,
         portfolio: formData.portfolio,
+        preferredLocation: formData.preferredLocation,
+        preferredWorkMode: formData.preferredWorkMode,
         resume: formData.resume,
       });
       onClose();
@@ -466,6 +470,35 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
                       className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"
                     />
                   </div>
+                  
+                  <div className="pt-2">
+                    <input 
+                      type="file" 
+                      id={`cert-file-${idx}`} 
+                      className="hidden" 
+                      accept=".pdf,.doc,.docx" 
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          const reader = new FileReader();
+                          reader.onload = () => {
+                            const newCerts = [...(formData.resume?.certifications || [])];
+                            newCerts[idx].fileName = file.name;
+                            newCerts[idx].fileBase64 = reader.result as string;
+                            updateResume({ certifications: newCerts });
+                          };
+                          reader.readAsDataURL(file);
+                        }
+                      }}
+                    />
+                    <label 
+                      htmlFor={`cert-file-${idx}`}
+                      className="flex items-center gap-2 px-3 py-2 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 rounded-xl text-[10px] font-bold border border-slate-200 dark:border-slate-700 cursor-pointer hover:bg-slate-200 transition-all uppercase tracking-wider"
+                    >
+                      <Upload size={12} />
+                      {cert.fileName ? cert.fileName : "Upload Proof (PDF/DOC)"}
+                    </label>
+                  </div>
                 </div>
               ))}
             </div>
@@ -566,6 +599,30 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
               />
             </div>
 
+            <div className="space-y-2">
+              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">Preferred Location</label>
+              <input
+                type="text"
+                value={formData.preferredLocation}
+                onChange={(e) => setFormData({ ...formData, preferredLocation: e.target.value })}
+                placeholder="e.g. Bangalore, Remote, etc."
+                className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white"
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">Work Mode Preference</label>
+              <select
+                value={formData.preferredWorkMode}
+                onChange={(e) => setFormData({ ...formData, preferredWorkMode: e.target.value as any })}
+                className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white"
+              >
+                <option value="">No Preference</option>
+                <option value="Remote">Remote</option>
+                <option value="Onsite">Onsite</option>
+                <option value="Hybrid">Hybrid</option>
+              </select>
+            </div>
+            
             <div className="space-y-4 pt-4 border-t border-slate-100 dark:border-slate-800">
               <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">Social & Professional Links</h4>
               <div className="grid grid-cols-1 gap-4">

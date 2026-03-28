@@ -27,16 +27,28 @@ export function CertificationsSection({ certifications }: CertificationsSectionP
               </div>
               <p className="text-sm text-amber-600 font-bold mb-3">{cert.issuer}</p>
               
-              {cert.link && (
-                <a 
-                  href={cert.link} 
-                  target="_blank" 
-                  rel="noopener noreferrer" 
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 dark:bg-slate-800 text-emerald-600 hover:text-white hover:bg-emerald-600 rounded-lg text-[10px] font-bold transition-all border border-emerald-100 dark:border-slate-700 uppercase tracking-wider"
-                >
-                   Verify Credential
-                </a>
-              )}
+              <div className="flex flex-wrap gap-2 mt-4">
+                {cert.link && (
+                  <a 
+                    href={cert.link} 
+                    target="_blank" 
+                    rel="noopener noreferrer" 
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 dark:bg-slate-800 text-emerald-600 hover:text-white hover:bg-emerald-600 rounded-lg text-[10px] font-bold transition-all border border-emerald-100 dark:border-slate-700 uppercase tracking-wider"
+                  >
+                    Verify Credential
+                  </a>
+                )}
+                
+                {cert.fileBase64 && (
+                  <a 
+                    href={cert.fileBase64} 
+                    download={cert.fileName || 'certificate.pdf'}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 dark:bg-slate-800 text-indigo-600 hover:text-white hover:bg-indigo-600 rounded-lg text-[10px] font-bold transition-all border border-indigo-100 dark:border-slate-700 uppercase tracking-wider"
+                  >
+                    View Document
+                  </a>
+                )}
+              </div>
             </div>
           ))
         ) : (

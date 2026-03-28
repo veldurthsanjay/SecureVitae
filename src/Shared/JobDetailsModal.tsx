@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, MapPin, Briefcase, TrendingUp, Users, Calendar, Building2, CheckCircle2, Award, Zap, HelpCircle, Clock, Heart, Mail, Globe, ChevronRight, Brain, Sparkles, Info } from 'lucide-react';
+import { X, MapPin, Briefcase, TrendingUp, Users, Calendar, Building2, CheckCircle2, Award, Zap, HelpCircle, Clock, Heart, Mail, Globe, ChevronRight, Brain, Sparkles, Info, User } from 'lucide-react';
 import { Button } from './Button';
 import { Badge } from './Badge';
 import { Card } from './Card';
@@ -150,11 +150,25 @@ export function JobDetailsModal({
                   { icon: Building2, label: 'Org Type', value: job.companyType || 'Not specified' },
                   { icon: MapPin, label: 'Location', value: job.location || job.city || 'Remote' },
                   { icon: Briefcase, label: 'Job Type', value: job.type || 'Full-time' },
-                  { icon: TrendingUp, label: 'Salary', value: job.salary || 'Negotiable' },
-                  { icon: Award, label: 'Experience', value: job.experienceLevel || job.experience || 'Mid Level' },
-                  { icon: Clock, label: 'Notice Period', value: job.noticePeriod || 'Not specified' },
+                  { 
+                    icon: TrendingUp, 
+                    label: 'Salary (LPA)', 
+                    value: (job.salaryMin && job.salaryMax) 
+                      ? `${job.salaryMin} - ${job.salaryMax} ${job.salaryCurrency || 'LPA'}`
+                      : job.salary || 'Negotiable' 
+                  },
+                  { 
+                    icon: Award, 
+                    label: 'Experience', 
+                    value: (job.experienceMin !== undefined && job.experienceMax !== undefined)
+                      ? `${job.experienceMin} - ${job.experienceMax} Yrs`
+                      : job.experienceLevel || job.experience || 'Not specified'
+                  },
+                  { icon: Clock, label: 'Notice Period', value: job.noticePeriod || 'Immediate' },
                   { icon: Users, label: 'Openings', value: job.openings || 1 },
                   { icon: Building2, label: 'Industry', value: job.industry || 'IT & Software' },
+                  { icon: User, label: 'Gender Pref.', value: job.genderPreference || 'Any' },
+                  { icon: Calendar, label: 'Age Range', value: (job.ageMin && job.ageMax) ? `${job.ageMin}-${job.ageMax} Yrs` : 'Any' },
                 ].map((item, i) => (
                   <div key={i} className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800 transition-all hover:bg-slate-100 dark:hover:bg-slate-800">
                     <div className="flex items-center gap-2 text-slate-400 dark:text-slate-500 mb-1">
@@ -168,10 +182,10 @@ export function JobDetailsModal({
 
               {/* Education row - displayed separately for full visibility */}
               {(Array.isArray(job.education) ? job.education.length > 0 : job.education) && (
-                <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800">
+                <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800 border-l-4 border-l-indigo-500">
                   <div className="flex items-center gap-2 text-slate-400 dark:text-slate-500 mb-2">
-                    <HelpCircle size={14} />
-                    <span className="text-[10px] font-bold uppercase tracking-wider">Education Required</span>
+                    <Award size={14} className="text-indigo-500" />
+                    <span className="text-[10px] font-bold uppercase tracking-wider">Required Education</span>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {Array.isArray(job.education)
@@ -230,9 +244,68 @@ export function JobDetailsModal({
                       </div>
                     </section>
                   )}
+
+                  {/* Interview Roadmap Visual */}
+                  {job.interviewSteps && job.interviewSteps.length > 0 && (
+                    <section className="space-y-6 pt-6 border-t border-slate-100 dark:border-slate-800">
+                      <h3 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        <div className="w-1.5 h-6 bg-blue-500 rounded-full" />
+                        Interview Process Roadmap
+                      </h3>
+                      <div className="flex items-center gap-4 overflow-x-auto pb-4 no-scrollbar">
+                        {job.interviewSteps.map((step: string, idx: number) => (
+                          <React.Fragment key={idx}>
+                            <div className="flex-shrink-0">
+                              <div className="p-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-center shadow-sm min-w-[140px]">
+                                <span className="text-[10px] font-black text-emerald-600 uppercase tracking-tighter">Round {idx + 1}</span>
+                                <p className="text-sm font-bold text-slate-800 dark:text-slate-200 mt-1">{step}</p>
+                              </div>
+                            </div>
+                            {idx < job.interviewSteps.length - 1 && (
+                              <ChevronRight className="text-slate-300 shrink-0" size={20} />
+                            )}
+                          </React.Fragment>
+                        ))}
+                      </div>
+                    </section>
+                  )}
                 </div>
 
                 <div className="space-y-8">
+                  <Card className="p-6 border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-800/20 rounded-xl border-t-4 border-t-emerald-500">
+                    <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-4 uppercase tracking-wider flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Zap size={14} className="text-emerald-500" />
+                        <span>Required Skills</span>
+                      </div>
+                      <Badge className="bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 text-[9px] font-black uppercase">Mandatory</Badge>
+                    </h4>
+                    <div className="flex flex-wrap gap-2">
+                      {(job.requiredSkills || job.skills || job.tags || []).map((skill: string, i: number) => (
+                        <span key={i} className="px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold rounded-lg shadow-sm">
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
+                  </Card>
+
+                  {job.languages && job.languages.length > 0 && (
+                    <Card className="p-6 border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-800/20 rounded-xl">
+                      <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-4 uppercase tracking-wider flex items-center gap-2">
+                        <Globe size={14} className="text-indigo-500" />
+                        Languages
+                      </h4>
+                      <div className="space-y-2">
+                        {job.languages.map((lang: any, i: number) => (
+                          <div key={i} className="flex items-center justify-between p-2.5 bg-white dark:bg-slate-900 rounded-lg border border-slate-100 dark:border-slate-700">
+                            <span className="text-xs font-bold text-slate-700 dark:text-slate-200">{lang.name}</span>
+                            <span className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30 px-2 py-0.5 rounded-full">{lang.proficiency}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </Card>
+                  )}
+
                   <Card className="p-6 border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-800/20 rounded-xl">
                     <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-4 uppercase tracking-wider flex items-center gap-2">
                       <Heart size={14} className="text-rose-500" />
@@ -241,7 +314,7 @@ export function JobDetailsModal({
                     <div className="flex flex-wrap gap-2">
                       {(job.benefits || []).length > 0 ? (
                         job.benefits.map((benefit: string, i: number) => (
-                          <span key={i} className="px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold rounded-lg shadow-sm">
+                          <span key={i} className="px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold rounded-lg shadow-sm">
                             {benefit}
                           </span>
                         ))

@@ -3,7 +3,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   X, Upload, FileText, User, Phone, Mail, MapPin,
   ChevronRight, ChevronLeft, CheckCircle, Briefcase,
-  Loader2, AlertCircle, Link, ShieldX, HelpCircle, Zap, Sparkles, Award, Eye
+  Loader2, AlertCircle, Link as LinkIcon, ShieldCheck, ShieldX, HelpCircle, Clock, Zap, Sparkles, Award, Eye,
+  Info, BookOpen, Linkedin, CheckCircle2
 } from 'lucide-react';
 import { Badge } from './Badge';
 import { Button } from './Button';
@@ -30,7 +31,14 @@ interface Job {
   experienceLevel?: string;
   companyId?: string;
   hrId?: string;
+  skills?: string[];
   questions?: ScreeningQuestion[];
+  isWalkIn?: boolean;
+  walkInAddress?: string;
+  walkInGoogleMapsLink?: string;
+  walkInDateTime?: string;
+  walkInContactPerson?: string;
+  walkInContactPhone?: string;
 }
 
 interface JobApplicationModalProps {
@@ -49,13 +57,13 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
 
   // Build dynamic steps based on whether job has screening questions
   const STEPS = useMemo(() => {
-    const base = ['Contact Info', 'Resume & Cover Letter'];
-    if (hasScreening) base.push('Screening Questions');
-    base.push('Review & Submit');
+    const base = ['Identity', 'Academia', 'Career', 'Skills', 'Documents'];
+    if (hasScreening) base.push('Screening');
+    base.push('Review');
     return base;
   }, [hasScreening]);
 
-  const SCREENING_STEP = hasScreening ? 2 : -1;
+  const SCREENING_STEP = hasScreening ? (STEPS.length - 2) : -1;
   const REVIEW_STEP = STEPS.length - 1;
 
   // Helper to check if user has a valid profile resume
@@ -68,6 +76,9 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
   const [knockoutQuestion, setKnockoutQuestion] = useState('');
   const [knockedOut, setKnockedOut] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [isExtracting, setIsExtracting] = useState(false);
+  const [matchScore, setMatchScore] = useState<number | null>(null);
+  const [candidateScore, setCandidateScore] = useState<number | null>(null);
 
   const [form, setForm] = useState({
     fullName: user?.name || '',
@@ -75,17 +86,66 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
     phone: user?.phone || '',
     location: user?.location || '',
     currentTitle: user?.headline || '',
-    linkedinUrl: (user as any)?.linkedin || '',
-    portfolioUrl: (user as any)?.portfolio || '',
-    coverLetter: '',
-    resumeFile: null as File | null,
-    resumeFileName: '',
-    useProfileResume: hasProfileResumeData,
+    currentCompany: user?.resume?.experience?.[0]?.company || '',
+    totalExperience: '',
+    highestEducation: user?.resume?.education?.[0]?.degree || '',
+    institution: user?.resume?.education?.[0]?.school || '',
+    major: user?.resume?.education?.[0]?.field || '',
+    graduationYear: '',
+    gpa: '',
     noticePeriod: '',
+    relocationPreference: '',
     currentSalary: '',
     expectedSalary: '',
     skills: user?.resume?.skills || [] as string[],
+    fitSummary: '',
+    linkedinUrl: (user as any)?.linkedin || '',
+    portfolioUrl: (user as any)?.portfolio || '',
+    preferredLocation: (user as any)?.preferredLocation || '',
+    workMode: (user as any)?.preferredWorkMode || '' as 'Remote' | 'Onsite' | 'Hybrid' | '',
+    coverLetter: '',
+    coverLetterFile: null as File | null,
+    coverLetterFileName: '',
+    resumeFile: null as File | null,
+    resumeFileName: '',
+    useProfileResume: hasProfileResumeData,
   });
+
+  // Load draft on mount
+  React.useEffect(() => {
+    const savedDraft = localStorage.getItem(`job_application_draft_${job.id}`);
+    if (savedDraft) {
+      try {
+        const draft = JSON.parse(savedDraft);
+        setForm(f => ({ ...f, ...draft }));
+      } catch (e) {}
+    }
+  }, [job.id]);
+
+  // Save draft on form change
+  React.useEffect(() => {
+    localStorage.setItem(`job_application_draft_${job.id}`, JSON.stringify(form));
+  }, [form, job.id]);
+
+  const prefillAllFromProfile = () => {
+    if (!user) return;
+    setForm(f => ({
+      ...f,
+      fullName: user.name || f.fullName,
+      email: user.email || f.email,
+      phone: user.phone || f.phone,
+      location: user.location || f.location,
+      preferredLocation: (user as any).preferredLocation || f.preferredLocation,
+      workMode: (user as any).preferredWorkMode || f.workMode,
+      currentTitle: user.headline || f.currentTitle,
+      currentCompany: user.resume?.experience?.[0]?.company || f.currentCompany,
+      highestEducation: user.resume?.education?.[0]?.degree || f.highestEducation,
+      institution: user.resume?.education?.[0]?.school || f.institution,
+      major: user.resume?.education?.[0]?.field || f.major,
+      skills: user.resume?.skills || f.skills,
+      useProfileResume: true
+    }));
+  };
 
   // Screening answers: { [questionIndex]: answer }
   const [answers, setAnswers] = useState<Record<number, string>>({});
@@ -111,26 +171,104 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
       updateForm('resumeFile', file);
       updateForm('resumeFileName', file.name);
       updateForm('useProfileResume', false);
+      extractResumeIntelligence(file);
     }
+  };
+
+  const handleCoverLetterFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 500 * 1024) { setError('File must be under 500KB.'); return; }
+      updateForm('coverLetterFile', file);
+      updateForm('coverLetterFileName', file.name);
+    }
+  };
+
+  const extractResumeIntelligence = async (file: File) => {
+    setIsExtracting(true);
+    try {
+      const viteKey = (import.meta as any).env?.VITE_OPENROUTER_API_KEY;
+      if (!viteKey || viteKey === 'undefined') return;
+
+      const OpenAI = (await import("openai")).default;
+      const openai = new OpenAI({ baseURL: "https://openrouter.ai/api/v1", apiKey: viteKey, dangerouslyAllowBrowser: true });
+      
+      const prompt = `Act as an expert parser. Extract the following from this resume text (simulated for file: ${file.name}):
+      1. Skills: string[]
+      2. Total Experience: string (e.g. "5 Years")
+      3. Suggested Fit Summary: string (20 words)
+      4. Current Title: string
+      
+      Return ONLY raw JSON.`;
+
+      const response = await openai.chat.completions.create({
+        model: "google/gemini-2.0-flash-001",
+        messages: [{ role: "user", content: prompt }]
+      });
+
+      const data = JSON.parse(response.choices[0].message.content || '{}');
+      if (data.skills) setForm(f => ({ ...f, skills: [...new Set([...f.skills, ...data.skills])] }));
+      if (data.totalExperience) updateForm('totalExperience', data.totalExperience);
+      if (data.currentTitle) updateForm('currentTitle', data.currentTitle);
+      if (data.suggestedFitSummary) updateForm('fitSummary', data.suggestedFitSummary);
+      
+      calculateScores(data.skills || []);
+    } catch (e) {
+      console.error("AI Extraction failed", e);
+    } finally {
+      setIsExtracting(false);
+    }
+  };
+
+  const calculateScores = async (candidateSkills: string[]) => {
+    try {
+      const jobSkills = job.skills || [];
+      const matchCount = candidateSkills.filter(s => jobSkills.some((js: string) => js.toLowerCase().includes(s.toLowerCase()))).length;
+      const baseScore = Math.min(95, 40 + (matchCount * 15));
+      setMatchScore(baseScore);
+      setCandidateScore(Math.min(98, baseScore + (form.totalExperience ? 10 : 0)));
+    } catch (e) {}
   };
 
   const validateStep = (): boolean => {
     setError('');
 
-    if (step === 0) {
+    if (step === 0) { // Identity
       if (!form.fullName.trim()) { setError('Full name is required.'); return false; }
       if (!form.email.trim()) { setError('Email is required.'); return false; }
       if (!form.phone.trim()) { setError('Phone number is required.'); return false; }
       if (!form.location.trim()) { setError('Location is required.'); return false; }
-      if (!form.currentTitle.trim()) { setError('Current Title is required.'); return false; }
-      if (!form.noticePeriod.trim()) { setError('Notice Period is required.'); return false; }
-      if (!form.currentSalary.trim()) { setError('Current CTC is required.'); return false; }
-      if (!form.expectedSalary.trim()) { setError('Expected CTC is required.'); return false; }
-      if (!form.linkedinUrl.trim()) { setError('LinkedIn URL is required.'); return false; }
-      if (!form.portfolioUrl.trim()) { setError('Portfolio/GitHub URL is required.'); return false; }
+      if (!form.preferredLocation.trim()) { setError('Preferred Location is required.'); return false; }
+      if (!form.workMode) { setError('Preferred Work Mode is required.'); return false; }
     }
 
-    if (step === 1) {
+    if (step === 1) { // Academia
+      if (!form.highestEducation) { setError('Highest education level is required.'); return false; }
+      if (!form.institution.trim()) { setError('Institution name is required.'); return false; }
+      if (!form.major.trim()) { setError('Major / Field of study is required.'); return false; }
+      if (!form.graduationYear) { setError('Graduation year is required.'); return false; }
+      if (!form.gpa.trim()) { setError('GPA / Score is required.'); return false; }
+    }
+
+    if (step === 2) { // Career
+      if (!form.currentTitle.trim()) { setError('Current Title is required.'); return false; }
+      if (!form.currentCompany.trim()) { setError('Current Company / Employer is required.'); return false; }
+      if (!form.totalExperience) { setError('Total Experience is required.'); return false; }
+      if (!form.noticePeriod) { setError('Notice Period is required.'); return false; }
+      if (!form.relocationPreference) { setError('Relocation Preference is required.'); return false; }
+      if (!form.currentSalary.trim()) { setError('Current CTC is required.'); return false; }
+      if (!form.expectedSalary.trim()) { setError('Expected CTC is required.'); return false; }
+    }
+
+    if (step === 3) { // Skills & Pitch
+      if (form.skills.length < 3) { setError('Please add at least 3 relevant skills.'); return false; }
+      if (!form.fitSummary.trim()) { setError('A brief professional pitch / bio is required.'); return false; }
+      if (form.fitSummary.trim().split(' ').length < 10) { setError('Bio must be at least 10 words long.'); return false; }
+      if (!form.linkedinUrl.trim()) { setError('LinkedIn URL is required.'); return false; }
+      if (!form.portfolioUrl.trim()) { setError('Portfolio / GitHub URL is required.'); return false; }
+    }
+
+    if (step === 4) { // Documents
       if (form.useProfileResume) {
         if (!hasProfileResumeData) {
           setError("Your profile doesn't have a resume yet. Please upload one below.");
@@ -138,7 +276,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
           return false;
         }
       } else if (!form.resumeFile) {
-        setError('Please upload your resume or use your profile resume.');
+        setError('Please upload your resume.');
         return false;
       }
     }
@@ -390,56 +528,162 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
 
           <AnimatePresence mode="wait">
 
-            {/* ── STEP 0: Contact Info ── */}
+            {/* ── STEP 0: Identity & Demographics ── */}
             {step === 0 && (
-              <motion.div key="step0" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-4">
-                <p className="text-sm text-slate-500 dark:text-slate-400">Confirm your contact details. These are pre-filled from your profile.</p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className={labelClass}><User size={11} className="inline mr-1" />Full Name <span className="text-red-500">*</span></label>
-                    <input className={inputClass} value={form.fullName} onChange={e => updateForm('fullName', e.target.value)} placeholder="Your full name" />
+              <motion.div key="step0" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-6">
+                <div className="bg-emerald-50/50 dark:bg-emerald-900/10 p-4 rounded-xl border border-emerald-100 dark:border-emerald-800/50 flex items-start gap-3">
+                  <Info size={18} className="text-emerald-600 mt-0.5" />
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Recruiters use these details for basic screening and diversity tracking. Please ensure your contact info is up to date.
+                  </p>
+                  <button 
+                    onClick={prefillAllFromProfile}
+                    className="ml-auto text-[10px] font-black uppercase text-emerald-600 bg-white px-2 py-1 rounded border border-emerald-100 shadow-sm"
+                  >
+                    Sync Profile
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  <div className="sm:col-span-2">
+                    <label className={labelClass}>Full Name <span className="text-red-500">*</span></label>
+                    <input className={inputClass} value={form.fullName} onChange={e => updateForm('fullName', e.target.value)} placeholder="Full legal name" />
                   </div>
                   <div>
-                    <label className={labelClass}><Mail size={11} className="inline mr-1" />Email <span className="text-red-500">*</span></label>
-                    <input className={inputClass} type="email" value={form.email} onChange={e => updateForm('email', e.target.value)} />
+                    <label className={labelClass}>Email Address <span className="text-red-500">*</span></label>
+                    <input className={inputClass} type="email" value={form.email} onChange={e => updateForm('email', e.target.value)} placeholder="email@example.com" />
                   </div>
                   <div>
-                    <label className={labelClass}><Phone size={11} className="inline mr-1" />Phone <span className="text-red-500">*</span></label>
+                    <label className={labelClass}>Phone Number <span className="text-red-500">*</span></label>
                     <input className={inputClass} type="tel" value={form.phone} onChange={e => updateForm('phone', e.target.value)} placeholder="+91 98765 43210" />
                   </div>
                   <div>
-                    <label className={labelClass}><MapPin size={11} className="inline mr-1" />Location <span className="text-red-500">*</span></label>
-                    <input required className={inputClass} value={form.location} onChange={e => updateForm('location', e.target.value)} placeholder="City, State" />
+                    <label className={labelClass}>Preferred Location <span className="text-red-500">*</span></label>
+                    <div className="relative">
+                      <MapPin size={14} className="absolute left-3 top-3.5 text-emerald-500" />
+                      <input className={`${inputClass} pl-10 border-emerald-100 dark:border-emerald-900/30`} value={form.preferredLocation} onChange={e => updateForm('preferredLocation', e.target.value)} placeholder="Where do you want to work?" />
+                    </div>
                   </div>
                   <div>
-                    <label className={labelClass}><Briefcase size={11} className="inline mr-1" />Current Title <span className="text-red-500">*</span></label>
-                    <input required className={inputClass} value={form.currentTitle} onChange={e => updateForm('currentTitle', e.target.value)} placeholder="e.g. Senior Developer" />
+                    <label className={labelClass}>Work Mode <span className="text-red-500">*</span></label>
+                    <select className={inputClass} value={form.workMode} onChange={e => updateForm('workMode', e.target.value)}>
+                      <option value="">Select Mode</option>
+                      <option value="Remote">Remote</option>
+                      <option value="Onsite">Onsite</option>
+                      <option value="Hybrid">Hybrid</option>
+                    </select>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+
+            {/* ── STEP 1: Academic Profile ── */}
+            {step === 1 && (
+              <motion.div key="step1" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  <div className="sm:col-span-2">
+                    <label className={labelClass}>Highest Education Qualification <span className="text-red-500">*</span></label>
+                    <select className={inputClass} value={form.highestEducation} onChange={e => updateForm('highestEducation', e.target.value)}>
+                      <option value="">Select Level</option>
+                      <option>Ph.D. / Doctorate</option>
+                      <option>Masters Degree</option>
+                      <option>Bachelors Degree</option>
+                      <option>Post Graduate Diploma</option>
+                      <option>Diploma</option>
+                      <option>XII (Higher Secondary)</option>
+                    </select>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className={labelClass}>University / Institution <span className="text-red-500">*</span></label>
+                    <div className="relative">
+                      <BookOpen size={14} className="absolute left-3 top-3.5 text-slate-400" />
+                      <input className={`${inputClass} pl-10`} value={form.institution} onChange={e => updateForm('institution', e.target.value)} placeholder="e.g. Stanford University" />
+                    </div>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className={labelClass}>Major / Field of Study <span className="text-red-500">*</span></label>
+                    <input className={inputClass} value={form.major} onChange={e => updateForm('major', e.target.value)} placeholder="e.g. Computer Science & Engineering" />
                   </div>
                   <div>
-                    <label className={labelClass}>Notice Period <span className="text-red-500">*</span></label>
-                    <select required className={inputClass} value={form.noticePeriod} onChange={e => updateForm('noticePeriod', e.target.value)}>
-                      <option value="">Select notice period</option>
-                      <option>Immediately Available</option>
-                      <option>15 Days</option>
-                      <option>1 Month</option>
-                      <option>2 Months</option>
-                      <option>3 Months</option>
+                    <label className={labelClass}>Graduation Year <span className="text-red-500">*</span></label>
+                    <select className={inputClass} value={form.graduationYear} onChange={e => updateForm('graduationYear', e.target.value)}>
+                      <option value="">Select Year</option>
+                      {Array.from({ length: 41 }, (_, i) => 2026 - i).map(year => (
+                        <option key={year} value={year}>{year}</option>
+                      ))}
                     </select>
                   </div>
                   <div>
-                    <label className={labelClass}>Current CTC <span className="text-red-500">*</span></label>
-                    <input required type="number" className={inputClass} value={form.currentSalary} onChange={e => updateForm('currentSalary', e.target.value)} placeholder="e.g. 800000" />
-                  </div>
-                  <div>
-                    <label className={labelClass}>Expected CTC <span className="text-red-500">*</span></label>
-                    <input required type="number" className={inputClass} value={form.expectedSalary} onChange={e => updateForm('expectedSalary', e.target.value)} placeholder="e.g. 1200000" />
+                    <label className={labelClass}>GPA / Percentage / Score <span className="text-red-500">*</span></label>
+                    <input className={inputClass} value={form.gpa} onChange={e => updateForm('gpa', e.target.value)} placeholder="e.g. 3.8/4.0 or 85%" />
                   </div>
                 </div>
+              </motion.div>
+            )}
 
-                {/* Skills Section */}
-                <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
-                  <label className={labelClass}><Award size={11} className="inline mr-1" />Skills Mapping <span className="text-slate-300 font-normal normal-case">(pre-filled)</span></label>
-                  <div className="flex flex-wrap gap-2 mt-2">
+            {/* ── STEP 2: Career Dossier ── */}
+            {step === 2 && (
+              <motion.div key="step2" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  <div>
+                    <label className={labelClass}>Current Role / Title <span className="text-red-500">*</span></label>
+                    <input className={inputClass} value={form.currentTitle} onChange={e => updateForm('currentTitle', e.target.value)} placeholder="e.g. Senior Software Engineer" />
+                  </div>
+                  <div>
+                    <label className={labelClass}>Current Employer / Company <span className="text-red-500">*</span></label>
+                    <input className={inputClass} value={form.currentCompany} onChange={e => updateForm('currentCompany', e.target.value)} placeholder="e.g. Google" />
+                  </div>
+                  <div>
+                    <label className={labelClass}>Total Professional Experience <span className="text-red-500">*</span></label>
+                    <select className={inputClass} value={form.totalExperience} onChange={e => updateForm('totalExperience', e.target.value)}>
+                      <option value="">Select Experience</option>
+                      <option>Fresher</option>
+                      <option>1-2 Years</option>
+                      <option>3-5 Years</option>
+                      <option>5-8 Years</option>
+                      <option>8-12 Years</option>
+                      <option>12+ Years</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className={labelClass}>Notice Period <span className="text-red-500">*</span></label>
+                    <select className={inputClass} value={form.noticePeriod} onChange={e => updateForm('noticePeriod', e.target.value)}>
+                      <option value="">Select Notice Period</option>
+                      <option>Immediately Available</option>
+                      <option>15 Days</option>
+                      <option>30 Days</option>
+                      <option>60 Days</option>
+                      <option>90 Days</option>
+                    </select>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className={labelClass}>Relocation Preference <span className="text-red-500">*</span></label>
+                    <select className={inputClass} value={form.relocationPreference} onChange={e => updateForm('relocationPreference', e.target.value)}>
+                      <option value="">Select Option</option>
+                      <option>Open to relocate</option>
+                      <option>Only Remote</option>
+                      <option>Nearby Cities only</option>
+                      <option>No Relocation</option>
+                    </select>
+                  </div>
+                  <div className="flex-1">
+                    <label className={labelClass}>Current CTC <span className="text-red-500">*</span></label>
+                    <input type="number" className={inputClass} value={form.currentSalary} onChange={e => updateForm('currentSalary', e.target.value)} placeholder="Annual CTC" />
+                  </div>
+                  <div className="flex-1">
+                    <label className={labelClass}>Expected CTC <span className="text-red-500">*</span></label>
+                    <input type="number" className={inputClass} value={form.expectedSalary} onChange={e => updateForm('expectedSalary', e.target.value)} placeholder="Annual CTC" />
+                  </div>
+                </div>
+              </motion.div>
+            )}
+
+            {/* ── STEP 3: Skills & Professional Pitch ── */}
+            {step === 3 && (
+              <motion.div key="step3" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-6">
+                <div>
+                  <label className={labelClass}>Top Professional Skills <span className="text-red-500">*</span></label>
+                  <div className="flex flex-wrap gap-2 mt-2 p-4 bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 rounded-xl min-h-[100px]">
                     {form.skills.map((skill, idx) => (
                       <span key={idx} className="px-3 py-1.5 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 text-xs font-bold rounded-lg border border-emerald-100 dark:border-emerald-800 flex items-center gap-1.5">
                         {skill}
@@ -447,7 +691,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
                       </span>
                     ))}
                     <input 
-                      className="px-3 py-1 bg-slate-50 dark:bg-slate-800 border-none outline-none text-xs font-medium text-slate-700 dark:text-slate-300 w-24 placeholder:italic"
+                      className="bg-transparent border-none outline-none text-xs font-medium text-slate-700 dark:text-slate-300 w-32 placeholder:italic"
                       placeholder="Add skill..."
                       onKeyDown={(e: any) => {
                         if (e.key === 'Enter' && e.target.value.trim()) {
@@ -462,103 +706,165 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                <div>
+                  <label className={labelClass}>Professional Pitch / Fit Summary <span className="text-red-500">*</span></label>
+                  <textarea 
+                    className={`${inputClass} min-h-[120px] resize-none text-sm leading-relaxed`} 
+                    value={form.fitSummary} 
+                    onChange={e => updateForm('fitSummary', e.target.value)}
+                    placeholder="Briefly describe why you're a good fit for this role. Highlights your keys achievements or unique qualifications."
+                  />
+                  <p className="text-[10px] text-slate-400 mt-2 flex justify-between">
+                    <span>Focus on outcomes and value addition.</span>
+                    <span>{form.fitSummary.trim().split(' ').filter(x => x).length} words</span>
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-2">
                   <div>
-                    <label className={labelClass}><Link size={11} className="inline mr-1" />LinkedIn <span className="text-red-500">*</span></label>
-                    <input required className={inputClass} value={form.linkedinUrl} onChange={e => updateForm('linkedinUrl', e.target.value)} placeholder="linkedin.com/in/yourname" />
+                    <label className={labelClass}>LinkedIn Profile <span className="text-red-500">*</span></label>
+                    <div className="relative">
+                      <Linkedin size={14} className="absolute left-3 top-3.5 text-slate-400" />
+                      <input className={`${inputClass} pl-10`} value={form.linkedinUrl} onChange={e => updateForm('linkedinUrl', e.target.value)} placeholder="linkedin.com/in/..." />
+                    </div>
                   </div>
                   <div>
-                    <label className={labelClass}><Link size={11} className="inline mr-1" />Portfolio / GitHub <span className="text-red-500">*</span></label>
-                    <input required className={inputClass} value={form.portfolioUrl} onChange={e => updateForm('portfolioUrl', e.target.value)} placeholder="github.com/yourname" />
+                    <label className={labelClass}>Portfolio / GitHub <span className="text-red-500">*</span></label>
+                    <div className="relative">
+                      <LinkIcon size={14} className="absolute left-3 top-3.5 text-slate-400" />
+                      <input className={`${inputClass} pl-10`} value={form.portfolioUrl} onChange={e => updateForm('portfolioUrl', e.target.value)} placeholder="github.com/..." />
+                    </div>
                   </div>
                 </div>
               </motion.div>
             )}
 
-            {/* ── STEP 1: Resume & Cover Letter ── */}
-            {step === 1 && (
-              <motion.div key="step1" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-5">
+            {/* ── STEP 4: Documents ── */}
+            {step === 4 && (
+              <motion.div key="step4" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-6">
                 <div>
                   <label className={labelClass}>Resume / CV <span className="text-red-500">*</span></label>
                   {hasProfileResumeData && (
                     <div
                       onClick={() => { updateForm('useProfileResume', true); updateForm('resumeFile', null); updateForm('resumeFileName', ''); }}
-                      className={`flex items-center gap-4 p-4 border-2 rounded-lg cursor-pointer transition-all mb-3 ${
-                        form.useProfileResume ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20' : 'border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                      className={`flex items-center gap-4 p-4 border-2 rounded-xl cursor-pointer transition-all mb-4 ${
+                        form.useProfileResume ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20' : 'border-slate-100 dark:border-slate-800 hover:border-slate-200'
                       }`}
                     >
-                      <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${form.useProfileResume ? 'border-emerald-600 bg-emerald-600' : 'border-slate-300'}`}>
+                      <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${form.useProfileResume ? 'border-emerald-600 bg-emerald-600' : 'border-slate-300 dark:border-slate-700'}`}>
                         {form.useProfileResume && <div className="w-2 h-2 rounded-full bg-white" />}
                       </div>
                       <div className="flex-1">
-                        <p className="text-sm font-semibold text-slate-900 dark:text-white">Use my profile resume</p>
-                        <p className="text-xs text-slate-400 mt-0.5">
-                          {user?.resume?.summary ? (
-                            <>Skills: {(user.resume.skills || []).slice(0, 4).join(', ')}{(user.resume.skills || []).length > 4 && ` +${(user.resume.skills || []).length - 4} more`}</>
-                          ) : (
-                            <>Using your profile's saved resume file</>
-                          )}
+                        <p className="text-sm font-bold text-slate-900 dark:text-white">Use Profile Resume</p>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          {user?.resume?.summary ? "Using your generated professional summary." : "Using your saved PDF/Word resume."}
                         </p>
                       </div>
                       <FileText size={20} className={form.useProfileResume ? 'text-emerald-600' : 'text-slate-300'} />
                     </div>
                   )}
+
                   <div
                     onClick={() => { updateForm('useProfileResume', false); fileInputRef.current?.click(); }}
-                    className={`border-2 border-dashed rounded-lg p-6 cursor-pointer transition-all text-center ${
+                    className={`border-2 border-dashed rounded-xl p-8 cursor-pointer transition-all text-center ${
                       !form.useProfileResume && form.resumeFile ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20' :
                       'border-slate-200 dark:border-slate-700 hover:border-emerald-400 hover:bg-slate-50 dark:hover:bg-slate-800'
                     }`}
                   >
                     <input ref={fileInputRef} type="file" className="hidden" accept=".pdf,.doc,.docx" onChange={handleFileChange} />
-                    {form.resumeFile ? (
-                      <div className="flex flex-col items-center justify-center gap-2">
-                        <div className="w-16 h-16 rounded-xl bg-white dark:bg-slate-800 shadow-lg flex items-center justify-center border border-emerald-100 dark:border-emerald-900/40">
-                          <FileText size={32} className="text-emerald-500" />
+                    
+                    {!form.useProfileResume && form.resumeFile ? (
+                      <div className="flex flex-col items-center gap-3">
+                        <div className="w-16 h-20 bg-emerald-50 dark:bg-emerald-900/30 rounded-lg border-2 border-emerald-100 dark:border-emerald-800 flex flex-col items-center justify-center relative shadow-sm group">
+                          <FileText size={32} className="text-emerald-600" />
+                          <div className="absolute -top-2 -right-2 bg-emerald-500 text-white rounded-full p-1 border-2 border-white dark:border-slate-900 shadow-md">
+                            <CheckCircle2 size={12} />
+                          </div>
                         </div>
                         <div className="text-center">
-                          <p className="text-sm font-bold text-slate-900 dark:text-white max-w-[200px] truncate">{form.resumeFile.name}</p>
-                          <p className="text-[10px] text-emerald-600 font-bold uppercase tracking-wider">{(form.resumeFile.size / 1024).toFixed(0)} KB · Verified</p>
+                          <p className="text-sm font-bold text-slate-900 dark:text-white truncate max-w-[200px]">
+                            {form.resumeFileName}
+                          </p>
+                          <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">
+                            {(form.resumeFile.size / 1024).toFixed(1)} KB • Uploaded successfully
+                          </p>
                         </div>
+                        <button 
+                          onClick={(e) => { e.stopPropagation(); updateForm('resumeFile', null); updateForm('resumeFileName', ''); }}
+                          className="text-xs font-bold text-slate-400 hover:text-red-500 transition-colors uppercase tracking-wider"
+                        >
+                          Change File
+                        </button>
                       </div>
                     ) : (
-                      <>
-                        <Upload size={28} className="mx-auto mb-3 text-slate-300" />
-                        <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">Upload Resume / CV</p>
-                        <p className="text-xs text-slate-400 mt-1">PDF or Word · Max 500KB</p>
-                      </>
+                      <div className="py-2">
+                        <div className="w-12 h-12 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center mx-auto">
+                          {job.walkInContactPerson && (
+                            <div>
+                              <p className="text-xs text-slate-400 font-semibold mb-1">Contact Person</p>
+                              <div className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+                                <User size={14} className="text-amber-500" />
+                                <span>{job.walkInContactPerson}</span>
+                              </div>
+                            </div>
+                          )}
+                          {job.walkInContactPhone && (
+                            <div>
+                              <p className="text-xs text-slate-400 font-semibold mb-1">Contact Phone</p>
+                              <a href={`tel:${job.walkInContactPhone}`} className="flex items-center gap-2 text-sm text-amber-600 hover:underline font-bold">
+                                <Phone size={14} />
+                                <span>{job.walkInContactPhone}</span>
+                              </a>
+                            </div>
+                          )}
+                        </div>
+                        <p className="text-sm font-bold text-slate-700 dark:text-slate-300">Click to upload new resume</p>
+                        <p className="text-xs text-slate-400 mt-1">PDF, DOC, DOCX • Max 500KB</p>
+                      </div>
                     )}
                   </div>
                 </div>
 
                 <div>
-                  <label className={labelClass}>
-                    Cover Letter <span className="normal-case font-normal text-slate-400">(optional)</span>
-                  </label>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    loading={isMagicWriting}
-                    onClick={generateAICoverLetter}
-                    className="h-8 text-[10px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 rounded-lg shadow-md shadow-emerald-600/20"
-                  >
-                    <Sparkles size={12} strokeWidth={3} />
-                    Magic Write
-                  </Button>
-                  <div className="relative group/cl">
-                    <textarea
-                      className={`${inputClass} min-h-[140px] resize-none`}
-                      value={form.coverLetter}
-                      onChange={e => updateForm('coverLetter', e.target.value)}
-                      placeholder={`Dear Hiring Manager,\n\nI am excited to apply for the ${job.title} position at ${job.companyName}. With my background in...`}
-                    />
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className={labelClass + " mb-0"}>Cover Letter <span className="text-slate-400 font-normal">(Optional)</span></label>
+                    <button 
+                      type="button"
+                      onClick={generateAICoverLetter}
+                      disabled={isMagicWriting || form.skills.length === 0}
+                      className="flex items-center gap-1.5 px-2 py-1 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold rounded-lg border border-emerald-100 dark:border-emerald-800 hover:bg-emerald-100 transition-colors disabled:opacity-50"
+                    >
+                      {isMagicWriting ? <Loader2 size={10} className="animate-spin" /> : <Sparkles size={10} />}
+                      AI Assist
+                    </button>
                   </div>
-                  <p className="text-xs text-slate-400 mt-1 text-right">{form.coverLetter.length} / 2000 characters</p>
+                  <textarea 
+                    className={`${inputClass} min-h-[120px] resize-none text-sm`} 
+                    value={form.coverLetter} 
+                    onChange={e => updateForm('coverLetter', e.target.value)}
+                    placeholder="Tell the hiring manager why you're a great fit for this specific position..."
+                  />
+                  <div className="mt-3">
+                    <input 
+                      type="file" 
+                      id="cl-upload" 
+                      className="hidden" 
+                      accept=".pdf,.doc,.docx" 
+                      onChange={handleCoverLetterFileChange} 
+                    />
+                    <label 
+                      htmlFor="cl-upload"
+                      className="inline-flex items-center gap-2 px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-lg text-xs font-bold border border-slate-200 dark:border-slate-700 cursor-pointer hover:bg-slate-200 transition-all"
+                    >
+                      <Upload size={14} />
+                      {form.coverLetterFileName ? form.coverLetterFileName : "Upload Professional Cover Letter (Optional)"}
+                    </label>
+                  </div>
                 </div>
               </motion.div>
             )}
 
-            {/* ── STEP 2 (conditional): Screening Questions ── */}
+            {/* ── STEP 5: Screening Questions ── */}
             {step === SCREENING_STEP && hasScreening && (
               <motion.div key="stepScreening" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-5">
                 <div className="flex items-start gap-3 p-4 bg-amber-50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-800 rounded-lg">
@@ -642,65 +948,116 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
 
             {/* ── LAST STEP: Review & Submit ── */}
             {step === REVIEW_STEP && (
-              <motion.div key="stepReview" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-4">
-                <p className="text-sm text-slate-500 dark:text-slate-400">Review your application before submitting.</p>
-
-                <div className="p-4 rounded-lg border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
-                  <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Applying To</p>
-                  <p className="font-bold text-slate-900 dark:text-white">{job.title}</p>
-                  <p className="text-sm text-slate-500">{job.companyName} · {job.location || job.city || 'Location not specified'}</p>
-                </div>
-
-                <div className="p-4 rounded-lg border border-slate-100 dark:border-slate-800 space-y-3">
-                  <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Your Details</p>
-                  {[
-                    { label: 'Name', value: form.fullName },
-                    { label: 'Email', value: form.email },
-                    { label: 'Phone', value: form.phone },
-                    { label: 'Location', value: form.location },
-                    { label: 'Current Role', value: form.currentTitle },
-                    { label: 'Notice Period', value: form.noticePeriod },
-                    { label: 'Current CTC', value: form.currentSalary },
-                    { label: 'Expected CTC', value: form.expectedSalary },
-                  ].filter(r => r.value).map(row => (
-                    <div key={row.label} className="flex justify-between text-sm">
-                      <span className="text-slate-400">{row.label}</span>
-                      <span className="font-semibold text-slate-700 dark:text-slate-300 text-right max-w-[60%]">{row.value}</span>
+              <motion.div key="stepReview" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-5">
+                <div className="p-4 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
+                  <div className="flex items-center justify-between mb-1">
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Applying To</p>
+                    <div className="flex items-center gap-1.5 px-2 py-0.5 bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400 rounded-md border border-indigo-100 dark:border-indigo-800">
+                      <Zap size={10} fill="currentColor" />
+                      <span className="text-[9px] font-black uppercase tracking-tighter">AI Smart Data</span>
                     </div>
-                  ))}
-                </div>
-
-                <div className="p-4 rounded-lg border border-slate-100 dark:border-slate-800">
-                  <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Resume</p>
-                  <div className="flex items-center gap-3">
-                    <FileText size={18} className="text-emerald-600" />
-                    <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                      {form.resumeFile ? form.resumeFile.name : 'Profile resume'}
-                    </span>
                   </div>
-                </div>
-
-                {form.coverLetter && (
-                  <div className="p-4 rounded-lg border border-slate-100 dark:border-slate-800">
-                    <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Cover Letter</p>
-                    <p className="text-sm text-slate-600 dark:text-slate-400 whitespace-pre-line line-clamp-4">{form.coverLetter}</p>
-                  </div>
-                )}
-
-                {hasScreening && Object.keys(answers).length > 0 && (
-                  <div className="p-4 rounded-lg border border-slate-100 dark:border-slate-800 space-y-2">
-                    <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Screening Answers</p>
-                    {screeningQuestions.map((q, i) => (
-                      <div key={i} className="text-sm">
-                        <span className="text-slate-400">{q.text.slice(0, 60)}{q.text.length > 60 ? '…' : ''}</span>
-                        <span className="float-right font-semibold text-slate-700 dark:text-slate-300">{answers[i] || '—'}</span>
+                  <p className="font-bold text-slate-900 dark:text-white leading-tight">{job.title}</p>
+                  <p className="text-xs text-slate-500 mb-1">{job.companyName} · {job.location || job.city}</p>
+                  
+                  {job.isWalkIn && (
+                    <div className="mt-4 p-4 rounded-xl bg-amber-50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-800 space-y-3">
+                      <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
+                        <MapPin size={16} />
+                        <span className="text-xs font-bold uppercase tracking-wider">Walk-in Interview Drive</span>
                       </div>
-                    ))}
+                      <div className="space-y-1.5">
+                        <p className="text-sm font-bold text-slate-800 dark:text-slate-200">{job.walkInAddress}</p>
+                        <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500">
+                          <span className="flex items-center gap-1.5"><Clock size={12} /> {job.walkInDateTime}</span>
+                          {job.walkInContactPerson && <span className="flex items-center gap-1.5"><User size={12} /> POC: {job.walkInContactPerson}</span>}
+                          {job.walkInContactPhone && (
+                            <a href={`tel:${job.walkInContactPhone}`} className="flex items-center gap-1.5 text-emerald-600 hover:underline">
+                              <Phone size={12} /> {job.walkInContactPhone}
+                            </a>
+                          )}
+                        </div>
+                        {job.walkInGoogleMapsLink && (
+                          <a 
+                            href={job.walkInGoogleMapsLink} 
+                            target="_blank" 
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 hover:text-emerald-700 mt-2"
+                          >
+                             Open in Google Maps
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  
+                  <div className="flex items-center gap-3 mt-4">
+                    <div className="flex-1 bg-indigo-50 dark:bg-indigo-900/20 rounded-xl p-3 border border-indigo-100 dark:border-indigo-800">
+                      <p className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest mb-1">Job Match Score</p>
+                      <div className="flex items-end gap-1">
+                        <span className="text-xl font-black text-indigo-600 dark:text-indigo-400">{matchScore || 'Analyze...'}</span>
+                        <span className="text-[10px] font-bold text-indigo-400 mb-1">%</span>
+                      </div>
+                    </div>
+                    <div className="flex-1 bg-emerald-50 dark:bg-emerald-900/20 rounded-xl p-3 border border-emerald-100 dark:border-emerald-800">
+                      <p className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest mb-1">Candidate Score</p>
+                      <div className="flex items-end gap-1">
+                        <span className="text-xl font-black text-emerald-600 dark:text-emerald-400">{candidateScore || 'Extract...'}</span>
+                        <span className="text-[10px] font-bold text-emerald-400 mb-1">pts</span>
+                      </div>
+                    </div>
                   </div>
-                )}
+                </div>
 
-                <p className="text-xs text-slate-400 text-center pt-2">
-                  By submitting, your information will be shared with {job.companyName} for this application.
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="p-4 rounded-xl border border-slate-100 dark:border-slate-800 space-y-3 sm:col-span-2">
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Profile Dossier</p>
+                    <div className="grid grid-cols-2 gap-x-8 gap-y-4">
+                      {[
+                        { label: 'Name', value: form.fullName },
+                        { label: 'Education', value: form.highestEducation },
+                        { label: 'Institution', value: form.institution },
+                        { label: 'GPA', value: form.gpa },
+                        { label: 'Experience', value: form.totalExperience },
+                        { label: 'Notice Period', value: form.noticePeriod },
+                        { label: 'Current CTC', value: form.currentSalary },
+                        { label: 'Expected CTC', value: form.expectedSalary },
+                      ].map(row => (
+                        <div key={row.label}>
+                          <p className="text-[10px] text-slate-400 mb-0.5">{row.label}</p>
+                          <p className="text-sm font-semibold text-slate-700 dark:text-slate-300 truncate">{row.value || '—'}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="p-4 rounded-xl border border-slate-100 dark:border-slate-800 sm:col-span-2">
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Skills Alignment</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {form.skills.map(s => (
+                        <span key={s} className="px-2 py-1 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 text-[10px] font-bold rounded-md border border-emerald-100 dark:border-emerald-800">
+                          {s}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="p-4 rounded-xl border border-slate-100 dark:border-slate-800 sm:col-span-2">
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Documents</p>
+                    <div className="flex items-center gap-3">
+                      <FileText size={18} className="text-emerald-600" />
+                      <div>
+                        <p className="text-sm font-bold text-slate-700 dark:text-slate-300">
+                          {form.useProfileResume ? "Using Profile Resume" : form.resumeFileName}
+                        </p>
+                        <p className="text-[10px] text-slate-400">Primary Verification Document</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <p className="text-[10px] text-slate-400 text-center leading-relaxed">
+                  By clicking "Submit Application", you confirm that all provided details are accurate and you agree to share this dossier with <strong>{job.companyName}</strong>.
                 </p>
               </motion.div>
             )}

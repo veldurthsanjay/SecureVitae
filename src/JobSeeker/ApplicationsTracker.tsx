@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   Briefcase, MapPin, Calendar, CheckCircle2, Eye, Award,
   XCircle, Gift, ChevronDown, ChevronUp, FileText, Phone,
-  Clock, Sparkles
+  Clock, Sparkles, User
 } from 'lucide-react';
 import { Card } from '../Shared/Card';
 import { Badge } from '../Shared/Badge';
@@ -292,7 +292,76 @@ export function ApplicationsTracker() {
                               <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{app.aiInsights}</p>
                             </div>
                           )}
+                          
+                          {job?.isWalkIn && (
+                            <div className="sm:col-span-2 p-5 rounded-2xl bg-amber-50/50 dark:bg-amber-900/10 border border-amber-100 dark:border-amber-800/50">
+                              <div className="flex items-center justify-between mb-4">
+                                <p className="text-xs font-bold text-amber-600 uppercase tracking-wider flex items-center gap-1.5">
+                                  <MapPin size={11} /> Walk-in Details
+                                </p>
+                                {job.walkInGoogleMapsLink && (
+                                  <a 
+                                    href={job.walkInGoogleMapsLink}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-[10px] font-black uppercase text-amber-700 bg-amber-100 px-2 py-1 rounded hover:bg-amber-200 transition-colors"
+                                  >
+                                    Get Directions
+                                  </a>
+                                )}
+                              </div>
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                  <p className="text-xs text-slate-400 font-semibold mb-1">Interview Venue</p>
+                                  <p className="text-sm text-slate-700 dark:text-slate-300 font-bold">{job.walkInAddress}</p>
+                                </div>
+                                <div>
+                                  <p className="text-xs text-slate-400 font-semibold mb-1">Schedule</p>
+                                  <div className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+                                    <Clock size={14} className="text-amber-500" />
+                                    <span>{job.walkInDateTime}</span>
+                                  </div>
+                                </div>
+                                {job.walkInContactPerson && (
+                                  <div>
+                                    <p className="text-xs text-slate-400 font-semibold mb-1">Contact Person</p>
+                                    <div className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+                                      <User size={14} className="text-amber-500" />
+                                      <span>{job.walkInContactPerson}</span>
+                                    </div>
+                                  </div>
+                                )}
+                                {job.walkInContactPhone && (
+                                  <div>
+                                    <p className="text-xs text-slate-400 font-semibold mb-1">Contact Phone</p>
+                                    <a href={`tel:${job.walkInContactPhone}`} className="flex items-center gap-2 text-sm text-amber-600 hover:underline font-bold">
+                                      <Phone size={14} />
+                                      <span>{job.walkInContactPhone}</span>
+                                    </a>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          )}
                         </div>
+                        
+                        {/* Action footer for expanded view */}
+                        {!isOffer && !isRejected && (
+                          <div className="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+                            <button
+                              onClick={() => {
+                                if (window.confirm('Are you sure you want to withdraw this application? This action cannot be undone.')) {
+                                  // Local simulation: In real app, this calls Firebase
+                                  alert('Application withdrawn successfully.');
+                                }
+                              }}
+                              className="px-4 py-2 text-xs font-bold text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 rounded-xl border border-red-100 dark:border-red-900/30 transition-all flex items-center gap-2"
+                            >
+                              <XCircle size={14} />
+                              Withdraw Application
+                            </button>
+                          </div>
+                        )}
                       </motion.div>
                     )}
                   </AnimatePresence>

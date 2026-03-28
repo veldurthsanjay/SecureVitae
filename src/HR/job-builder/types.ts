@@ -1,5 +1,5 @@
 export interface JobFormData {
-  organizationType: string;
+  companyType: string;
   companyName: string;
   companyWebsite: string;
   title: string;
@@ -15,6 +15,15 @@ export interface JobFormData {
   workMode: string;
   city: string;
   openings: string;
+  shiftTiming: string;
+  interviewType: string;
+  companyLogo: string;
+  jobReferenceId: string;
+  externalApplyUrl: string;
+  hideContactDetails: boolean;
+  joiningTimeline: string;
+  interviewSteps: string[];
+  languages: { name: string; proficiency: string }[];
 
   requiredSkills: string[];
   education: string[];
@@ -34,6 +43,12 @@ export interface JobFormData {
   contactPhone: string;
   deadline: string;
   isUrgent: boolean;
+  isWalkIn: boolean;
+  walkInAddress: string;
+  walkInGoogleMapsLink: string;
+  walkInDateTime: string;
+  walkInContactPerson: string;
+  walkInContactPhone: string;
   benefits: string[];
 }
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check, Info, Zap } from 'lucide-react';
+import { Check, Info, Zap, Gift, MessageSquare, Calendar } from 'lucide-react';
 import { cn } from '../../Shared/lib/utils';
 import { StepProps } from './types';
 import { benefitOptions } from './constants';
@@ -8,7 +8,10 @@ export const Step5Benefits: React.FC<StepProps> = ({ formData, handleInputChange
   return (
     <div className="space-y-8">
       <div className="space-y-4">
-        <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Job Benefits</label>
+        <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
+          <Gift size={16} className="text-emerald-500" />
+          Job Benefits
+        </label>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {benefitOptions.map(benefit => (
             <button
@@ -40,7 +43,10 @@ export const Step5Benefits: React.FC<StepProps> = ({ formData, handleInputChange
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         <div className="space-y-3">
-          <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Contact Method</label>
+          <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
+            <MessageSquare size={16} className="text-emerald-500" />
+            Contact Method
+          </label>
           <div className="grid grid-cols-1 gap-3">
             {['Platform', 'Email', 'Phone'].map(method => (
               <button
@@ -66,9 +72,8 @@ export const Step5Benefits: React.FC<StepProps> = ({ formData, handleInputChange
         </div>
 
         <div className="space-y-3">
-          <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Application Details</label>
           {formData.contactMethod === 'Email' && (
-            <div className="space-y-2">
+            <div className="space-y-2 animate-in fade-in duration-300">
               <label className="text-xs font-bold text-slate-500 uppercase">Email ID (Required)</label>
               <input
                 type="email"
@@ -81,7 +86,7 @@ export const Step5Benefits: React.FC<StepProps> = ({ formData, handleInputChange
             </div>
           )}
           {formData.contactMethod === 'Phone' && (
-            <div className="space-y-2">
+            <div className="space-y-2 animate-in fade-in duration-300">
               <label className="text-xs font-bold text-slate-500 uppercase">Phone Number (Required)</label>
               <input
                 type="tel"
@@ -93,13 +98,16 @@ export const Step5Benefits: React.FC<StepProps> = ({ formData, handleInputChange
               />
             </div>
           )}
-          <div className="space-y-2">
-            <label className="text-xs font-bold text-slate-500 uppercase">Application Deadline</label>
+          <div className="space-y-2 border-t border-slate-100 dark:border-slate-800 pt-6">
+            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2">
+              <Calendar size={14} className="text-emerald-500" />
+              Application Deadline
+            </label>
             <input
               type="date"
               value={formData.deadline}
               onChange={e => handleInputChange('deadline', e.target.value)}
-              className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all text-base dark:text-slate-200"
+              className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all text-base dark:text-slate-200 font-bold"
             />
           </div>
           <div className="mt-6 p-5 bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-900/40 rounded-xl flex gap-4">
