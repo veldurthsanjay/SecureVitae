@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, MapPin, Briefcase, TrendingUp, Users, Calendar, Building2, CheckCircle2, Award, Zap, HelpCircle, Clock, Heart, Mail, Globe, ChevronRight, Brain, Sparkles, Info, User } from 'lucide-react';
+import { X, MapPin, Briefcase, TrendingUp, Users, Calendar, Building2, CheckCircle2, Award, Zap, HelpCircle, Clock, Heart, Mail, Globe, ChevronRight, Brain, Sparkles, Info, User, Layout } from 'lucide-react';
 import { Button } from './Button';
 import { Badge } from './Badge';
 import { Card } from './Card';
@@ -8,19 +8,6 @@ import { ContentRenderer } from './ContentRenderer';
 import { useAuth } from './context/AuthContext';
 import { InterviewPrepModal } from './InterviewPrepModal';
 import { AIResumeMatcher } from './AIResumeMatcher';
-
-const getAISalaryInsight = (title: string, location: string) => {
-  const t = (title || '').toLowerCase();
-  const l = (location || '').toLowerCase();
-  
-  if (t.includes('full stack') || t.includes('backend') || t.includes('frontend')) {
-    if (l.includes('bangalore') || l.includes('hyderabad')) return '₹8L - ₹24L PA';
-    return '₹6L - ₹18L PA';
-  }
-  if (t.includes('junior') || t.includes('entry')) return '₹3.5L - ₹7L PA';
-  if (t.includes('senior') || t.includes('lead')) return '₹18L - ₹45L PA';
-  return '₹5L - ₹15L PA';
-};
 
 interface JobDetailsModalProps {
   job: any;
@@ -43,6 +30,19 @@ export function JobDetailsModal({
 }: JobDetailsModalProps) {
   const { applicants, user } = useAuth();
   const [showInterviewPrep, setShowInterviewPrep] = useState(false);
+  const [isScrolling, setIsScrolling] = useState(false); // isScrolling actually acts as isHidden now
+  const lastScrollYRef = useRef(0);
+
+  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const currentScrollY = e.currentTarget.scrollTop;
+    // Hide when scrolling down (past 50px buffer), show when scrolling up
+    if (currentScrollY > lastScrollYRef.current && currentScrollY > 50) {
+      if (!isScrolling) setIsScrolling(true);
+    } else if (currentScrollY < lastScrollYRef.current) {
+      if (isScrolling) setIsScrolling(false);
+    }
+    lastScrollYRef.current = currentScrollY;
+  };
 
   if (!job) return null;
 
@@ -83,11 +83,22 @@ export function JobDetailsModal({
             className="relative w-full max-w-4xl max-h-[90vh] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl overflow-hidden flex flex-col border border-slate-200 dark:border-slate-800"
           >
             {/* Header */}
-            <div className="p-4 sm:p-6 md:p-8 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
-              <div className="flex items-start justify-between gap-4">
+            <motion.div 
+              initial={false}
+              animate={{ height: isScrolling ? 0 : 'auto', opacity: isScrolling ? 0 : 1 }}
+              transition={{ duration: 0.3, ease: 'easeInOut' }}
+              className="w-full shrink-0 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 z-10"
+              style={{ overflow: 'hidden' }}
+            >
+              <div className="p-4 sm:p-6 md:p-8 w-full">
+                <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 md:w-16 md:h-16 bg-white dark:bg-slate-800 rounded-xl flex items-center justify-center shadow-sm border border-slate-100 dark:border-slate-700 shrink-0">
-                    <Building2 className="text-emerald-600" size={28} />
+                  <div className="w-12 h-12 md:w-16 md:h-16 bg-white dark:bg-slate-800 rounded-xl flex items-center justify-center shadow-sm border border-slate-100 dark:border-slate-700 shrink-0 overflow-hidden">
+                    {job.companyLogo ? (
+                      <img src={job.companyLogo} alt="Logo" className="w-full h-full object-contain p-2" />
+                    ) : (
+                      <Building2 className="text-emerald-600" size={28} />
+                    )}
                   </div>
                   <div>
                     <h2 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white">{job.title}</h2>
@@ -139,22 +150,27 @@ export function JobDetailsModal({
                 )}
               </div>
             </div>
+          </motion.div>
 
-            {/* Content */}
-            <div className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-10 space-y-6 md:space-y-10 no-scrollbar">
+          {/* Content */}
+            <div 
+              className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-10 space-y-6 md:space-y-10 no-scrollbar"
+              onScroll={handleScroll}
+            >
               {/* Badges are now in the header for all screen sizes */}
 
               {/* Quick Info Grid */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {[
                   { icon: Building2, label: 'Org Type', value: job.companyType || 'Not specified' },
+                  { icon: Layout, label: 'Department', value: job.department || 'Not specified' },
                   { icon: MapPin, label: 'Location', value: job.location || job.city || 'Remote' },
                   { icon: Briefcase, label: 'Job Type', value: job.type || 'Full-time' },
                   { 
                     icon: TrendingUp, 
                     label: 'Salary (LPA)', 
                     value: (job.salaryMin && job.salaryMax) 
-                      ? `${job.salaryMin} - ${job.salaryMax} ${job.salaryCurrency || 'LPA'}`
+                      ? `₹${job.salaryMin} LPA – ₹${job.salaryMax} LPA`
                       : job.salary || 'Negotiable' 
                   },
                   { 
@@ -324,60 +340,43 @@ export function JobDetailsModal({
                     </div>
                   </Card>
 
-                  {/* AI Salary Insights */}
-                  <div className="p-5 bg-emerald-50/50 dark:bg-emerald-900/10 border border-emerald-100 dark:border-emerald-900/30 rounded-2xl relative overflow-hidden group">
-                    <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:opacity-20 transition-opacity">
-                      <TrendingUp size={40} className="text-emerald-600" />
-                    </div>
-                    <div className="flex items-center gap-2 mb-2 text-emerald-700 dark:text-emerald-400">
-                      <Sparkles size={16} />
-                      <span className="text-xs font-bold uppercase tracking-wider">AI Salary Insight</span>
-                    </div>
-                    <p className="text-2xl font-black text-slate-900 dark:text-white">
-                      {getAISalaryInsight(job.title, job.location || job.city)}
-                    </p>
-                    <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1">
-                      <Info size={10} /> Based on role, skills, and {job.location || job.city || 'market data'}
-                    </p>
-                  </div>
-
-                  {/* AI Match Score for Job Seekers */}
-                  {user?.role === 'jobseeker' && (
-                    <AIResumeMatcher user={user} job={job} />
+                  {job.contactMethod !== 'Platform' && (job.contactEmail || job.contactPhone) && (
+                    <Card className="p-6 border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-800/20 rounded-xl">
+                      <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-4 uppercase tracking-wider flex items-center gap-2">
+                        <Mail size={14} className="text-blue-500" />
+                        Application Contact
+                      </h4>
+                      <div className="space-y-3">
+                        {job.contactEmail && (
+                          <div>
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Email HR</p>
+                            <p className="text-sm font-bold text-slate-700 dark:text-slate-300 break-all">{job.contactEmail}</p>
+                          </div>
+                        )}
+                        {job.contactPhone && (
+                          <div>
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Phone</p>
+                            <p className="text-sm font-bold text-slate-700 dark:text-slate-300">{job.contactPhone}</p>
+                          </div>
+                        )}
+                      </div>
+                    </Card>
                   )}
 
-                  <Card className="p-6 border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-800/20 rounded-xl">
-                    <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-4 uppercase tracking-wider flex items-center gap-2">
-                      <Mail size={14} className="text-blue-500" />
-                      Application Contact
-                    </h4>
-                    <div className="space-y-3">
-                      {job.contactEmail ? (
-                        <div>
-                          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Email HR</p>
-                          <p className="text-sm font-bold text-slate-700 dark:text-slate-300 break-all">{job.contactEmail}</p>
-                        </div>
-                      ) : null}
-                      {job.contactPhone ? (
-                        <div>
-                          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Phone</p>
-                          <p className="text-sm font-bold text-slate-700 dark:text-slate-300">{job.contactPhone}</p>
-                        </div>
-                      ) : null}
-                      {!job.contactEmail && !job.contactPhone && (
-                        <p className="text-xs text-slate-400 italic">Apply directly via the platform button below.</p>
-                      )}
-                    </div>
-                  </Card>
-
-                  <Card className="p-6 border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-800/20 rounded-xl">
-                    <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-4 uppercase tracking-wider">Required Skills</h4>
-                    <div className="flex flex-wrap gap-2">
-                      {(job.skills || job.tags || []).map((skill: string, i: number) => (
-                        <span key={i} className="px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold rounded-lg shadow-sm">
-                          {skill}
-                        </span>
-                      ))}
+                  <Card className="p-5 border-emerald-100 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-900/10 rounded-xl relative overflow-hidden group">
+                    <div className="absolute -right-4 -top-4 w-24 h-24 bg-emerald-500/10 dark:bg-emerald-500/20 rounded-full blur-2xl group-hover:bg-emerald-500/20 transition-all duration-300" />
+                    <div className="flex items-start gap-4 relative z-10">
+                      <div className="w-10 h-10 rounded-full bg-white dark:bg-slate-800 shadow-[0_0_15px_rgba(16,185,129,0.15)] flex items-center justify-center shrink-0 border border-emerald-100 dark:border-emerald-800">
+                        <CheckCircle2 size={20} className="text-emerald-500" />
+                      </div>
+                      <div>
+                        <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                          Verified Recruiter
+                        </h4>
+                        <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed font-medium">
+                          This job was posted by a verified organization on SecureVitae. Apply with confidence.
+                        </p>
+                      </div>
                     </div>
                   </Card>
 
@@ -387,13 +386,48 @@ export function JobDetailsModal({
                       {job.aboutCompany || 'A verified organization on SecureVitae.'}
                     </p>
                   </Card>
+
+                  {job.isWalkIn && (
+                    <Card className="p-6 border-emerald-100 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-900/10 rounded-xl shadow-inner border-t-4 border-t-emerald-500">
+                      <h4 className="text-sm font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-widest flex items-center gap-2 mb-4">
+                        <MapPin size={16} /> Walk-in Interview Details
+                      </h4>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="space-y-1">
+                          <p className="text-[10px] font-bold text-slate-400 uppercase">Venue Address</p>
+                          <p className="text-sm font-medium text-slate-700 dark:text-slate-300">{job.walkInAddress}</p>
+                        </div>
+                        <div className="space-y-1">
+                          <p className="text-[10px] font-bold text-slate-400 uppercase">Date & Time</p>
+                          <p className="text-sm font-medium text-slate-700 dark:text-slate-300">{job.walkInDateTime}</p>
+                        </div>
+                        <div className="space-y-1">
+                          <p className="text-[10px] font-bold text-slate-400 uppercase">Contact Person</p>
+                          <p className="text-sm font-medium text-slate-700 dark:text-slate-300">{job.walkInContactPerson} • {job.walkInContactPhone}</p>
+                        </div>
+                        {job.walkInGoogleMapsLink && (
+                          <div className="space-y-1">
+                            <p className="text-[10px] font-bold text-slate-400 uppercase">Maps Link</p>
+                            <a href={job.walkInGoogleMapsLink} target="_blank" rel="noopener noreferrer" className="text-sm font-bold text-emerald-600 hover:underline">View on Google Maps</a>
+                          </div>
+                        )}
+                      </div>
+                    </Card>
+                  )}
                 </div>
               </div>
             </div>
 
             {/* Footer */}
-            <div className="p-6 md:p-8 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 flex items-center justify-between">
-              <div className="flex items-center gap-3">
+            <motion.div 
+              initial={false}
+              animate={{ height: isScrolling ? 0 : 'auto', opacity: isScrolling ? 0 : 1 }}
+              transition={{ duration: 0.3, ease: 'easeInOut' }}
+              className="w-full shrink-0 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 mt-auto z-10"
+              style={{ overflow: 'hidden' }}
+            >
+              <div className="p-6 md:p-8 flex w-full items-center justify-between">
+                <div className="flex items-center gap-3">
                 <div className="flex -space-x-2">
                   {applicantsCount > 0 ? (
                     jobApplicants.slice(0, 3).map((app, i) => (
@@ -418,16 +452,7 @@ export function JobDetailsModal({
               </div>
 
               <div className="flex flex-wrap gap-3">
-                {showApply && (
-                  <Button
-                    variant="outline"
-                    onClick={() => setShowInterviewPrep(true)}
-                    className="rounded-xl px-4 py-3 gap-2 shrink-0"
-                  >
-                    <Brain size={16} />
-                    <span className="hidden sm:inline">Interview Prep</span>
-                  </Button>
-                )}
+
                 {showApply && (
                   <Button
                     onClick={() => onApply?.(job.id, job.companyId)}
@@ -443,6 +468,7 @@ export function JobDetailsModal({
                 </Button>
               </div>
             </div>
+            </motion.div>
           </motion.div>
         </div>
       )}

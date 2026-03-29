@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { Mail, Lock, User, Eye, EyeOff } from 'lucide-react';
+import { Mail, Lock, User, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useAuth } from './context/AuthContext';
 import { Button } from './Button';
 import { Card } from './Card';
@@ -91,9 +91,25 @@ export default function SignupPage() {
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.9, ease: "easeOut", delay: 0.2 }}
           >
-            <Card className="p-8 shadow-2xl border border-slate-100/80 dark:border-slate-800 rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm transition-colors duration-200">
+            <Card className="p-8 shadow-2xl border border-slate-100/80 dark:border-slate-800 rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm transition-colors duration-200 relative overflow-hidden">
+              {/* Loading Overlay */}
+              <AnimatePresence>
+                {isSubmitting && (
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.2 }}
+                    className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm rounded-2xl"
+                  >
+                    <Loader2 className="animate-spin text-emerald-500" size={40} strokeWidth={2.5} />
+                    <p className="mt-3 text-sm font-semibold text-emerald-600 dark:text-emerald-400">Creating your account...</p>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
               <div className="text-center mb-10 md:mb-12">
-                <h1 className="text-3xl md:text-4xl font-bold text-slate-900 dark:text-white">Create Account</h1>
+                <h1 className="text-3xl md:text-4xl font-bold text-slate-900 dark:text-white">Sign up</h1>
                 <p className="text-slate-500 dark:text-slate-400 mt-3 text-lg">
                   Join the world's most trusted job portal
                 </p>
@@ -164,7 +180,11 @@ export default function SignupPage() {
                   className="w-full py-3.5 text-base font-semibold transition-all duration-300 hover:shadow-lg hover:shadow-emerald-100/60 dark:hover:shadow-emerald-900/20 active:scale-[0.98] mt-2"
                   disabled={isSubmitting}
                 >
-                  {isSubmitting ? 'Creating Account...' : 'Create Account'}
+                  {isSubmitting ? (
+                    <span className="flex items-center justify-center gap-2">
+                      <Loader2 className="animate-spin" size={18} /> Creating Account...
+                    </span>
+                  ) : 'Create Account'}
                 </Button>
 
                 <div className="relative py-1">

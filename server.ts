@@ -99,8 +99,8 @@ async function startServer() {
     app.use(express.static("dist"));
   }
 
-  server.listen(PORT, "127.0.0.1", () => {
-    console.log(`Server running on http://127.0.0.1:${PORT}`);
+  server.listen(PORT, "localhost", () => {
+    console.log(`Server running on http://localhost:${PORT}`);
     console.log(`WebSocket server attached to the same port.`);
   });
 }

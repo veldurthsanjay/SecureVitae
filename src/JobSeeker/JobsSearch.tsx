@@ -540,7 +540,10 @@ export function JobsSearch() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
           {sortedJobs.map((job) => (
             <motion.div key={job.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} layout>
-              <Card className="relative flex flex-col h-full hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 border-blue-100 dark:border-slate-800 p-6 md:p-8 rounded-2xl bg-white dark:bg-slate-900 group">
+              <Card 
+                className="relative flex flex-col h-full hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 border-blue-100 dark:border-slate-800 p-6 md:p-8 rounded-2xl bg-white dark:bg-slate-900 group cursor-pointer"
+                onClick={() => setSelectedJob(job)}
+              >
                 <button
                   onClick={(e) => { e.stopPropagation(); toggleSaveJob(job.id); }}
                   className={cn(
@@ -555,11 +558,20 @@ export function JobsSearch() {
 
                 <div className="flex justify-between items-start mb-8">
                   <div className="flex items-center gap-4">
-                    <div className="w-14 h-14 bg-slate-50 dark:bg-slate-800 rounded-2xl flex items-center justify-center shadow-inner group-hover:bg-emerald-50 dark:group-hover:bg-emerald-900/20 transition-colors shrink-0">
-                      <Briefcase className="text-emerald-600 dark:text-emerald-400" size={28} />
+                    <div className="w-14 h-14 bg-slate-900 dark:bg-slate-800/80 rounded-2xl flex items-center justify-center shadow-inner group-hover:bg-slate-800 transition-colors shrink-0 overflow-hidden border border-slate-800 dark:border-slate-700">
+                      {job.companyLogo ? (
+                        <img src={job.companyLogo} alt="Logo" className="w-full h-full object-contain p-2" />
+                      ) : (
+                        <Briefcase className="text-emerald-500" size={28} />
+                      )}
                     </div>
-                    <div className="flex flex-col gap-1.5 py-1 justify-center h-14">
-                      <Badge className="bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border-emerald-100 dark:border-emerald-900/40 text-[10px] py-0.5 px-2 w-fit">Verified</Badge>
+                    <div className="flex flex-col gap-2 py-1 justify-center h-14">
+                      <Badge 
+                        icon={<CheckCircle size={12} className="shrink-0" />} 
+                        className="bg-emerald-500/10 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/50 text-[10px] py-1 px-3 w-fit rounded-full flex items-center gap-1.5 font-bold tracking-wide uppercase whitespace-nowrap"
+                      >
+                        Verified Company
+                      </Badge>
                       {(job.relevanceScore || 0) > 0.3 && (
                         <span className="flex items-center gap-1 text-[9px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-tighter">
                           <Brain size={10} /> {Math.round((job.relevanceScore || 0) * 100)}% Match
@@ -571,7 +583,15 @@ export function JobsSearch() {
 
                 <div className="mb-6">
                   <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-1 group-hover:text-emerald-600 transition-colors leading-tight">{job.title}</h3>
-                  <p className="text-emerald-600 dark:text-emerald-400 font-bold text-sm tracking-tight">{job.companyName}</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-emerald-600 dark:text-emerald-400 font-bold text-sm tracking-tight">{job.companyName}</p>
+                    <Badge 
+                      icon={<ShieldCheck size={10} className="shrink-0" />} 
+                      className="bg-blue-500/10 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800/50 text-[9px] py-0.5 px-2 w-fit rounded-full flex items-center gap-1 font-bold tracking-wide uppercase"
+                    >
+                      Verified Recruiter
+                    </Badge>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 mb-8">
@@ -592,15 +612,15 @@ export function JobsSearch() {
                 </div>
 
                 <div className="mt-auto pt-6 border-t border-slate-50 dark:border-slate-800 flex flex-col gap-3">
-                  <Button variant="outline" className="w-full py-3 rounded-2xl font-bold border-2" onClick={() => setSelectedJob(job)}>
-                    <Eye size={18} className="mr-2" /> View Details
+                  <Button variant="outline" className="w-full py-3 rounded-2xl font-bold border-2" onClick={(e) => { e.stopPropagation(); setSelectedJob(job); }}>
+                    <Eye size={18} className="mr-2" /> See Full Description
                   </Button>
                   {isApplied(job.id) ? (
                     <div className="w-full py-3.5 rounded-2xl flex items-center justify-center gap-2 bg-emerald-50 dark:bg-emerald-900/10 text-emerald-600 dark:text-emerald-400 border-2 border-emerald-100 dark:border-emerald-900/30 font-bold text-sm">
                       <CheckCircle size={18} className="stroke-[2.5px]" /> Application Submitted
                     </div>
                   ) : (
-                    <Button className="w-full py-4 rounded-2xl font-bold shadow-lg shadow-emerald-600/10" onClick={() => handleApplyClick(job)}>
+                    <Button className="w-full py-4 rounded-2xl font-bold shadow-lg shadow-emerald-600/10" onClick={(e) => { e.stopPropagation(); handleApplyClick(job); }}>
                       Apply Now
                     </Button>
                   )}

@@ -12,13 +12,40 @@ export const LOCATIONS = [
 ];
 
 export const ROLES = [
-  "Frontend Developer", "Backend Developer", "Java Developer", "Python Developer", "Full Stack Developer", "Software Engineer",
-  "Mobile Developer", "iOS Developer", "Android Developer", "DevOps Engineer", "Data Scientist",
-  "Data Engineer", "Machine Learning Engineer", "Cloud Architect", "Security Engineer",
-  "Product Manager", "Product Designer", "UI Developer", "UX Designer", "Graphics Designer",
-  "Quality Assurance", "QA Engineer", "Automation Tester", "System Administrator", "Database Administrator",
-  "HR Manager", "Recruiter", "Talent Acquisition", "Human Resources", "Business Analyst",
-  "Marketing Manager", "Digital Marketer", "SEO Specialist", "Content Writer", "Social Media Manager",
-  "Sales Manager", "Account Manager", "Customer Success", "Technical Support", "Operations Manager",
-  "Finance Analyst", "Accountant", "Legal Counsel", "Project Manager", "Scrum Master", "Agile Coach"
+  // Engineering
+  'Software Engineer', 'Senior Software Engineer', 'Frontend Developer', 'Backend Developer',
+  'Full Stack Developer', 'Mobile App Developer', 'Android Developer', 'iOS Developer',
+  'React Developer', 'Node.js Developer', 'Python Developer', 'Java Developer',
+  '.NET Developer', 'PHP Developer',
+  // DevOps & Cloud
+  'DevOps Engineer', 'Site Reliability Engineer', 'Cloud Engineer', 'Platform Engineer',
+  // AI & Data
+  'AI Engineer', 'Machine Learning Engineer', 'Data Scientist', 'Data Analyst',
+  'Business Intelligence Analyst', 'Data Engineer',
+  // Security
+  'Cybersecurity Analyst', 'Security Engineer', 'Ethical Hacker',
+  // Design
+  'UI Designer', 'UX Designer', 'UI/UX Designer', 'Product Designer',
+  'Graphic Designer', 'Motion Designer',
+  // Product & Project
+  'Product Manager', 'Associate Product Manager', 'Project Manager', 'Program Manager',
+  'Scrum Master', 'Business Analyst', 'Technical Analyst',
+  // QA & Testing
+  'QA Engineer', 'Automation Tester', 'Manual Tester', 'Performance Tester',
+  // IT & Support
+  'Technical Support Engineer', 'IT Support Specialist', 'System Administrator',
+  'Network Engineer', 'Database Administrator', 'Solutions Architect', 'Enterprise Architect',
+  // HR
+  'HR Executive', 'HR Manager', 'Talent Acquisition Specialist', 'Recruiter',
+  'Training & Development Manager',
+  // Marketing
+  'Marketing Executive', 'Marketing Manager', 'Digital Marketing Specialist',
+  'SEO Specialist', 'Social Media Manager', 'Content Writer', 'Copywriter', 'Brand Manager',
+  // Sales & BD
+  'Sales Executive', 'Business Development Executive', 'Account Manager',
+  'Customer Success Manager', 'Customer Support Executive',
+  // Operations & Supply Chain
+  'Operations Executive', 'Operations Manager', 'Supply Chain Manager', 'Logistics Coordinator',
+  // Finance & Legal
+  'Finance Executive', 'Accountant', 'Financial Analyst', 'Legal Advisor', 'Compliance Officer',
 ];

@@ -364,9 +364,9 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
                   department: formData.department,
                   industry: formData.industry,
                   experience: formData.experienceLevel,
-                  location: `${formData.workMode} • ${formData.city}`,
+                  location: formData.city ? `${formData.workMode} • ${formData.city}` : formData.workMode,
                   type: formData.type,
-                  salary: formData.salaryMax ? `${formData.salaryCurrency} ${formData.salaryMin}-${formData.salaryMax}` : 'Negotiable',
+                  salary: formData.salaryMax ? `₹${formData.salaryMin} LPA – ₹${formData.salaryMax} LPA` : 'Negotiable',
                   openings: parseInt(formData.openings) || 1,
                   skills: formData.requiredSkills,
                   description: formData.responsibilities + "\n\n" + formData.requirements,
@@ -384,6 +384,13 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
                   questions: formData.questions,
                   applicantsCount: 0,
                   status: 'open',
+                  companyLogo: formData.companyLogo,
+                  isWalkIn: formData.isWalkIn,
+                  walkInAddress: formData.walkInAddress,
+                  walkInDateTime: formData.walkInDateTime,
+                  walkInContactPerson: formData.walkInContactPerson,
+                  walkInContactPhone: formData.walkInContactPhone,
+                  walkInGoogleMapsLink: formData.walkInGoogleMapsLink,
                   postedAt: new Date().toISOString()
                 })}
               >

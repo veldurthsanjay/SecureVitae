@@ -1,5 +1,5 @@
 import React from 'react';
-import { Building2, Info, Check } from 'lucide-react';
+import { Building2, Info, Check, MapPin } from 'lucide-react';
 import { ContentRenderer } from '../../Shared/ContentRenderer';
 import { StepProps } from './types';
 
@@ -24,12 +24,28 @@ export const Step6Preview: React.FC<StepProps> = ({ formData }) => {
       <div className="p-4 sm:p-8 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-100 dark:border-emerald-800 rounded-2xl shadow-inner transition-colors duration-200">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 mb-8 mt-2 sm:mt-0">
           <div className="flex items-center gap-4 sm:gap-5 w-full sm:w-auto">
-            <div className="w-14 h-14 sm:w-16 sm:h-16 bg-white dark:bg-slate-800 rounded-xl flex items-center justify-center shadow-md shrink-0">
-              <Building2 className="text-emerald-600 dark:text-emerald-400 w-7 h-7 sm:w-8 sm:h-8" />
+            <div className="w-14 h-14 sm:w-16 sm:h-16 bg-white dark:bg-slate-800 rounded-xl flex items-center justify-center shadow-md shrink-0 overflow-hidden">
+              {formData.companyLogo ? (
+                <img src={formData.companyLogo} alt="Logo" className="w-full h-full object-contain p-2" />
+              ) : (
+                <Building2 className="text-emerald-600 dark:text-emerald-400 w-7 h-7 sm:w-8 sm:h-8" />
+              )}
             </div>
             <div className="min-w-0 flex-1">
-              <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white truncate">{formData.title || 'Untitled Job'}</h3>
-              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 mt-1 truncate">{formData.companyName} • {formData.city}</p>
+              <div className="flex items-center gap-3">
+                <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white truncate">{formData.title || 'Untitled Job'}</h3>
+                {formData.isUrgent && (
+                  <span className="px-2 py-0.5 bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 text-[10px] font-bold uppercase rounded-md shrink-0">Urgent Hire</span>
+                )}
+              </div>
+              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 mt-1 truncate">
+                {formData.companyName} • {formData.city || 'Remote'} • <span className="text-slate-400">Posted: {new Date().toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+              </p>
+              {formData.companyWebsite && (
+                <a href={formData.companyWebsite.startsWith('http') ? formData.companyWebsite : `https://${formData.companyWebsite}`} target="_blank" rel="noopener noreferrer" className="text-xs text-emerald-600 hover:underline mt-0.5 block truncate">
+                  {formData.companyWebsite.replace(/^https?:\/\//, '')}
+                </a>
+              )}
             </div>
           </div>
           <div className="text-left sm:text-right w-full sm:w-auto bg-white/40 dark:bg-slate-800/40 p-3 sm:p-0 rounded-xl sm:bg-transparent">
@@ -46,14 +62,22 @@ export const Step6Preview: React.FC<StepProps> = ({ formData }) => {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 mb-8">
           {[
             { label: 'Experience', value: `${formData.experienceMin}-${formData.experienceMax} Years` },
-            { label: 'Salary', value: formData.salaryMax ? `${formData.salaryCurrency} ${formData.salaryMin}-${formData.salaryMax}` : 'Negotiable' },
+            { label: 'Salary', value: formData.salaryMax ? `₹${formData.salaryMin} LPA – ₹${formData.salaryMax} LPA` : 'Negotiable' },
+            { label: 'Job Mode', value: formData.workMode },
             { label: 'Job Type', value: formData.type },
             { label: 'Company Type', value: formData.companyType },
+            { label: 'Department', value: formData.department },
             { label: 'Education', value: formData.education.length > 0 ? (formData.education.length > 2 ? `${formData.education[0]} +${formData.education.length - 1}` : formData.education.join(', ')) : 'Not specified' },
             { label: 'Industry', value: formData.industry || 'Not specified' },
             { label: 'Notice Period', value: formData.noticePeriod || 'Not specified' },
+            { label: 'Shift Timing', value: formData.shiftTiming || 'Not specified' },
+            { label: 'Interview Type', value: formData.interviewType || 'Not specified' },
+            { label: 'Openings', value: formData.openings || '1' },
             { label: 'Gender Pref.', value: formData.genderPreference || 'Any' },
             { label: 'Age Range', value: (formData.ageMin && formData.ageMax) ? `${formData.ageMin}-${formData.ageMax} Yrs` : 'Any' },
+            { label: 'Deadline', value: formData.deadline || 'No deadline' },
+            { label: 'Contact', value: formData.contactMethod },
+            { label: 'AI Screening', value: formData.aiScreening ? 'Enabled' : 'Disabled' },
           ].map((item, i) => (
             <div key={i} className="bg-white/60 dark:bg-slate-800/60 p-4 sm:p-5 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800">
               <p className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{item.label}</p>
@@ -145,6 +169,60 @@ export const Step6Preview: React.FC<StepProps> = ({ formData }) => {
             <h4 className="text-base font-bold text-slate-900 dark:text-white">About Company</h4>
             <ContentRenderer content={formData.aboutCompany || 'No company description listed.'} />
           </div>
+
+          {(formData.questions || []).length > 0 && formData.aiScreening && (
+            <div className="space-y-4 pt-6 mt-6 border-t border-slate-100 dark:border-slate-800">
+              <h4 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                AI Screening Questions ({formData.questions.length})
+              </h4>
+              <div className="flex flex-col gap-3">
+                {formData.questions.map((q, i) => (
+                  <div key={i} className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800">
+                    <p className="text-sm font-bold text-slate-800 dark:text-slate-200">{i + 1}. {q.text}</p>
+                    <div className="mt-2 flex items-center gap-2">
+                      <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase bg-emerald-50 dark:bg-emerald-900/20 px-2 py-1 rounded">
+                        {q.type}
+                      </span>
+                      {q.isKnockout && (
+                        <span className="text-[10px] font-bold text-red-600 dark:text-red-400 uppercase bg-red-50 dark:bg-red-900/20 px-2 py-1 rounded">
+                          Knockout Requirement
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {formData.isWalkIn && (
+            <div className="p-5 bg-emerald-50/50 dark:bg-emerald-900/10 border border-emerald-100 dark:border-emerald-800 rounded-xl space-y-4">
+              <h4 className="text-sm font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-widest flex items-center gap-2">
+                <MapPin size={16} /> Walk-in Interview Details
+              </h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-1">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase">Venue Address</p>
+                  <p className="text-sm font-medium text-slate-700 dark:text-slate-300">{formData.walkInAddress}</p>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase">Date & Time</p>
+                  <p className="text-sm font-medium text-slate-700 dark:text-slate-300">{formData.walkInDateTime}</p>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase">Contact Person</p>
+                  <p className="text-sm font-medium text-slate-700 dark:text-slate-300">{formData.walkInContactPerson} • {formData.walkInContactPhone}</p>
+                </div>
+                {formData.walkInGoogleMapsLink && (
+                  <div className="space-y-1">
+                    <p className="text-[10px] font-bold text-slate-400 uppercase">Maps Link</p>
+                    <a href={formData.walkInGoogleMapsLink} target="_blank" rel="noopener noreferrer" className="text-sm font-bold text-emerald-600 hover:underline">View on Google Maps</a>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
