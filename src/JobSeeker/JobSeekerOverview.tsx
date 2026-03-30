@@ -108,26 +108,32 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
                   onClick={() => setSelectedJob(job)}
                 >
                   <Card className="p-5 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl hover:border-emerald-200 hover:shadow-xl transition-all cursor-pointer relative group overflow-hidden">
-                    <div className="flex items-start gap-4">
-                      <div className="w-12 h-12 bg-slate-50 dark:bg-slate-800 rounded-xl flex items-center justify-center border border-slate-100 dark:border-slate-700 shrink-0 group-hover:bg-emerald-50 dark:group-hover:bg-emerald-900/20 transition-colors">
-                        <Briefcase size={24} className="text-slate-400 group-hover:text-emerald-600 transition-colors" />
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-6">
+                      <div className="flex items-center gap-4 md:gap-6 flex-1 min-w-0">
+                        <div className="w-12 h-12 bg-slate-50 dark:bg-slate-800 rounded-xl flex items-center justify-center border border-slate-100 dark:border-slate-700 shrink-0 group-hover:bg-emerald-50 dark:group-hover:bg-emerald-900/20 transition-colors">
+                          <Briefcase size={24} className="text-slate-400 group-hover:text-emerald-600 transition-colors" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <h4 className="font-bold text-slate-900 dark:text-white text-base group-hover:text-emerald-600 transition-colors leading-snug mb-1">
+                            {job.title}
+                          </h4>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 truncate mb-3">{job.companyName} • {job.location}</p>
+                          <div className="flex flex-wrap gap-2">
+                            <span className="px-2 py-0.5 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 text-[9px] font-bold rounded-md border border-emerald-100/50 dark:border-emerald-900/30 flex items-center gap-1 text-center">
+                              <Target size={10} /> Activity Aligned
+                            </span>
+                            <span className="px-2 py-0.5 bg-slate-50 dark:bg-slate-800/50 text-slate-600 dark:text-slate-400 text-[9px] font-bold rounded-md border border-slate-100 dark:border-slate-700">
+                              {job.type}
+                            </span>
+                          </div>
+                        </div>
                       </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-2 mb-1">
-                          <h4 className="font-bold text-slate-900 dark:text-white truncate text-base group-hover:text-emerald-600 transition-colors">{job.title}</h4>
-                          <span className="shrink-0 flex items-center gap-1 px-2 py-0.5 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 text-[10px] font-bold rounded-lg uppercase tracking-tight">
-                            <Sparkles size={10} className="text-emerald-500" /> Neural Match
-                          </span>
-                        </div>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 truncate mb-3">{job.companyName} • {job.location}</p>
-                        <div className="flex flex-wrap gap-2">
-                          <span className="px-2 py-0.5 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 text-[9px] font-bold rounded-md border border-emerald-100/50 dark:border-emerald-900/30 flex items-center gap-1">
-                            <Target size={10} /> Activity Aligned
-                          </span>
-                          <span className="px-2 py-0.5 bg-slate-50 dark:bg-slate-800/50 text-slate-600 dark:text-slate-400 text-[9px] font-bold rounded-md border border-slate-100 dark:border-slate-700">
-                            {job.type}
-                          </span>
-                        </div>
+
+                      {/* Relocated Neural Match Badge to the right */}
+                      <div className="flex items-center shrink-0 md:justify-end md:border-l md:border-slate-100 md:dark:border-slate-800 md:pl-6 md:h-12 mt-2 md:mt-0">
+                        <span className="flex items-center gap-1.5 px-3 py-1 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 text-[9px] sm:text-[10px] font-extrabold rounded-lg uppercase tracking-tight shadow-sm md:shadow-none mx-auto md:mx-0">
+                          <Sparkles size={10} className="text-emerald-500" /> Neural Match
+                        </span>
                       </div>
                     </div>
                   </Card>
@@ -175,12 +181,9 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 mb-1">
-                          <h4 className="font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 transition-colors truncate text-base md:text-lg">
+                          <h4 className="font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 transition-colors text-base md:text-lg leading-snug">
                             {job.title || 'Job Posting'}
                           </h4>
-                          <span className="flex items-center gap-0.5 px-2 py-0.5 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 text-[10px] font-bold rounded-lg uppercase tracking-tight">
-                            {Math.round((job.matchRank || 0) * 100)}% Match
-                          </span>
                         </div>
                         <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400 truncate mb-2">
                           {job.companyName || 'Verified Partner'} • {job.location || 'Remote'} • {job.salary || 'Competitive Pay'}
@@ -206,7 +209,10 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
                     </div>
                     
                     {/* New: Smart Match Badge on the right */}
-                    <div className="flex items-center md:gap-4 shrink-0 md:justify-end md:border-l md:border-slate-100 md:dark:border-slate-800 md:pl-6 md:h-12 mt-1 md:mt-0">
+                    <div className="flex items-center gap-2 md:gap-4 shrink-0 md:justify-end md:border-l md:border-slate-100 md:dark:border-slate-800 md:pl-6 md:h-12 mt-2 md:mt-0">
+                      <span className="flex items-center gap-0.5 px-2 py-1 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 text-[10px] font-bold rounded-lg border border-emerald-200 dark:border-emerald-800 uppercase tracking-tight">
+                        {Math.round((job.matchRank || 0) * 100)}% Match
+                      </span>
                       <span className="flex items-center gap-1.5 px-3 py-1 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 text-[10px] font-bold rounded-xl uppercase tracking-widest border border-emerald-200/50 dark:border-emerald-800/30 shadow-sm">
                         <Sparkles size={10} className="text-emerald-500" /> Smart Match
                       </span>
