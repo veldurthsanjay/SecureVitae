@@ -114,25 +114,25 @@ export function JobDetailsModal({
               </div>
 
               {/* Badge row - individual flexible wrapping */}
-              <div className="flex flex-wrap items-center gap-2 mt-4 w-full">
-                <Badge className="bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 px-2 sm:px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-[9px] sm:text-[10px] font-bold shrink-0 whitespace-nowrap">
-                  <CheckCircle2 size={12} className="mr-1" />
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 mt-4 w-full">
+                <Badge className="bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 px-2 sm:px-3 py-1.5 rounded-lg flex items-center justify-center sm:justify-start gap-1.5 text-[9px] sm:text-[10px] font-bold shrink-0 whitespace-nowrap">
+                  <CheckCircle2 size={12} className="shrink-0" />
                   Verified Posting
                 </Badge>
-                <Badge className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800 px-2 sm:px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-[9px] sm:text-[10px] font-bold shrink-0 whitespace-nowrap">
-                  <Calendar size={12} className="mr-1 text-blue-500 shrink-0" />
+                <Badge className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800 px-2 sm:px-3 py-1.5 rounded-lg flex items-center justify-center sm:justify-start gap-1.5 text-[9px] sm:text-[10px] font-bold shrink-0 whitespace-nowrap">
+                  <Calendar size={12} className="text-blue-500 shrink-0" />
                   Posted {formatDate(job.postedAt)}
                 </Badge>
 
                 {job.isUrgent && (
-                  <Badge className="bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800 px-2 sm:px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-[9px] sm:text-[10px] font-bold shrink-0 whitespace-nowrap">
-                    <Zap size={12} className="text-amber-500 mr-1" />
+                  <Badge className="bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800 px-2 sm:px-3 py-1.5 rounded-lg flex items-center justify-center sm:justify-start gap-1.5 text-[9px] sm:text-[10px] font-bold shrink-0 whitespace-nowrap">
+                    <Zap size={12} className="text-amber-500 shrink-0" />
                     Urgent Hiring
                   </Badge>
                 )}
                 {job.deadline && (
-                  <Badge className="bg-rose-50 dark:bg-rose-900/20 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800 px-2 sm:px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-[9px] sm:text-[10px] font-bold shrink-0 whitespace-nowrap">
-                    <Clock size={12} className="text-rose-500 mr-1 shrink-0" />
+                  <Badge className="bg-rose-50 dark:bg-rose-900/20 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800 px-2 sm:px-3 py-1.5 rounded-lg flex items-center justify-center sm:justify-start gap-1.5 text-[9px] sm:text-[10px] font-bold shrink-0 whitespace-nowrap">
+                    <Clock size={12} className="text-rose-500 shrink-0" />
                     Deadline: {job.deadline}
                   </Badge>
                 )}
@@ -142,7 +142,7 @@ export function JobDetailsModal({
                     href={job.companyWebsite.startsWith('http') ? job.companyWebsite : `https://${job.companyWebsite}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-1.5 text-[9px] sm:text-[10px] font-bold px-3 py-1.5 rounded-lg border bg-violet-50 dark:bg-violet-900/20 text-violet-700 dark:text-violet-400 border-violet-200 dark:border-violet-800 hover:bg-violet-100 transition-colors w-full sm:w-auto shrink-0 mt-1 sm:mt-0 whitespace-nowrap"
+                    className="inline-flex items-center justify-center gap-1.5 text-[9px] sm:text-[10px] font-bold px-3 py-1.5 rounded-lg border bg-violet-50 dark:bg-violet-900/20 text-violet-700 dark:text-violet-400 border-violet-200 dark:border-violet-800 hover:bg-violet-100 transition-colors col-span-2 sm:w-auto shrink-0 mt-1 sm:mt-0 whitespace-nowrap"
                   >
                     <Globe size={12} />
                     Visit Website
@@ -426,9 +426,9 @@ export function JobDetailsModal({
               className="w-full shrink-0 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 mt-auto z-10"
               style={{ overflow: 'hidden' }}
             >
-              <div className="p-6 md:p-8 flex w-full items-center justify-between">
-                <div className="flex items-center gap-3">
-                <div className="flex -space-x-2">
+              <div className="p-6 md:p-8 flex flex-col sm:flex-row w-full items-center justify-between gap-6 sm:gap-4">
+                <div className="flex items-center gap-3 w-full sm:w-auto">
+                <div className="flex -space-x-2 shrink-0">
                   {applicantsCount > 0 ? (
                     jobApplicants.slice(0, 3).map((app, i) => (
                       <div key={app.id} className="w-8 h-8 rounded-full border-2 border-white dark:border-slate-900 bg-emerald-500 text-white flex items-center justify-center text-[10px] font-bold overflow-hidden">
@@ -451,19 +451,18 @@ export function JobDetailsModal({
                 </p>
               </div>
 
-              <div className="flex flex-wrap gap-3">
-
+              <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
                 {showApply && (
                   <Button
                     onClick={() => onApply?.(job.id, job.companyId)}
                     loading={isApplying}
                     disabled={isApplied}
-                    className={`rounded-xl px-6 md:px-10 py-3 shadow-lg ${isApplied ? 'bg-slate-200 text-slate-500' : 'shadow-emerald-600/20'}`}
+                    className={`rounded-xl px-10 py-3.5 shadow-lg w-full sm:w-auto font-bold ${isApplied ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed' : 'shadow-emerald-600/20'}`}
                   >
                     {isApplied ? 'Already Applied' : 'Apply Now'}
                   </Button>
                 )}
-                <Button variant="outline" onClick={onClose} className="rounded-xl px-6 py-3">
+                <Button variant="outline" onClick={onClose} className="rounded-xl px-10 py-3.5 w-full sm:w-auto font-bold border-2">
                   Close
                 </Button>
               </div>

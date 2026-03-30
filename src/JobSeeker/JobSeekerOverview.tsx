@@ -206,7 +206,7 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
                     </div>
                     
                     {/* New: Smart Match Badge on the right */}
-                    <div className="hidden md:flex items-center gap-4 shrink-0 justify-end md:border-l md:border-slate-100 md:dark:border-slate-800 md:pl-6 md:h-12">
+                    <div className="flex items-center md:gap-4 shrink-0 md:justify-end md:border-l md:border-slate-100 md:dark:border-slate-800 md:pl-6 md:h-12 mt-1 md:mt-0">
                       <span className="flex items-center gap-1.5 px-3 py-1 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 text-[10px] font-bold rounded-xl uppercase tracking-widest border border-emerald-200/50 dark:border-emerald-800/30 shadow-sm">
                         <Sparkles size={10} className="text-emerald-500" /> Smart Match
                       </span>
