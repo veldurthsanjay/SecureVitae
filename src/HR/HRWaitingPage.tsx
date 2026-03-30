@@ -9,7 +9,7 @@ import { Button } from '../Shared/Button';
 export default function HRWaitingPage() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const [timeLeft, setTimeLeft] = useState(600); 
+  const [timeLeft, setTimeLeft] = useState(600);
 
   useEffect(() => {
     if (user?.verificationStatus === 'approved') {
@@ -50,20 +50,20 @@ export default function HRWaitingPage() {
               className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               title="Edit Details"
             >
-              <ArrowLeft size={24} className="text-slate-600 dark:text-slate-300" />
+
             </button>
 
           </div>
 
 
-        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-3 sm:mb-4 flex items-center justify-center gap-3">
-  {user.verificationStatus === 'rejected' ? 'Verification Update' : 'Verification in Progress'}
-    <Clock className="text-emerald-600 dark:text-emerald-400 animate-pulse" size={40} />
-</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-3 sm:mb-4 flex items-center justify-center gap-3">
+            {user.verificationStatus === 'rejected' ? 'Verification Update' : 'Verification in Progress'}
+            <Clock className="text-emerald-600 dark:text-emerald-400 animate-pulse" size={40} />
+          </h1>
           <p className="text-slate-500 dark:text-slate-400 mb-8 sm:mb-10 text-base sm:text-lg max-w-md mx-auto">
-            {user.verificationStatus === 'rejected' 
+            {user.verificationStatus === 'rejected'
               ? 'We were unable to verify your company details at this time.'
-              :'We are currently verifying your company information. This process normally takes up to 10 minutes to complete'}
+              : 'We are currently verifying your company information. This process normally takes up to 10 minutes to complete'}
           </p>
 
           {!user.verificationStatus || user.verificationStatus === 'pending' ? (
@@ -98,7 +98,7 @@ export default function HRWaitingPage() {
                 <div className="pt-4">
                   <p className="font-semibold text-slate-900 dark:text-white mb-3">Next Steps:</p>
                   <p className="mb-4">Please review your submitted details and ensure all information matches your official corporate records. You can re-submit the form with corrected information below.</p>
-                  <Button 
+                  <Button
                     className="w-full sm:w-auto px-8 py-3 bg-red-600 hover:bg-red-700 text-white border-none shadow-lg shadow-red-600/20"
                     onClick={() => navigate('/hr/verify')}
                   >
@@ -150,7 +150,7 @@ export default function HRWaitingPage() {
 
           <div className="flex flex-col sm:flex-row gap-4">
             {user.verificationStatus === 'rejected' ? (
-              <Button 
+              <Button
                 className="flex-1 py-3 sm:py-4 text-base sm:text-lg"
                 onClick={() => navigate('/hr/verify')}
               >
@@ -158,7 +158,7 @@ export default function HRWaitingPage() {
               </Button>
             ) : (
               <>
-                <Button 
+                <Button
                   className="flex-1 py-3 sm:py-4 text-base sm:text-lg"
                   onClick={() => window.location.reload()}
                 >

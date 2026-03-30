@@ -79,6 +79,26 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
   const [isExtracting, setIsExtracting] = useState(false);
   const [matchScore, setMatchScore] = useState<number | null>(null);
   const [candidateScore, setCandidateScore] = useState<number | null>(null);
+  const [isQuickApply, setIsQuickApply] = useState(false);
+
+  // Profile Completeness Check
+  const isProfileComplete = useMemo(() => {
+    return !!(
+      user?.name && 
+      user?.email && 
+      user?.phone && 
+      (user?.resume?.summary || user?.resume?.resumeFileName) &&
+      user?.resume?.education?.[0]?.degree &&
+      user?.resume?.experience?.[0]?.company
+    );
+  }, [user]);
+
+  // Initial setup for Quick Apply
+  React.useEffect(() => {
+    if (isProfileComplete) {
+      setIsQuickApply(true);
+    }
+  }, [isProfileComplete]);
 
   const [form, setForm] = useState({
     fullName: user?.name || '',
@@ -304,6 +324,46 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
     return true;
   };
 
+  const validateAll = (): boolean => {
+    // Basic fields
+    if (!form.fullName.trim() || !form.email.trim() || !form.phone.trim() || !form.location.trim()) {
+      setError('Please ensure your Identity details are complete.');
+      setIsQuickApply(false); setStep(0); return false;
+    }
+    // Academia
+    if (!form.highestEducation || !form.institution || !form.major) {
+      setError('Please ensure your Academic details are complete.');
+      setIsQuickApply(false); setStep(1); return false;
+    }
+    // Career
+    if (!form.currentTitle || !form.currentCompany || !form.totalExperience || !form.expectedSalary || !form.noticePeriod) {
+      setError('HR requires Salary and Notice Period details.');
+      setIsQuickApply(false); setStep(2); return false;
+    }
+    // Resume
+    if (!form.useProfileResume && !form.resumeFile) {
+        setError('Please upload your resume.');
+        setIsQuickApply(false); setStep(4); return false;
+    }
+    
+    // Screening
+    for (let i = 0; i < screeningQuestions.length; i++) {
+        const q = screeningQuestions[i];
+        const ans = (answers[i] || '').trim();
+        if (!ans) {
+          setError(`Please answer the screening question: "${q.text.slice(0, 40)}..."`);
+          return false;
+        }
+        if (q.isKnockout && q.type === 'Yes/No' && ans === 'No') {
+          setKnockoutQuestion(q.text);
+          setKnockedOut(true);
+          return false;
+        }
+    }
+
+    return true;
+  };
+
   const next = () => { if (validateStep()) setStep(s => s + 1); };
   const back = () => { setError(''); setStep(s => s - 1); };
 
@@ -356,7 +416,8 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
   };
 
   const handleApply = async () => {
-    if (!validateStep()) return;
+    const isValid = isQuickApply ? validateAll() : validateStep();
+    if (!isValid) return;
     setIsApplying(true);
     setError('');
     try {
@@ -399,30 +460,31 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" />
         <motion.div
           initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-          className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl p-8 text-center"
+          className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-2xl p-8 text-center"
         >
           <div className="w-20 h-20 rounded-full bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center mx-auto mb-6">
             <CheckCircle size={48} className="text-emerald-500" />
           </div>
-          <h3 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">Application Submitted!</h3>
+          <div className="flex items-center justify-center gap-2 mb-2">
+            <Sparkles size={18} className="text-emerald-500" />
+            <h3 className="text-2xl font-bold text-slate-900 dark:text-white">Applied Successfully!</h3>
+          </div>
           <p className="text-sm text-slate-500 dark:text-slate-400 mb-8 leading-relaxed">
-            Your application for <strong>{job.title}</strong> has been successfully sent to <strong>{job.companyName}</strong>. 
-            We'll notify you as soon as there's an update.
+            Your {isQuickApply ? 'Instant ' : ''}Application for <strong>{job.title}</strong> at <strong>{job.companyName}</strong> has been submitted.
+            The Recruiter has been notified of your interest. 
           </p>
           <div className="flex flex-col gap-3">
-            <Button onClick={() => { onSuccess(); onClose(); }} className="w-full rounded-xl">
-              Back to Jobs
+            <Button onClick={() => { onSuccess(); onClose(); }} className="w-full rounded-xl py-4 font-bold shadow-lg shadow-emerald-500/10">
+              Return to Find More Jobs
             </Button>
             <Button variant="outline" onClick={() => { 
-              // This is a placeholder since we don't have a direct link yet
-              // But we can navigate or just close and let them go to applications
               onSuccess();
               onClose();
               if (typeof (window as any).setActiveTab === 'function') {
                 (window as any).setActiveTab('applications');
               }
-            }} className="w-full rounded-xl dark:border-slate-800">
-              Check Application Progress
+            }} className="w-full rounded-xl py-4 font-bold border-2 dark:border-slate-800">
+              Track Application Progress
             </Button>
           </div>
         </motion.div>
@@ -479,7 +541,12 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
         <div className="p-6 pb-4 border-b border-slate-100 dark:border-slate-800 shrink-0">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="text-xs font-bold text-emerald-600 uppercase tracking-wider mb-1">Applying for</p>
+              <div className="flex items-center gap-2 mb-1">
+                <p className="text-xs font-bold text-emerald-600 uppercase tracking-wider">Applying for</p>
+                {isQuickApply && (
+                  <Badge icon={<Zap size={10} />} className="bg-emerald-500/10 text-emerald-600 border-none lowercase font-black text-[9px] px-1.5 py-0">Instant</Badge>
+                )}
+              </div>
               <h2 className="text-xl font-bold text-slate-900 dark:text-white leading-tight">{job.title}</h2>
               <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-2">
                 <Briefcase size={13} />
@@ -492,33 +559,51 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
             </button>
           </div>
 
-          {/* Step Indicators */}
-          <div className="flex items-center gap-2 mt-5">
-            {STEPS.map((label, i) => (
-              <React.Fragment key={i}>
-                <div className="flex items-center gap-2">
-                  <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
-                    i < step ? 'bg-emerald-600 text-white' :
-                    i === step ? 'bg-emerald-600 text-white ring-4 ring-emerald-100 dark:ring-emerald-900/40' :
-                    'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500'
-                  }`}>
-                    {i < step ? <CheckCircle size={14} /> : i + 1}
+          {/* Step Indicators (Only for Wizard mode) */}
+          {!isQuickApply && (
+            <div className="flex items-center gap-2 mt-5">
+              {STEPS.map((label, i) => (
+                <React.Fragment key={i}>
+                  <div className="flex items-center gap-2">
+                    <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
+                      i < step ? 'bg-emerald-600 text-white' :
+                      i === step ? 'bg-emerald-600 text-white ring-4 ring-emerald-100 dark:ring-emerald-900/40' :
+                      'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500'
+                    }`}>
+                      {i < step ? <CheckCircle size={14} /> : i + 1}
+                    </div>
+                    <span className={`text-xs font-semibold hidden sm:block ${i <= step ? 'text-slate-700 dark:text-slate-300' : 'text-slate-400'}`}>
+                      {label}
+                    </span>
                   </div>
-                  <span className={`text-xs font-semibold hidden sm:block ${i <= step ? 'text-slate-700 dark:text-slate-300' : 'text-slate-400'}`}>
-                    {label}
-                  </span>
-                </div>
-                {i < STEPS.length - 1 && (
-                  <div className={`flex-1 h-0.5 rounded-full ${i < step ? 'bg-emerald-600' : 'bg-slate-100 dark:bg-slate-800'}`} />
-                )}
-              </React.Fragment>
-            ))}
-          </div>
+                  {i < STEPS.length - 1 && (
+                    <div className={`flex-1 h-0.5 rounded-full ${i < step ? 'bg-emerald-600' : 'bg-slate-100 dark:bg-slate-800'}`} />
+                  )}
+                </React.Fragment>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-6 space-y-5">
-          {/* Error (Moved to top for better visibility) */}
+          {/* Quick Apply Toggle Alert */}
+          {isQuickApply && (
+            <div className="bg-blue-50/50 dark:bg-blue-900/10 p-3 rounded-lg border border-blue-100 dark:border-blue-800/50 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Sparkles size={14} className="text-blue-500" />
+                <p className="text-[10px] sm:text-xs text-blue-700 dark:text-blue-400 font-bold uppercase tracking-wider">Instant Application Mode Enabled</p>
+              </div>
+              <button 
+                onClick={() => { setIsQuickApply(false); prefillAllFromProfile(); }}
+                className="text-[10px] font-black uppercase text-blue-600 hover:underline transition-all"
+              >
+                Switch to full form
+              </button>
+            </div>
+          )}
+
+          {/* Error */}
           {error && (
             <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-3 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-sm text-red-600 dark:text-red-400 sticky top-0 z-10 shadow-sm backdrop-blur-sm">
               <AlertCircle size={16} className="shrink-0" />
@@ -527,9 +612,138 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
           )}
 
           <AnimatePresence mode="wait">
+            
+            {/* ── QUICK APPLY VIEW ── */}
+            {isQuickApply && (
+              <motion.div key="quick-apply" initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} className="space-y-6">
+                
+                {/* Profile Summary Card */}
+                <div className="p-5 bg-white dark:bg-slate-800 border-2 border-emerald-500/20 rounded-2xl shadow-sm relative overflow-hidden">
+                  <div className="absolute top-0 right-0 p-3">
+                    <CheckCircle2 size={16} className="text-emerald-500" />
+                  </div>
+                  <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-4">Profile Snapshot</h4>
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-900 flex items-center justify-center text-slate-400 font-bold text-lg">
+                      {user?.name?.[0]}
+                    </div>
+                    <div>
+                      <p className="text-base font-bold text-slate-900 dark:text-white">{user?.name}</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">{user?.headline || 'Member of SecureVitae'}</p>
+                    </div>
+                  </div>
+                  
+                  <div className="grid grid-cols-2 gap-4 mt-6 pt-6 border-t border-slate-100 dark:border-slate-700">
+                    <div>
+                      <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">Resume</p>
+                      <div className="flex items-center gap-1.5">
+                        <FileText size={12} className="text-blue-500" />
+                        <p className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate max-w-[120px]">
+                          {user?.resume?.resumeFileName || 'Profile Resume'}
+                        </p>
+                      </div>
+                    </div>
+                    <div>
+                        <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">Location</p>
+                        <div className="flex items-center gap-1.5">
+                            <MapPin size={12} className="text-emerald-500" />
+                            <p className="text-xs font-bold text-slate-700 dark:text-slate-200">{user?.location || 'Not Set'}</p>
+                        </div>
+                    </div>
+                  </div>
+                </div>
 
-            {/* ── STEP 0: Identity & Demographics ── */}
-            {step === 0 && (
+                {/* Always Show HR Requirements (Screening Questions) */}
+                {hasScreening && (
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-2 mb-2">
+                       <HelpCircle size={16} className="text-emerald-600" />
+                       <h4 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">HR Screening Requirements</h4>
+                    </div>
+                    <div className="space-y-4">
+                        {screeningQuestions.map((q, i) => (
+                           <div key={i} className="p-4 bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-700 rounded-xl">
+                              <p className="text-sm font-bold text-slate-800 dark:text-white mb-3">
+                                {q.text} {q.isKnockout && <span className="text-[9px] bg-red-500 text-white px-1.5 py-0.5 rounded ml-2 uppercase font-black">Strict</span>}
+                              </p>
+                              
+                              {q.type === 'Yes/No' && (
+                                <div className="flex gap-3">
+                                  {['Yes', 'No'].map(opt => (
+                                    <button
+                                      key={opt}
+                                      onClick={() => setAnswers(prev => ({ ...prev, [i]: opt }))}
+                                      className={`flex-1 py-2 rounded-lg font-bold text-xs transition-all ${
+                                        answers[i] === opt ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-600/20' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700'
+                                      }`}
+                                    >
+                                      {opt}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+
+                              {q.type === 'Multiple Choice' && (
+                                <div className="grid grid-cols-1 gap-2">
+                                  {q.options?.map(opt => (
+                                    <button
+                                      key={opt}
+                                      onClick={() => setAnswers(prev => ({ ...prev, [i]: opt }))}
+                                      className={`w-full text-left p-2.5 rounded-lg text-xs font-bold transition-all border ${
+                                        answers[i] === opt ? 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-500 text-emerald-700 dark:text-emerald-400' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
+                                      }`}
+                                    >
+                                      {opt}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+
+                              {q.type === 'Short Answer' && (
+                                <textarea
+                                  className={`${inputClass} min-h-[80px] text-xs`}
+                                  value={answers[i] || ''}
+                                  onChange={e => setAnswers(prev => ({ ...prev, [i]: e.target.value }))}
+                                  placeholder="Type your answer here..."
+                                />
+                              )}
+                           </div>
+                        ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Additional missing fields (Selective capture) */}
+                {(!form.currentSalary || !form.expectedSalary) && (
+                   <div className="p-4 bg-amber-500/5 border border-amber-500/20 rounded-xl space-y-4">
+                      <div className="flex items-center gap-2">
+                          <Info size={14} className="text-amber-500" />
+                          <h4 className="text-[10px] font-black text-amber-600 dark:text-amber-500 uppercase tracking-widest">Missing HR Requirements</h4>
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                         <div>
+                            <label className={labelClass}>Expected CTC</label>
+                            <input type="number" className={inputClass} value={form.expectedSalary} onChange={e => updateForm('expectedSalary', e.target.value)} placeholder="0.00" />
+                         </div>
+                         <div>
+                            <label className={labelClass}>Notice Period</label>
+                            <select className={inputClass} value={form.noticePeriod} onChange={e => updateForm('noticePeriod', e.target.value)}>
+                              <option value="">Select</option>
+                              <option>Immediate</option>
+                              <option>15 Days</option>
+                              <option>30 Days</option>
+                              <option>90 Days</option>
+                            </select>
+                         </div>
+                      </div>
+                   </div>
+                )}
+
+              </motion.div>
+            )}
+
+            {/* ── STEP-BY-STEP WIZARD VIEW ── */}
+            {!isQuickApply && step === 0 && (
               <motion.div key="step0" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-6">
                 <div className="bg-emerald-50/50 dark:bg-emerald-900/10 p-4 rounded-xl border border-emerald-100 dark:border-emerald-800/50 flex items-start gap-3">
                   <Info size={18} className="text-emerald-600 mt-0.5" />
@@ -1066,27 +1280,42 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
         </div>
 
         {/* Footer */}
-        <div className="p-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex gap-3 shrink-0">
-          {step > 0 && (
+        <div className="p-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex gap-3 shrink-0 items-center">
+          {!isQuickApply && step > 0 && (
             <Button variant="outline" onClick={back} disabled={isApplying} className="rounded-xl px-5 dark:border-slate-700">
               <ChevronLeft size={18} className="mr-1" /> Back
             </Button>
           )}
-          <div className="flex-1" />
+          
+          <div className="flex-1">
+             {!isQuickApply && (
+               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Step {step + 1} of {STEPS.length}</p>
+             )}
+          </div>
+
           <Button variant="outline" onClick={onClose} disabled={isApplying} className="rounded-xl px-5 dark:border-slate-700">
             Cancel
           </Button>
-          {step < STEPS.length - 1 ? (
-            <Button onClick={next} className="rounded-xl px-6 shadow-lg shadow-emerald-600/20">
+
+          {isQuickApply ? (
+            <Button 
+              onClick={handleApply} 
+              loading={isApplying} 
+              className="rounded-xl px-8 shadow-lg shadow-emerald-600/20 font-bold bg-emerald-600 hover:bg-emerald-700"
+            >
+              Submit Instant Application <ChevronRight size={18} className="ml-1" />
+            </Button>
+          ) : step < REVIEW_STEP ? (
+            <Button onClick={next} className="rounded-xl px-8 shadow-lg shadow-emerald-600/20 font-bold">
               Continue <ChevronRight size={18} className="ml-1" />
             </Button>
           ) : (
-            <Button onClick={handleApply} disabled={isApplying} className="rounded-xl px-6 shadow-lg shadow-emerald-600/20 min-w-[140px]">
-              {isApplying ? (
-                <><Loader2 size={16} className="animate-spin mr-2" /> Submitting...</>
-              ) : (
-                <><CheckCircle size={16} className="mr-2" /> Submit Application</>
-              )}
+            <Button 
+               onClick={handleApply} 
+               loading={isApplying} 
+               className="rounded-xl px-8 shadow-lg shadow-emerald-600/20 font-bold"
+            >
+               Submit Application
             </Button>
           )}
         </div>

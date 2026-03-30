@@ -175,7 +175,7 @@ export default function LandingPage() {
               </h1>
 
               <p className="text-xl text-slate-500 dark:text-slate-400 mb-8 leading-relaxed max-w-lg">
-                SecureVitae eliminates fake job postings through multi-layer verification of companies and recruiters using public corporate records and internal checks.
+                SecureVitae ensures a trusted hiring ecosystem by enforcing multi-layer verification for companies, recruiters, and job seekers using official records, domain checks, and intelligent screening.
               </p>
 
               <Button
