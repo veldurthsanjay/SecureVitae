@@ -114,10 +114,10 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
                           <Briefcase size={24} className="text-slate-400 group-hover:text-emerald-600 transition-colors" />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <h4 className="font-bold text-slate-900 dark:text-white text-base group-hover:text-emerald-600 transition-colors leading-snug mb-1">
+                          <h4 className="font-bold text-slate-900 dark:text-white text-sm sm:text-base group-hover:text-emerald-600 transition-colors leading-snug mb-1 pr-24 md:pr-0">
                             {job.title}
                           </h4>
-                          <p className="text-xs text-slate-500 dark:text-slate-400 truncate mb-3">{job.companyName} • {job.location}</p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 truncate mb-3 pr-24 md:pr-0">{job.companyName} • {job.location}</p>
                           <div className="flex flex-wrap gap-2">
                             <span className="px-2 py-0.5 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 text-[9px] font-bold rounded-md border border-emerald-100/50 dark:border-emerald-900/30 flex items-center gap-1 text-center">
                               <Target size={10} /> Activity Aligned
@@ -129,9 +129,9 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
                         </div>
                       </div>
 
-                      {/* Relocated Neural Match Badge to the right */}
-                      <div className="flex items-center shrink-0 md:justify-end md:border-l md:border-slate-100 md:dark:border-slate-800 md:pl-6 md:h-12 mt-2 md:mt-0">
-                        <span className="flex items-center gap-1.5 px-3 py-1 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 text-[9px] sm:text-[10px] font-extrabold rounded-lg uppercase tracking-tight shadow-sm md:shadow-none mx-auto md:mx-0">
+                      {/* Relocated Neural Match Badge to the edge top right for mobile, relative for desktop */}
+                      <div className="absolute md:relative top-1 right-1 md:top-auto md:right-auto shrink-0 flex items-center md:justify-end md:border-l md:border-slate-100 md:dark:border-slate-800 md:pl-6 md:h-12 md:mt-0">
+                        <span className="flex items-center gap-1.5 px-3 py-1 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 text-[8px] sm:text-[10px] font-extrabold rounded-lg uppercase tracking-tight shadow-sm md:shadow-none border border-emerald-200/50 dark:border-emerald-800/20 md:border-none">
                           <Sparkles size={10} className="text-emerald-500" /> Neural Match
                         </span>
                       </div>
