@@ -175,11 +175,11 @@ export default function LandingPage() {
 
           <Button
             size="lg"
-            className="gap-2 group px-10 sm:px-12 py-4 sm:py-5 text-base sm:text-lg font-semibold transition-all duration-300 hover:shadow-xl hover:shadow-emerald-200/40 dark:hover:shadow-emerald-900/20 active:scale-[0.98] bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl w-full max-w-xs"
+            className="gap-2 group px-8 sm:px-10 py-3.5 sm:py-4 text-base sm:text-lg font-semibold transition-all duration-300 hover:shadow-xl hover:shadow-emerald-200/40 dark:hover:shadow-emerald-900/20 active:scale-[0.98] bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl w-full max-w-xs"
             onClick={() => navigate('/login')}
           >
             Get Started
-            <ArrowRight size={22} className="group-hover:translate-x-2 transition-transform duration-300" />
+            <ArrowRight size={20} className="group-hover:translate-x-2 transition-transform duration-300" />
           </Button>
 
         </div>
@@ -203,11 +203,11 @@ export default function LandingPage() {
 
               <Button
                 size="lg"
-                className="gap-2 group px-8 transition-all duration-300 hover:shadow-lg hover:shadow-emerald-100/70 dark:hover:shadow-emerald-900/20 active:scale-[0.98]"
+                className="gap-2.5 group px-10 py-4 text-lg font-semibold transition-all duration-300 hover:shadow-xl hover:shadow-emerald-200/40 dark:hover:shadow-emerald-900/30 active:scale-[0.98] rounded-xl"
                 onClick={() => navigate('/login')}
               >
                 Get Started
-                <ArrowRight size={20} className="group-hover:translate-x-1.5 transition-transform duration-300" />
+                <ArrowRight size={22} className="group-hover:translate-x-1.5 transition-transform duration-300" />
               </Button>
             </motion.div>
 

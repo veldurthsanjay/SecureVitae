@@ -26,7 +26,7 @@ export function Header({ onAdd, onOpenMessages, onOpenNotifications, activeTab, 
         className="flex items-center gap-3 cursor-pointer group"
         onClick={() => setActiveTab?.('dashboard')}
       >
-        <div className="w-9 h-9 bg-white dark:bg-slate-800 rounded-xl flex items-center justify-center shadow-lg shadow-emerald-500/10 border border-emerald-50/50 dark:border-slate-700/50 p-0.5 transition-transform duration-300 group-hover:scale-110">
+        <div className="w-9 h-9 flex items-center justify-center p-0 transition-transform duration-300 group-hover:scale-110">
           <img 
             src="/assets/securevitae.png" 
             alt="SecureVitae Logo" 

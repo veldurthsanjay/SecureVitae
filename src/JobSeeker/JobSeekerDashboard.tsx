@@ -12,9 +12,7 @@ import { NotificationsDrawer } from '../Shared/NotificationsDrawer';
 import { BottomNav } from '../Shared/mobile/BottomNav';
 
 export default function JobSeekerDashboard() {
-  const [activeTab, setActiveTab] = React.useState(() => {
-    return localStorage.getItem('jobSeekerActiveTab') || 'dashboard';
-  });
+  const [activeTab, setActiveTab] = React.useState('dashboard');
 
   React.useEffect(() => {
     localStorage.setItem('jobSeekerActiveTab', activeTab);

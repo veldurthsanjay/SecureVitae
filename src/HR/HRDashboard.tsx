@@ -13,9 +13,7 @@ import { BottomNav } from '../Shared/mobile/BottomNav';
 
 export default function HRDashboard() {
   const { addJob } = useAuth();
-  const [activeTab, setActiveTab] = React.useState(() => {
-    return localStorage.getItem('hrActiveTab') || 'dashboard';
-  });
+  const [activeTab, setActiveTab] = React.useState('dashboard');
 
   React.useEffect(() => {
     localStorage.setItem('hrActiveTab', activeTab);
