@@ -47,23 +47,42 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-emerald-50/30 via-white to-teal-50/20 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 flex flex-col p-4 md:p-8 transition-colors duration-200">
-      <div className="flex-1 flex items-center justify-center">
+      {/* Top Branding - Mobile Only (at draw place) */}
+      <motion.div 
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="md:hidden flex items-center gap-2 cursor-pointer group z-50 mb-6"
+        onClick={() => navigate('/')}
+      >
+        <div className="w-9 h-9 bg-white dark:bg-slate-900 rounded-lg flex items-center justify-center shadow-lg shadow-emerald-500/10 border border-emerald-50 dark:border-slate-800 p-0.5 transition-transform duration-300 group-hover:scale-110">
+          <img 
+            src="/assets/securevitae.png" 
+            alt="SecureVitae Logo" 
+            className="w-full h-full object-contain" 
+          />
+        </div>
+        <span className="text-lg font-black bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent tracking-tight">
+          SecureVitae
+        </span>
+      </motion.div>
+
+      <div className="flex-1 flex items-start md:items-center justify-center pt-6 md:pt-0">
         <div className="w-full max-w-6xl mx-auto">
-          {/* Integrated Branding Section - Moved as near as possible */}
+          {/* Integrated Branding Section - Desktop Only */}
           <motion.div 
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="flex items-center gap-3 cursor-pointer group z-50 mb-4 md:mb-6"
+            className="hidden md:flex items-center gap-3 cursor-pointer group z-50 mb-6"
             onClick={() => navigate('/')}
           >
-            <div className="w-10 h-10 md:w-12 md:h-12 bg-white dark:bg-slate-900 rounded-xl flex items-center justify-center shadow-lg shadow-emerald-500/10 border border-emerald-50 dark:border-slate-800 p-0.5 transition-transform duration-300 group-hover:scale-110">
+            <div className="w-12 h-12 bg-white dark:bg-slate-900 rounded-xl flex items-center justify-center shadow-lg shadow-emerald-500/10 border border-emerald-50 dark:border-slate-800 p-0.5 transition-transform duration-300 group-hover:scale-110">
               <img 
                 src="/assets/securevitae.png" 
                 alt="SecureVitae Logo" 
                 className="w-full h-full object-contain" 
               />
             </div>
-            <span className="text-xl md:text-2xl font-black bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent tracking-tight">
+            <span className="text-2xl font-black bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent tracking-tight">
               SecureVitae
             </span>
           </motion.div>
