@@ -101,14 +101,14 @@ export default function LandingPage() {
           className="w-full flex justify-start mb-3 md:mb-4"
         >
           <div className="flex items-center gap-3 md:gap-4 px-4 py-2 rounded-2xl bg-white/50 dark:bg-slate-900/50 backdrop-blur-md border border-slate-100 dark:border-slate-800/50 shadow-xl shadow-emerald-500/5">
-            <div className="w-10 h-10 md:w-12 md:h-12 bg-white dark:bg-slate-800 rounded-xl flex items-center justify-center shadow-lg shadow-emerald-500/10 border border-emerald-50/50 dark:border-slate-700/50 p-0.5">
+            <div className="w-9 h-9 md:w-12 md:h-12 flex items-center justify-center p-0 transition-transform duration-300 group-hover:scale-110">
               <img 
                 src="/assets/securevitae.png" 
                 alt="SecureVitae Logo" 
                 className="w-full h-full object-contain" 
               />
             </div>
-            <span className="text-2xl md:text-3xl font-black bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent tracking-tighter">
+            <span className="text-lg md:text-3xl font-black bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent tracking-tighter">
               SecureVitae
             </span>
           </div>

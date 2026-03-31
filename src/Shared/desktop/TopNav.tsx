@@ -55,12 +55,11 @@ export function TopNav({ onPostJob, activeTab, setActiveTab, onOpenMessages, onO
       {/* Left Section: Logo - Responsive width */}
       <div className="flex-shrink-0 flex items-center pr-2 md:w-48 lg:w-64">
         <div className="flex items-center gap-2 md:gap-3 cursor-pointer select-none" onClick={() => setActiveTab('dashboard')}>
-          <div className="w-10 h-10 md:w-14 md:h-14 lg:w-16 lg:h-16 xl:w-20 xl:h-20 shrink-0 transition-all duration-300 group-hover:scale-110">
+          <div className="w-10 h-10 md:w-14 md:h-14 lg:w-16 lg:h-16 xl:w-20 xl:h-20 flex items-center justify-center p-0 transition-all duration-300 group-hover:scale-110 shrink-0">
             <img 
               src="/assets/securevitae.png"
               alt="SecureVitae Logo" 
-              className="w-full h-full object-contain rounded-xl md:rounded-2xl shadow-xl shadow-emerald-600/10 border border-emerald-100/50 dark:border-emerald-900/10"
-              referrerPolicy="no-referrer"
+              className="w-full h-full object-contain" 
             />
           </div>
           <div className="flex flex-col min-w-0 ml-1">

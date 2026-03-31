@@ -54,7 +54,7 @@ export default function LoginPage() {
         className="md:hidden flex items-center gap-2 cursor-pointer group z-50 mb-6"
         onClick={() => navigate('/')}
       >
-        <div className="w-9 h-9 bg-white dark:bg-slate-900 rounded-lg flex items-center justify-center shadow-lg shadow-emerald-500/10 border border-emerald-50 dark:border-slate-800 p-0.5 transition-transform duration-300 group-hover:scale-110">
+        <div className="w-9 h-9 flex items-center justify-center p-0 transition-transform duration-300 group-hover:scale-110">
           <img 
             src="/assets/securevitae.png" 
             alt="SecureVitae Logo" 
@@ -75,7 +75,7 @@ export default function LoginPage() {
             className="hidden md:flex items-center gap-3 cursor-pointer group z-50 mb-6"
             onClick={() => navigate('/')}
           >
-            <div className="w-12 h-12 bg-white dark:bg-slate-900 rounded-xl flex items-center justify-center shadow-lg shadow-emerald-500/10 border border-emerald-50 dark:border-slate-800 p-0.5 transition-transform duration-300 group-hover:scale-110">
+            <div className="w-12 h-12 flex items-center justify-center p-0 transition-transform duration-300 group-hover:scale-110">
               <img 
                 src="/assets/securevitae.png" 
                 alt="SecureVitae Logo" 
