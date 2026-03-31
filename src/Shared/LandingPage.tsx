@@ -77,18 +77,46 @@ export default function LandingPage() {
   }, [isPaused]);
 
   return (
-    <div className="min-h-screen bg-white dark:bg-slate-950 flex flex-col items-center justify-start pt-6 md:pt-0 md:justify-center p-4 sm:p-6 lg:p-8 transition-colors duration-200">
+    <div className="min-h-screen bg-white dark:bg-slate-950 flex flex-col items-center justify-start pt-2 md:pt-3 p-4 sm:p-6 lg:p-8 transition-colors duration-200">
 
       <div className="w-full max-w-5xl mx-auto">
+        {/* Top Feature Badge - Center Aligned for All Devices */}
+        <motion.div 
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+          className="w-full flex justify-center mb-2 md:mb-3"
+        >
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold uppercase tracking-wider">
+            <Shield size={12} />
+            Verified Network
+          </div>
+        </motion.div>
+
+        {/* Top Branding Section - Aligned Top-Left */}
+        <motion.div 
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, ease: "easeOut" }}
+          className="w-full flex justify-start mb-3 md:mb-4"
+        >
+          <div className="flex items-center gap-3 md:gap-4 px-4 py-2 rounded-2xl bg-white/50 dark:bg-slate-900/50 backdrop-blur-md border border-slate-100 dark:border-slate-800/50 shadow-xl shadow-emerald-500/5">
+            <div className="w-10 h-10 md:w-12 md:h-12 bg-white dark:bg-slate-800 rounded-xl flex items-center justify-center shadow-lg shadow-emerald-500/10 border border-emerald-50/50 dark:border-slate-700/50 p-0.5">
+              <img 
+                src="/assets/securevitae.png" 
+                alt="SecureVitae Logo" 
+                className="w-full h-full object-contain" 
+              />
+            </div>
+            <span className="text-2xl md:text-3xl font-black bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent tracking-tighter">
+              SecureVitae
+            </span>
+          </div>
+        </motion.div>
 
         <div className="md:hidden flex flex-col items-center space-y-10 sm:space-y-12">
 
           <div className="text-center mb-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 text-xs sm:text-sm font-bold uppercase tracking-wider mb-5">
-              <Shield size={14} />
-              Verified Network
-            </div>
-
             <h1 className="text-2xl sm:text-4xl font-bold text-slate-900 dark:text-white leading-tight px-2">
               The World's Most <span className="text-emerald-600 dark:text-emerald-400">Trusted</span> Job Portal.
             </h1>
@@ -157,7 +185,7 @@ export default function LandingPage() {
         </div>
 
         <div className="hidden md:block">
-          <div className="flex flex-col md:flex-row items-center gap-12 mb-16">
+          <div className="flex flex-col md:flex-row items-center gap-12 mb-4 md:mb-6">
 
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -165,16 +193,11 @@ export default function LandingPage() {
               transition={{ duration: 0.7, ease: "easeOut" }}
               className="flex-1 text-left"
             >
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 text-xs font-bold uppercase tracking-wider mb-6">
-                <Shield size={14} />
-                Verified Network
-              </div>
-
-              <h1 className="text-5xl md:text-6xl font-bold text-slate-900 dark:text-white mb-6 leading-tight">
+              <h1 className="text-5xl md:text-6xl font-bold text-slate-900 dark:text-white mb-2 leading-tight">
                 The World's Most <span className="text-emerald-600 dark:text-emerald-400">Trusted</span> Job Portal.
               </h1>
 
-              <p className="text-xl text-slate-500 dark:text-slate-400 mb-8 leading-relaxed max-w-lg">
+              <p className="text-xl text-slate-500 dark:text-slate-400 mb-4 leading-relaxed max-w-lg">
                 SecureVitae ensures a trusted hiring ecosystem by enforcing multi-layer verification for companies, recruiters, and job seekers using official records, domain checks, and intelligent screening.
               </p>
 

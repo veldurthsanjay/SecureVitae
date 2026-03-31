@@ -46,73 +46,93 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-emerald-50/30 via-white to-teal-50/20 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 flex items-center justify-center p-4 md:p-8 transition-colors duration-200">
-      <div className="w-full max-w-6xl">
-        <div className="grid md:grid-cols-2 gap-10 md:gap-16 items-center">
-          <motion.div
-            initial={{ opacity: 0, x: -40 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.9, ease: "easeOut" }}
-            className="hidden md:flex flex-col items-center justify-center text-center"
+    <div className="min-h-screen bg-gradient-to-br from-emerald-50/30 via-white to-teal-50/20 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 flex flex-col p-4 md:p-8 transition-colors duration-200">
+      <div className="flex-1 flex items-center justify-center">
+        <div className="w-full max-w-6xl mx-auto">
+          {/* Integrated Branding Section - Moved as near as possible */}
+          <motion.div 
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="flex items-center gap-3 cursor-pointer group z-50 mb-4 md:mb-6"
+            onClick={() => navigate('/')}
           >
-            <div className="w-full max-w-md h-120 overflow-hidden rounded-xl">
-              <video
-                className="w-full h-full object-cover drop-shadow-2xl dark:opacity-80"
-                autoPlay={true}
-                loop={true}
-                muted={true}
-                playsInline={true}
-                controls={false}
-              >
-                <source src="/assets/Login.mp4" type="video/mp4" />
-              </video>
+            <div className="w-10 h-10 md:w-12 md:h-12 bg-white dark:bg-slate-900 rounded-xl flex items-center justify-center shadow-lg shadow-emerald-500/10 border border-emerald-50 dark:border-slate-800 p-0.5 transition-transform duration-300 group-hover:scale-110">
+              <img 
+                src="/assets/securevitae.png" 
+                alt="SecureVitae Logo" 
+                className="w-full h-full object-contain" 
+              />
             </div>
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.6, duration: 0.8 }}
-              className="mt-8 text-xl font-medium text-slate-700 dark:text-slate-300 max-w-sm"
-            >
-              Welcome back to <span className="text-emerald-600 dark:text-emerald-400 font-bold">SecureVitae</span>
-            </motion.p>
-
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.8, duration: 0.8 }}
-              className="mt-3 text-slate-500 dark:text-slate-400"
-            >
-              Secure access • Trusted opportunities • Real connections
-            </motion.p>
+            <span className="text-xl md:text-2xl font-black bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent tracking-tight">
+              SecureVitae
+            </span>
           </motion.div>
-          <motion.div
-            initial={{ opacity: 0, x: 40 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.9, ease: "easeOut", delay: 0.2 }}
-          >
-            <Card className="p-8 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl rounded-2xl relative overflow-hidden">
-              {/* Loading Overlay */}
-              <AnimatePresence>
-                {isSubmitting && (
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.2 }}
-                    className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm rounded-2xl"
-                  >
-                    <Loader2 className="animate-spin text-emerald-500" size={40} strokeWidth={2.5} />
-                    <p className="mt-3 text-sm font-semibold text-emerald-600 dark:text-emerald-400">Signing you in...</p>
-                  </motion.div>
-                )}
-              </AnimatePresence>
 
-              <div className="text-center mb-10 md:mb-12">
-                <h1 className="text-3xl md:text-4xl font-bold text-slate-900 dark:text-white">Sign In</h1>
-                <p className="text-slate-500 dark:text-slate-400 mt-3 text-lg">
-                  Access your secure account
-                </p>
+          <div className="grid md:grid-cols-2 gap-10 md:gap-16 items-center">
+            <motion.div
+              initial={{ opacity: 0, x: -40 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.9, ease: "easeOut" }}
+              className="hidden md:flex flex-col items-center justify-center text-center"
+            >
+              <div className="w-full max-w-md h-120 overflow-hidden rounded-xl">
+                <video
+                  className="w-full h-full object-cover drop-shadow-2xl dark:opacity-80"
+                  autoPlay={true}
+                  loop={true}
+                  muted={true}
+                  playsInline={true}
+                  controls={false}
+                >
+                  <source src="/assets/Login.mp4" type="video/mp4" />
+                </video>
               </div>
+              <motion.p
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.6, duration: 0.8 }}
+                className="mt-8 text-xl font-medium text-slate-700 dark:text-slate-300 max-w-sm"
+              >
+                Welcome back to <span className="text-emerald-600 dark:text-emerald-400 font-bold">SecureVitae</span>
+              </motion.p>
+
+              <motion.p
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.8, duration: 0.8 }}
+                className="mt-3 text-slate-500 dark:text-slate-400"
+              >
+                Secure access • Trusted opportunities • Real connections
+              </motion.p>
+            </motion.div>
+            <motion.div
+              initial={{ opacity: 0, x: 40 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.9, ease: "easeOut", delay: 0.2 }}
+            >
+              <Card className="p-8 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl rounded-2xl relative overflow-hidden">
+                {/* Loading Overlay */}
+                <AnimatePresence>
+                  {isSubmitting && (
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm rounded-2xl"
+                    >
+                      <Loader2 className="animate-spin text-emerald-500" size={40} strokeWidth={2.5} />
+                      <p className="mt-3 text-sm font-semibold text-emerald-600 dark:text-emerald-400">Signing you in...</p>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                <div className="text-center mb-10 md:mb-12">
+                  <h1 className="text-3xl md:text-4xl font-bold text-slate-900 dark:text-white">Sign In</h1>
+                  <p className="text-slate-500 dark:text-slate-400 mt-3 text-lg">
+                    Access your secure account
+                  </p>
+                </div>
 
               <form onSubmit={handleSubmit} className="space-y-5">
                 <AnimatePresence>
@@ -228,5 +248,6 @@ export default function LoginPage() {
         </div>
       </div>
     </div>
-  );
+  </div>
+);
 }

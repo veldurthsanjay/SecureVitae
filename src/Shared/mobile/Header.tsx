@@ -20,22 +20,30 @@ export function Header({ onAdd, onOpenMessages, onOpenNotifications, activeTab, 
 
   return (
     <header className="h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 flex items-center justify-between sticky top-0 z-30 shadow-sm transition-colors duration-200">
-      <div className="flex items-center gap-2.5">
-        <div className="w-10 h-10 shrink-0">
+      <motion.div 
+        initial={{ opacity: 0, x: -20 }}
+        animate={{ opacity: 1, x: 0 }}
+        className="flex items-center gap-3 cursor-pointer group"
+        onClick={() => setActiveTab?.('dashboard')}
+      >
+        <div className="w-12 h-12 shrink-0 transition-transform duration-300 group-hover:scale-105">
           <img 
             src="/assets/securevitae.png" 
             alt="SecureVitae Logo" 
-            className="w-full h-full object-contain rounded-xl shadow-lg shadow-emerald-600/20"
+            className="w-full h-full object-contain rounded-2xl shadow-xl shadow-emerald-600/20 border border-emerald-100/50 dark:border-emerald-900/30"
             referrerPolicy="no-referrer"
           />
         </div>
         <div className="flex flex-col">
-          <span className="font-bold text-slate-900 dark:text-white text-sm leading-tight">SecureVitae</span>
-          <span className="text-[8px] text-emerald-600 font-bold uppercase tracking-widest">
+          <span className="font-black text-lg leading-none tracking-tight bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent drop-shadow-sm">
+            SecureVitae
+          </span>
+          <span className="text-[9px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-[0.2em] mt-1 flex items-center gap-1">
+            <span className="w-1 h-1 rounded-full bg-emerald-500" />
             {user?.role === 'hr' ? 'Enterprise' : 'Job Seeker'}
           </span>
         </div>
-      </div>
+      </motion.div>
 
       <div className="flex items-center gap-1">
         <button 

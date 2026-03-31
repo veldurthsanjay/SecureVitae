@@ -55,17 +55,20 @@ export function TopNav({ onPostJob, activeTab, setActiveTab, onOpenMessages, onO
       {/* Left Section: Logo - Responsive width */}
       <div className="flex-shrink-0 flex items-center pr-2 md:w-48 lg:w-64">
         <div className="flex items-center gap-2 md:gap-3 cursor-pointer select-none" onClick={() => setActiveTab('dashboard')}>
-          <div className="w-8 h-8 md:w-12 md:h-12 lg:w-14 lg:h-14 xl:w-[60px] xl:h-[60px] shrink-0 transition-all duration-300">
+          <div className="w-10 h-10 md:w-14 md:h-14 lg:w-16 lg:h-16 xl:w-20 xl:h-20 shrink-0 transition-all duration-300 group-hover:scale-110">
             <img 
               src="/assets/securevitae.png"
               alt="SecureVitae Logo" 
-              className="w-full h-full object-contain rounded-lg md:rounded-xl"
+              className="w-full h-full object-contain rounded-xl md:rounded-2xl shadow-xl shadow-emerald-600/10 border border-emerald-100/50 dark:border-emerald-900/10"
               referrerPolicy="no-referrer"
             />
           </div>
-          <div className="flex flex-col min-w-0">
-            <h1 className="text-xs md:text-xl lg:text-2xl xl:text-[28px] font-bold text-slate-900 dark:text-white tracking-tight whitespace-nowrap transition-all duration-300">SecureVitae</h1>
-            <p className="text-[6px] md:text-[10px] lg:text-[11px] xl:text-xs text-emerald-600 font-bold uppercase tracking-widest leading-none whitespace-nowrap transition-all duration-300">
+          <div className="flex flex-col min-w-0 ml-1">
+            <h1 className="text-sm md:text-2xl lg:text-3xl xl:text-4xl font-black tracking-tight leading-none bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent transition-all duration-300">
+              SecureVitae
+            </h1>
+            <p className="text-[7px] md:text-xs lg:text-[13px] xl:text-sm text-slate-400 dark:text-slate-500 font-bold uppercase tracking-[0.25em] mt-1 md:mt-2 flex items-center gap-1.5 transition-all duration-300">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
               {user?.role === 'hr' ? 'Enterprise' : 'Job Seeker'}
             </p>
           </div>
