@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { useNavigate } from 'react-router-dom';
-import { Shield, CheckCircle, Users, Lock, ArrowRight, UserCheck, Sparkles } from 'lucide-react';
+import { useNavigate, Link } from 'react-router-dom';
+import { Shield, CheckCircle, Users, Lock, ArrowRight, UserCheck, Sparkles, Heart } from 'lucide-react';
 import { useAuth } from './context/AuthContext';
 import { Button } from './Button';
 import { cn } from './lib/utils';
@@ -81,7 +81,7 @@ export default function LandingPage() {
 
       <div className="w-full max-w-5xl mx-auto">
         {/* Top Feature Badge - Center Aligned for All Devices */}
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
@@ -94,7 +94,7 @@ export default function LandingPage() {
         </motion.div>
 
         {/* Top Branding Section - Aligned Top-Left */}
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, ease: "easeOut" }}
@@ -102,10 +102,10 @@ export default function LandingPage() {
         >
           <div className="flex items-center gap-3 md:gap-4 px-4 py-2 rounded-2xl bg-white/50 dark:bg-slate-900/50 backdrop-blur-md border border-slate-100 dark:border-slate-800/50 shadow-xl shadow-emerald-500/5">
             <div className="w-9 h-9 md:w-12 md:h-12 flex items-center justify-center p-0 transition-transform duration-300 group-hover:scale-110">
-              <img 
-                src="/assets/securevitae.png" 
-                alt="SecureVitae Logo" 
-                className="w-full h-full object-contain" 
+              <img
+                src="/assets/securevitae.png"
+                alt="SecureVitae Logo"
+                className="w-full h-full object-contain"
               />
             </div>
             <span className="text-lg md:text-3xl font-black bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent tracking-tighter">
@@ -278,6 +278,46 @@ export default function LandingPage() {
             </div>
           ))}
         </motion.div>
+
+        {/* Footer Section */}
+        <motion.footer
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.8, delay: 0.2 }}
+          className="mt-8 pb-12 w-full border-t border-slate-100 dark:border-slate-800 pt-12"
+        >
+          <div className="flex flex-wrap justify-center gap-x-6 gap-y-4 mb-12 text-sm font-medium text-slate-600 dark:text-slate-400 font-bold uppercase tracking-widest text-[10px]">
+            <Link to="/privacy" className="hover:text-emerald-600 transition-colors">Privacy Policy</Link>
+            <Link to="/terms" className="hover:text-emerald-600 transition-colors">Terms of Service</Link>
+            <Link to="/contact" className="hover:text-emerald-600 transition-colors">Contact</Link>
+          </div>
+
+          <div className="flex flex-col items-center justify-center p-4 sm:p-8 rounded-xl sm:rounded-3xl bg-gradient-to-b from-white to-slate-50 dark:from-slate-900 dark:to-slate-950 border border-slate-200 dark:border-slate-800 shadow-xl shadow-emerald-500/5 w-full mx-auto relative overflow-hidden group">
+            <div className="absolute inset-0 bg-gradient-to-r from-emerald-500/10 to-teal-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+            
+            <div className="relative z-10 w-full flex flex-col items-center gap-4 sm:gap-6">
+              <div className="text-slate-900 dark:text-white font-black text-[11px] sm:text-xl lg:text-2xl text-center flex flex-col sm:flex-row items-center gap-2 sm:gap-3 justify-center tracking-tight leading-tight">
+                <span>© 2026 SecureVitae.</span>
+                <div className="flex items-center gap-1.5">
+                  <span>Made with</span>
+                  <Heart size={18} className="fill-rose-500 text-rose-500 animate-pulse w-3.5 h-3.5 sm:w-5 sm:h-5" />
+                  <span>by Veldurthi Sanjay</span>
+                </div>
+              </div>
+              
+              <div className="flex flex-wrap items-center justify-center gap-x-3 sm:gap-x-4 gap-y-1.5 text-emerald-600 dark:text-emerald-400 text-[9px] sm:text-xs font-black tracking-[0.1em] sm:tracking-[0.3em] uppercase opacity-90">
+                <span className="hidden sm:inline opacity-30 select-none">/</span>
+                <span>Founder</span>
+                <span className="w-1 h-1 rounded-full bg-emerald-500/40" />
+                <span>CEO</span>
+                <span className="w-1 h-1 rounded-full bg-emerald-500/40" />
+                <span>Developer</span>
+                <span className="hidden sm:inline opacity-30 select-none">/</span>
+              </div>
+            </div>
+          </div>
+        </motion.footer>
 
       </div>
     </div>

@@ -15,6 +15,9 @@ import HRDashboard from './HR/HRDashboard';
 import AdminLoginPage from './Admin/AdminLoginPage';
 import AdminDashboard from './Admin/AdminDashboard';
 import EmailVerificationPage from './Shared/EmailVerificationPage';
+import PrivacyPolicy from './Shared/PrivacyPolicy';
+import TermsOfService from './Shared/TermsOfService';
+import ContactPage from './Shared/ContactPage';
 import { ScrollToTop } from './Shared/components/ScrollToTop';
 
 function ProtectedRoute({ children, role }: { children: React.ReactNode; role?: string }) {
@@ -80,6 +83,9 @@ export default function App() {
               <Route path="/signup" element={<SignupPage />} />
               <Route path="/verify-email" element={<EmailVerificationPage />} />
               <Route path="/admin-login" element={<AdminLoginPage />} />
+              <Route path="/privacy" element={<PrivacyPolicy />} />
+              <Route path="/terms" element={<TermsOfService />} />
+              <Route path="/contact" element={<ContactPage />} />
 
               {/* Job Seeker Flow */}
               <Route path="/job-seeker/dashboard" element={
