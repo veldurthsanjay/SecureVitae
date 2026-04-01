@@ -55,7 +55,7 @@ export default function RoleSelectionPage() {
           transition={{ duration: 0.6 }}
           className="text-center mb-10 sm:mb-12"
         >
-          <h1 className="text-3xl sm:text-5xl font-black text-slate-900 dark:text-white mb-4 tracking-tight leading-tight">
+          <h1 className="text-3xl sm:text-5xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">
             Choose Your <span className="text-slate-800 dark:text-slate-200">Path</span>
           </h1>
 
