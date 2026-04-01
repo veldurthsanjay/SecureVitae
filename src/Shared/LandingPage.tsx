@@ -282,9 +282,8 @@ export default function LandingPage() {
         {/* Footer Section */}
         <motion.footer
           initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.8, delay: 0.2 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, delay: 0.5 }}
           className="mt-8 pb-12 w-full border-t border-slate-100 dark:border-slate-800 pt-12"
         >
           <div className="flex flex-wrap justify-center gap-x-6 gap-y-4 mb-12 text-sm font-medium text-slate-600 dark:text-slate-400 font-bold uppercase tracking-widest text-[10px]">
