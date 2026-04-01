@@ -49,7 +49,7 @@ export default function RoleSelectionPage() {
       </div>
 
       <div className="max-w-4xl w-full relative z-10">
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
@@ -58,9 +58,7 @@ export default function RoleSelectionPage() {
           <h1 className="text-3xl sm:text-5xl font-black text-slate-900 dark:text-white mb-4 tracking-tight leading-tight">
             Choose Your <span className="text-slate-800 dark:text-slate-200">Path</span>
           </h1>
-          <p className="text-slate-500 dark:text-slate-400 text-base sm:text-xl font-medium max-w-lg mx-auto">
-            SecureVitae connects verified talent with verified opportunities. Select your role to get started.
-          </p>
+
         </motion.div>
 
         <div className="grid md:grid-cols-2 gap-6 sm:gap-8">
@@ -76,7 +74,7 @@ export default function RoleSelectionPage() {
           >
             <Card className="h-full p-6 sm:p-10 flex flex-col items-center text-center border-2 border-transparent hover:border-emerald-500/50 rounded-3xl group-hover:shadow-2xl group-hover:shadow-emerald-500/10 dark:group-hover:shadow-emerald-900/20 transition-all duration-500 bg-white dark:bg-slate-900 relative overflow-hidden">
               <div className="absolute inset-0 bg-gradient-to-br from-emerald-50/50 to-transparent dark:from-emerald-900/20 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-              
+
               {/* Icon Container with Glow */}
               <div className="relative mb-6 sm:mb-8">
                 <div className="absolute inset-0 bg-emerald-500/10 blur-2xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
@@ -84,7 +82,7 @@ export default function RoleSelectionPage() {
                   <User className="text-emerald-600 dark:text-emerald-400 group-hover:text-white transition-colors duration-500 w-8 h-8 sm:w-10 sm:h-10" />
                 </div>
               </div>
-              
+
               <div className="relative z-10">
                 <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mb-2 sm:mb-4 tracking-tight">I'm a Job Seeker</h2>
                 <p className="text-slate-600 dark:text-slate-400 leading-relaxed font-medium text-sm sm:text-base">
@@ -109,7 +107,7 @@ export default function RoleSelectionPage() {
           >
             <Card className="h-full p-6 sm:p-10 flex flex-col items-center text-center border-2 border-transparent hover:border-emerald-500/50 rounded-3xl group-hover:shadow-2xl group-hover:shadow-emerald-500/10 dark:group-hover:shadow-emerald-900/20 transition-all duration-500 bg-white dark:bg-slate-900 relative overflow-hidden">
               <div className="absolute inset-0 bg-gradient-to-br from-emerald-50/50 to-transparent dark:from-emerald-900/20 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-              
+
               {/* Icon Container with Glow */}
               <div className="relative mb-6 sm:mb-8">
                 <div className="absolute inset-0 bg-emerald-500/10 blur-2xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
@@ -117,7 +115,7 @@ export default function RoleSelectionPage() {
                   <Building2 className="text-emerald-600 dark:text-emerald-400 group-hover:text-white transition-colors duration-500 w-8 h-8 sm:w-10 sm:h-10" />
                 </div>
               </div>
-              
+
               <div className="relative z-10">
                 <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mb-2 sm:mb-4 tracking-tight">I'm a Recruiter</h2>
                 <p className="text-slate-600 dark:text-slate-400 leading-relaxed font-medium text-sm sm:text-base">
@@ -131,7 +129,7 @@ export default function RoleSelectionPage() {
           </motion.div>
         </div>
 
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 1, delay: 0.8 }}
