@@ -9,7 +9,8 @@ import {
   User as FirebaseUser,
   sendEmailVerification,
   getRedirectResult,
-  signInWithRedirect
+  signInWithRedirect,
+  updatePassword
 } from 'firebase/auth';
 import {
   doc,
@@ -169,7 +170,13 @@ export interface User {
   linkedin?: string;
   github?: string;
   portfolio?: string;
+  noticePeriod?: string;
+  expectedSalary?: string;
+  currentSalary?: string;
+  languageProficiency?: string;
+  workModePreference?: string;
   savedJobIds?: string[];
+  blocked?: boolean;
 }
 
 interface AuthContextType {
@@ -201,6 +208,9 @@ interface AuthContextType {
   reportJob: (jobId: string, reason: string) => Promise<void>;
   applyForJob: (jobId: string, hrId: string, applicationData: any) => Promise<void>;
   toggleSaveJob: (jobId: string) => Promise<void>;
+  adminDeleteUser: (targetUser: User) => Promise<void>;
+  adminBlockUser: (userId: string, isBlocked: boolean) => Promise<void>;
+  addPasswordToAccount: (pwd: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -238,7 +248,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (userDoc.exists()) {
             const userData = userDoc.data() as User;
 
-            if (isAdmin && userData.role !== 'admin') {
+            if (userData.blocked) {
+              await signOut(auth);
+              setUser(null);
+            } else if (isAdmin && userData.role !== 'admin') {
               const updatedAdmin: User = { ...userData, role: 'admin', verificationStatus: 'approved', id: firebaseUser.uid, isEmailVerified: firebaseUser.emailVerified };
               try {
                 await updateDoc(doc(db, 'users', firebaseUser.uid), { role: 'admin', verificationStatus: 'approved' });
@@ -326,6 +339,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (userDoc.exists()) {
         let userData = { ...userDoc.data() as User, id: firebaseUser.uid, isEmailVerified: firebaseUser.emailVerified };
+        
+        if (userData.blocked) {
+          await signOut(auth);
+          throw { code: 'auth/account-restricted' };
+        }
+        
         if (isAdmin && userData.role !== 'admin') {
           userData = { ...userData, role: 'admin', verificationStatus: 'approved' };
           await updateDoc(doc(db, 'users', firebaseUser.uid), { role: 'admin', verificationStatus: 'approved' });
@@ -349,6 +368,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (userDoc.exists()) {
         let userData = { ...userDoc.data() as User, id: firebaseUser.uid, isEmailVerified: firebaseUser.emailVerified };
+        
+        if (userData.blocked) {
+          await signOut(auth);
+          throw { code: 'auth/account-restricted' };
+        }
+
         if (isAdmin && userData.role !== 'admin') {
           userData = { ...userData, role: 'admin', verificationStatus: 'approved' };
           await updateDoc(doc(db, 'users', firebaseUser.uid), { role: 'admin', verificationStatus: 'approved' });
@@ -541,12 +566,63 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const adminBlockUser = async (userId: string, isBlocked: boolean) => {
+    if (user?.role !== 'admin') return;
+    try {
+      await updateDoc(doc(db, 'users', userId), { blocked: isBlocked });
+    } catch (error) {
+      console.error('Error blocking user:', error);
+      throw error;
+    }
+  };
+
+  const adminDeleteUser = async (targetUser: User) => {
+    if (user?.role !== 'admin') return;
+    try {
+      if (targetUser.role === 'hr') {
+        const hrJobs = jobs.filter(j => j.companyId === targetUser.id);
+        for (const job of hrJobs) {
+          await deleteJob(job.id);
+        }
+      } else if (targetUser.role === 'jobseeker') {
+        const { getDocs, query, collection, where, deleteDoc } = await import('firebase/firestore');
+        const appsQuery = query(collection(db, 'applicants'), where('email', '==', targetUser.email));
+        const appsSnap = await getDocs(appsQuery);
+        await Promise.all(appsSnap.docs.map(doc => deleteDoc(doc.ref)));
+      }
+      
+      await updateDoc(doc(db, 'users', targetUser.id), { 
+        blocked: true, 
+        name: 'DELETED USER',
+        headline: 'Account Removed by Admin',
+        verificationStatus: 'rejected'
+      });
+    } catch (error) {
+      console.error('Error deleting user:', error);
+      throw error;
+    }
+  };
+
+  const addPasswordToAccount = async (pwd: string) => {
+    if (auth.currentUser) {
+      try {
+        await updatePassword(auth.currentUser, pwd);
+      } catch (error: any) {
+        console.error('Error adding password:', error);
+        throw new Error(mapAuthError(error.code));
+      }
+    } else {
+      throw new Error('Not authenticated.');
+    }
+  };
+
   return (
     <AuthContext.Provider value={{
       user, login, loginWithGoogle, logout, signup, setRole, submitVerification,
       updateVerificationStatus, updateProfile, sendVerificationEmail, checkEmailVerification, allUsers, jobs, applicants, interviews, messages,
       addJob, updateJobStatus, updateApplicantStatus, addApplicantNote, rateApplicant,
-      scheduleInterview, sendMessage, deleteJob, reportJob, applyForJob, toggleSaveJob
+      scheduleInterview, sendMessage, deleteJob, reportJob, applyForJob, toggleSaveJob,
+      adminBlockUser, adminDeleteUser, addPasswordToAccount
     }}>
       {!loading && children}
     </AuthContext.Provider>

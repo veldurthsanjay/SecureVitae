@@ -23,7 +23,8 @@ service cloud.firestore {
       // Allow HR to manage their own jobs and subcollections
       match /jobs/{jobId} {
         allow read: if true; // Jobs are public
-        allow write: if isOwner(userId) && getRole() == 'hr';
+        allow write: if signedIn() && isOwner(userId) && 
+                      get(/databases/$(database)/documents/users/$(userId)).data.role == 'hr';
       }
       
       match /interviews/{docId} {

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { Mail, Lock, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, Loader2, ShieldAlert, AlertOctagon } from 'lucide-react';
 import { useAuth } from './context/AuthContext';
 import { Button } from './Button';
 import { Card } from './Card';
@@ -154,18 +154,45 @@ export default function LoginPage() {
                 </div>
 
               <form onSubmit={handleSubmit} className="space-y-5">
-                <AnimatePresence>
-                  {error && (
-                    <motion.div
-                      initial={{ opacity: 0, y: -10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/40 text-red-700 dark:text-red-400 text-sm rounded-xl"
-                    >
-                      {error}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+                  <AnimatePresence>
+                    {error && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -10 }}
+                        className={`p-5 rounded-2xl text-sm border-2 flex gap-3 shadow-xl transition-all duration-300 ${
+                          error.includes('Administrative Notice') 
+                            ? 'bg-red-50/80 border-red-200/60 dark:bg-red-950/30 dark:border-red-900/40 shadow-red-500/10' 
+                            : 'bg-red-50 dark:bg-red-900/20 border-red-100 dark:border-red-900/40 text-red-700 dark:text-red-400'
+                        }`}
+                      >
+                        {error.includes('Administrative Notice') ? (
+                          <div className="flex flex-col gap-3 w-full">
+                            <div className="flex items-center gap-3">
+                              <ShieldAlert size={20} className="text-red-600 dark:text-red-500 shrink-0" />
+                              <span className="font-bold text-red-900 dark:text-red-200 uppercase tracking-tight text-xs">
+                                Administrative Notice
+                              </span>
+                            </div>
+                            <span className="font-medium leading-relaxed text-[13px] text-red-800 dark:text-red-300">
+                              {error.replace('Administrative Notice: ', '')}
+                            </span>
+                            <div className="pt-3 border-t border-red-200/50 dark:border-red-800/30 flex items-center justify-between">
+                              <span className="text-[11px] font-semibold opacity-70">Need assistance?</span>
+                              <a 
+                                href="mailto:support@securevitae.com" 
+                                className="inline-flex items-center gap-1.5 text-red-700 dark:text-red-400 font-bold hover:underline text-[12px]"
+                              >
+                                support@securevitae.com
+                              </a>
+                            </div>
+                          </div>
+                        ) : (
+                          <span>{error}</span>
+                        )}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 <div className="relative">
                   <input
                     type="email"

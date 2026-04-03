@@ -10,7 +10,20 @@ import { Badge } from '../Shared/Badge';
 import { SignOutCard } from '../Shared/components/SignOutCard';
 
 export default function AdminDashboard() {
-  const { user, loading, allUsers, jobs, applicants, interviews, messages, updateVerificationStatus, logout } = useAuth();
+  const { 
+    user, 
+    loading, 
+    allUsers, 
+    jobs, 
+    applicants, 
+    interviews, 
+    messages, 
+    updateVerificationStatus, 
+    logout,
+    adminBlockUser,
+    adminDeleteUser,
+    deleteJob
+  } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [isConfirmingLogout, setIsConfirmingLogout] = useState(false);
 
@@ -244,15 +257,30 @@ export default function AdminDashboard() {
               </h2>
               <div className="grid sm:grid-cols-2 gap-4">
                 {jobs.map(job => (
-                  <Card key={job.id} className="p-4 border-blue-100 dark:border-slate-800 bg-white dark:bg-slate-900">
+                  <Card key={job.id} className="p-4 border-blue-100 dark:border-slate-800 bg-white dark:bg-slate-900 group">
                     <div className="flex justify-between items-start mb-3">
-                      <div>
-                        <h4 className="font-bold text-slate-900 dark:text-white">{job.title}</h4>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">{job.companyName}</p>
+                      <div className="min-w-0">
+                        <h4 className="font-bold text-slate-900 dark:text-white truncate">{job.title}</h4>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{job.companyName}</p>
                       </div>
-                      <Badge className={job.status === 'open' ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'}>
-                        {job.status}
-                      </Badge>
+                      <div className="flex flex-col items-end gap-2">
+                        <Badge className={job.status === 'open' ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'}>
+                          {job.status}
+                        </Badge>
+                        <button 
+                          onClick={async () => {
+                            if (confirm(`Delete job "${job.title}"? This will also remove all its applicants.`)) {
+                              try {
+                                await deleteJob(job.id);
+                              } catch (e) { alert('Failed to delete job'); }
+                            }
+                          }}
+                          className="p-1 text-slate-300 hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100"
+                          title="Delete Individual Job"
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
                     </div>
                     <div className="flex items-center gap-4 text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider">
                       <span className="flex items-center gap-1">
@@ -350,95 +378,142 @@ export default function AdminDashboard() {
           <div className="space-y-12">
             <section>
               <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-2">
-                HR Directory
-                <span className="text-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 px-2 py-0.5 rounded text-xs">{allHRs.length}</span>
+                User Management
+                <span className="text-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 px-2 py-0.5 rounded text-xs">{allUsers.length}</span>
               </h2>
-              <div className="space-y-3">
-                {allHRs.map(hr => (
-                  <div key={hr.id} className="p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl flex items-center justify-between shadow-sm">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 bg-emerald-50 dark:bg-emerald-900/20 rounded-lg flex items-center justify-center">
-                        <Building2 size={16} className="text-emerald-600 dark:text-emerald-400" />
+              
+              <div className="space-y-8">
+                {/* HR Management */}
+                <div>
+                  <h3 className="text-sm font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-4 flex items-center justify-between">
+                    HR Directory
+                    <span className="text-[10px] bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">{allHRs.length}</span>
+                  </h3>
+                  <div className="space-y-3">
+                    {allHRs.map(hr => (
+                      <div key={hr.id} className={`p-4 bg-white dark:bg-slate-900 border ${hr.blocked ? 'border-red-200 bg-red-50/10 dark:border-red-900/30' : 'border-slate-200 dark:border-slate-800'} rounded-2xl shadow-sm transition-all`}>
+                        <div className="flex items-center justify-between mb-3">
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 bg-emerald-50 dark:bg-emerald-900/20 rounded-lg flex items-center justify-center">
+                              <Building2 size={16} className="text-emerald-600 dark:text-emerald-400" />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-sm font-bold text-slate-700 dark:text-slate-300 truncate">{hr.companyDetails?.companyName || hr.email}</p>
+                              {hr.blocked && <Badge className="bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 border-none px-1.5 py-0 text-[8px] uppercase font-black">Blocked</Badge>}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex gap-2">
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className={`flex-1 text-[10px] h-8 font-bold uppercase tracking-wider ${hr.blocked ? 'text-emerald-600 hover:bg-emerald-50' : 'text-amber-600 hover:bg-amber-50'}`}
+                            onClick={() => {
+                              adminBlockUser(hr.id, !hr.blocked);
+                            }}
+                          >
+                            {hr.blocked ? 'Unblock' : 'Block'}
+                          </Button>
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="flex-1 text-[10px] h-8 font-bold uppercase tracking-wider text-red-600 hover:bg-red-50"
+                            onClick={async () => {
+                              if (confirm(`NUCLEAR OPTION: This will delete all jobs, applicants, and data for ${hr.companyDetails?.companyName || hr.email}. Are you absolutely sure?`)) {
+                                try {
+                                  await adminDeleteUser(hr);
+                                } catch (e) { alert('Deletion failed'); }
+                              }
+                            }}
+                          >
+                            Delete
+                          </Button>
+                        </div>
                       </div>
-                      <div>
-                        <p className="text-sm font-bold text-slate-700 dark:text-slate-300">{hr.companyDetails?.companyName || hr.email}</p>
-                        <p className="text-[10px] text-slate-400 dark:text-slate-500">{hr.verificationStatus}</p>
-                      </div>
-                    </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-            </section>
+                </div>
 
-            <section>
-              <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-2">
-                Job Seekers
-                <span className="text-blue-500 bg-blue-50 dark:bg-blue-900/20 px-2 py-0.5 rounded text-xs">{allJobSeekers.length}</span>
-              </h2>
-              <div className="space-y-3">
-                {allJobSeekers.map(js => (
-                  <div key={js.id} className="p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl flex items-center justify-between shadow-sm">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 bg-blue-50 dark:bg-blue-900/20 rounded-lg flex items-center justify-center">
-                        <User size={16} className="text-blue-600 dark:text-blue-400" />
+                {/* Job Seeker Management */}
+                <div>
+                  <h3 className="text-sm font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-4 flex items-center justify-between">
+                    Job Seekers
+                    <span className="text-[10px] bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">{allJobSeekers.length}</span>
+                  </h3>
+                  <div className="space-y-3">
+                    {allJobSeekers.map(js => (
+                      <div key={js.id} className={`p-4 bg-white dark:bg-slate-900 border ${js.blocked ? 'border-red-200 bg-red-50/10 dark:border-red-900/30' : 'border-slate-200 dark:border-slate-800'} rounded-2xl shadow-sm transition-all`}>
+                        <div className="flex items-center justify-between mb-3">
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 bg-blue-50 dark:bg-blue-900/20 rounded-lg flex items-center justify-center">
+                              <User size={16} className="text-blue-600 dark:text-blue-400" />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-sm font-bold text-slate-700 dark:text-slate-300 truncate">{js.name || js.email}</p>
+                              {js.blocked && <Badge className="bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 border-none px-1.5 py-0 text-[8px] uppercase font-black">Blocked</Badge>}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex gap-2">
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className={`flex-1 text-[10px] h-8 font-bold uppercase tracking-wider ${js.blocked ? 'text-emerald-600 hover:bg-emerald-50' : 'text-amber-600 hover:bg-amber-50'}`}
+                            onClick={() => {
+                              adminBlockUser(js.id, !js.blocked);
+                            }}
+                          >
+                            {js.blocked ? 'Unblock' : 'Block'}
+                          </Button>
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="flex-1 text-[10px] h-8 font-bold uppercase tracking-wider text-red-600 hover:bg-red-50"
+                            onClick={async () => {
+                              if (confirm(`NUCLEAR OPTION: Delete all applications and profile data for ${js.name || js.email}?`)) {
+                                try {
+                                  await adminDeleteUser(js);
+                                } catch (e) { alert('Deletion failed'); }
+                              }
+                            }}
+                          >
+                            Delete
+                          </Button>
+                        </div>
                       </div>
-                      <span className="text-sm font-bold text-slate-700 dark:text-slate-300">{js.name || js.email}</span>
-                    </div>
+                    ))}
                   </div>
-                ))}
-                {allJobSeekers.length === 0 && <p className="text-sm text-slate-400 dark:text-slate-500 italic">No job seekers registered.</p>}
+                </div>
               </div>
             </section>
 
             <section>
               <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-2">
-                Verified Network
-                <span className="text-emerald-500 bg-emerald-50 dark:bg-emerald-900/20 px-2 py-0.5 rounded text-xs">{verifiedCompanies.length}</span>
+                Status Overviews
               </h2>
-              <div className="space-y-3">
-                {verifiedCompanies.map(c => (
-                  <motion.div 
-                    key={c.id}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl flex items-center justify-between shadow-sm"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 bg-emerald-50 dark:bg-emerald-900/20 rounded-lg flex items-center justify-center">
-                        <Building2 size={16} className="text-emerald-600 dark:text-emerald-400" />
+              <div className="space-y-6">
+                <div>
+                  <h3 className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-3">Verified Network</h3>
+                  <div className="space-y-2">
+                    {verifiedCompanies.slice(0, 5).map(c => (
+                      <div key={c.id} className="p-3 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-xl flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-600 dark:text-slate-400">{c.companyDetails?.companyName}</span>
+                        <Check className="text-emerald-500" size={12} />
                       </div>
-                      <span className="text-sm font-bold text-slate-700 dark:text-slate-300">{c.companyDetails?.companyName}</span>
-                    </div>
-                    <Check className="text-emerald-500 dark:text-emerald-400" size={16} />
-                  </motion.div>
-                ))}
-                {verifiedCompanies.length === 0 && <p className="text-sm text-slate-400 dark:text-slate-500 italic">No companies verified yet.</p>}
-              </div>
-            </section>
-
-            <section>
-              <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-2">
-                Rejected
-                <span className="text-red-500 bg-red-50 dark:bg-red-900/20 px-2 py-0.5 rounded text-xs">{rejectedCompanies.length}</span>
-              </h2>
-              <div className="space-y-3">
-                {rejectedCompanies.map(c => (
-                  <motion.div 
-                    key={c.id}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl flex items-center justify-between shadow-sm"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 bg-red-50 dark:bg-red-900/20 rounded-lg flex items-center justify-center">
-                        <Building2 size={16} className="text-red-600 dark:text-red-400" />
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <h3 className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-3">Rejected Requests</h3>
+                  <div className="space-y-2">
+                    {rejectedCompanies.slice(0, 5).map(c => (
+                      <div key={c.id} className="p-3 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-xl flex items-center justify-between opacity-60">
+                        <span className="text-xs font-bold text-slate-600 dark:text-slate-400">{c.companyDetails?.companyName || c.email}</span>
+                        <X className="text-red-500" size={12} />
                       </div>
-                      <span className="text-sm font-bold text-slate-700 dark:text-slate-300">{c.companyDetails?.companyName}</span>
-                    </div>
-                    <X className="text-red-500 dark:text-red-400" size={16} />
-                  </motion.div>
-                ))}
-                {rejectedCompanies.length === 0 && <p className="text-sm text-slate-400 dark:text-slate-500 italic">No rejections recorded.</p>}
+                    ))}
+                  </div>
+                </div>
               </div>
             </section>
           </div>

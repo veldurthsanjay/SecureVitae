@@ -13,7 +13,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<Theme>(() => {
     const saved = localStorage.getItem('theme');
     if (saved === 'light' || saved === 'dark') return saved;
-    return 'light'; // Clean default: Light Mode
+    return 'dark'; // Clean default: Dark Mode
   });
 
   useEffect(() => {

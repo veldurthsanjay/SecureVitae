@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { Mail, Lock, User, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Mail, Lock, User, Eye, EyeOff, Loader2, ShieldAlert, AlertOctagon } from 'lucide-react';
 import { useAuth } from './context/AuthContext';
 import { Button } from './Button';
 import { Card } from './Card';
@@ -10,9 +10,10 @@ export default function SignupPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [showLinkPrompt, setShowLinkPrompt] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const { signup, loginWithGoogle } = useAuth();
+  const { signup, loginWithGoogle, addPasswordToAccount } = useAuth() as any;
   const navigate = useNavigate();
 
   const handleGoogleLogin = async () => {
@@ -30,6 +31,7 @@ export default function SignupPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setShowLinkPrompt(false);
     setIsSubmitting(true);
 
     try {
@@ -38,8 +40,26 @@ export default function SignupPage() {
         navigate('/role-selection');
       }
     } catch (err: any) {
-      setError(err.message || 'Failed to create account');
+      if (err.message === 'This email is already registered. Please use "Continue with Google" to log in.') {
+        setShowLinkPrompt(true);
+      } else {
+        setError(err.message || 'Failed to create account');
+      }
     } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleVerifyAndLink = async () => {
+    setError(null);
+    setShowLinkPrompt(false);
+    setIsSubmitting(true);
+    try {
+      await loginWithGoogle();
+      await addPasswordToAccount(password);
+      navigate('/role-selection');
+    } catch (err: any) {
+      setError(err.message || 'Failed to verify and link account');
       setIsSubmitting(false);
     }
   };
@@ -160,9 +180,56 @@ export default function SignupPage() {
                         initial={{ opacity: 0, y: -10 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -10 }}
-                        className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/40 text-red-700 dark:text-red-400 text-sm rounded-lg"
+                        className={`p-5 rounded-2xl text-sm border-2 flex gap-3 shadow-xl transition-all duration-300 ${
+                          error.includes('Administrative Notice') 
+                            ? 'bg-red-50/80 border-red-200/60 dark:bg-red-950/30 dark:border-red-900/40 shadow-red-500/10' 
+                            : 'bg-red-50 dark:bg-red-900/20 border-red-100 dark:border-red-900/40 text-red-700 dark:text-red-400'
+                        }`}
                       >
-                        {error}
+                        {error.includes('Administrative Notice') ? (
+                          <div className="flex flex-col gap-3 w-full">
+                            <div className="flex items-center gap-3">
+                              <ShieldAlert size={20} className="text-red-600 dark:text-red-500 shrink-0" />
+                              <span className="font-bold text-red-900 dark:text-red-200 uppercase tracking-tight text-xs">
+                                Administrative Notice
+                              </span>
+                            </div>
+                            <span className="font-medium leading-relaxed text-[13px] text-red-800 dark:text-red-300">
+                              {error.replace('Administrative Notice: ', '')}
+                            </span>
+                            <div className="pt-3 border-t border-red-200/50 dark:border-red-800/30 flex items-center justify-between">
+                              <span className="text-[11px] font-semibold opacity-70">Need assistance?</span>
+                              <a 
+                                href="mailto:support@securevitae.com" 
+                                className="inline-flex items-center gap-1.5 text-red-700 dark:text-red-400 font-bold hover:underline text-[12px]"
+                              >
+                                support@securevitae.com
+                              </a>
+                            </div>
+                          </div>
+                        ) : (
+                          <span>{error}</span>
+                        )}
+                      </motion.div>
+                    )}
+                    {showLinkPrompt && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -10 }}
+                        className="p-4.5 bg-red-50/80 dark:bg-red-900/20 border border-red-200 dark:border-red-800/50 text-red-800 dark:text-red-300 rounded-xl shadow-sm text-left"
+                      >
+                        <p className="mb-2 text-[13.5px] font-bold">This email is registered with Google.</p>
+                        <p className="mb-4 text-xs font-medium opacity-80 leading-relaxed">
+                          Would you like to securely verify with Google to add this password to your account?
+                        </p>
+                        <Button 
+                          type="button" 
+                          onClick={handleVerifyAndLink} 
+                          className="w-full bg-red-500 hover:bg-red-600 text-white shadow-lg shadow-red-500/20 text-xs py-2 h-auto font-bold uppercase tracking-wide"
+                        >
+                           Verify & Link password
+                        </Button>
                       </motion.div>
                     )}
                   </AnimatePresence>

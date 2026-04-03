@@ -48,6 +48,14 @@ const slides = [
     bg: "bg-orange-50",
   },
   {
+    title: "Top #1 AI-Powered Match",
+    description:
+      "Experience the future of hiring with our state-of-the-art AI engine. Neural matching connects candidates to their dream roles with 99.9% accuracy.",
+    icon: Sparkles,
+    color: "text-indigo-600",
+    bg: "bg-indigo-50",
+  },
+  {
     title: "SecureVitae Mission",
     description:
       "Building the world's most trusted hiring ecosystem where talent meets opportunity without fear.",
@@ -132,11 +140,22 @@ export default function LandingPage() {
               <AnimatePresence mode="wait">
                 <motion.div
                   key={currentSlide}
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 1.05 }}
-                  transition={{ duration: 0.4 }}
-                  className="absolute inset-0 flex flex-col items-center justify-center p-6 sm:p-10 text-center"
+                  initial={{ opacity: 0, x: 20, scale: 0.95 }}
+                  animate={{ opacity: 1, x: 0, scale: 1 }}
+                  exit={{ opacity: 0, x: -20, scale: 1.05 }}
+                  transition={{ duration: 0.4, ease: "easeOut" }}
+                  drag="x"
+                  dragConstraints={{ left: 0, right: 0 }}
+                  dragElastic={0.2}
+                  onDragEnd={(_, info) => {
+                    const swipeThreshold = 50;
+                    if (info.offset.x > swipeThreshold) {
+                      setCurrentSlide((prev) => (prev - 1 + slides.length) % slides.length);
+                    } else if (info.offset.x < -swipeThreshold) {
+                      setCurrentSlide((prev) => (prev + 1) % slides.length);
+                    }
+                  }}
+                  className="absolute inset-0 flex flex-col items-center justify-center p-6 sm:p-10 text-center cursor-grab active:cursor-grabbing"
                 >
                   <div className={cn("p-5 sm:p-6 rounded-2xl mb-5 sm:mb-8 shadow-inner", slides[currentSlide].bg)}>
                     {(() => {
@@ -217,11 +236,22 @@ export default function LandingPage() {
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={currentSlide}
-                    initial={{ opacity: 0, scale: 0.95 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 1.05 }}
-                    transition={{ duration: 0.4 }}
-                    className="absolute inset-0 flex flex-col items-center justify-center p-12 text-center"
+                    initial={{ opacity: 0, x: 30, scale: 0.95 }}
+                    animate={{ opacity: 1, x: 0, scale: 1 }}
+                    exit={{ opacity: 0, x: -30, scale: 1.05 }}
+                    transition={{ duration: 0.4, ease: "easeOut" }}
+                    drag="x"
+                    dragConstraints={{ left: 0, right: 0 }}
+                    dragElastic={0.2}
+                    onDragEnd={(_, info) => {
+                      const swipeThreshold = 50;
+                      if (info.offset.x > swipeThreshold) {
+                        setCurrentSlide((prev) => (prev - 1 + slides.length) % slides.length);
+                      } else if (info.offset.x < -swipeThreshold) {
+                        setCurrentSlide((prev) => (prev + 1) % slides.length);
+                      }
+                    }}
+                    className="absolute inset-0 flex flex-col items-center justify-center p-12 text-center cursor-grab active:cursor-grabbing"
                   >
                     <div className={cn("p-6 rounded-2xl mb-8 shadow-inner", slides[currentSlide].bg)}>
                       {(() => {
@@ -294,7 +324,7 @@ export default function LandingPage() {
 
           <div className="flex flex-col items-center justify-center p-4 sm:p-8 rounded-xl sm:rounded-3xl bg-gradient-to-b from-white to-slate-50 dark:from-slate-900 dark:to-slate-950 border border-slate-200 dark:border-slate-800 shadow-xl shadow-emerald-500/5 w-full mx-auto relative overflow-hidden group">
             <div className="absolute inset-0 bg-gradient-to-r from-emerald-500/10 to-teal-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-            
+
             <div className="relative z-10 w-full flex flex-col items-center gap-4 sm:gap-6">
               <div className="text-slate-900 dark:text-white font-black text-[11px] sm:text-xl lg:text-2xl text-center flex flex-col sm:flex-row items-center gap-2 sm:gap-3 justify-center tracking-tight leading-tight">
                 <span>© 2026 SecureVitae.</span>
@@ -304,7 +334,7 @@ export default function LandingPage() {
                   <span>by Veldurthi Sanjay</span>
                 </div>
               </div>
-              
+
               <div className="flex flex-wrap items-center justify-center gap-x-3 sm:gap-x-4 gap-y-1.5 text-emerald-600 dark:text-emerald-400 text-[9px] sm:text-xs font-black tracking-[0.1em] sm:tracking-[0.3em] uppercase opacity-90">
                 <span className="hidden sm:inline opacity-30 select-none">/</span>
                 <span>Founder</span>

@@ -202,8 +202,16 @@ export function useApplicantsProvider(user: any, jobs: Job[]) {
           expectedSalary: applicationData.expectedSalary || '',
           screeningAnswers: applicationData.screeningAnswers || [],
           skills: applicationData.skills || user.resume?.skills || [],
-          experience: user.resume?.experience || [],
-          education: user.resume?.education || [],
+          experience: applicationData.experience || user.resume?.experience || [],
+          education: applicationData.education || user.resume?.education || [],
+          projects: applicationData.projects || user.resume?.projects || [],
+          certifications: applicationData.certifications || user.resume?.certifications || [],
+          summary: applicationData.summary || user.resume?.summary || '',
+          profileSnapshot: {
+             ...user,
+             name: applicationData.fullName || user.name || 'Anonymous',
+             phone: applicationData.phone || user.phone || ''
+          },
           status: 'applied' as const,
           progress: 0,
           appliedAt: Timestamp.now(),
