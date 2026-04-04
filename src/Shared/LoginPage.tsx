@@ -200,6 +200,7 @@ export default function LoginPage() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    autoComplete="email"
                     className="peer w-full pl-11 pr-4 pt-6 pb-2 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-400 hover:border-slate-300 dark:hover:border-slate-600 hover:shadow-sm transition-all duration-200 bg-transparent text-slate-900 dark:text-white"
                     placeholder=" "
                   />
@@ -219,6 +220,7 @@ export default function LoginPage() {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    autoComplete="current-password"
                     className="peer w-full pl-11 pr-12 pt-6 pb-2 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-400 hover:border-slate-300 dark:hover:border-slate-600 hover:shadow-sm transition-all duration-200 bg-transparent text-slate-900 dark:text-white"
                     placeholder=" "
                   />

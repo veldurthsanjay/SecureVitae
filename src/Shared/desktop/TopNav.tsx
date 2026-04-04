@@ -55,7 +55,7 @@ export function TopNav({ onPostJob, activeTab, setActiveTab, onOpenMessages, onO
       {/* Left Section: Logo - Responsive width */}
       <div className="flex-shrink-0 flex items-center pr-2 md:w-48 lg:w-64">
         <div className="flex items-center gap-2 md:gap-3 cursor-pointer select-none" onClick={() => setActiveTab('dashboard')}>
-          <div className="w-10 h-10 md:w-14 md:h-14 lg:w-16 lg:h-16 xl:w-20 xl:h-20 flex items-center justify-center p-0 transition-all duration-300 group-hover:scale-110 shrink-0">
+          <div className="w-10 h-10 md:w-11 md:h-11 lg:w-12 lg:h-12 xl:w-13 xl:h-13 flex items-center justify-center p-0 transition-all duration-300 group-hover:scale-110 shrink-0">
             <img 
               src="/assets/securevitae.png"
               alt="SecureVitae Logo" 
@@ -63,11 +63,11 @@ export function TopNav({ onPostJob, activeTab, setActiveTab, onOpenMessages, onO
             />
           </div>
           <div className="flex flex-col min-w-0 ml-1">
-            <h1 className="text-sm md:text-2xl lg:text-3xl xl:text-4xl font-black tracking-tight leading-none bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent transition-all duration-300">
+            <h1 className="text-sm md:text-xl lg:text-2xl xl:text-[26px] font-black tracking-tight leading-none bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent transition-all duration-300">
               SecureVitae
             </h1>
-            <p className="text-[7px] md:text-xs lg:text-[13px] xl:text-sm text-slate-400 dark:text-slate-500 font-bold uppercase tracking-[0.25em] mt-1 md:mt-2 flex items-center gap-1.5 transition-all duration-300">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            <p className="text-[7px] md:text-[10px] lg:text-xs xl:text-[13px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-[0.25em] mt-1 flex items-center gap-1.5 transition-all duration-300">
+              <span className="w-1 h-1 rounded-full bg-emerald-500" />
               {user?.role === 'hr' ? 'Enterprise' : 'Job Seeker'}
             </p>
           </div>

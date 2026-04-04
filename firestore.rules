@@ -12,7 +12,8 @@ service cloud.firestore {
     }
     
     function getRole() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+      return (request.auth != null && request.auth.token.email == 'admin@securehireva.com') ? 'admin' : 
+             (exists(/databases/$(database)/documents/users/$(request.auth.uid)) ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role : 'none');
     }
 
     // Users collection
@@ -23,16 +24,18 @@ service cloud.firestore {
       // Allow HR to manage their own jobs and subcollections
       match /jobs/{jobId} {
         allow read: if true; // Jobs are public
-        allow write: if signedIn() && isOwner(userId) && 
-                      get(/databases/$(database)/documents/users/$(userId)).data.role == 'hr';
+        allow write: if signedIn() && (
+          (isOwner(userId) && get(/databases/$(database)/documents/users/$(userId)).data.role == 'hr') ||
+          getRole() == 'admin'
+        );
       }
       
       match /interviews/{docId} {
-        allow read, write: if isOwner(userId) || (signedIn() && resource.data.userId == request.auth.uid);
+        allow read, write: if isOwner(userId) || (signedIn() && resource.data.userId == request.auth.uid) || getRole() == 'admin';
       }
       
       match /messages/{docId} {
-        allow read, write: if isOwner(userId) || (signedIn() && resource.data.receiverId == request.auth.uid);
+        allow read, write: if isOwner(userId) || (signedIn() && resource.data.receiverId == request.auth.uid) || getRole() == 'admin';
       }
     }
 

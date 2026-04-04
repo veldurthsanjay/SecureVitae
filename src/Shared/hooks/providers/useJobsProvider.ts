@@ -138,7 +138,8 @@ export function useJobsProvider(user: User | null) {
       await Promise.all(messagesSnap.docs.map(doc => deleteDoc(doc.ref)));
 
     } catch (error: any) {
-      if (error?.code !== 'permission-denied') throw error;
+      console.error('Job deletion error:', error);
+      throw error;
     }
   };
 
