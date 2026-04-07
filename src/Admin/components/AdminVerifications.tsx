@@ -2,7 +2,7 @@ import React from 'react';
 import { Card } from '../../Shared/Card';
 import { Button } from '../../Shared/Button';
 import { Badge } from '../../Shared/Badge';
-import { Check, X, Building2, User, Mail, Globe, Linkedin, Search } from 'lucide-react';
+import { Check, X, Building2, User, Mail, Globe, Linkedin, Search, Github, ExternalLink, Calendar, Award } from 'lucide-react';
 import type { User as AuthUser } from '../../Shared/context/AuthContext';
 import { motion } from 'framer-motion';
 
@@ -200,11 +200,17 @@ export function AdminVerifications({ pendingHRs, pendingJobSeekers, updateVerifi
                         <div className="space-y-3">
                           <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider border-b border-slate-200 dark:border-slate-700 pb-1.5">Social Proof</p>
                           <div className="space-y-2">
-                             <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300 font-semibold text-sm">
+                             <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300 font-semibold text-xs">
                                <Linkedin size={14} className="text-indigo-500" />
-                               <a href={seeker.seekerVerificationDetails?.linkedin} target="_blank" className="hover:underline truncate">{seeker.seekerVerificationDetails?.linkedin?.split('/').pop()}</a>
+                               <a href={seeker.seekerVerificationDetails?.linkedin} target="_blank" className="hover:underline truncate">View LinkedIn</a>
                              </div>
-                             <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300 font-semibold text-sm">
+                             {seeker.seekerVerificationDetails?.github && (
+                               <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300 font-semibold text-xs">
+                                 <Github size={14} className="text-slate-900 dark:text-slate-100" />
+                                 <a href={seeker.seekerVerificationDetails?.github} target="_blank" className="hover:underline truncate">View GitHub</a>
+                               </div>
+                             )}
+                             <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300 font-semibold text-xs">
                                <Globe size={14} className="text-emerald-500" />
                                <a href={seeker.seekerVerificationDetails?.portfolio} target="_blank" className="hover:underline truncate">View Portfolio</a>
                              </div>
@@ -220,11 +226,19 @@ export function AdminVerifications({ pendingHRs, pendingJobSeekers, updateVerifi
                             <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate">
                               {seeker.seekerVerificationDetails?.latestExperience?.title}
                             </h4>
-                            <p className="text-xs text-slate-500 dark:text-slate-400">
+                            <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2">
                               at {seeker.seekerVerificationDetails?.latestExperience?.company}
+                              {seeker.seekerVerificationDetails?.latestExperience?.employmentType && (
+                                <span className="bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded text-[8px] font-bold uppercase tracking-widest text-slate-500">
+                                  {seeker.seekerVerificationDetails.latestExperience.employmentType}
+                                </span>
+                              )}
                             </p>
                             <p className="text-[10px] font-medium text-slate-400 italic">
                              Duration: {seeker.seekerVerificationDetails?.latestExperience?.duration || 'New Candidate'}
+                             {seeker.seekerVerificationDetails?.latestExperience?.startDate && (
+                               <span> ({seeker.seekerVerificationDetails.latestExperience.startDate} — {seeker.seekerVerificationDetails.latestExperience.isCurrentlyWorking ? 'Present' : seeker.seekerVerificationDetails.latestExperience.endDate})</span>
+                             )}
                             </p>
                           </div>
                           {seeker.seekerVerificationDetails?.latestExperience?.proofImage && (
@@ -248,20 +262,52 @@ export function AdminVerifications({ pendingHRs, pendingJobSeekers, updateVerifi
                           <div className="space-y-1">
                             <p className="text-xs font-bold text-slate-900 dark:text-white truncate">{seeker.seekerVerificationDetails?.certification?.title}</p>
                             <p className="text-[10px] text-slate-500 dark:text-slate-400">{seeker.seekerVerificationDetails?.certification?.issuer}</p>
+                            
+                            <div className="mt-2 space-y-1">
+                              <div className="flex items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400">
+                                <Calendar size={12} />
+                                Issued: {seeker.seekerVerificationDetails?.certification?.issueDate}
+                              </div>
+                              {seeker.seekerVerificationDetails?.certification?.expirationDate && !seeker.seekerVerificationDetails?.certification?.doesNotExpire && (
+                                <div className="flex items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400">
+                                  <Calendar size={12} />
+                                  Expires: {seeker.seekerVerificationDetails?.certification?.expirationDate}
+                                </div>
+                              )}
+                              {seeker.seekerVerificationDetails?.certification?.credentialId && (
+                                <div className="flex items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400">
+                                  <Award size={12} />
+                                  ID: {seeker.seekerVerificationDetails?.certification?.credentialId}
+                                </div>
+                              )}
+                            </div>
                           </div>
-                          {seeker.seekerVerificationDetails?.certification?.proofImage && (
-                            <button 
-                              onClick={() => {
-                                const win = window.open();
-                                if (win) {
-                                  win.document.write(`<iframe src="${seeker.seekerVerificationDetails?.certification?.proofImage}" frameborder="0" style="border:0; top:0px; left:0px; bottom:0px; right:0px; width:100%; height:100%;" allowfullscreen></iframe>`);
-                                }
-                              }}
-                              className="w-full mt-2 py-2 px-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-[10px] font-black uppercase tracking-widest hover:border-rose-400 transition-all flex items-center justify-center gap-2"
-                            >
-                              View Certificate
-                            </button>
-                          )}
+
+                          <div className="flex flex-col gap-2 pt-2">
+                             {seeker.seekerVerificationDetails?.certification?.credentialUrl && (
+                               <a 
+                                 href={seeker.seekerVerificationDetails?.certification?.credentialUrl} 
+                                 target="_blank" 
+                                 className="w-full py-1.5 px-3 bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400 rounded-lg text-[10px] font-bold flex items-center justify-center gap-2 hover:bg-indigo-100 transition-all border border-indigo-100 dark:border-indigo-800"
+                               >
+                                 <ExternalLink size={12} />
+                                 Verify Source
+                               </a>
+                             )}
+                             {seeker.seekerVerificationDetails?.certification?.proofImage && (
+                               <button 
+                                 onClick={() => {
+                                   const win = window.open();
+                                   if (win) {
+                                     win.document.write(`<iframe src="${seeker.seekerVerificationDetails?.certification?.proofImage}" frameborder="0" style="border:0; top:0px; left:0px; bottom:0px; right:0px; width:100%; height:100%;" allowfullscreen></iframe>`);
+                                   }
+                                 }}
+                                 className="w-full py-2 px-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-[10px] font-black uppercase tracking-widest hover:border-rose-400 transition-all flex items-center justify-center gap-2"
+                               >
+                                 View Certificate
+                               </button>
+                             )}
+                          </div>
                         </div>
                       </div>
                     </div>

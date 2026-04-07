@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { ShieldCheck, Clock, ArrowLeft, CheckCircle, RefreshCcw, Sparkles, Linkedin } from 'lucide-react';
+import { ShieldCheck, Clock, ArrowLeft, CheckCircle, RefreshCcw, Sparkles, Linkedin, AlertCircle, Briefcase, GraduationCap, Award, User, ExternalLink } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../Shared/context/AuthContext';
 import { Button } from '../Shared/Button';
@@ -9,41 +9,31 @@ import { Card } from '../Shared/Card';
 export default function JobSeekerWaitingPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [timeLeft, setTimeLeft] = useState(600); // 10 minutes default
+  
+  // Persist timer across refreshes
+  const [timeLeft, setTimeLeft] = useState(() => {
+    const saved = localStorage.getItem('seekerVerificationTimer');
+    return saved ? parseInt(saved, 10) : 600;
+  });
 
   useEffect(() => {
-    const savedTime = localStorage.getItem('seekerVerificationTimer');
-    const now = Math.floor(Date.now() / 1000);
-    
-    if (savedTime) {
-      const remaining = parseInt(savedTime) - now;
-      if (remaining > 0) {
-        setTimeLeft(remaining);
-      } else {
-        const nextTime = now + 600;
-        localStorage.setItem('seekerVerificationTimer', nextTime.toString());
-        setTimeLeft(600);
-      }
-    } else {
-      const firstTime = now + 600;
-      localStorage.setItem('seekerVerificationTimer', firstTime.toString());
-      setTimeLeft(600);
+    localStorage.setItem('seekerVerificationTimer', timeLeft.toString());
+  }, [timeLeft]);
+
+  useEffect(() => {
+    if (user?.verificationStatus === 'approved') {
+      localStorage.removeItem('seekerVerificationTimer');
+      navigate('/job-seeker/dashboard');
     }
-  }, []);
+  }, [user?.verificationStatus, navigate]);
 
   useEffect(() => {
     const timer = setInterval(() => {
       setTimeLeft(prev => {
-        if (prev <= 1) {
-          const now = Math.floor(Date.now() / 1000);
-          const nextTime = now + 600;
-          localStorage.setItem('seekerVerificationTimer', nextTime.toString());
-          return 600;
-        }
+        if (prev <= 1) return 600; // Reset to 10 mins when reaching 0
         return prev - 1;
       });
     }, 1000);
-
     return () => clearInterval(timer);
   }, []);
 
@@ -53,83 +43,160 @@ export default function JobSeekerWaitingPage() {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  if (!user) return null;
+  if (!user?.seekerVerificationDetails) return null;
+
+  const details = user.seekerVerificationDetails;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4 sm:p-6 lg:p-8 transition-colors duration-200">
-      <motion.div 
-        initial={{ opacity: 0, scale: 0.98 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="w-full max-w-4xl"
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-white dark:from-slate-950 dark:to-slate-900 flex items-center justify-center p-4 sm:p-6 lg:p-8 transition-colors duration-200">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="w-full max-w-5xl"
       >
-        <Card className="relative p-6 sm:p-10 lg:p-14 text-center border-t-4 border-t-emerald-500 dark:border-t-emerald-600 bg-white dark:bg-slate-900 rounded-3xl shadow-2xl shadow-slate-200/50 dark:shadow-none transition-all">
-          <div className="flex flex-col items-center">
-            <button
-              onClick={() => navigate('/job-seeker/dashboard')}
-              className="mb-8 p-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-all group"
-            >
-              <ArrowLeft size={20} className="group-hover:-translate-x-1 transition-transform" />
-            </button>
-
-            <div className="relative mb-8">
-              <div className="w-40 h-40 rounded-full border-8 border-slate-50 dark:border-slate-800 flex items-center justify-center flex-col relative">
-                <motion.div 
-                  initial={{ rotate: 0 }}
-                  animate={{ rotate: 360 }}
-                  transition={{ duration: 8, repeat: Infinity, ease: "linear" }}
-                  className="absolute inset-0 border-t-8 border-emerald-500 rounded-full"
-                />
-                <span className="text-4xl font-black text-slate-900 dark:text-white tabular-nums tracking-tighter">
-                  {formatTime(timeLeft)}
-                </span>
-                <span className="text-[10px] font-black text-emerald-600 dark:text-emerald-500 uppercase tracking-widest mt-1">Trust Check</span>
-              </div>
-              <motion.div 
-                animate={{ y: [0, -10, 0] }}
-                transition={{ duration: 2, repeat: Infinity }}
-                className="absolute -top-2 -right-2 bg-emerald-500 text-white p-3 rounded-2xl shadow-lg"
+        <Card className="relative p-6 sm:p-8 lg:p-12 text-center shadow-xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl transition-colors duration-200">
+          <div className="flex flex-col lg:flex-row gap-8 items-start mb-8 sm:mb-10 text-center lg:text-left">
+            <div className="flex-1 w-full flex flex-col items-center lg:items-start">
+              <button
+                onClick={() => navigate('/job-seeker/dashboard')}
+                className="mb-6 p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:border-emerald-200 dark:hover:border-emerald-800/50 transition-all shadow-sm group w-fit"
+                title="Back to Dashboard"
               >
-                <ShieldCheck size={28} />
-              </motion.div>
+                <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
+                <span className="text-[10px] font-black uppercase tracking-widest ml-2">Dashboard</span>
+              </button>
+
+              <h1 className="text-2xl sm:text-4xl font-bold text-slate-900 dark:text-white mb-3 sm:mb-4 flex items-center justify-center lg:justify-start gap-3">
+                {user.verificationStatus === 'rejected' ? 'Verification Update' : 'Building Your Shield'}
+                <ShieldCheck className="text-emerald-600 dark:text-emerald-400 animate-pulse" size={32} />
+              </h1>
+              <p className="text-slate-500 dark:text-slate-400 text-base sm:text-lg">
+                {user.verificationStatus === 'rejected'
+                  ? 'We were unable to approve your candidate profile at this time.'
+                  : 'We are currently validating your professional networks and academic details. This high-trust verification typically takes about 10 minutes.'}
+              </p>
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-4">
-              Building Your Professional Shield
-            </h1>
+            {!user.verificationStatus || user.verificationStatus === 'pending' ? (
+              <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl sm:rounded-2xl p-6 border border-slate-100 dark:border-slate-800 w-full lg:w-72 shrink-0 text-center">
+                <div className="text-4xl font-mono font-bold text-emerald-600 dark:text-emerald-400 mb-1 tracking-tighter">
+                  {formatTime(timeLeft)}
+                </div>
+                <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-2">
+                  Audit Estimate
+                </p>
+                <div className="h-1 w-full bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden mb-3">
+                  <motion.div
+                    initial={{ width: "0%" }}
+                    animate={{ width: `${(timeLeft / 600) * 100}%` }}
+                    className="h-full bg-emerald-500"
+                  />
+                </div>
+                <p className="text-[10px] leading-relaxed text-emerald-600 dark:text-emerald-400 font-bold px-3 mt-1 flex items-center justify-center gap-1">
+                  <Sparkles size={12} className="text-emerald-500" />
+                  Your profile is being safely merged.
+                </p>
+              </div>
+            ) : null}
+          </div>
+
+          {user.verificationStatus === 'rejected' && (
+            <div className="mb-8 sm:mb-10 p-6 sm:p-8 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/40 rounded-2xl text-left">
+              <div className="flex items-center gap-3 text-red-700 dark:text-red-400 mb-4">
+                <AlertCircle size={24} className="shrink-0" />
+                <h3 className="font-bold text-lg">Verification Unsuccessful</h3>
+              </div>
+              <div className="space-y-4 text-slate-600 dark:text-slate-300 text-sm sm:text-base">
+                <p>
+                  Your application for a verified candidate profile was not approved. This typically happens due to:
+                </p>
+                <ul className="list-disc pl-5 space-y-2">
+                  <li>Invalid or unreadable document proofs (Experience/Education).</li>
+                  <li>Inconsistencies between your LinkedIn profile and submitted resume details.</li>
+                  <li>Incomplete certification URLs or expired credentials.</li>
+                </ul>
+                <div className="pt-4">
+                  <p className="font-semibold text-slate-900 dark:text-white mb-3">Next Steps:</p>
+                  <p className="mb-4">Please review your submitted details and ensure all documents and links are valid. You can re-submit the form with corrected information below.</p>
+                  <Button
+                    className="w-full sm:w-auto px-8 py-3 bg-red-600 hover:bg-red-700 text-white border-none shadow-lg shadow-red-600/20"
+                    onClick={() => navigate('/jobseeker/verify')}
+                  >
+                    Edit Details & Resubmit
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className="text-left bg-white dark:bg-slate-800/30 border border-slate-100 dark:border-slate-800 rounded-2xl p-6 sm:p-8 mb-8 sm:mb-10 shadow-sm">
+            <div className="flex items-center gap-2 mb-5 sm:mb-6">
+              <div className="w-1 h-4 bg-emerald-600 dark:bg-emerald-400 rounded-full"></div>
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+                Submitted Professional Details
+              </h3>
+            </div>
             
-            <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400 max-w-xl mx-auto leading-relaxed font-medium">
-              We are currently validating your professional networks and academic details. This high-trust verification typically takes about 10 minutes.
-            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 text-sm sm:text-base text-left">
+              <div className="space-y-1">
+                <p className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-2"><User size={14}/> Full Name</p>
+                <p className="font-bold text-slate-800 dark:text-slate-200">{details.fullName}</p>
+              </div>
+              <div className="space-y-1">
+                <p className="text-slate-400 dark:text-slate-500 font-medium">Headline</p>
+                <p className="font-bold text-slate-800 dark:text-slate-200 truncate">{details.headline}</p>
+              </div>
+              <div className="space-y-1">
+                <p className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-2"><Linkedin size={14}/> LinkedIn</p>
+                <p className="font-bold text-slate-800 dark:text-slate-200 truncate">
+                  <a href={details.linkedin} target="_blank" className="hover:text-emerald-500 flex items-center gap-1">View Profile <ExternalLink size={12}/></a>
+                </p>
+              </div>
+              
+              <div className="space-y-1">
+                <p className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-2"><Briefcase size={14}/> Latest Role</p>
+                <p className="font-bold text-slate-800 dark:text-slate-200">{details.latestExperience?.title || 'Fresher'}</p>
+                {details.latestExperience?.company && (
+                  <p className="text-xs text-slate-500">{details.latestExperience.company}</p>
+                )}
+              </div>
 
-            <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4 w-full">
-              <div className="p-4 bg-emerald-50/50 dark:bg-emerald-900/10 border border-emerald-100/50 dark:border-emerald-800/30 rounded-2xl flex flex-col items-center gap-3">
-                <Linkedin size={20} className="text-emerald-600" />
-                <p className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-widest">Network Audit</p>
-              </div>
-              <div className="p-4 bg-emerald-50/50 dark:bg-emerald-900/10 border border-emerald-100/50 dark:border-emerald-800/30 rounded-2xl flex flex-col items-center gap-3">
-                <CheckCircle size={20} className="text-emerald-600" />
-                <p className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-widest">Profile Safe</p>
-              </div>
-              <div className="p-4 bg-emerald-50/50 dark:bg-emerald-900/10 border border-emerald-100/50 dark:border-emerald-800/30 rounded-2xl flex flex-col items-center gap-3">
-                <RefreshCcw size={20} className="text-emerald-600" />
-                <p className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-widest">Auto-Merge</p>
-              </div>
+              {details.education && details.education.degree && (
+                <div className="space-y-1">
+                  <p className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-2"><GraduationCap size={14}/> Education</p>
+                  <p className="font-bold text-slate-800 dark:text-slate-200">{details.education.degree}</p>
+                  <p className="text-xs text-slate-500">{details.education.school} ({details.education.year})</p>
+                </div>
+              )}
+
+              {details.certification && details.certification.title && (
+                <div className="space-y-1">
+                  <p className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-2"><Award size={14}/> Top Certification</p>
+                  <p className="font-bold text-slate-800 dark:text-slate-200">{details.certification.title}</p>
+                  <p className="text-xs text-slate-500">{details.certification.issuer}</p>
+                </div>
+              )}
             </div>
+          </div>
 
-            <div className="mt-10 pt-10 border-t border-slate-100 dark:border-slate-800 w-full flex flex-col items-center">
-              <div className="flex items-center gap-2 mb-6">
-                <Sparkles size={16} className="text-amber-500 animate-pulse" />
-                <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400">You will be notified once your profile is live.</p>
-              </div>
-              <div className="flex gap-4 w-full sm:w-auto">
+          <div className="flex flex-col sm:flex-row gap-4">
+            {user.verificationStatus === 'rejected' ? (
+              <Button
+                className="flex-1 py-3 sm:py-4 text-base sm:text-lg"
+                onClick={() => navigate('/jobseeker/verify')}
+              >
+                Edit Details & Resubmit
+              </Button>
+            ) : (
+              <>
                 <Button
-                  onClick={() => navigate('/job-seeker/dashboard')}
-                  className="flex-1 sm:flex-none px-12 py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-black uppercase tracking-widest shadow-xl shadow-emerald-500/20 rounded-2xl"
+                  className="flex-1 py-3 sm:py-4 text-base sm:text-lg"
+                  onClick={() => window.location.reload()}
                 >
-                  Return to Dashboard
+                  Refresh Status
                 </Button>
-              </div>
-            </div>
+              </>
+            )}
           </div>
         </Card>
       </motion.div>

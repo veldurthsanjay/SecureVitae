@@ -211,6 +211,7 @@ export interface User {
   workModePreference?: string;
   savedJobIds?: string[];
   blocked?: boolean;
+  hasSeenVerificationCelebration?: boolean;
 }
 
 interface AuthContextType {
@@ -246,6 +247,7 @@ interface AuthContextType {
   adminDeleteUser: (targetUser: User) => Promise<void>;
   adminBlockUser: (userId: string, isBlocked: boolean) => Promise<void>;
   addPasswordToAccount: (pwd: string) => Promise<void>;
+  markVerificationCelebrationSeen: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -708,13 +710,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const markVerificationCelebrationSeen = async () => {
+    if (user) {
+      try {
+        await updateDoc(doc(db, 'users', user.id), { hasSeenVerificationCelebration: true });
+        setUser({ ...user, hasSeenVerificationCelebration: true });
+      } catch (error) {
+        console.error('Error updating verification celebration status:', error);
+      }
+    }
+  };
+
   return (
     <AuthContext.Provider value={{
       user, login, loginWithGoogle, logout, signup, setRole, submitVerification, submitSeekerVerification,
       updateVerificationStatus, updateProfile, sendVerificationEmail, checkEmailVerification, allUsers, jobs, applicants, interviews, messages,
       addJob, updateJobStatus, updateApplicantStatus, addApplicantNote, rateApplicant,
       scheduleInterview, sendMessage, deleteJob, reportJob, applyForJob, toggleSaveJob,
-      adminBlockUser, adminDeleteUser, addPasswordToAccount
+      adminBlockUser, adminDeleteUser, addPasswordToAccount, markVerificationCelebrationSeen
     }}>
       {!loading && children}
     </AuthContext.Provider>

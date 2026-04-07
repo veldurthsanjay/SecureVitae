@@ -217,6 +217,7 @@ export function HRProfile() {
               </button>
             </div>
           </Card>
+
         </div>
 
         {/* Right Column: Company Details */}
@@ -278,9 +279,13 @@ export function HRProfile() {
               </p>
             </div>
           </Card>
+
+          {/* Active Session Card */}
+          <div className="mt-6">
+            <SignOutCard />
+          </div>
         </div>
 
-        <SignOutCard className="mt-8 lg:col-span-3" />
       </div>
 
       {/* Edit Profile Modal */}
