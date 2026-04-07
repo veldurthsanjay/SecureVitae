@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  X, CheckCircle2, CheckCircle, ShieldX, Sparkles, FileText, MapPin, Zap, Briefcase, ChevronDown, Check, HelpCircle, TriangleAlert, Building2
+  X, CheckCircle2, CheckCircle, ShieldX, Sparkles, FileText, MapPin, Zap, Briefcase, ChevronDown, Check, HelpCircle, TriangleAlert, Building2, ShieldCheck
 } from 'lucide-react';
 import { Badge } from './Badge';
 import { Button } from './Button';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 
 interface ScreeningQuestion {
@@ -33,7 +34,50 @@ interface JobApplicationModalProps {
 }
 
 export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationModalProps) {
+  const navigate = useNavigate();
   const { user, applyForJob, updateProfile } = useAuth();
+
+  // GLOBAL VERIFICATION GATE: Definitive backstop for all application attempts
+  if (user?.role === 'jobseeker' && user.verificationStatus !== 'approved') {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <motion.div 
+          initial={{ opacity: 0 }} 
+          animate={{ opacity: 1 }} 
+          className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" 
+          onClick={onClose}
+        />
+        <motion.div 
+          initial={{ scale: 0.95, opacity: 0, y: 20 }} 
+          animate={{ scale: 1, opacity: 1, y: 0 }} 
+          className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-2xl p-8 text-center" 
+          onClick={e => e.stopPropagation()}
+        >
+          <div className="w-16 h-16 rounded-2xl bg-amber-50 dark:bg-amber-900/20 flex items-center justify-center mx-auto mb-5 text-amber-600">
+             <ShieldCheck size={32} />
+          </div>
+          <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Professional Verification Pending</h3>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mb-6 leading-relaxed font-medium">
+            {user.verificationStatus === 'rejected'
+                ? 'Your verification was not approved. Please update your details and resubmit to unlock job applications.'
+                : 'High-trust applications are temporarily locked until professional verification is complete.'}
+          </p>
+          <div className="space-y-3">
+             <Button 
+               onClick={() => {
+                 onClose();
+                 navigate(user.verificationStatus === 'none' ? '/jobseeker/verify' : '/jobseeker/waiting');
+               }} 
+               className="w-full rounded-xl bg-amber-600 hover:bg-amber-700 py-4 font-bold uppercase tracking-widest text-xs"
+             >
+               Check Status
+             </Button>
+             <Button variant="outline" onClick={onClose} className="w-full rounded-xl py-3.5 font-bold">Close</Button>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
   
   const screeningQuestions: ScreeningQuestion[] = (job as any).questions || [];
   

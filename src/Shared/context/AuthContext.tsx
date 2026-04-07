@@ -123,6 +123,40 @@ export interface User {
     location?: string;
     about?: string;
   };
+  seekerVerificationDetails?: {
+    fullName: string;
+    headline: string;
+    linkedin: string;
+    github: string;
+    portfolio?: string;
+    education?: {
+      degree: string;
+      school: string;
+      year: string;
+    };
+    latestExperience?: {
+      title: string;
+      company: string;
+      duration: string;
+      employmentType: string;
+      startDate: string;
+      endDate?: string;
+      isCurrentlyWorking: boolean;
+      isFresher: boolean;
+      proofImage?: string;
+    };
+    certification?: {
+      title: string;
+      issuer: string;
+      issueDate: string;
+      expirationDate?: string;
+      doesNotExpire: boolean;
+      credentialId?: string;
+      credentialUrl?: string;
+      proofImage?: string;
+    };
+    submittedAt: any;
+  };
   verifiedFields?: string[];
   phone?: string;
   location?: string;
@@ -188,6 +222,7 @@ interface AuthContextType {
   signup: (email: string, password: string, role?: UserRole) => Promise<User | null>;
   setRole: (role: UserRole) => Promise<void>;
   submitVerification: (details: NonNullable<User['companyDetails']>) => Promise<void>;
+  submitSeekerVerification: (details: NonNullable<User['seekerVerificationDetails']>) => Promise<void>;
   updateVerificationStatus: (userId: string, status: VerificationStatus) => Promise<void>;
   updateProfile: (data: Partial<User>) => Promise<void>;
   sendVerificationEmail: () => Promise<void>;
@@ -493,6 +528,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const submitSeekerVerification = async (details: NonNullable<User['seekerVerificationDetails']>) => {
+    if (user) {
+      try {
+        await updateDoc(doc(db, 'users', user.id), cleanData({
+          seekerVerificationDetails: details,
+          verificationStatus: 'pending'
+        }));
+      } catch (error) {
+        console.error('Error submitting seeker verification:', error);
+        throw error;
+      }
+    }
+  };
+
   const updateVerificationStatus = async (userId: string, status: VerificationStatus) => {
     try {
       const updateData: any = { verificationStatus: status };
@@ -501,10 +550,53 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const userDoc = await getDoc(doc(db, 'users', userId));
         if (userDoc.exists()) {
           const userData = userDoc.data() as User;
-          if (userData.role === 'hr') {
+          if (userData.role === 'hr' && userData.companyDetails) {
             updateData.verifiedFields = ['companyName', 'cin', 'officialEmail', 'hrRole', 'website', 'linkedin', 'workEmail'];
-          } else if (userData.role === 'jobseeker') {
-            updateData.verifiedFields = ['name', 'email'];
+          } else if (userData.role === 'jobseeker' && userData.seekerVerificationDetails) {
+            const v = userData.seekerVerificationDetails;
+            updateData.name = v.fullName;
+            updateData.headline = v.latestExperience?.title || userData.headline;
+            updateData.linkedin = v.linkedin;
+            updateData.github = v.github;
+            updateData.portfolio = v.portfolio;
+            
+            const updatedResume = { ...userData.resume };
+            const vFields = ['name', 'headline', 'linkedin', 'github', 'portfolio'];
+
+            if (v.latestExperience) {
+              if (v.latestExperience.isFresher) {
+                updatedResume.education = [
+                  { 
+                    degree: v.latestExperience.title, 
+                    school: v.latestExperience.company, 
+                    year: v.latestExperience.duration 
+                  },
+                  ...(updatedResume.education || [])
+                ];
+                vFields.push('education');
+              } else {
+                // Map to experience (assuming resume has experience array or similar structure)
+                // For now sticking to the existing education-centric model if that's all that's there, 
+                // but ideally it should follow the profile model
+                vFields.push('experience');
+              }
+            }
+
+            if (v.certification) {
+              updatedResume.certifications = [
+                {
+                  title: v.certification.title,
+                  issuer: v.certification.issuer,
+                  year: v.certification.issueDate.split('-')[0], // Extract year from date
+                  link: v.certification.credentialUrl
+                },
+                ...(updatedResume.certifications || [])
+              ];
+              vFields.push('certifications');
+            }
+
+            updateData.resume = updatedResume;
+            updateData.verifiedFields = vFields;
           }
         }
       }
@@ -618,7 +710,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider value={{
-      user, login, loginWithGoogle, logout, signup, setRole, submitVerification,
+      user, login, loginWithGoogle, logout, signup, setRole, submitVerification, submitSeekerVerification,
       updateVerificationStatus, updateProfile, sendVerificationEmail, checkEmailVerification, allUsers, jobs, applicants, interviews, messages,
       addJob, updateJobStatus, updateApplicantStatus, addApplicantNote, rateApplicant,
       scheduleInterview, sendMessage, deleteJob, reportJob, applyForJob, toggleSaveJob,

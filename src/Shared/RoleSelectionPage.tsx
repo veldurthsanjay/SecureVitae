@@ -15,13 +15,7 @@ export default function RoleSelectionPage() {
     } else if (user.role === 'jobseeker') {
       navigate('/job-seeker/dashboard');
     } else if (user.role === 'hr') {
-      if (user.verificationStatus === 'approved') {
-        navigate('/hr/dashboard');
-      } else if (user.verificationStatus === 'pending' || user.verificationStatus === 'rejected') {
-        navigate('/hr/waiting');
-      } else {
-        navigate('/hr/verify');
-      }
+      navigate('/hr/dashboard');
     } else if (user.role === 'admin') {
       navigate('/admin/dashboard');
     }
@@ -33,7 +27,7 @@ export default function RoleSelectionPage() {
       if (role === 'jobseeker') {
         navigate('/job-seeker/dashboard');
       } else {
-        navigate('/hr/verify');
+        navigate('/hr/dashboard');
       }
     } catch (err: any) {
       alert('Failed to set role: ' + err.message);
@@ -55,8 +49,8 @@ export default function RoleSelectionPage() {
           transition={{ duration: 0.6 }}
           className="text-center mb-10 sm:mb-12"
         >
-          <h1 className="text-3xl sm:text-5xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">
-            Choose Your <span className="text-slate-800 dark:text-slate-200">Path</span>
+          <h1 className="text-2xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">
+            Choose Your <span className="text-slate-800 dark:text-slate-200">Path With SecureVitae</span>
           </h1>
 
         </motion.div>

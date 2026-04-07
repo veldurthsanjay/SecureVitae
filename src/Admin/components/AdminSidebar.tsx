@@ -11,13 +11,20 @@ interface AdminSidebarProps {
 }
 
 export function AdminSidebar({ activeTab, setActiveTab, pendingCount }: AdminSidebarProps) {
-  const tabs = [
+  type TabItem = {
+    id: AdminTab;
+    label: string;
+    icon: any;
+    badge?: number;
+  };
+
+  const tabs: TabItem[] = [
     { id: 'overview', label: 'Dashboard Overview', icon: LayoutDashboard },
     { id: 'verifications', label: 'Verifications', icon: ShieldCheck, badge: pendingCount },
     { id: 'users', label: 'User Directory', icon: Users },
     { id: 'jobs', label: 'Job Registry', icon: Briefcase },
     { id: 'activity', label: 'Audit Logs', icon: Activity },
-  ] as const;
+  ];
 
   return (
     <aside className="w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col h-[calc(100vh-80px)] sticky top-[80px]">

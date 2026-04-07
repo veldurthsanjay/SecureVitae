@@ -56,6 +56,8 @@ export default function AdminDashboard() {
   }
 
   const pendingHRs = allUsers.filter(u => u.role === 'hr' && u.verificationStatus === 'pending');
+  const pendingJobSeekers = allUsers.filter(u => u.role === 'jobseeker' && u.verificationStatus === 'pending');
+  const totalPending = pendingHRs.length + pendingJobSeekers.length;
   const isDataLoading = allUsers.length === 0;
 
   if (isDataLoading) {
@@ -131,7 +133,7 @@ export default function AdminDashboard() {
         <AdminSidebar 
           activeTab={activeTab} 
           setActiveTab={setActiveTab} 
-          pendingCount={pendingHRs.length} 
+          pendingCount={totalPending} 
         />
         
         <div className="flex-1 min-w-0 bg-slate-50 dark:bg-slate-950">
@@ -139,7 +141,11 @@ export default function AdminDashboard() {
             <AdminOverview jobs={jobs} allUsers={allUsers} applicants={applicants} />
           )}
           {activeTab === 'verifications' && (
-            <AdminVerifications pendingHRs={pendingHRs} updateVerificationStatus={updateVerificationStatus} />
+            <AdminVerifications 
+              pendingHRs={pendingHRs} 
+              pendingJobSeekers={pendingJobSeekers}
+              updateVerificationStatus={updateVerificationStatus} 
+            />
           )}
           {activeTab === 'users' && (
             <AdminUserDirectory users={allUsers} adminBlockUser={adminBlockUser} adminDeleteUser={adminDeleteUser} />

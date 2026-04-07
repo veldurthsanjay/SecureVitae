@@ -1,8 +1,8 @@
 import React from 'react';
-import { 
-  Users, 
-  Briefcase, 
-  Calendar, 
+import {
+  Users,
+  Briefcase,
+  Calendar,
   TrendingUp,
   ArrowUpRight,
   ArrowDownRight,
@@ -12,13 +12,14 @@ import {
 } from 'lucide-react';
 import { Card } from '../Shared/Card';
 import { Badge } from '../Shared/Badge';
+import { Button } from '../Shared/Button';
 import { useAuth } from '../Shared/context/AuthContext';
 import { useRealtime } from '../Shared/context/RealtimeContext';
-import { 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
+import {
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
   ResponsiveContainer,
   AreaChart,
   Area
@@ -39,7 +40,7 @@ export function DashboardOverview() {
 
   return (
     <div className="space-y-6 md:space-y-8">
-      {isVerified && (
+      {isVerified ? (
         <div className="p-4 bg-emerald-50/50 dark:bg-emerald-900/10 border border-emerald-100 dark:border-emerald-800/30 rounded-2xl flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center">
@@ -51,6 +52,35 @@ export function DashboardOverview() {
             </div>
           </div>
           <Badge className="bg-emerald-600 text-white border-none shadow-lg shadow-emerald-600/20">Active Shield</Badge>
+        </div>
+      ) : (
+        <div className="p-5 bg-amber-50/50 dark:bg-amber-900/10 border border-amber-100 dark:border-amber-800/30 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-4 text-left">
+            <div className="w-12 h-12 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center shrink-0">
+              <ShieldCheck size={24} className="text-amber-600 dark:text-amber-400" />
+            </div>
+            <div>
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                {user?.verificationStatus === 'pending' ? 'Verification in Progress' :
+                  user?.verificationStatus === 'rejected' ? 'Verification Rejected' :
+                    'Verify Your Company'}
+              </h3>
+              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
+                {user?.verificationStatus === 'pending' ? 'Our team is currently reviewing your details. This usually takes less than 10 minutes.' :
+                  user?.verificationStatus === 'rejected' ? 'There was an issue with your documents. Please review and resubmit your details.' :
+                    'To start posting jobs and reaching elite talent, you must first verify your company identity.'}
+              </p>
+            </div>
+          </div>
+          <Button
+            variant="secondary"
+            className="w-full sm:w-auto px-6 py-2.5 bg-amber-600 hover:bg-amber-700 text-white border-none shadow-lg shadow-amber-600/20"
+            onClick={() => window.location.href = user?.verificationStatus === 'pending' ? '/hr/waiting' : '/hr/verify'}
+          >
+            {user?.verificationStatus === 'pending' ? 'View Status' :
+              user?.verificationStatus === 'rejected' ? 'Re-verify Now' :
+                'Verify Now'}
+          </Button>
         </div>
       )}
 

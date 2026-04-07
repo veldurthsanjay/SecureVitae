@@ -9,6 +9,8 @@ import LoginPage from './Shared/LoginPage';
 import SignupPage from './Shared/SignupPage';
 import RoleSelectionPage from './Shared/RoleSelectionPage';
 import JobSeekerDashboard from './JobSeeker/JobSeekerDashboard';
+import JobSeekerVerificationPage from './JobSeeker/JobSeekerVerificationPage';
+import JobSeekerWaitingPage from './JobSeeker/JobSeekerWaitingPage';
 import HRVerificationPage from './HR/HRVerificationPage';
 import HRWaitingPage from './HR/HRWaitingPage';
 import HRDashboard from './HR/HRDashboard';
@@ -52,9 +54,6 @@ function HRRoute({ children }: { children: React.ReactNode }) {
   if (!user) return <Navigate to="/login" />;
   if (user.role !== 'hr') return <Navigate to="/role-selection" />;
 
-  if (user.verificationStatus === 'none') return <Navigate to="/hr/verify" />;
-  if (user.verificationStatus === 'pending' || user.verificationStatus === 'rejected') return <Navigate to="/hr/waiting" />;
-
   return <>{children}</>;
 }
 
@@ -91,6 +90,16 @@ export default function App() {
               <Route path="/job-seeker/dashboard" element={
                 <ProtectedRoute role="jobseeker">
                   <JobSeekerDashboard />
+                </ProtectedRoute>
+              } />
+              <Route path="/jobseeker/verify" element={
+                <ProtectedRoute role="jobseeker">
+                  <JobSeekerVerificationPage />
+                </ProtectedRoute>
+              } />
+              <Route path="/jobseeker/waiting" element={
+                <ProtectedRoute role="jobseeker">
+                  <JobSeekerWaitingPage />
                 </ProtectedRoute>
               } />
 

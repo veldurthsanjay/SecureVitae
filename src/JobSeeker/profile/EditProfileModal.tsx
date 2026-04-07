@@ -40,7 +40,16 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
   });
 
   const isFieldVerified = (fieldName: string) => {
-    return formData.verifiedFields?.includes(fieldName);
+    // Basic verification check
+    if (user?.verifiedFields?.includes(fieldName)) return true;
+    
+    // Minimalist Professional verification fields (locked until approved)
+    const professionalFields = ['linkedin', 'github', 'portfolio', 'education'];
+    if (professionalFields.includes(fieldName) && user?.verificationStatus === 'pending') {
+      return true;
+    }
+    
+    return false;
   };
 
   const handleSave = async () => {
@@ -294,16 +303,27 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
 
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">Education</label>
-                <button onClick={addEducation} className="text-emerald-600 hover:text-emerald-700 flex items-center gap-1 text-xs font-bold">
-                  <Plus size={14} /> Add Education
-                </button>
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
+                  Education {isFieldVerified('education') && <Lock size={12} className="text-amber-500" />}
+                </label>
+                {!isFieldVerified('education') && (
+                  <button onClick={addEducation} className="text-emerald-600 hover:text-emerald-700 flex items-center gap-1 text-xs font-bold">
+                    <Plus size={14} /> Add Education
+                  </button>
+                )}
               </div>
+              {isFieldVerified('education') && user?.verificationStatus !== 'approved' && (
+                <p className="text-[10px] text-amber-600 font-medium ml-1 mt-1 italic">
+                  Education is locked during professional verification.
+                </p>
+              )}
               {(formData.resume?.education || []).map((edu, idx) => (
                 <div key={idx} className="p-4 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl space-y-3 relative">
-                  <button onClick={() => removeEducation(idx)} className="absolute top-2 right-2 text-red-400 hover:text-red-600">
-                    <Trash2 size={16} />
-                  </button>
+                  {!isFieldVerified('education') && (
+                    <button onClick={() => removeEducation(idx)} className="absolute top-2 right-2 text-red-400 hover:text-red-600">
+                      <Trash2 size={16} />
+                    </button>
+                  )}
                   <input
                     placeholder="Degree"
                     value={edu.degree}
@@ -627,33 +647,42 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
               <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">Social & Professional Links</h4>
               <div className="grid grid-cols-1 gap-4">
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">LinkedIn URL</label>
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
+                    LinkedIn URL {isFieldVerified('linkedin') && <Lock size={12} className="text-amber-500" />}
+                  </label>
                   <input
                     type="text"
+                    disabled={isFieldVerified('linkedin')}
                     value={formData.linkedin}
                     onChange={(e) => setFormData({ ...formData, linkedin: e.target.value })}
                     placeholder="https://linkedin.com/in/username"
-                    className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white"
+                    className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white disabled:opacity-50"
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">GitHub URL</label>
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
+                    GitHub URL {isFieldVerified('github') && <Lock size={12} className="text-amber-500" />}
+                  </label>
                   <input
                     type="text"
+                    disabled={isFieldVerified('github')}
                     value={formData.github}
                     onChange={(e) => setFormData({ ...formData, github: e.target.value })}
                     placeholder="https://github.com/username"
-                    className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white"
+                    className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white disabled:opacity-50"
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">Portfolio / Website</label>
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
+                    Portfolio / Website {isFieldVerified('portfolio') && <Lock size={12} className="text-amber-500" />}
+                  </label>
                   <input
                     type="text"
+                    disabled={isFieldVerified('portfolio')}
                     value={formData.portfolio}
                     onChange={(e) => setFormData({ ...formData, portfolio: e.target.value })}
                     placeholder="https://yourportfolio.com"
-                    className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white"
+                    className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white disabled:opacity-50"
                   />
                 </div>
               </div>

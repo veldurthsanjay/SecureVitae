@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { ShieldCheck, Building, Mail, UserCheck, Globe, Linkedin } from 'lucide-react';
+import { ShieldCheck, Building, Mail, UserCheck, Globe, Linkedin, ArrowLeft, Info } from 'lucide-react';
 import { useAuth } from '../Shared/context/AuthContext';
 import { Button } from '../Shared/Button';
 import { Card } from '../Shared/Card';
@@ -30,16 +30,28 @@ export default function HRVerificationPage() {
     }
   };
 
+  const handleBackToDashboard = () => {
+    navigate('/hr/dashboard');
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4 sm:p-6 lg:p-8 transition-colors duration-200">
       <motion.div
         initial={{ opacity: 0, scale: 0.96 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="w-full max-w-3xl"
+        className="w-full max-w-5xl"
       >
 
-        <div className="text-center mb-8 sm:mb-10">
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white flex items-center justify-center gap-2">
+        <div className="mb-8 relative text-center sm:text-left">
+          <button
+            onClick={handleBackToDashboard}
+            className="mb-6 p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:border-emerald-200 dark:hover:border-emerald-800/50 transition-all shadow-sm group w-fit mx-auto sm:mx-0"
+            title="Back to Dashboard"
+          >
+            <ArrowLeft size={20} className="group-hover:-translate-x-1 transition-transform" />
+          </button>
+
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white flex items-center justify-center sm:justify-start gap-2">
             Recruiter Verification
             <ShieldCheck className="text-emerald-600 dark:text-emerald-400" size={28} />
           </h1>
@@ -50,9 +62,44 @@ export default function HRVerificationPage() {
         </div>
 
         <Card className="p-5 sm:p-6 lg:p-8 border-t-4 border-t-emerald-500 dark:border-t-emerald-600 bg-white dark:bg-slate-900 transition-colors duration-200">
+          
+          <div className="mb-8 p-6 bg-emerald-50/50 dark:bg-emerald-900/10 border border-emerald-100 dark:border-emerald-800/30 rounded-2xl">
+            <div className="flex gap-4 mb-4">
+              <div className="w-12 h-12 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center shrink-0">
+                <ShieldCheck size={24} className="text-emerald-600 dark:text-emerald-400" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">Why do we request these details?</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                  To maintain our <strong>High-Trust Talent Network</strong>, we verify every recruiter's identity. Details like your CIN, Official Website, and Official Email help us prevent fraud and impersonation, protecting both you and our elite candidates.
+                </p>
+              </div>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-emerald-100 dark:border-emerald-800/50 pt-4">
+              <div className="space-y-1">
+                <p className="text-[10px] font-black text-emerald-600 dark:text-emerald-500 uppercase tracking-widest">Legal Status</p>
+                <p className="text-[11px] leading-snug text-slate-600 dark:text-slate-400 font-medium">CIN/LLPIN validates your legal registration and existence.</p>
+              </div>
+              <div className="space-y-1">
+                <p className="text-[10px] font-black text-emerald-600 dark:text-emerald-500 uppercase tracking-widest">Brand Safety</p>
+                <p className="text-[11px] leading-snug text-slate-600 dark:text-slate-400 font-medium">Official emails prevent unauthorized job postings in your name.</p>
+              </div>
+              <div className="space-y-1">
+                <p className="text-[10px] font-black text-emerald-600 dark:text-emerald-500 uppercase tracking-widest">The Reward</p>
+                <p className="text-[11px] leading-snug text-slate-600 dark:text-slate-400 font-medium">Approved jobs get the <strong>Verified Shield</strong>, attracting up to 40% higher quality talent.</p>
+              </div>
+            </div>
+
+            <div className="mt-4 pt-3 flex items-center gap-2 border-t border-emerald-50/50 border-dashed dark:border-emerald-800/20">
+              <Info size={14} className="text-emerald-500" />
+              <p className="text-[10px] font-bold text-emerald-600/80 dark:text-emerald-500/80">Your data is encrypted and used strictly for identity verification.</p>
+            </div>
+          </div>
+
           <form onSubmit={handleSubmit} className="space-y-6">
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
 
               {/* Company Name */}
               <div className="space-y-2">
@@ -86,6 +133,17 @@ export default function HRVerificationPage() {
                     placeholder="U12345KA2023PTC123456"
                   />
                 </div>
+                <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1">
+                  Don't know it? 
+                  <a 
+                    href={`https://www.google.com/search?q=${encodeURIComponent(formData.companyName || 'my company')} CIN LLPIN`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-emerald-600 dark:text-emerald-500 font-bold hover:underline"
+                  >
+                    Search your company on Google ↗
+                  </a>
+                </p>
               </div>
 
               {/* Official Email */}
@@ -164,7 +222,7 @@ export default function HRVerificationPage() {
               </div>
 
               {/* Role */}
-              <div className="space-y-2 sm:col-span-2">
+              <div className="space-y-2 sm:col-span-2 lg:col-span-3">
                 <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Your Job Role
                 </label>
@@ -186,22 +244,10 @@ export default function HRVerificationPage() {
             </div>
 
             {/* Buttons */}
-            <div className="pt-2 space-y-3">
+            <div className="pt-2">
 
-              <Button type="submit" variant="secondary" className="w-full py-3">
+              <Button type="submit" variant="secondary" className="w-full py-4 text-base font-bold shadow-lg shadow-emerald-600/20">
                 Submit for Verification
-              </Button>
-
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full py-3 text-red-600 border-red-200 hover:bg-red-50 dark:hover:bg-red-900/20"
-                onClick={() => {
-                  logout();
-                  navigate('/login', { replace: true });
-                }}
-              >
-                Sign out
               </Button>
 
             </div>

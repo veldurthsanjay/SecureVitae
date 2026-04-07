@@ -5,19 +5,41 @@ import {
   Sparkles, Target, Brain, ChevronDown, ChevronUp, AlertCircle, Star, Eye, Send, Award, Bookmark
 } from 'lucide-react';
 import { Card } from '../Shared/Card';
+import { Badge } from '../Shared/Badge';
 import { useAuth } from '../Shared/context/AuthContext';
 import { Button } from '../Shared/Button';
 import { calculateTrustScoreML } from '../Shared/lib/mlEngine';
 import { getJobRecommendations, getActivityBasedRecommendations } from '../Shared/lib/recommendationEngine';
 import { JobDetailsModal } from '../Shared/JobDetailsModal';
 import { JobApplicationModal } from '../Shared/JobApplicationModal';
+import { useNavigate } from 'react-router-dom';
 import { Job } from '../Shared/context/AuthContext';
 
 export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) => void }) {
+  const navigate = useNavigate();
   const { jobs, user, applicants, interviews } = useAuth();
   const [showSkillsGap, setShowSkillsGap] = useState(false);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [applyingJob, setApplyingJob] = useState<Job | null>(null);
+
+  const handleApplyClick = (job: Job) => {
+    if (!user) { alert('Please login to apply for jobs'); return; }
+
+    // Professional Verification Gate
+    if (user.role === 'jobseeker') {
+      if (!user.verificationStatus || user.verificationStatus === 'none') {
+        navigate('/jobseeker/verify');
+        return;
+      }
+      if (user.verificationStatus === 'pending' || user.verificationStatus === 'rejected') {
+        navigate('/jobseeker/waiting');
+        return;
+      }
+    }
+
+    setApplyingJob(job);
+    setSelectedJob(null);
+  };
 
   // ── Profile Strength (Required for Header) ──────────────────────────────
   const calculateProfileStrength = () => {
@@ -50,6 +72,66 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
 
   return (
     <div className="space-y-6 md:space-y-8 pb-4">
+      {/* Verification Status Nudge (Consistent with JobsSearch) */}
+      {user?.role === 'jobseeker' && user.verificationStatus !== 'approved' && (
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className={`p-4 rounded-2xl border flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm ${
+            user.verificationStatus === 'pending'
+              ? 'bg-blue-50 border-blue-100 dark:bg-blue-900/10 dark:border-blue-800'
+              : user.verificationStatus === 'rejected'
+                ? 'bg-rose-50 border-rose-100 dark:bg-rose-900/10 dark:border-rose-800'
+                : 'bg-amber-50 border-amber-100 dark:bg-amber-900/10 dark:border-amber-800'
+          }`}
+        >
+          <div className="flex items-center gap-4">
+            <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${
+              user.verificationStatus === 'pending' ? 'bg-blue-100 text-blue-600' : 
+              user.verificationStatus === 'rejected' ? 'bg-rose-100 text-rose-600' : 'bg-amber-100 text-amber-600'
+            }`}>
+              <ShieldCheck size={24} />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h4 className={`font-bold text-sm ${
+                  user.verificationStatus === 'rejected' ? 'text-rose-900 dark:text-rose-200' : 'text-amber-900 dark:text-amber-200'
+                }`}>
+                  Professional Verification {user.verificationStatus === 'rejected' ? 'Action Required' : 'Pending'}
+                </h4>
+                <Badge 
+                  icon={<ShieldCheck size={10} />}
+                  className={
+                    user.verificationStatus === 'rejected' 
+                      ? 'bg-rose-100 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-800' 
+                      : 'bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800'
+                  }
+                >
+                  {user.verificationStatus === 'rejected' ? 'Rejected' : 'Pending'}
+                </Badge>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 max-w-xl">
+                {user.verificationStatus === 'pending' 
+                  ? 'Your professional details are under review. Once approved, you can apply to elite opportunities with a verified shield.' 
+                  : user.verificationStatus === 'rejected'
+                    ? 'Your verification was not approved. Please update your details and resubmit to unlock job applications.'
+                    : 'Unlock the ability specifically to apply for elite opportunities by completing a quick professional verification.'}
+              </p>
+            </div>
+          </div>
+          <Button
+            size="sm"
+            className={`rounded-xl px-6 py-2.5 font-bold whitespace-nowrap shadow-sm ${
+              user.verificationStatus === 'pending' ? 'bg-blue-600 hover:bg-blue-700' : 
+              user.verificationStatus === 'rejected' ? 'bg-rose-600 hover:bg-rose-700' : 'bg-amber-600 hover:bg-amber-700'
+            }`}
+            onClick={() => navigate(user.verificationStatus === 'none' ? '/jobseeker/verify' : '/jobseeker/waiting')}
+          >
+            {user.verificationStatus === 'none' ? 'Verify Now' : 'Check Status'}
+          </Button>
+        </motion.div>
+      )}
+
       {/* Welcome Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-6">
         <div>
@@ -244,10 +326,7 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
           onClose={() => setSelectedJob(null)} 
           showApply={true}
           isApplied={applicants.some(app => app.jobId === selectedJob.id)}
-          onApply={() => {
-            setApplyingJob(selectedJob);
-            setSelectedJob(null);
-          }}
+          onApply={() => handleApplyClick(selectedJob)}
         />
       )}
 

@@ -117,6 +117,9 @@ export function useApplicantsProvider(user: any, jobs: Job[]) {
 
   const applyForJob = async (jobId: string, hrId: string, applicationData: any) => {
     if (user && user.role === 'jobseeker') {
+      if (user.verificationStatus !== 'approved') {
+        throw new Error('Verification Required: Your professional account must be verified by an Admin before you can apply for jobs.');
+      }
       const alreadyApplied = applicants.some(a => a.jobId === jobId && a.userId === user.id);
       if (alreadyApplied) {
         throw new Error('You have already applied for this job.');

@@ -9,21 +9,33 @@ import { Button } from '../Shared/Button';
 export default function HRWaitingPage() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const [timeLeft, setTimeLeft] = useState(600);
+  
+  // Persist timer across refreshes
+  const [timeLeft, setTimeLeft] = useState(() => {
+    const saved = localStorage.getItem('verificationTimer');
+    return saved ? parseInt(saved, 10) : 600;
+  });
+
+  useEffect(() => {
+    localStorage.setItem('verificationTimer', timeLeft.toString());
+  }, [timeLeft]);
 
   useEffect(() => {
     if (user?.verificationStatus === 'approved') {
+      localStorage.removeItem('verificationTimer');
       navigate('/hr/dashboard');
     }
   }, [user?.verificationStatus, navigate]);
 
   useEffect(() => {
-    if (timeLeft <= 0) return;
     const timer = setInterval(() => {
-      setTimeLeft(prev => prev - 1);
+      setTimeLeft(prev => {
+        if (prev <= 1) return 600; // Reset to 10 mins when reaching 0
+        return prev - 1;
+      });
     }, 1000);
     return () => clearInterval(timer);
-  }, [timeLeft]);
+  }, []);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -40,45 +52,52 @@ export default function HRWaitingPage() {
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-3xl lg:max-w-4xl"
+        className="w-full max-w-5xl"
       >
         <Card className="relative p-6 sm:p-8 lg:p-12 text-center shadow-xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl transition-colors duration-200">
-          {/* Top Actions */}
-          <div className="absolute top-5 left-5 right-5 sm:top-8 sm:left-8 sm:right-8 flex justify-between items-center">
-            <button
-              onClick={() => navigate('/hr/verify')}
-              className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-              title="Edit Details"
-            >
+          <div className="flex flex-col lg:flex-row gap-8 items-start mb-8 sm:mb-10 text-center lg:text-left">
+            <div className="flex-1 w-full flex flex-col items-center lg:items-start">
+              <button
+                onClick={() => navigate('/hr/dashboard')}
+                className="mb-6 p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:border-emerald-200 dark:hover:border-emerald-800/50 transition-all shadow-sm group w-fit"
+                title="Back to Dashboard"
+              >
+                <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
+                <span className="text-[10px] font-black uppercase tracking-widest">Dashboard</span>
+              </button>
 
-            </button>
-
-          </div>
-
-
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-3 sm:mb-4 flex items-center justify-center gap-3">
-            {user.verificationStatus === 'rejected' ? 'Verification Update' : 'Verification in Progress'}
-            <Clock className="text-emerald-600 dark:text-emerald-400 animate-pulse" size={40} />
-          </h1>
-          <p className="text-slate-500 dark:text-slate-400 mb-8 sm:mb-10 text-base sm:text-lg max-w-md mx-auto">
-            {user.verificationStatus === 'rejected'
-              ? 'We were unable to verify your company details at this time.'
-              : 'We are currently verifying your company information. This process normally takes up to 10 minutes to complete'}
-          </p>
-
-          {!user.verificationStatus || user.verificationStatus === 'pending' ? (
-            <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl sm:rounded-2xl p-6 sm:p-10 mb-8 sm:mb-10 border border-slate-100 dark:border-slate-800 mx-auto max-w-xs sm:max-w-md">
-              <div className="text-5xl sm:text-6xl font-mono font-bold text-emerald-600 dark:text-emerald-400 mb-2 sm:mb-3 tracking-tighter">
-                {formatTime(timeLeft)}
-              </div>
-              <p className="text-xs sm:text-sm text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-2">
-                Estimated Approval Time
-              </p>
-              <p className="text-[10px] text-slate-400 dark:text-slate-500">
-                You can safely close the app. Once your company details are verified and approved, you will be notified and automatically granted access to the dashboard.
+              <h1 className="text-2xl sm:text-4xl font-bold text-slate-900 dark:text-white mb-3 sm:mb-4 flex items-center justify-center lg:justify-start gap-3">
+                {user.verificationStatus === 'rejected' ? 'Verification Update' : 'Verification in Progress'}
+                <Clock className="text-emerald-600 dark:text-emerald-400 animate-pulse" size={32} />
+              </h1>
+              <p className="text-slate-500 dark:text-slate-400 text-base sm:text-lg">
+                {user.verificationStatus === 'rejected'
+                  ? 'We were unable to verify your company details at this time.'
+                  : 'We are currently verifying your company information. This process normally takes up to 10 minutes to complete'}
               </p>
             </div>
-          ) : null}
+
+            {!user.verificationStatus || user.verificationStatus === 'pending' ? (
+              <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl sm:rounded-2xl p-6 border border-slate-100 dark:border-slate-800 w-full lg:w-72 shrink-0 text-center">
+                <div className="text-4xl font-mono font-bold text-emerald-600 dark:text-emerald-400 mb-1 tracking-tighter">
+                  {formatTime(timeLeft)}
+                </div>
+                <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-2">
+                  Approval Estimate
+                </p>
+                <div className="h-1 w-full bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden mb-3">
+                  <motion.div
+                    initial={{ width: "0%" }}
+                    animate={{ width: `${(timeLeft / 600) * 100}%` }}
+                    className="h-full bg-emerald-500"
+                  />
+                </div>
+                <p className="text-[10px] leading-relaxed text-emerald-600 dark:text-emerald-400 font-bold px-3 mt-1">
+                  You can safely return to the dashboard.Once verified, you will be notified and granted full access automatically.
+                </p>
+              </div>
+            ) : null}
+          </div>
 
           {user.verificationStatus === 'rejected' && (
             <div className="mb-8 sm:mb-10 p-6 sm:p-8 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/40 rounded-2xl text-left">
@@ -116,7 +135,7 @@ export default function HRWaitingPage() {
                 Submitted Details
               </h3>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8 text-sm sm:text-base">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8 text-sm sm:text-base text-left">
               <div className="space-y-1">
                 <p className="text-slate-400 dark:text-slate-500 font-medium">Company Name</p>
                 <p className="font-bold text-slate-800 dark:text-slate-200">{user.companyDetails.companyName}</p>
@@ -130,12 +149,12 @@ export default function HRWaitingPage() {
                 <p className="font-bold text-slate-800 dark:text-slate-200">{user.companyDetails.officialEmail}</p>
               </div>
               <div className="space-y-1">
-                <p className="text-slate-400 dark:text-slate-500 font-medium">Work Email</p>
-                <p className="font-bold text-slate-800 dark:text-slate-200">{user.companyDetails.workEmail}</p>
+                <p className="text-slate-400 dark:text-slate-500 font-medium">Website</p>
+                <p className="font-bold text-slate-800 dark:text-slate-200 truncate">{user.companyDetails.website}</p>
               </div>
               <div className="space-y-1">
-                <p className="text-slate-400 dark:text-slate-500 font-medium">Website</p>
-                <p className="font-bold text-slate-800 dark:text-slate-200">{user.companyDetails.website}</p>
+                <p className="text-slate-400 dark:text-slate-500 font-medium">Work Email</p>
+                <p className="font-bold text-slate-800 dark:text-slate-200">{user.companyDetails.workEmail}</p>
               </div>
               <div className="space-y-1">
                 <p className="text-slate-400 dark:text-slate-500 font-medium">LinkedIn</p>

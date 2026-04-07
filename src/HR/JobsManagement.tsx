@@ -9,7 +9,8 @@ import {
   Trash2,
   TrendingUp,
   Search,
-  Filter
+  Filter,
+  ShieldCheck
 } from 'lucide-react';
 import { useAuth } from '../Shared/context/AuthContext';
 import { Card } from '../Shared/Card';
@@ -68,6 +69,36 @@ export function JobsManagement({ onPostJob }: { onPostJob: () => void }) {
   return (
 
     <div className="space-y-6 md:space-y-10">
+
+      {user?.verificationStatus !== 'approved' && (
+        <div className="p-5 bg-amber-50/50 dark:bg-amber-900/10 border border-amber-100 dark:border-amber-800/30 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-4 text-left">
+            <div className="w-12 h-12 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center shrink-0">
+              <ShieldCheck size={24} className="text-amber-600 dark:text-amber-400" />
+            </div>
+            <div>
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                {user?.verificationStatus === 'pending' ? 'Verification in Progress' : 
+                 user?.verificationStatus === 'rejected' ? 'Verification Rejected' : 
+                 'Post Your First Job'}
+              </h3>
+              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
+                {user?.verificationStatus === 'pending' ? 'Once your identity is verified, you can immediately begin posting jobs and hiring.' :
+                 user?.verificationStatus === 'rejected' ? 'Please update your company details to unlock the job portal.' :
+                 'To unlock the job portal and start hiring, you need to complete a quick one-time company verification.'}
+              </p>
+            </div>
+          </div>
+          <Button 
+            className="w-full sm:w-auto px-6 py-2.5 bg-amber-600 hover:bg-amber-700 text-white border-none shadow-lg shadow-amber-600/20"
+            onClick={() => window.location.href = user?.verificationStatus === 'pending' ? '/hr/waiting' : '/hr/verify'}
+          >
+            {user?.verificationStatus === 'pending' ? 'View Status' : 
+             user?.verificationStatus === 'rejected' ? 'Re-verify Now' : 
+             'Verify Now'}
+          </Button>
+        </div>
+      )}
 
       {/* Header */}
 

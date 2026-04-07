@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../Shared/context/AuthContext';
+import { useNavigate } from 'react-router-dom';
 import { TopNav } from '../Shared/desktop/TopNav';
 import { DashboardOverview } from './DashboardOverview';
 import { JobsManagement } from './JobsManagement';
@@ -12,7 +13,8 @@ import { NotificationsDrawer } from '../Shared/NotificationsDrawer';
 import { BottomNav } from '../Shared/mobile/BottomNav';
 
 export default function HRDashboard() {
-  const { addJob } = useAuth();
+  const { addJob, user } = useAuth();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = React.useState('dashboard');
 
   React.useEffect(() => {
@@ -31,6 +33,21 @@ export default function HRDashboard() {
     } catch (err: any) {
       alert('Failed to post job: ' + err.message);
     }
+  };
+
+  const handlePostJobClick = () => {
+    if (user?.verificationStatus === 'none') {
+      navigate('/hr/verify');
+      return;
+    }
+    if (user?.verificationStatus === 'pending' || user?.verificationStatus === 'rejected') {
+      navigate('/hr/waiting');
+      return;
+    }
+    
+    setActiveTab('jobs');
+    setIsPosting(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const renderContent = () => {
@@ -61,10 +78,7 @@ export default function HRDashboard() {
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                 >
-                  <JobsManagement onPostJob={() => {
-                    setIsPosting(true);
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }} />
+                  <JobsManagement onPostJob={handlePostJobClick} />
                 </motion.div>
               )}
             </AnimatePresence>
@@ -87,11 +101,7 @@ export default function HRDashboard() {
   return (
     <div className="min-h-screen bg-slate-50/30 dark:bg-slate-950 transition-colors duration-200">
       <TopNav 
-        onPostJob={() => {
-          setActiveTab('jobs');
-          setIsPosting(true);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }} 
+        onPostJob={handlePostJobClick} 
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         onOpenMessages={() => setIsMessagesOpen(true)}

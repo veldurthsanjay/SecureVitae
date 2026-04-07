@@ -140,7 +140,6 @@ export function AdminUserDirectory({ users, adminBlockUser, adminDeleteUser }: A
                           size="sm"
                           onClick={() => adminBlockUser(u.id, !u.blocked)}
                           className={u.blocked ? 'text-amber-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20' : 'text-slate-400 hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-900/20'}
-                          title={u.blocked ? "Unblock User" : "Suspend User"}
                         >
                           <Ban size={16} />
                         </Button>
@@ -157,7 +156,6 @@ export function AdminUserDirectory({ users, adminBlockUser, adminDeleteUser }: A
                             }
                           }}
                           className="text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"
-                          title="Delete User"
                         >
                           <Trash2 size={16} />
                         </Button>

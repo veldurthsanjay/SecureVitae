@@ -1,6 +1,7 @@
 import React, { useState, KeyboardEvent, useRef, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { Search, Filter, Briefcase, MapPin, CheckCircle, Eye, PartyPopper, ShieldCheck, Bookmark, X, Brain, Sparkles, ChevronDown } from 'lucide-react';
+import { Search, Filter, Briefcase, MapPin, CheckCircle, Eye, PartyPopper, ShieldCheck, Bookmark, X, Brain, Sparkles, ChevronDown, Info, ArrowRight } from 'lucide-react';
 import { useAuth } from '../Shared/context/AuthContext';
 import { Card } from '../Shared/Card';
 import { Button } from '../Shared/Button';
@@ -378,9 +379,21 @@ export function JobsSearch() {
   };
 
   const isApplied = (jobId: string) => applicants.some(a => a.jobId === jobId && a.userId === user?.id);
+  const navigate = useNavigate();
 
   const handleApplyClick = (job: any) => {
     if (!user) { alert('Please login to apply for jobs'); return; }
+    
+    if (user.verificationStatus === 'none') {
+      navigate('/jobseeker/verify');
+      return;
+    }
+    
+    if (user.verificationStatus === 'pending' || user.verificationStatus === 'rejected') {
+      navigate('/jobseeker/waiting');
+      return;
+    }
+
     setApplyingJob(job);
   };
 
@@ -396,6 +409,44 @@ export function JobsSearch() {
           <h2 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white tracking-tight leading-tight">Verified Opportunities</h2>
           <p className="text-slate-500 dark:text-slate-400 text-sm md:text-lg font-medium max-w-2xl px-1">Hand-picked jobs from registered organizations.</p>
         </div>
+
+        {user?.verificationStatus !== 'approved' && (
+          <div className="p-5 bg-amber-50/50 dark:bg-amber-900/10 border border-amber-100 dark:border-amber-800/30 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="flex items-center gap-4 text-left">
+              <div className="w-12 h-12 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center shrink-0">
+                <ShieldCheck size={24} className="text-amber-600 dark:text-amber-400" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                    {user?.verificationStatus === 'rejected' ? 'Verification Update Required' : 'Professional Verification Pending'}
+                  </h3>
+                  <Badge 
+                    icon={<ShieldCheck size={10} />}
+                    className={
+                      user?.verificationStatus === 'rejected' 
+                        ? 'bg-rose-100 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-800' 
+                        : 'bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800'
+                    }
+                  >
+                    {user?.verificationStatus === 'rejected' ? 'Rejected' : 'Pending'}
+                  </Badge>
+                </div>
+                <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
+                  {user?.verificationStatus === 'pending' ? 'Your professional career shield is being forged. Finalize your trust profile to stand out to elite recruiters.' :
+                   user?.verificationStatus === 'rejected' ? 'There was an issue with your professional links. Please update and resubmit to regain access.' :
+                   'Elevate your applications with a verified trust badge. Complete your professional profile to unlock priority exposure.'}
+                </p>
+              </div>
+            </div>
+            <Button 
+              className="w-full sm:w-auto px-10 py-2.5 bg-amber-600 hover:bg-amber-700 text-white border-none shadow-lg shadow-amber-600/20 font-bold uppercase tracking-widest text-[10px]"
+              onClick={() => navigate(user?.verificationStatus === 'pending' ? '/jobseeker/waiting' : '/jobseeker/verify')}
+            >
+              {user?.verificationStatus === 'rejected' ? 'Re-verify' : 'Verify Now'}
+            </Button>
+          </div>
+        )}
 
         <div className="flex flex-col lg:flex-row items-center gap-4 w-full">
           <div className="flex-[3] flex flex-col md:flex-row gap-4 w-full relative">
@@ -615,10 +666,22 @@ export function JobsSearch() {
                   <Button variant="outline" className="w-full py-3 rounded-2xl font-bold border-2" onClick={(e) => { e.stopPropagation(); setSelectedJob(job); }}>
                     <Eye size={18} className="mr-2" /> See Full Description
                   </Button>
-                  {isApplied(job.id) ? (
+                   {isApplied(job.id) ? (
                     <div className="w-full py-3.5 rounded-2xl flex items-center justify-center gap-2 bg-emerald-50 dark:bg-emerald-900/10 text-emerald-600 dark:text-emerald-400 border-2 border-emerald-100 dark:border-emerald-900/30 font-bold text-sm">
                       <CheckCircle size={18} className="stroke-[2.5px]" /> Application Submitted
                     </div>
+                  ) : user?.verificationStatus === 'pending' ? (
+                    <div className="w-full py-4 rounded-2xl flex items-center justify-center gap-2 bg-amber-50 dark:bg-amber-900/10 text-amber-600 dark:text-amber-400 border-2 border-amber-100 dark:border-amber-900/30 font-bold text-sm">
+                      <Info size={18} /> Verification Pending
+                    </div>
+                  ) : user?.verificationStatus !== 'approved' ? (
+                    <Button 
+                      className="w-full py-4 rounded-2xl font-bold bg-slate-100 dark:bg-slate-800 text-slate-500 border-2 border-slate-200 dark:border-slate-700 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 transition-all group"
+                      onClick={(e) => { e.stopPropagation(); navigate('/jobseeker/verify'); }}
+                    >
+                      Verify Profile to Apply
+                      <ArrowRight size={16} className="ml-2 group-hover:translate-x-1 transition-transform" />
+                    </Button>
                   ) : (
                     <Button className="w-full py-4 rounded-2xl font-bold shadow-lg shadow-emerald-600/10" onClick={(e) => { e.stopPropagation(); handleApplyClick(job); }}>
                       Apply Now
