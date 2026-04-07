@@ -457,26 +457,18 @@ export function JobDetailsModal({
                     <div className="rounded-xl px-10 py-3.5 bg-emerald-50 dark:bg-emerald-900/10 text-emerald-600 dark:text-emerald-400 border-2 border-emerald-100 dark:border-emerald-900/30 flex items-center justify-center gap-2 font-bold text-sm w-full sm:w-auto">
                       <CheckCircle2 size={18} className="stroke-[2.5px]" /> Applied
                     </div>
-                  ) : user?.verificationStatus === 'pending' ? (
-                    <div className="rounded-xl px-10 py-3.5 bg-amber-50 dark:bg-amber-900/10 text-amber-600 dark:text-amber-400 border-2 border-amber-100 dark:border-amber-900/30 flex items-center justify-center gap-2 font-bold text-sm w-full sm:w-auto">
-                      <Info size={18} /> Verification Pending
-                    </div>
-                  ) : user?.verificationStatus !== 'approved' ? (
-                    <Button 
-                      className="rounded-xl px-10 py-3.5 bg-slate-100 dark:bg-slate-800 text-slate-500 border-2 border-slate-200 dark:border-slate-700 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 transition-all font-bold group w-full sm:w-auto flex items-center justify-center gap-2"
-                      onClick={() => {
-                        onClose();
-                        window.location.href = '/jobseeker/verify';
-                      }}
-                    >
-                      Verify Account to Apply
-                      <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
-                    </Button>
                   ) : (
                     <Button
-                      onClick={() => onApply?.(job.id, job.companyId)}
+                      onClick={() => {
+                        if (user?.verificationStatus === 'approved') {
+                          onApply?.(job.id, job.companyId);
+                        } else {
+                          onClose();
+                          window.location.href = '/jobseeker/verify';
+                        }
+                      }}
                       loading={isApplying}
-                      className="rounded-xl px-10 py-3.5 shadow-lg shadow-emerald-600/20 w-full sm:w-auto font-bold"
+                      className="rounded-xl px-10 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-500/20 w-full sm:w-auto font-bold transition-all"
                     >
                       Apply Now
                     </Button>

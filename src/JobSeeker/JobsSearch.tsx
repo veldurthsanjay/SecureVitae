@@ -670,20 +670,18 @@ export function JobsSearch() {
                     <div className="w-full py-3.5 rounded-2xl flex items-center justify-center gap-2 bg-emerald-50 dark:bg-emerald-900/10 text-emerald-600 dark:text-emerald-400 border-2 border-emerald-100 dark:border-emerald-900/30 font-bold text-sm">
                       <CheckCircle size={18} className="stroke-[2.5px]" /> Application Submitted
                     </div>
-                  ) : user?.verificationStatus === 'pending' ? (
-                    <div className="w-full py-4 rounded-2xl flex items-center justify-center gap-2 bg-amber-50 dark:bg-amber-900/10 text-amber-600 dark:text-amber-400 border-2 border-amber-100 dark:border-amber-900/30 font-bold text-sm">
-                      <Info size={18} /> Verification Pending
-                    </div>
-                  ) : user?.verificationStatus !== 'approved' ? (
-                    <Button 
-                      className="w-full py-4 rounded-2xl font-bold bg-slate-100 dark:bg-slate-800 text-slate-500 border-2 border-slate-200 dark:border-slate-700 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 transition-all group"
-                      onClick={(e) => { e.stopPropagation(); navigate('/jobseeker/verify'); }}
-                    >
-                      Verify Profile to Apply
-                      <ArrowRight size={16} className="ml-2 group-hover:translate-x-1 transition-transform" />
-                    </Button>
                   ) : (
-                    <Button className="w-full py-4 rounded-2xl font-bold shadow-lg shadow-emerald-600/10" onClick={(e) => { e.stopPropagation(); handleApplyClick(job); }}>
+                    <Button 
+                      className="w-full py-4 rounded-2xl font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-500/20 transition-all"
+                      onClick={(e) => { 
+                        e.stopPropagation(); 
+                        if (user?.verificationStatus === 'approved') {
+                          handleApplyClick(job);
+                        } else {
+                          navigate('/jobseeker/verify');
+                        }
+                      }}
+                    >
                       Apply Now
                     </Button>
                   )}
