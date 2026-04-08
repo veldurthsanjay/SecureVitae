@@ -11,29 +11,41 @@ export default function JobSeekerWaitingPage() {
   const { user } = useAuth();
   
   // Persist timer across refreshes
-  const [timeLeft, setTimeLeft] = useState(() => {
-    const saved = localStorage.getItem('seekerVerificationTimer');
-    return saved ? parseInt(saved, 10) : 600;
-  });
-
-  useEffect(() => {
-    localStorage.setItem('seekerVerificationTimer', timeLeft.toString());
-  }, [timeLeft]);
+  const [timeLeft, setTimeLeft] = useState(600);
 
   useEffect(() => {
     if (user?.verificationStatus === 'approved') {
-      localStorage.removeItem('seekerVerificationTimer');
+      localStorage.removeItem('seekerVerificationExpiry');
       navigate('/job-seeker/dashboard');
     }
   }, [user?.verificationStatus, navigate]);
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setTimeLeft(prev => {
-        if (prev <= 1) return 600; // Reset to 10 mins when reaching 0
-        return prev - 1;
-      });
-    }, 1000);
+    let expiry = localStorage.getItem('seekerVerificationExpiry');
+    let targetTime = expiry ? parseInt(expiry, 10) : 0;
+    let now = Math.floor(Date.now() / 1000);
+
+    // Start from 10:00 when entering fresh or expired
+    if (!targetTime || targetTime <= now) {
+      targetTime = now + 600;
+      localStorage.setItem('seekerVerificationExpiry', targetTime.toString());
+    }
+
+    const updateTimer = () => {
+      const currentNow = Math.floor(Date.now() / 1000);
+      let remaining = targetTime - currentNow;
+
+      if (remaining <= 0) {
+        targetTime = currentNow + 600;
+        localStorage.setItem('seekerVerificationExpiry', targetTime.toString());
+        remaining = 600;
+      }
+      setTimeLeft(remaining);
+    };
+
+    updateTimer();
+    const timer = setInterval(updateTimer, 1000);
+    
     return () => clearInterval(timer);
   }, []);
 

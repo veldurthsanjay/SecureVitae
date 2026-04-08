@@ -8,6 +8,7 @@ import { JobsManagement } from './JobsManagement';
 import { ApplicantTracking } from './ApplicantTracking';
 import { SmartJobBuilder } from './SmartJobBuilder';
 import { HRProfile } from './HRProfile';
+import { InterviewCommandCenter } from './Interviews/InterviewCommandCenter';
 import { MessagesDrawer } from '../Shared/MessagesDrawer';
 import { NotificationsDrawer } from '../Shared/NotificationsDrawer';
 import { BottomNav } from '../Shared/mobile/BottomNav';
@@ -86,6 +87,8 @@ export default function HRDashboard() {
         );
       case 'applicants':
         return <ApplicantTracking />;
+      case 'interviews':
+        return <InterviewCommandCenter />;
       case 'profile':
         return <HRProfile />;
       default:

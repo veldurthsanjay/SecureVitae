@@ -1,8 +1,9 @@
-import React, { useState, useRef } from 'react';
-import { motion } from 'motion/react';
-import { X, Save, Lock, FileText, Plus, Trash2, Upload } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { X, Save, Lock, FileText, Plus, Trash2, Upload, ChevronDown, Info } from 'lucide-react';
 import { Button } from '../../Shared/Button';
 import { UserProfile } from './types';
+import { COMMON_SKILLS } from '../../HR/job-builder/constants';
 
 interface EditProfileModalProps {
   user: any;
@@ -12,8 +13,47 @@ interface EditProfileModalProps {
 
 export function EditProfileModal({ user, updateProfile, onClose }: EditProfileModalProps) {
   const [isSaving, setIsSaving] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
   const [resumeError, setResumeError] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Initial counts to lock existing verified data
+  const initialExpCount = useRef(user?.resume?.experience?.length || 0);
+  const initialEduCount = useRef(user?.resume?.education?.length || 0);
+  const initialCertCount = useRef(user?.resume?.certifications?.length || 0);
+
+  // Skill Suggestion States
+  const [skillInput, setSkillInput] = useState(user?.resume?.skills?.join(', ') || '');
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [suggestionIndex, setSuggestionIndex] = useState(-1);
+
+  // Skill Parsing Logic
+  const handleSkillInputChange = (val: string) => {
+    setSkillInput(val);
+    const parts = val.split(',');
+    const lastPart = parts[parts.length - 1].trim();
+    
+    if (lastPart.length > 0) {
+      const filtered = COMMON_SKILLS.filter(skill => 
+        skill.toLowerCase().includes(lastPart.toLowerCase()) && 
+        !parts.map(p => p.trim().toLowerCase()).includes(skill.toLowerCase())
+      ).slice(0, 5);
+      setSuggestions(filtered);
+    } else {
+      setSuggestions([]);
+    }
+  };
+
+  const handleSkillSelect = (skill: string) => {
+    const parts = skillInput.split(',');
+    parts[parts.length - 1] = ` ${skill}`;
+    const newVal = parts.join(',').trim();
+    
+    updateResume({ skills: newVal.split(',').map(s => s.trim()).filter(Boolean) });
+    setSkillInput(newVal + ', ');
+    setSuggestions([]);
+    setSuggestionIndex(-1);
+  };
 
   const [formData, setFormData] = useState<UserProfile>({
     name: user?.name || '',
@@ -26,6 +66,10 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
     portfolio: user?.portfolio || '',
     preferredLocation: user?.preferredLocation || '',
     preferredWorkMode: user?.preferredWorkMode || '',
+    expectedSalary: user?.expectedSalary || '',
+    currentSalary: user?.currentSalary || '',
+    noticePeriod: user?.noticePeriod || '',
+    languageProficiency: user?.languageProficiency || '',
     verifiedFields: user?.verifiedFields || [],
     resume: user?.resume || {
       summary: '',
@@ -44,7 +88,7 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
     if (user?.verifiedFields?.includes(fieldName)) return true;
     
     // Minimalist Professional verification fields (locked until approved)
-    const professionalFields = ['linkedin', 'github', 'portfolio', 'education'];
+    const professionalFields = ['linkedin', 'github', 'portfolio', 'education', 'certifications'];
     if (professionalFields.includes(fieldName) && user?.verificationStatus === 'pending') {
       return true;
     }
@@ -66,10 +110,17 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
         portfolio: formData.portfolio,
         preferredLocation: formData.preferredLocation,
         preferredWorkMode: formData.preferredWorkMode,
+        expectedSalary: formData.expectedSalary,
+        currentSalary: formData.currentSalary,
+        noticePeriod: formData.noticePeriod,
+        languageProficiency: formData.languageProficiency,
         resume: formData.resume,
       });
-      onClose();
-      alert('Profile updated successfully!');
+      setShowSuccess(true);
+      setTimeout(() => {
+        setShowSuccess(false);
+        onClose();
+      }, 1500);
     } catch (err: any) {
       alert('Failed to update profile: ' + err.message);
     } finally {
@@ -149,225 +200,427 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
         initial={{ scale: 0.9, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.9, opacity: 0 }}
-        className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl shadow-2xl overflow-hidden"
+        className="relative w-full max-w-4xl max-h-[90vh] bg-white dark:bg-slate-900 rounded-3xl shadow-2xl overflow-hidden flex flex-col"
       >
-        <div className="p-6 md:p-10">
-          <div className="flex justify-between items-center mb-6 md:mb-8">
-            <h2 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white">Edit Profile</h2>
+        <AnimatePresence>
+          {showSuccess && (
+            <motion.div 
+              initial={{ opacity: 0, y: -20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              className="absolute inset-x-0 top-0 z-[60] p-4 flex justify-center pointer-events-none"
+            >
+              <div className="bg-emerald-500 text-white px-6 py-3 rounded-2xl shadow-xl flex items-center gap-2 font-bold text-sm">
+                <Save size={18} />
+                Profile Updated Successfully!
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <div className="flex flex-col h-full max-h-[90vh]">
+          {/* Header */}
+          <div className="p-5 md:p-6 pb-2 flex justify-between items-center shrink-0">
+            <h2 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white leading-tight">Edit Profile</h2>
             <button onClick={onClose} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors">
               <X size={24} className="text-slate-400" />
             </button>
           </div>
 
-          <div className="space-y-6 max-h-[60vh] overflow-y-auto pr-2 no-scrollbar">
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
-                Full Name {isFieldVerified('name') && <Lock size={12} className="text-emerald-500" />}
-              </label>
-              <input
-                type="text"
-                disabled={isFieldVerified('name')}
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white disabled:opacity-50 disabled:cursor-not-allowed"
-              />
+          {/* Scrollable Content */}
+          <div className="flex-1 overflow-y-auto px-6 md:px-10 space-y-6 py-2 min-h-0 custom-scrollbar">
+            {user?.verifiedFields?.length > 0 && (
+              <motion.div 
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="p-4 bg-emerald-50/50 dark:bg-emerald-900/10 border border-emerald-100/50 dark:border-emerald-800/30 rounded-2xl flex items-start gap-3 mt-2"
+              >
+                <div className="mt-0.5 text-emerald-600 dark:text-emerald-400">
+                  <Info size={18} />
+                </div>
+                <div>
+                  <h4 className="text-sm font-bold text-emerald-900 dark:text-emerald-100 flex items-center gap-2">
+                    Verified Information is Protected
+                  </h4>
+                  <p className="text-xs text-emerald-700 dark:text-emerald-300 mt-1 leading-relaxed">
+                    Fields marked with a <Lock size={10} className="inline mb-0.5" /> are locked to maintain your verified credibility. 
+                    If you need to update these details, please contact <a href="mailto:support@securevitae.com" className="font-bold underline hover:text-emerald-600 transition-colors">support@securevitae.com</a>.
+                  </p>
+                </div>
+              </motion.div>
+            )}
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
+                  Full Name {isFieldVerified('name') && <Lock size={12} className="text-emerald-500" />}
+                </label>
+                <input
+                  type="text"
+                  disabled={isFieldVerified('name')}
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
+                  Headline {isFieldVerified('headline') && <Lock size={12} className="text-emerald-500" />}
+                </label>
+                <input
+                  type="text"
+                  disabled={isFieldVerified('headline')}
+                  value={formData.headline}
+                  onChange={(e) => setFormData({ ...formData, headline: e.target.value })}
+                  className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                />
+              </div>
             </div>
 
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">Professional Summary</label>
-              <textarea
-                value={formData.resume?.summary || ''}
-                onChange={(e) => updateResume({ summary: e.target.value })}
-                className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white min-h-[100px]"
-                placeholder="Write a brief professional summary..."
-              />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
+                  Email Address {isFieldVerified('email') && <Lock size={12} className="text-emerald-500" />}
+                </label>
+                <input
+                  type="email"
+                  disabled={isFieldVerified('email')}
+                  value={formData.email}
+                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
+                  Phone Number {isFieldVerified('phone') && <Lock size={12} className="text-emerald-500" />}
+                </label>
+                <input
+                  type="text"
+                  disabled={isFieldVerified('phone')}
+                  value={formData.phone}
+                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                  className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                />
+              </div>
             </div>
 
-            <div className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
+                  Location {isFieldVerified('location') && <Lock size={12} className="text-emerald-500" />}
+                </label>
+                <input
+                  type="text"
+                  disabled={isFieldVerified('location')}
+                  value={formData.location}
+                  onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                  className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">Preferred Location</label>
+                <input
+                  type="text"
+                  value={formData.preferredLocation}
+                  onChange={(e) => setFormData({ ...formData, preferredLocation: e.target.value })}
+                  placeholder="e.g. Bangalore, Remote, etc."
+                  className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white"
+                />
+              </div>
+            </div>
+
+            {/* Professional Essence - Pitch & Skills */}
+            <div className="space-y-6 pt-4 border-t border-slate-100 dark:border-slate-800">
+               <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">Professional Summary</label>
+                <textarea
+                  value={formData.resume?.summary || ''}
+                  onChange={(e) => updateResume({ summary: e.target.value })}
+                  className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white min-h-[100px]"
+                  placeholder="Tell us about your professional journey and key achievements..."
+                />
+              </div>
+
+              <div className="space-y-2 relative">
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">Core Skills (comma separated)</label>
+                <input
+                  type="text"
+                  value={skillInput}
+                  onChange={(e) => handleSkillInputChange(e.target.value)}
+                  className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white"
+                  placeholder="React, TypeScript, UI Design, AWS..."
+                />
+                
+                <AnimatePresence>
+                  {suggestions.length > 0 && (
+                    <motion.div 
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 10 }}
+                      className="absolute left-0 right-0 top-full mt-2 bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl shadow-xl z-[70] overflow-hidden"
+                    >
+                      {suggestions.map((skill, i) => (
+                        <button
+                          key={skill}
+                          onClick={() => handleSkillSelect(skill)}
+                          className={`w-full text-left px-5 py-3 text-sm transition-colors hover:bg-emerald-50 dark:hover:bg-emerald-900/20 dark:text-white border-b border-slate-50 dark:border-slate-700 last:border-0 ${
+                            suggestionIndex === i ? 'bg-emerald-50 dark:bg-emerald-900/20' : ''
+                          }`}
+                        >
+                          {skill}
+                        </button>
+                      ))}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              <div className="space-y-4 pt-2">
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">Resume</label>
+                <div
+                  onClick={() => fileInputRef.current?.click()}
+                  className={`border-2 border-dashed rounded-2xl p-6 cursor-pointer transition-all text-center ${formData.resume?.resumeFileName ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20' :
+                    'border-slate-200 dark:border-slate-700 hover:border-emerald-400'
+                    }`}
+                >
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    className="hidden"
+                    accept=".pdf,.doc,.docx"
+                    onChange={handleFileChange}
+                  />
+                  {formData.resume?.resumeFileName ? (
+                    <div className="flex items-center justify-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center">
+                        <FileText size={20} className="text-emerald-600" />
+                      </div>
+                      <div className="text-left">
+                        <p className="text-sm font-semibold text-slate-900 dark:text-white">{formData.resume.resumeFileName}</p>
+                        <p className="text-xs text-slate-400 truncate max-w-[200px]">Click to replace your resume</p>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <Upload size={24} className="mx-auto mb-2 text-slate-300" />
+                      <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">Upload New Resume</p>
+                      <p className="text-xs text-slate-400 mt-1">PDF or Word · Max 5MB</p>
+                    </>
+                  )}
+                </div>
+                {resumeError && <p className="text-xs text-red-500 mt-1 ml-1">{resumeError}</p>}
+              </div>
+            </div>
+
+            <div className="space-y-4 pt-4">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">Experience</label>
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
+                  Experience {isFieldVerified('experience') && <Lock size={12} className="text-emerald-500" />}
+                </label>
                 <button onClick={addExperience} className="text-emerald-600 hover:text-emerald-700 flex items-center gap-1 text-xs font-bold">
                   <Plus size={14} /> Add Experience
                 </button>
               </div>
-              {(formData.resume?.experience || []).map((exp, idx) => (
-                <div key={idx} className="p-4 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl space-y-3 relative">
-                  <button onClick={() => removeExperience(idx)} className="absolute top-2 right-2 text-red-400 hover:text-red-600">
-                    <Trash2 size={16} />
-                  </button>
-                  <input
-                    placeholder="Job Title"
-                    value={exp.title}
-                    onChange={(e) => {
-                      const newExp = [...(formData.resume?.experience || [])];
-                      newExp[idx].title = e.target.value;
-                      updateResume({ experience: newExp });
-                    }}
-                    className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"
-                  />
-                  <input
-                    placeholder="Company"
-                    value={exp.company}
-                    onChange={(e) => {
-                      const newExp = [...(formData.resume?.experience || [])];
-                      newExp[idx].company = e.target.value;
-                      updateResume({ experience: newExp });
-                    }}
-                    className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"
-                  />
-                  <div className="grid grid-cols-2 gap-4">
-                    <select
-                      value={exp.employmentType || 'Full-time'}
-                      onChange={(e) => {
-                        const newExp = [...(formData.resume?.experience || [])];
-                        newExp[idx].employmentType = e.target.value;
-                        updateResume({ experience: newExp });
-                      }}
-                      className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm appearance-none"
-                    >
-                      <option value="Full-time">Full-time</option>
-                      <option value="Part-time">Part-time</option>
-                      <option value="Internship">Internship</option>
-                      <option value="Contract">Contract</option>
-                      <option value="Freelance">Freelance</option>
-                    </select>
-                    <select
-                      value={exp.locationType || 'On-site'}
-                      onChange={(e) => {
-                        const newExp = [...(formData.resume?.experience || [])];
-                        newExp[idx].locationType = e.target.value;
-                        updateResume({ experience: newExp });
-                      }}
-                      className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm appearance-none"
-                    >
-                      <option value="On-site">On-site</option>
-                      <option value="Hybrid">Hybrid</option>
-                      <option value="Remote">Remote</option>
-                    </select>
-                  </div>
-                  <input
-                    placeholder="Location (e.g. Bangalore, India)"
-                    value={exp.location || ''}
-                    onChange={(e) => {
-                      const newExp = [...(formData.resume?.experience || [])];
-                      newExp[idx].location = e.target.value;
-                      updateResume({ experience: newExp });
-                    }}
-                    className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"
-                  />
-                  <div className="grid grid-cols-2 gap-4">
+              {(formData.resume?.experience || []).map((exp, idx) => {
+                const isExistingAndVerified = idx < initialExpCount.current && isFieldVerified('experience');
+                
+                return (
+                  <div key={idx} className={`p-4 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl space-y-3 relative ${isExistingAndVerified ? 'opacity-75 grayscale-[0.2]' : ''}`}>
+                    {!isExistingAndVerified && (
+                      <button onClick={() => removeExperience(idx)} className="absolute top-2 right-2 text-red-400 hover:text-red-600">
+                        <Trash2 size={16} />
+                      </button>
+                    )}
+                    {isExistingAndVerified && <div className="absolute top-2 right-2"><Lock size={14} className="text-emerald-500" /></div>}
+                    
                     <input
-                      placeholder="Start Date (DD-MM-YYYY)"
-                      value={exp.startDate || ''}
+                      placeholder="Job Title"
+                      disabled={isExistingAndVerified}
+                      value={exp.title}
                       onChange={(e) => {
                         const newExp = [...(formData.resume?.experience || [])];
-                        newExp[idx].startDate = e.target.value;
+                        newExp[idx].title = e.target.value;
                         updateResume({ experience: newExp });
                       }}
-                      className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"
+                      className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm disabled:cursor-not-allowed"
                     />
                     <input
-                      placeholder="End Date (or Present)"
-                      value={exp.endDate || ''}
+                      placeholder="Company"
+                      disabled={isExistingAndVerified}
+                      value={exp.company}
                       onChange={(e) => {
                         const newExp = [...(formData.resume?.experience || [])];
-                        newExp[idx].endDate = e.target.value;
+                        newExp[idx].company = e.target.value;
                         updateResume({ experience: newExp });
                       }}
-                      className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"
+                      className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm disabled:cursor-not-allowed"
+                    />
+                    <div className="grid grid-cols-2 gap-4">
+                      <select
+                        disabled={isExistingAndVerified}
+                        value={exp.employmentType || 'Full-time'}
+                        onChange={(e) => {
+                          const newExp = [...(formData.resume?.experience || [])];
+                          newExp[idx].employmentType = e.target.value;
+                          updateResume({ experience: newExp });
+                        }}
+                        className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm appearance-none disabled:cursor-not-allowed"
+                      >
+                        <option value="Full-time">Full-time</option>
+                        <option value="Part-time">Part-time</option>
+                        <option value="Internship">Internship</option>
+                        <option value="Contract">Contract</option>
+                        <option value="Freelance">Freelance</option>
+                      </select>
+                      <select
+                        disabled={isExistingAndVerified}
+                        value={exp.locationType || 'On-site'}
+                        onChange={(e) => {
+                          const newExp = [...(formData.resume?.experience || [])];
+                          newExp[idx].locationType = e.target.value;
+                          updateResume({ experience: newExp });
+                        }}
+                        className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm appearance-none disabled:cursor-not-allowed"
+                      >
+                        <option value="On-site">On-site</option>
+                        <option value="Hybrid">Hybrid</option>
+                        <option value="Remote">Remote</option>
+                      </select>
+                    </div>
+                    <input
+                      placeholder="Location (e.g. Bangalore, India)"
+                      disabled={isExistingAndVerified}
+                      value={exp.location || ''}
+                      onChange={(e) => {
+                        const newExp = [...(formData.resume?.experience || [])];
+                        newExp[idx].location = e.target.value;
+                        updateResume({ experience: newExp });
+                      }}
+                      className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm disabled:cursor-not-allowed"
+                    />
+                    <div className="grid grid-cols-2 gap-4">
+                      <input
+                        placeholder="Start Date (DD-MM-YYYY)"
+                        disabled={isExistingAndVerified}
+                        value={exp.startDate || ''}
+                        onChange={(e) => {
+                          const newExp = [...(formData.resume?.experience || [])];
+                          newExp[idx].startDate = e.target.value;
+                          updateResume({ experience: newExp });
+                        }}
+                        className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm disabled:cursor-not-allowed"
+                      />
+                      <input
+                        placeholder="End Date (or Present)"
+                        disabled={isExistingAndVerified}
+                        value={exp.endDate || ''}
+                        onChange={(e) => {
+                          const newExp = [...(formData.resume?.experience || [])];
+                          newExp[idx].endDate = e.target.value;
+                          updateResume({ experience: newExp });
+                        }}
+                        className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm disabled:cursor-not-allowed"
+                      />
+                    </div>
+                    <input
+                      placeholder="Skills used (comma separated)"
+                      disabled={isExistingAndVerified}
+                      value={(exp.skills || []).join(', ')}
+                      onChange={(e) => {
+                        const newExp = [...(formData.resume?.experience || [])];
+                        newExp[idx].skills = e.target.value.split(',').map(s => s.trim());
+                        updateResume({ experience: newExp });
+                      }}
+                      className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm disabled:cursor-not-allowed"
+                    />
+                    <textarea
+                      placeholder="Description"
+                      disabled={isExistingAndVerified}
+                      value={exp.description}
+                      onChange={(e) => {
+                        const newExp = [...(formData.resume?.experience || [])];
+                        newExp[idx].description = e.target.value;
+                        updateResume({ experience: newExp });
+                      }}
+                      className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm min-h-[60px] disabled:cursor-not-allowed"
                     />
                   </div>
-                  <input
-                    placeholder="Skills used (comma separated)"
-                    value={(exp.skills || []).join(', ')}
-                    onChange={(e) => {
-                      const newExp = [...(formData.resume?.experience || [])];
-                    newExp[idx].skills = e.target.value.split(',').map(s => s.trim());
-                      updateResume({ experience: newExp });
-                    }}
-                    className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"
-                  />
-                  <textarea
-                    placeholder="Description"
-                    value={exp.description}
-                    onChange={(e) => {
-                      const newExp = [...(formData.resume?.experience || [])];
-                      newExp[idx].description = e.target.value;
-                      updateResume({ experience: newExp });
-                    }}
-                    className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm min-h-[60px]"
-                  />
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
-                  Education {isFieldVerified('education') && <Lock size={12} className="text-amber-500" />}
+                  Education {isFieldVerified('education') && <Lock size={12} className="text-emerald-500" />}
                 </label>
-                {!isFieldVerified('education') && (
-                  <button onClick={addEducation} className="text-emerald-600 hover:text-emerald-700 flex items-center gap-1 text-xs font-bold">
-                    <Plus size={14} /> Add Education
-                  </button>
-                )}
+                <button onClick={addEducation} className="text-emerald-600 hover:text-emerald-700 flex items-center gap-1 text-xs font-bold">
+                  <Plus size={14} /> Add Education
+                </button>
               </div>
-              {isFieldVerified('education') && user?.verificationStatus !== 'approved' && (
-                <p className="text-[10px] text-amber-600 font-medium ml-1 mt-1 italic">
-                  Education is locked during professional verification.
-                </p>
-              )}
-              {(formData.resume?.education || []).map((edu, idx) => (
-                <div key={idx} className="p-4 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl space-y-3 relative">
-                  {!isFieldVerified('education') && (
-                    <button onClick={() => removeEducation(idx)} className="absolute top-2 right-2 text-red-400 hover:text-red-600">
-                      <Trash2 size={16} />
-                    </button>
-                  )}
-                  <input
-                    placeholder="Degree"
-                    value={edu.degree}
-                    onChange={(e) => {
-                      const newEdu = [...(formData.resume?.education || [])];
-                      newEdu[idx].degree = e.target.value;
-                      updateResume({ education: newEdu });
-                    }}
-                    className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"
-                  />
-                  <input
-                    placeholder="School"
-                    value={edu.school}
-                    onChange={(e) => {
-                      const newEdu = [...(formData.resume?.education || [])];
-                      newEdu[idx].school = e.target.value;
-                      updateResume({ education: newEdu });
-                    }}
-                    className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"
-                  />
-                  <div className="grid grid-cols-2 gap-4">
+              {(formData.resume?.education || []).map((edu, idx) => {
+                const isExistingAndVerified = idx < initialEduCount.current && isFieldVerified('education');
+                
+                return (
+                  <div key={idx} className={`p-4 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl space-y-3 relative ${isExistingAndVerified ? 'opacity-75 grayscale-[0.2]' : ''}`}>
+                    {!isExistingAndVerified && (
+                      <button onClick={() => removeEducation(idx)} className="absolute top-2 right-2 text-red-400 hover:text-red-600">
+                        <Trash2 size={16} />
+                      </button>
+                    )}
+                    {isExistingAndVerified && <div className="absolute top-2 right-2"><Lock size={14} className="text-emerald-500" /></div>}
+                    
                     <input
-                      placeholder="Start Date"
-                      value={edu.startDate || ''}
+                      placeholder="Degree"
+                      disabled={isExistingAndVerified}
+                      value={edu.degree}
                       onChange={(e) => {
                         const newEdu = [...(formData.resume?.education || [])];
-                        newEdu[idx].startDate = e.target.value;
+                        newEdu[idx].degree = e.target.value;
                         updateResume({ education: newEdu });
                       }}
-                      className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"
+                      className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm disabled:cursor-not-allowed"
                     />
                     <input
-                      placeholder="Completion Date"
-                      value={edu.completionDate || ''}
+                      placeholder="School"
+                      disabled={isExistingAndVerified}
+                      value={edu.school}
                       onChange={(e) => {
                         const newEdu = [...(formData.resume?.education || [])];
-                        newEdu[idx].completionDate = e.target.value;
+                        newEdu[idx].school = e.target.value;
                         updateResume({ education: newEdu });
                       }}
-                      className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"
+                      className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm disabled:cursor-not-allowed"
                     />
+                    <div className="grid grid-cols-2 gap-4">
+                      <input
+                        placeholder="Start Date"
+                        disabled={isExistingAndVerified}
+                        value={edu.startDate || ''}
+                        onChange={(e) => {
+                          const newEdu = [...(formData.resume?.education || [])];
+                          newEdu[idx].startDate = e.target.value;
+                          updateResume({ education: newEdu });
+                        }}
+                        className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm disabled:cursor-not-allowed"
+                      />
+                      <input
+                        placeholder="Completion Date"
+                        disabled={isExistingAndVerified}
+                        value={edu.completionDate || ''}
+                        onChange={(e) => {
+                          const newEdu = [...(formData.resume?.education || [])];
+                          newEdu[idx].completionDate = e.target.value;
+                          updateResume({ education: newEdu });
+                        }}
+                        className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm disabled:cursor-not-allowed"
+                      />
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             <div className="space-y-4">
@@ -438,209 +691,177 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
 
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">Certifications</label>
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
+                  Certifications {isFieldVerified('certifications') && <Lock size={12} className="text-emerald-500" />}
+                </label>
                 <button onClick={addCertification} className="text-emerald-600 hover:text-emerald-700 flex items-center gap-1 text-xs font-bold">
                   <Plus size={14} /> Add Certification
                 </button>
               </div>
-              {(formData.resume?.certifications || []).map((cert, idx) => (
-                <div key={idx} className="p-4 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl space-y-3 relative">
-                  <button onClick={() => removeCertification(idx)} className="absolute top-2 right-2 text-red-400 hover:text-red-600">
-                    <Trash2 size={16} />
-                  </button>
-                  <input
-                    placeholder="Certification Name"
-                    value={cert.title}
-                    onChange={(e) => {
-                      const newCerts = [...(formData.resume?.certifications || [])];
-                      newCerts[idx].title = e.target.value;
-                      updateResume({ certifications: newCerts });
-                    }}
-                    className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"
-                  />
-                  <input
-                    placeholder="Issuer"
-                    value={cert.issuer}
-                    onChange={(e) => {
-                      const newCerts = [...(formData.resume?.certifications || [])];
-                      newCerts[idx].issuer = e.target.value;
-                      updateResume({ certifications: newCerts });
-                    }}
-                    className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"
-                  />
-                  <div className="grid grid-cols-2 gap-4">
+              {(formData.resume?.certifications || []).map((cert, idx) => {
+                const isExistingAndVerified = idx < initialCertCount.current && isFieldVerified('certifications');
+                
+                return (
+                  <div key={idx} className={`p-4 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl space-y-3 relative ${isExistingAndVerified ? 'opacity-75 grayscale-[0.2]' : ''}`}>
+                    {!isExistingAndVerified && (
+                      <button onClick={() => removeCertification(idx)} className="absolute top-2 right-2 text-red-400 hover:text-red-600">
+                        <Trash2 size={16} />
+                      </button>
+                    )}
+                    {isExistingAndVerified && <div className="absolute top-2 right-2"><Lock size={14} className="text-emerald-500" /></div>}
+                    
                     <input
-                      placeholder="Year"
-                      value={cert.year}
+                      placeholder="Certification Name"
+                      disabled={isExistingAndVerified}
+                      value={cert.title}
                       onChange={(e) => {
                         const newCerts = [...(formData.resume?.certifications || [])];
-                        newCerts[idx].year = e.target.value;
+                        newCerts[idx].title = e.target.value;
                         updateResume({ certifications: newCerts });
                       }}
-                      className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"
+                      className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm disabled:cursor-not-allowed"
                     />
                     <input
-                      placeholder="Verification Link"
-                      value={cert.link || ''}
+                      placeholder="Issuer"
+                      disabled={isExistingAndVerified}
+                      value={cert.issuer}
                       onChange={(e) => {
                         const newCerts = [...(formData.resume?.certifications || [])];
-                        newCerts[idx].link = e.target.value;
+                        newCerts[idx].issuer = e.target.value;
                         updateResume({ certifications: newCerts });
                       }}
-                      className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm"
+                      className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm disabled:cursor-not-allowed"
                     />
+                    <div className="grid grid-cols-2 gap-4">
+                      <input
+                        placeholder="Year"
+                        disabled={isExistingAndVerified}
+                        value={cert.year}
+                        onChange={(e) => {
+                          const newCerts = [...(formData.resume?.certifications || [])];
+                          newCerts[idx].year = e.target.value;
+                          updateResume({ certifications: newCerts });
+                        }}
+                        className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm disabled:cursor-not-allowed"
+                      />
+                      <input
+                        placeholder="Verification Link"
+                        disabled={isExistingAndVerified}
+                        value={cert.link || ''}
+                        onChange={(e) => {
+                          const newCerts = [...(formData.resume?.certifications || [])];
+                          newCerts[idx].link = e.target.value;
+                          updateResume({ certifications: newCerts });
+                        }}
+                        className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm disabled:cursor-not-allowed"
+                      />
+                    </div>
+                    
+                    <div className="pt-2">
+                      <input 
+                        type="file" 
+                        id={`cert-file-${idx}`} 
+                        className="hidden" 
+                        disabled={isExistingAndVerified}
+                        accept=".pdf,.doc,.docx" 
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            const reader = new FileReader();
+                            reader.onload = () => {
+                              const newCerts = [...(formData.resume?.certifications || [])];
+                              newCerts[idx].fileName = file.name;
+                              newCerts[idx].fileBase64 = reader.result as string;
+                              updateResume({ certifications: newCerts });
+                            };
+                            reader.readAsDataURL(file);
+                          }
+                        }}
+                      />
+                      <label 
+                        htmlFor={`cert-file-${idx}`}
+                        className={`flex items-center gap-2 px-3 py-2 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 rounded-xl text-[10px] font-bold border border-slate-200 dark:border-slate-700 ${isExistingAndVerified ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:bg-slate-200'} transition-all uppercase tracking-wider`}
+                      >
+                        <Upload size={12} />
+                        {cert.fileName ? cert.fileName : "Upload Proof (PDF/DOC)"}
+                      </label>
+                    </div>
                   </div>
-                  
-                  <div className="pt-2">
-                    <input 
-                      type="file" 
-                      id={`cert-file-${idx}`} 
-                      className="hidden" 
-                      accept=".pdf,.doc,.docx" 
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) {
-                          const reader = new FileReader();
-                          reader.onload = () => {
-                            const newCerts = [...(formData.resume?.certifications || [])];
-                            newCerts[idx].fileName = file.name;
-                            newCerts[idx].fileBase64 = reader.result as string;
-                            updateResume({ certifications: newCerts });
-                          };
-                          reader.readAsDataURL(file);
-                        }
-                      }}
-                    />
-                    <label 
-                      htmlFor={`cert-file-${idx}`}
-                      className="flex items-center gap-2 px-3 py-2 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 rounded-xl text-[10px] font-bold border border-slate-200 dark:border-slate-700 cursor-pointer hover:bg-slate-200 transition-all uppercase tracking-wider"
-                    >
-                      <Upload size={12} />
-                      {cert.fileName ? cert.fileName : "Upload Proof (PDF/DOC)"}
-                    </label>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
-            <div className="space-y-4 py-4 border-t border-slate-100 dark:border-slate-800">
-              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">Profile Resume</label>
-              <div
-                onClick={() => fileInputRef.current?.click()}
-                className={`border-2 border-dashed rounded-2xl p-6 cursor-pointer transition-all text-center ${formData.resume?.resumeFileName ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20' :
-                  'border-slate-200 dark:border-slate-700 hover:border-emerald-400'
-                  }`}
-              >
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  className="hidden"
-                  accept=".pdf,.doc,.docx"
-                  onChange={handleFileChange}
-                />
-                {formData.resume?.resumeFileName ? (
-                  <div className="flex items-center justify-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center">
-                      <FileText size={20} className="text-emerald-600" />
-                    </div>
-                    <div className="text-left">
-                      <p className="text-sm font-semibold text-slate-900 dark:text-white">{formData.resume.resumeFileName}</p>
-                      <p className="text-xs text-slate-400 truncate max-w-[200px]">Click to replace your resume</p>
-                    </div>
-                  </div>
-                ) : (
-                  <>
-                    <Upload size={24} className="mx-auto mb-2 text-slate-300" />
-                    <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">Upload New Resume</p>
-                    <p className="text-xs text-slate-400 mt-1">PDF or Word · Max 5MB</p>
-                  </>
-                )}
+
+
+
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">Work Mode Preference</label>
+                <select
+                  value={formData.preferredWorkMode}
+                  onChange={(e) => setFormData({ ...formData, preferredWorkMode: e.target.value as any })}
+                  className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white"
+                >
+                  <option value="">No Preference</option>
+                  <option value="Remote">Remote</option>
+                  <option value="Onsite">Onsite</option>
+                  <option value="Hybrid">Hybrid</option>
+                </select>
               </div>
-              {resumeError && <p className="text-xs text-red-500 mt-1 ml-1">{resumeError}</p>}
+
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">Language Proficiency</label>
+                <select
+                  value={formData.languageProficiency}
+                  onChange={(e) => setFormData({ ...formData, languageProficiency: e.target.value })}
+                  className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white"
+                >
+                  <option value="">Select Language</option>
+                  <option value="English">English</option>
+                  <option value="English + Hindi">English + Hindi</option>
+                  <option value="English + Tamil">English + Tamil</option>
+                  <option value="English + Telugu">English + Telugu</option>
+                  <option value="English + Kannada">English + Kannada</option>
+                  <option value="English + Malayalam">English + Malayalam</option>
+                  <option value="Hindi">Hindi</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
             </div>
 
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">Skills (comma separated)</label>
-              <input
-                type="text"
-                value={formData.resume?.skills.join(', ')}
-                onChange={(e) => updateResume({ skills: e.target.value.split(',').map(s => s.trim()) })}
-                className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white"
-                placeholder="React, TypeScript, UI Design..."
-              />
-            </div>
-            
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
-                Email Address {isFieldVerified('email') && <Lock size={12} className="text-emerald-500" />}
-              </label>
-              <input
-                type="email"
-                disabled={isFieldVerified('email')}
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white disabled:opacity-50 disabled:cursor-not-allowed"
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
-                Headline {isFieldVerified('headline') && <Lock size={12} className="text-emerald-500" />}
-              </label>
-              <input
-                type="text"
-                disabled={isFieldVerified('headline')}
-                value={formData.headline}
-                onChange={(e) => setFormData({ ...formData, headline: e.target.value })}
-                className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white disabled:opacity-50 disabled:cursor-not-allowed"
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
-                Phone Number {isFieldVerified('phone') && <Lock size={12} className="text-emerald-500" />}
-              </label>
-              <input
-                type="text"
-                disabled={isFieldVerified('phone')}
-                value={formData.phone}
-                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white disabled:opacity-50 disabled:cursor-not-allowed"
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
-                Location {isFieldVerified('location') && <Lock size={12} className="text-emerald-500" />}
-              </label>
-              <input
-                type="text"
-                disabled={isFieldVerified('location')}
-                value={formData.location}
-                onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white disabled:opacity-50 disabled:cursor-not-allowed"
-              />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">Current Salary (CTC)</label>
+                <input
+                  type="text"
+                  value={formData.currentSalary}
+                  onChange={(e) => setFormData({ ...formData, currentSalary: e.target.value })}
+                  placeholder="e.g. 12 LPA"
+                  className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white"
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">Expected Salary</label>
+                <input
+                  type="text"
+                  value={formData.expectedSalary}
+                  onChange={(e) => setFormData({ ...formData, expectedSalary: e.target.value })}
+                  placeholder="e.g. 15-18 LPA"
+                  className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white"
+                />
+              </div>
             </div>
 
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">Preferred Location</label>
+            <div className="space-y-2 mt-4">
+              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">Notice Period</label>
               <input
                 type="text"
-                value={formData.preferredLocation}
-                onChange={(e) => setFormData({ ...formData, preferredLocation: e.target.value })}
-                placeholder="e.g. Bangalore, Remote, etc."
+                value={formData.noticePeriod}
+                onChange={(e) => setFormData({ ...formData, noticePeriod: e.target.value })}
+                placeholder="e.g. Immediate, 30 Days"
                 className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white"
               />
-            </div>
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1">Work Mode Preference</label>
-              <select
-                value={formData.preferredWorkMode}
-                onChange={(e) => setFormData({ ...formData, preferredWorkMode: e.target.value as any })}
-                className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white"
-              >
-                <option value="">No Preference</option>
-                <option value="Remote">Remote</option>
-                <option value="Onsite">Onsite</option>
-                <option value="Hybrid">Hybrid</option>
-              </select>
             </div>
             
             <div className="space-y-4 pt-4 border-t border-slate-100 dark:border-slate-800">
@@ -689,11 +910,12 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
             </div>
           </div>
 
-          <div className="mt-8 md:mt-10 flex flex-col sm:flex-row gap-3 md:gap-4">
+          {/* Footer */}
+          <div className="p-5 md:p-6 pt-3 border-t border-slate-100 dark:border-slate-800 shrink-0 flex flex-col sm:flex-row gap-3 bg-white dark:bg-slate-900">
             <Button
               variant="outline"
               onClick={onClose}
-              className="flex-1 py-3 md:py-4 rounded-lg md:rounded-xl font-bold dark:border-slate-800 order-2 sm:order-1"
+              className="flex-1 py-2.5 md:py-3 rounded-xl font-bold dark:border-slate-800 order-2 sm:order-1"
             >
               Cancel
             </Button>
@@ -701,7 +923,7 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
               onClick={handleSave}
               loading={isSaving}
               disabled={isSaving}
-              className="flex-1 py-3 md:py-4 rounded-lg md:rounded-xl font-bold shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 order-1 sm:order-2"
+              className="flex-1 py-2.5 md:py-3 rounded-xl font-bold shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 order-1 sm:order-2"
             >
               <Save size={20} />
               Save Changes

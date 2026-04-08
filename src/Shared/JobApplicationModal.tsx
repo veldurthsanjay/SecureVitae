@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  X, CheckCircle2, CheckCircle, ShieldX, Sparkles, FileText, MapPin, Zap, Briefcase, ChevronDown, Check, HelpCircle, TriangleAlert, Building2, ShieldCheck
+  X, CheckCircle2, CheckCircle, ShieldX, Sparkles, FileText, MapPin, Zap, Briefcase, ChevronDown, Check, HelpCircle, TriangleAlert, Building2, ShieldCheck, Brain, Globe
 } from 'lucide-react';
 import { Badge } from './Badge';
 import { Button } from './Button';
@@ -90,20 +90,64 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
   const [success, setSuccess] = useState(false);
   
   // Application Data States
-  const [expectedSalary, setExpectedSalary] = useState('');
-  const [noticePeriod, setNoticePeriod] = useState('');
+  const [expectedSalary, setExpectedSalary] = useState(user?.expectedSalary || '');
+  const [noticePeriod, setNoticePeriod] = useState(user?.noticePeriod || '');
   const [answers, setAnswers] = useState<Record<number, string>>({});
-  const [aiCoverLetterEnabled, setAiCoverLetterEnabled] = useState(true);
+  const [coverLetterText, setCoverLetterText] = useState('');
+  const [isGeneratingCoverLetter, setIsGeneratingCoverLetter] = useState(false);
   const [expandedReq, setExpandedReq] = useState<string | null>(null);
+
+  const generateCoverLetter = async () => {
+     setIsGeneratingCoverLetter(true);
+     
+     const viteKey = (import.meta as any).env?.VITE_OPENROUTER_API_KEY;
+     if (viteKey && viteKey !== 'undefined') {
+       try {
+         const OpenAI = (await import("openai")).default;
+         const openai = new OpenAI({ 
+           baseURL: "https://openrouter.ai/api/v1", 
+           apiKey: viteKey,
+           dangerouslyAllowBrowser: true 
+         });
+         
+         const prompt = `Draft a very short (100 words), enthusiastic cover letter for ${name || 'the candidate'} applying as ${job.title} at ${job.companyName}. Mention their skills: ${skills.join(', ')}. Return only the letter directly.`;
+         
+         const response = await openai.chat.completions.create({
+           model: "google/gemini-2.0-flash-001",
+           messages: [{ role: "user", content: prompt }]
+         });
+         
+         setCoverLetterText(response.choices[0].message.content || '');
+       } catch(e) {
+         console.error('AI Cover Letter failed:', e);
+         setCoverLetterText(`Dear Hiring Manager,\n\nI am thrilled to apply for the ${job.title} position at ${job.companyName}. With my robust background and proven track record of delivering high-quality results, I am confident in my ability to bring immediate value to your team. My skills align perfectly with your requirements for this role.\n\nThank you for considering my application.\n\nSincerely,\n${name || 'Candidate'}`);
+       }
+     } else {
+        setTimeout(() => {
+           setCoverLetterText(`Dear Hiring Manager,\n\nI am thrilled to apply for the ${job.title} position at ${job.companyName}. With my robust background and proven track record of delivering high-quality results, I am confident in my ability to bring immediate value to your team. My skills align perfectly with your requirements for this role.\n\nThank you for considering my application.\n\nSincerely,\n${name || 'Candidate'}`);
+           setIsGeneratingCoverLetter(false);
+        }, 1200);
+     }
+     setIsGeneratingCoverLetter(false);
+  };
   
   const [isScrolling, setIsScrolling] = useState(false);
   const lastScrollYRef = useRef(0);
 
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
-    const currentScrollY = e.currentTarget.scrollTop;
-    if (currentScrollY > lastScrollYRef.current && currentScrollY > 50) {
+    const element = e.currentTarget;
+    const currentScrollY = element.scrollTop;
+    const delta = currentScrollY - lastScrollYRef.current;
+    
+    // Ignore micro-scrolls and layout-shift jitters (critical for UX)
+    if (Math.abs(delta) < 20) return;
+
+    // Check if mathematically snapped to the bottom to prevent layout bounce/thrashing loops
+    const isAtBottom = currentScrollY + element.clientHeight >= element.scrollHeight - 10;
+
+    if (delta > 0 && currentScrollY > 50) {
       if (!isScrolling) setIsScrolling(true);
-    } else if (currentScrollY < lastScrollYRef.current) {
+    } else if (delta < 0 && !isAtBottom) {
       if (isScrolling) setIsScrolling(false);
     }
     lastScrollYRef.current = currentScrollY;
@@ -114,7 +158,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
   const [phone, setPhone] = useState(user?.phone || '');
   const [customResumeName, setCustomResumeName] = useState('');
   const [customResumeFile, setCustomResumeFile] = useState<File | null>(null);
-  const [useProfileResume, setUseProfileResume] = useState(!!user?.resume?.resumeFileName || !!user?.resume?.summary);
+  const [useProfileResume, setUseProfileResume] = useState(false);
 
   // Core Baseline Tracking (To prevent HR Data Loopholes)
   const [skills, setSkills] = useState<string[]>(user?.resume?.skills || []);
@@ -128,11 +172,11 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
   const [yearsOfExp, setYearsOfExp] = useState('');
 
   // Additional Critical HR Data
-  const [currentCTC, setCurrentCTC] = useState('');
+  const [currentCTC, setCurrentCTC] = useState(user?.currentSalary || '');
   const [linkedinUrl, setLinkedinUrl] = useState(user?.linkedin || '');
   const [portfolioUrl, setPortfolioUrl] = useState(user?.portfolio || '');
-  const [workModePreference, setWorkModePreference] = useState('');
-  const [languageProficiency, setLanguageProficiency] = useState('English');
+  const [workModePreference, setWorkModePreference] = useState(user?.workModePreference || '');
+  const [languageProficiency, setLanguageProficiency] = useState(user?.languageProficiency || 'English');
 
   // Match Simulation Setup
   const matchScore = useMemo(() => {
@@ -150,13 +194,14 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
   const isNameMissing = !name.trim() || !phone.trim();
   const isResumeMissing = !useProfileResume && !customResumeFile;
   const isSkillsMissing = skills.length === 0;
-  const isExpMissing = !currentJobTitle.trim() || !currentCompany.trim() || !highestDegree.trim() || !yearsOfExp.trim();
+  // Experience is completely optional to efficiently support freshers
+  const isExpMissing = false;
   const isSalaryMissing = !expectedSalary.trim() || !currentCTC.trim();
   const isNoticeMissing = !noticePeriod.trim();
   const isWorkModeMissing = !workModePreference.trim();
 
   const missingScreens = screeningQuestions.map((q, i) => 
-    !(answers[i] || '').trim() ? i : -1
+    (q.isKnockout && !(answers[i] || '').trim()) ? i : -1
   ).filter(v => v !== -1);
 
   const missingCount = (isSalaryMissing ? 1 : 0) + 
@@ -210,33 +255,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
     setError('');
     
     try {
-      let finalCoverLetter = '';
-      
-      // AI Cover Letter Generation
-      if (aiCoverLetterEnabled) {
-        const viteKey = (import.meta as any).env?.VITE_OPENROUTER_API_KEY;
-        if (viteKey && viteKey !== 'undefined') {
-          try {
-            const OpenAI = (await import("openai")).default;
-            const openai = new OpenAI({ 
-              baseURL: "https://openrouter.ai/api/v1", 
-              apiKey: viteKey,
-              dangerouslyAllowBrowser: true 
-            });
-            
-            const prompt = `Draft a very short (100 words), enthusiastic cover letter for ${user?.name} applying as ${job.title} at ${job.companyName}. Mention their skills: ${(user?.resume?.skills || []).join(', ')}. Return only the letter.`;
-            
-            const response = await openai.chat.completions.create({
-              model: "google/gemini-2.0-flash-001",
-              messages: [{ role: "user", content: prompt }]
-            });
-            
-            finalCoverLetter = response.choices[0].message.content || '';
-          } catch(e) {
-            console.error("AI Cover Letter failed to generate", e);
-          }
-        }
-      }
+      const finalCoverLetter = coverLetterText.trim();
 
       const hrId = (job as any).companyId || (job as any).hrId || '';
       
@@ -271,6 +290,10 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
         if (currentCTC !== user?.currentSalary) payload.currentSalary = currentCTC;
         if (languageProficiency !== user?.languageProficiency) payload.languageProficiency = languageProficiency;
         if (workModePreference !== user?.workModePreference) payload.workModePreference = workModePreference;
+        if (!useProfileResume && customResumeName) {
+           payload.resume = { ...user?.resume, resumeFileName: customResumeName };
+           payload.hasResume = true;
+        }
 
         if (Object.keys(payload).length > 0) {
            updateProfile(payload);
@@ -427,7 +450,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
           className="relative shrink-0 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 z-10"
           style={{ overflow: 'hidden' }}
         >
-          <div className="relative p-5 sm:p-10 w-full">
+          <div className="relative p-4 sm:p-6 w-full">
              <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-400 to-indigo-500" />
              <button onClick={onClose} className="absolute top-5 right-5 p-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-full transition-colors text-slate-500 dark:text-slate-400">
                <X size={16} />
@@ -439,10 +462,12 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
                </Badge>
              </div>
              
-             <h2 className="text-2xl font-black text-slate-900 dark:text-white leading-tight pr-8 tracking-tight">{job.title}</h2>
-             <div className="flex flex-wrap items-center gap-3 text-sm font-medium text-slate-500 dark:text-slate-400 mt-3">
-               <span className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300"><Building2 size={16} /> {job.companyName}</span>
-               {(job.location || job.city) && <span className="flex items-center gap-1.5"><MapPin size={16} /> {job.location || job.city}</span>}
+             <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 sm:gap-4 pr-8">
+               <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white leading-tight tracking-tight shrink-0">{job.title}</h2>
+               <div className="flex flex-wrap items-center justify-start md:justify-end gap-3 text-sm font-medium text-slate-500 dark:text-slate-400">
+                 <span className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300"><Building2 size={16} /> {job.companyName}</span>
+                 {(job.location || job.city) && <span className="flex items-center gap-1.5"><MapPin size={16} /> {job.location || job.city}</span>}
+               </div>
              </div>
           </div>
         </motion.div>
@@ -476,9 +501,19 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
           {!isScanning && (
              <div className="space-y-6 sm:space-y-8">
                {error && (
-                 <div className="flex items-start gap-3 p-4 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 rounded-xl text-sm text-red-600 dark:text-red-400 font-medium font-sans">
+                 <div className="flex items-start gap-3 p-4 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 rounded-xl text-sm text-red-600 dark:text-red-400 font-medium font-sans mb-4">
                    <TriangleAlert size={18} className="shrink-0 mt-0.5" />
                    <p>{error}</p>
+                 </div>
+               )}
+
+               {!isReadyToApply && (
+                 <div className="flex items-start gap-3 p-4 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 rounded-xl text-sm text-emerald-700 dark:text-emerald-400 font-medium font-sans mb-4">
+                   <Sparkles size={20} className="shrink-0 mt-0.5 text-emerald-500" />
+                   <div>
+                     <p className="font-bold mb-1">Let's build your Smart Profile!</p>
+                     <p className="text-xs text-emerald-600 dark:text-emerald-500">We noticed some details are missing from your profile. Fill them out once here, and your future applications will be an instant 1-Click Apply.</p>
+                   </div>
                  </div>
                )}
 
@@ -645,6 +680,11 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
                                     onChange={(e) => {
                                       const file = e.target.files?.[0];
                                       if(file) {
+                                        if (file.size > 1024 * 1024) {
+                                           alert("Resume file exceeds 1MB max limit. Please compress your resume and try again.");
+                                           e.target.value = '';
+                                           return;
+                                        }
                                         setUseProfileResume(false);
                                         setCustomResumeFile(file);
                                         setCustomResumeName(file.name);
@@ -659,7 +699,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
                                     <p className={`text-sm font-bold truncate ${!useProfileResume && customResumeName ? 'text-indigo-700 dark:text-indigo-400' : 'text-slate-700 dark:text-slate-300'}`}>
                                       {customResumeName ? `Custom: ${customResumeName}` : 'Upload New Resume'}
                                     </p>
-                                    <p className="text-xs text-slate-500 mt-0.5 truncate">{customResumeName ? 'Tap to change file' : 'PDF, DOCX up to 2MB (Ignores profile resume)'}</p>
+                                    <p className="text-xs text-slate-500 mt-0.5 truncate">{customResumeName ? 'Tap to change file' : 'PDF, DOCX up to 1MB (Ignores profile resume)'}</p>
                                   </div>
                                 </div>
                               </div>
@@ -879,17 +919,24 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
                      {screeningQuestions.map((q, i) => {
                        const answered = !!(answers[i] || '').trim();
                        const isExpanded = expandedReq === `q-${i}`;
+                       const isPendingWarning = q.isKnockout && !answered;
                        
                        return (
-                         <div key={i} className={`rounded-2xl border transition-all overflow-hidden ${!answered ? 'border-amber-200 bg-amber-50/30 dark:border-amber-900/50 dark:bg-amber-900/10' : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'}`}>
+                         <div key={i} className={`rounded-2xl border transition-all overflow-hidden ${isPendingWarning ? 'border-amber-200 bg-amber-50/30 dark:border-amber-900/50 dark:bg-amber-900/10' : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'}`}>
                            <button onClick={() => toggleReq(`q-${i}`)} className="w-full flex items-center justify-between p-4 text-left">
                              <div className="flex items-center gap-3 pr-4">
-                               <div className={`w-5 h-5 mt-0.5 rounded-full flex items-center justify-center shrink-0 border-2 ${answered ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 dark:border-slate-600 text-transparent'}`}>
+                               <div className={`w-5 h-5 mt-0.5 rounded-full flex items-center justify-center shrink-0 border-2 ${answered ? 'bg-emerald-500 border-emerald-500 text-white' : (q.isKnockout ? 'border-amber-400 dark:border-amber-600 text-transparent' : 'border-slate-300 dark:border-slate-600 text-transparent')}`}>
                                  <Check size={12} />
                                </div>
                                <div className="min-w-0">
                                  <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{q.text}</p>
-                                 {q.isKnockout && <Badge className="mt-1 bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 border-none px-1.5 py-0 text-[8px] uppercase font-black">Mandatory</Badge>}
+                                 <div className="mt-1">
+                                    {q.isKnockout ? (
+                                      <Badge className="bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 border-none px-1.5 py-0 text-[8px] uppercase font-black">Mandatory</Badge>
+                                    ) : (
+                                      <Badge className="bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400 border-none px-1.5 py-0 text-[8px] uppercase font-black">Optional</Badge>
+                                    )}
+                                 </div>
                                </div>
                              </div>
                              <ChevronDown size={18} className={`shrink-0 text-slate-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
@@ -934,6 +981,41 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
                            <Sparkles size={18} /> All requirements satisfied. Ready to submit!
                         </div>
                      )}
+
+                     {/* Cover Letter Integration */}
+                     <div className="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 mt-4 overflow-hidden">
+                        <div className="w-full flex flex-col p-4 text-left">
+                           <div className="flex items-center justify-between mb-3">
+                             <div className="flex items-center gap-3">
+                               <div className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 border-2 ${coverLetterText.trim() ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 dark:border-slate-600 text-transparent'}`}>
+                                 <Check size={12} />
+                               </div>
+                               <h4 className="text-sm font-bold text-slate-900 dark:text-white">Cover Letter</h4>
+                             </div>
+                             
+                             <Button 
+                                size="sm"
+                                variant="outline"
+                                onClick={generateCoverLetter}
+                                loading={isGeneratingCoverLetter}
+                                disabled={isGeneratingCoverLetter}
+                                className="h-8 text-[11px] border-emerald-200 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-800/50 gap-1.5 px-3 rounded-lg flex items-center font-bold"
+                             >
+                                {!isGeneratingCoverLetter && <Brain size={12} className="text-emerald-500 shrink-0" />}
+                                {isGeneratingCoverLetter ? 'Generating...' : 'Auto-Generate AI'}
+                             </Button>
+                           </div>
+                           
+                           <div className="pl-8 pt-1">
+                             <textarea 
+                               className={`${inputClass} min-h-[120px] text-sm leading-relaxed`} 
+                               value={coverLetterText} 
+                               onChange={e => setCoverLetterText(e.target.value)} 
+                               placeholder="Write your cover letter here, or use the AI generator above to instantly draft a highly optimized letter based on your profile." 
+                             />
+                           </div>
+                        </div>
+                     </div>
                   </div>
                </div>
                
@@ -952,32 +1034,17 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
             className="w-full shrink-0 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-[0_-10px_40px_-10px_rgba(0,0,0,0.05)] dark:shadow-none z-20 mt-auto"
             style={{ overflow: 'hidden' }}
           >
-             <div className="relative p-4 sm:p-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div 
-                   className="flex items-center gap-3 cursor-pointer group flex-1"
-                   onClick={() => setAiCoverLetterEnabled(!aiCoverLetterEnabled)}
-                >
-                   <div className={`w-10 h-6 rounded-full p-1 transition-colors duration-300 ease-in-out relative ${aiCoverLetterEnabled ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'}`}>
-                      <div className={`w-4 h-4 rounded-full bg-white shadow-sm transform transition-transform duration-300 ease-in-out ${aiCoverLetterEnabled ? 'translate-x-4' : 'translate-x-0'}`} />
-                   </div>
-                   <div className="flex flex-col">
-                     <span className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5 group-hover:text-emerald-600 transition-colors">
-                        Auto-generate AI Cover Letter <Sparkles size={12} className={aiCoverLetterEnabled ? 'text-amber-400' : 'text-slate-400'} />
-                     </span>
-                     <span className="text-[10px] text-slate-500 font-medium tracking-wide">Boost response rate up to 3x</span>
-                   </div>
-                </div>
-
-                <div className="shrink-0 w-full sm:w-auto">
-                   <Button 
-                      onClick={handleApply} 
-                      disabled={!isReadyToApply || isApplying} 
-                      loading={isApplying}
-                      className={`w-full sm:w-auto rounded-xl px-10 py-3.5 text-base font-black tracking-wide shadow-xl transition-all ${isReadyToApply ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/25 hover:shadow-emerald-500/40 text-white hover:scale-[1.02]' : 'bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-600 shadow-none'}`}
-                   >
-                     {isApplying ? 'Submitting...' : isReadyToApply ? 'Send Application' : `Complete ${missingCount} Tasks`}
-                   </Button>
-                </div>
+             <div className="relative p-4 sm:p-5 flex justify-end w-full">
+                 <div className="shrink-0 w-full sm:w-auto">
+                    <Button 
+                       onClick={handleApply} 
+                       disabled={!isReadyToApply || isApplying} 
+                       loading={isApplying}
+                       className={`w-full sm:w-auto rounded-xl px-12 py-4 text-base font-black tracking-wide shadow-xl transition-all ${isReadyToApply ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/25 hover:shadow-emerald-500/40 text-white hover:scale-[1.02]' : 'bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-600 shadow-none'}`}
+                    >
+                      {isApplying ? 'Submitting...' : isReadyToApply ? 'Send Application' : `Complete ${missingCount} Tasks`}
+                    </Button>
+                 </div>
              </div>
           </motion.div>
         )}

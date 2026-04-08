@@ -31,6 +31,10 @@ export interface UserProfile {
   linkedin?: string;
   github?: string;
   portfolio?: string;
+  expectedSalary?: string;
+  currentSalary?: string;
+  noticePeriod?: string;
+  languageProficiency?: string;
   verifiedFields?: string[];
   resume?: UserResume;
 }

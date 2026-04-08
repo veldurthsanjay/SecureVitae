@@ -3,8 +3,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useAuth } from '../Shared/context/AuthContext';
 import { Button } from '../Shared/Button';
 import { Card } from '../Shared/Card';
-import { 
-  Edit2, FileText, Zap, ShieldCheck, Target, TrendingUp, Calendar, 
+import {
+  Edit2, FileText, Zap, ShieldCheck, Target, TrendingUp, Calendar,
   CheckCircle2, Eye, ChevronDown, ChevronUp, AlertCircle, Sparkles, Send, Brain
 } from 'lucide-react';
 import { calculateTrustScoreML, extractFeatures, calculateCosineSimilarity } from '../Shared/lib/mlEngine';
@@ -16,6 +16,7 @@ import { ProjectsSection } from './profile/ProjectsSection';
 import { CertificationsSection } from './profile/CertificationsSection';
 import { EditProfileModal } from './profile/EditProfileModal';
 import { SignOutCard } from '../Shared/components/SignOutCard';
+import { PreferencesSection } from './profile/PreferencesSection';
 
 export function ProfileManager() {
   const { user, updateProfile, jobs, applicants, interviews } = useAuth();
@@ -25,7 +26,7 @@ export function ProfileManager() {
   if (!user) return null;
 
   // ── Phase 36: Relocated Metrics Logic ─────────────────────────────────────
-  
+
   // 1. Profile Strength
   const calculateProfileStrength = () => {
     let score = 0;
@@ -43,7 +44,7 @@ export function ProfileManager() {
   const profileStrength = calculateProfileStrength();
 
   // 2. Trust Score (Removed as per user request, logic kept for future phase 37+)
-  
+
   // 3. Skills Gap Analysis (Logic kept for calculation, display moved to Home)
   const userSkills = (user?.resume?.skills || []).map(s => s.toLowerCase());
   const allJobSkills: Record<string, number> = {};
@@ -94,45 +95,23 @@ export function ProfileManager() {
           <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400 mt-1">Manage your professional identity and resume</p>
         </div>
         <Button
+          size="lg"
           onClick={() => setIsEditing(true)}
-          className="w-full sm:w-auto gap-2 rounded-xl shadow-lg shadow-emerald-500/20 px-6"
+          className="w-full sm:w-auto gap-2.5 rounded-xl shadow-xl shadow-emerald-500/10 px-8 py-3 font-bold"
         >
-          <Edit2 size={18} />
+          <Edit2 size={20} />
           Edit Profile
         </Button>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
-      <div className="lg:col-span-1 space-y-6">
-          <ProfileSidebar setIsEditing={setIsEditing} />
-          
-          {/* Profile Insights */}
-          <Card className="p-4 md:p-6 border-orange-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl">
-            <div className="flex items-center gap-2 mb-4">
-              <Eye size={18} className="text-orange-500" />
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">Profile Insights</h3>
-            </div>
-            <div className="space-y-3">
-              <div className="flex justify-between items-center">
-                <span className="text-xs text-slate-500 dark:text-slate-400">Views this month</span>
-                <span className="text-sm font-bold text-orange-600">{Math.max(8, Math.floor(totalApps * 1.5 + 5))}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-xs text-slate-500 dark:text-slate-400">Profile completeness</span>
-                <span className="text-sm font-bold text-emerald-600">{profileStrength}%</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-xs text-slate-500 dark:text-slate-400">Trust level</span>
-                <span className="text-sm font-bold text-blue-600">
-                  {profileStrength >= 70 ? 'High' : profileStrength >= 40 ? 'Medium' : 'Building'}
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-xs text-slate-500 dark:text-slate-400">Skills listed</span>
-                <span className="text-sm font-bold text-indigo-600">{userSkills.length}</span>
-              </div>
-            </div>
-          </Card>
+        <div className="lg:col-span-1 space-y-6">
+          <ProfileSidebar 
+            setIsEditing={setIsEditing} 
+            totalApps={totalApps}
+            profileStrength={profileStrength}
+            userSkillsCount={userSkills.length}
+          />
         </div>
 
         <div className="lg:col-span-2 space-y-6 md:space-y-8">
@@ -194,10 +173,11 @@ export function ProfileManager() {
           </Card>
 
           <ExperienceSection experience={user?.resume?.experience} />
+          <PreferencesSection user={user} />
           <EducationSection education={user?.resume?.education} />
           <ProjectsSection projects={user?.resume?.projects} />
           <CertificationsSection certifications={user?.resume?.certifications} />
-          
+
           <SignOutCard className="mt-8" />
         </div>
       </div>

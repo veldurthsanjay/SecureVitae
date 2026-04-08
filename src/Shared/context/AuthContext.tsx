@@ -95,6 +95,13 @@ export interface Interview {
   type: 'technical' | 'hr' | 'final';
   status: 'scheduled' | 'completed' | 'cancelled';
   meetingLink?: string;
+  feedback?: {
+    technical: number;
+    communication: number;
+    culture: number;
+    notes: string;
+    decision: 'offer' | 'reject' | 'hold' | 'next_round';
+  };
 }
 
 export interface Message {
@@ -239,6 +246,7 @@ interface AuthContextType {
   addApplicantNote: (applicantId: string, note: string) => Promise<void>;
   rateApplicant: (applicantId: string, rating: number) => Promise<void>;
   scheduleInterview: (interview: Omit<Interview, 'id'>) => Promise<void>;
+  updateInterviewStatus: (interviewId: string, updates: Partial<Interview>) => Promise<void>;
   sendMessage: (message: Omit<Message, 'id' | 'timestamp' | 'read'>) => Promise<void>;
   deleteJob: (jobId: string) => Promise<void>;
   reportJob: (jobId: string, reason: string) => Promise<void>;
@@ -269,7 +277,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Hook integrations replacing monolithic logic
   const { jobs, addJob, updateJobStatus, deleteJob, reportJob } = useJobsProvider(user);
   const { applicants, updateApplicantStatus, addApplicantNote, rateApplicant, applyForJob } = useApplicantsProvider(user, jobs);
-  const { interviews, scheduleInterview } = useInterviewsProvider(user);
+  const { interviews, scheduleInterview, updateInterviewStatus } = useInterviewsProvider(user);
   const { messages, sendMessage } = useMessagesProvider(user);
   const { allUsers } = useAdminUsersProvider(user);
 
@@ -726,7 +734,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user, login, loginWithGoogle, logout, signup, setRole, submitVerification, submitSeekerVerification,
       updateVerificationStatus, updateProfile, sendVerificationEmail, checkEmailVerification, allUsers, jobs, applicants, interviews, messages,
       addJob, updateJobStatus, updateApplicantStatus, addApplicantNote, rateApplicant,
-      scheduleInterview, sendMessage, deleteJob, reportJob, applyForJob, toggleSaveJob,
+      scheduleInterview, updateInterviewStatus, sendMessage, deleteJob, reportJob, applyForJob, toggleSaveJob,
       adminBlockUser, adminDeleteUser, addPasswordToAccount, markVerificationCelebrationSeen
     }}>
       {!loading && children}

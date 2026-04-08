@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { collection, collectionGroup, onSnapshot, query, where, addDoc } from 'firebase/firestore';
+import { collection, collectionGroup, onSnapshot, query, where, addDoc, updateDoc, doc } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import type { Interview } from '../../context/AuthContext';
 
@@ -66,5 +66,16 @@ export function useInterviewsProvider(user: any) {
     }
   };
 
-  return { interviews, scheduleInterview };
+  const updateInterviewStatus = async (interviewId: string, updates: Partial<Interview>) => {
+    if (user && user.role === 'hr') {
+      try {
+        await updateDoc(doc(db, 'users', user.id, 'interviews', interviewId), cleanData(updates));
+      } catch (error) {
+        console.error('Error updating interview:', error);
+        throw error;
+      }
+    }
+  };
+
+  return { interviews, scheduleInterview, updateInterviewStatus };
 }

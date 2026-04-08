@@ -9,31 +9,41 @@ import { Button } from '../Shared/Button';
 export default function HRWaitingPage() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  
-  // Persist timer across refreshes
-  const [timeLeft, setTimeLeft] = useState(() => {
-    const saved = localStorage.getItem('verificationTimer');
-    return saved ? parseInt(saved, 10) : 600;
-  });
-
-  useEffect(() => {
-    localStorage.setItem('verificationTimer', timeLeft.toString());
-  }, [timeLeft]);
+  const [timeLeft, setTimeLeft] = useState(600);
 
   useEffect(() => {
     if (user?.verificationStatus === 'approved') {
-      localStorage.removeItem('verificationTimer');
+      localStorage.removeItem('hrVerificationExpiry');
       navigate('/hr/dashboard');
     }
   }, [user?.verificationStatus, navigate]);
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setTimeLeft(prev => {
-        if (prev <= 1) return 600; // Reset to 10 mins when reaching 0
-        return prev - 1;
-      });
-    }, 1000);
+    let expiry = localStorage.getItem('hrVerificationExpiry');
+    let targetTime = expiry ? parseInt(expiry, 10) : 0;
+    let now = Math.floor(Date.now() / 1000);
+
+    // Start from 10:00 when entering fresh or expired
+    if (!targetTime || targetTime <= now) {
+      targetTime = now + 600;
+      localStorage.setItem('hrVerificationExpiry', targetTime.toString());
+    }
+
+    const updateTimer = () => {
+      const currentNow = Math.floor(Date.now() / 1000);
+      let remaining = targetTime - currentNow;
+
+      if (remaining <= 0) {
+        targetTime = currentNow + 600;
+        localStorage.setItem('hrVerificationExpiry', targetTime.toString());
+        remaining = 600;
+      }
+      setTimeLeft(remaining);
+    };
+
+    updateTimer();
+    const timer = setInterval(updateTimer, 1000);
+    
     return () => clearInterval(timer);
   }, []);
 
