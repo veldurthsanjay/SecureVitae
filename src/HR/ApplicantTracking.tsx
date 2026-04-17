@@ -26,11 +26,16 @@ import {
   Link,
   XCircle,
   GraduationCap,
-  Sparkle
+  Sparkle,
+  ClipboardList,
+  Send,
+  CheckCheck
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../Shared/context/AuthContext';
 import { useRealtime, RealtimeApplication } from '../Shared/context/RealtimeContext';
+import { db } from '../Shared/lib/firebase';
+import { doc, updateDoc } from 'firebase/firestore';
 import { Card } from '../Shared/Card';
 import { Badge } from '../Shared/Badge';
 import { Button } from '../Shared/Button';
@@ -42,13 +47,14 @@ const columns: { id: RealtimeApplication['status'], label: string, color: string
   { id: 'applied', label: 'Applied', color: 'bg-blue-500' },
   { id: 'viewed', label: 'Viewed', color: 'bg-amber-500' },
   { id: 'shortlisted', label: 'Shortlisted', color: 'bg-indigo-500' },
+  { id: 'assignment', label: 'Assignment', color: 'bg-orange-500' },
   { id: 'interview', label: 'Interview', color: 'bg-purple-500' },
   { id: 'offer', label: 'Offer', color: 'bg-emerald-500' },
   { id: 'rejected', label: 'Rejected', color: 'bg-red-500' },
 ];
 
 export function ApplicantTracking() {
-  const { scheduleInterview, addApplicantNote, rateApplicant, jobs, allUsers } = useAuth();
+  const { scheduleInterview, addApplicantNote, rateApplicant, jobs, allUsers, sendAssignment } = useAuth();
   const { applications, updateStatus } = useRealtime();
   const [selectedApplicantId, setSelectedApplicantId] = useState<string | null>(null);
   const [selectedJobId, setSelectedJobId] = useState<string>('');
@@ -66,6 +72,9 @@ export function ApplicantTracking() {
 
   const [activeStatus, setActiveStatus] = useState<RealtimeApplication['status']>('applied');
   const [noteText, setNoteText] = useState('');
+  const [showAssignmentModal, setShowAssignmentModal] = useState(false);
+  const [assignmentForm, setAssignmentForm] = useState({ title: '', description: '', dueDate: '', submissionLink: '' });
+  const [isSendingAssignment, setIsSendingAssignment] = useState(false);
 
   // Auto-update to 'viewed' when HR selects an 'applied' applicant
   useEffect(() => {
@@ -102,9 +111,10 @@ export function ApplicantTracking() {
     try {
       const progressMap = {
         'applied': 0,
-        'viewed': 25,
-        'shortlisted': 50,
-        'interview': 75,
+        'viewed': 20,
+        'shortlisted': 40,
+        'assignment': 60,
+        'interview': 80,
         'offer': 100,
         'rejected': 0
       };
@@ -393,7 +403,7 @@ export function ApplicantTracking() {
 
                 {/* Real-time Progress Control for HR */}
                 {(selectedApplicant.status === 'viewed' || selectedApplicant.status === 'shortlisted' || selectedApplicant.status === 'interview') && (
-                  <Card className="p-4 sm:p-6 border-indigo-100 dark:border-slate-800 bg-indigo-50/10 dark:bg-slate-800/20 rounded-xl mb-8">
+                  <Card className="p-4 sm:p-6 border-indigo-100 dark:border-slate-800 bg-indigo-50/10 dark:bg-slate-800/20 rounded-xl mb-6">
                     <div className="flex items-center justify-between mb-4">
                       <h3 className="text-sm font-bold text-indigo-900 dark:text-indigo-400 uppercase tracking-wider flex items-center gap-2">
                         <TrendingUp size={16} /> Progress Control
@@ -421,34 +431,114 @@ export function ApplicantTracking() {
                   </Card>
                 )}
 
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8 md:mb-10">
-                  <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-lg md:rounded-xl">
-                    <p className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-1">Notice Period</p>
-                    <p className="font-bold text-slate-900 dark:text-white text-xs md:text-sm">{selectedApplicant.noticePeriod || 'Not specified'}</p>
+                {/* Technical Assignment Section */}
+                {selectedApplicant.status === 'shortlisted' && (
+                  <Card className="p-4 sm:p-6 border-orange-100 dark:border-orange-900/30 bg-orange-50/30 dark:bg-orange-900/10 rounded-xl mb-6">
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="text-sm font-bold text-orange-700 dark:text-orange-400 uppercase tracking-wider flex items-center gap-2">
+                        <ClipboardList size={16} /> Technical Assignment
+                      </h3>
+                      {selectedApplicant.assignment ? (
+                        <span className={`text-[10px] font-black uppercase px-2 py-1 rounded-full ${
+                          selectedApplicant.assignment.status === 'submitted' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' :
+                          selectedApplicant.assignment.status === 'reviewed' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' :
+                          'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400'
+                        }`}>
+                          {selectedApplicant.assignment.status === 'submitted' ? '✓ Submitted' :
+                           selectedApplicant.assignment.status === 'reviewed' ? '✓ Reviewed' : '⏳ Pending'}
+                        </span>
+                      ) : null}
+                    </div>
+
+                    {selectedApplicant.assignment ? (
+                      <div className="space-y-3">
+                        <div className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-orange-100 dark:border-orange-900/20">
+                          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Title</p>
+                          <p className="text-sm font-bold text-slate-800 dark:text-white">{selectedApplicant.assignment.title}</p>
+                        </div>
+                        <div className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-orange-100 dark:border-orange-900/20">
+                          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Description</p>
+                          <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{selectedApplicant.assignment.description}</p>
+                        </div>
+                        {selectedApplicant.assignment.dueDate && (
+                          <div className="flex items-center gap-2 text-sm">
+                            <Clock size={14} className="text-orange-500" />
+                            <span className="text-slate-600 dark:text-slate-300 font-medium">Due: {selectedApplicant.assignment.dueDate}</span>
+                          </div>
+                        )}
+                        {selectedApplicant.assignment.submissionUrl && (
+                          <div className="p-4 bg-emerald-50 dark:bg-emerald-900/10 border border-emerald-100 dark:border-emerald-900/30 rounded-xl">
+                            <p className="text-xs font-bold text-emerald-600 uppercase tracking-wider mb-2 flex items-center gap-1.5"><Send size={12} /> Candidate Submitted Work</p>
+                            <a href={selectedApplicant.assignment.submissionUrl.startsWith('http') ? selectedApplicant.assignment.submissionUrl : `https://${selectedApplicant.assignment.submissionUrl}`} target="_blank" rel="noreferrer" className="text-sm text-emerald-700 dark:text-emerald-400 hover:underline font-bold break-all flex items-center gap-2">
+                              <ExternalLink size={14} /> View Candidate Solution
+                            </a>
+                            {selectedApplicant.assignment.status === 'submitted' && (
+                              <button
+                                onClick={async () => {
+                                  await updateDoc(doc(db, 'applicants', selectedApplicant.id), { 'assignment.status': 'reviewed' });
+                                }}
+                                className="mt-2 flex items-center gap-1.5 text-[10px] font-black uppercase text-emerald-700 bg-emerald-100 px-3 py-1.5 rounded-lg hover:bg-emerald-200 transition-colors"
+                              >
+                                <CheckCheck size={12} /> Mark as Reviewed
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <button
+                        onClick={() => setShowAssignmentModal(true)}
+                        className="w-full py-3 border-2 border-dashed border-orange-200 dark:border-orange-800/40 rounded-xl text-orange-500 hover:border-orange-400 hover:bg-orange-50 dark:hover:bg-orange-900/10 transition-all text-sm font-bold flex items-center justify-center gap-2"
+                      >
+                        <ClipboardList size={16} /> Send Technical Assignment
+                      </button>
+                    )}
+                  </Card>
+                )}
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4 mb-8 md:mb-10">
+                  <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800/50">
+                    <p className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-1">Total Exp</p>
+                    <p className="font-bold text-slate-900 dark:text-white text-xs md:text-sm">{selectedApplicant.yearsOfExperience || 'Not provided'}</p>
                   </div>
-                  <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-lg md:rounded-xl">
+                  <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800/50">
+                    <p className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-1">Notice Period</p>
+                    <p className="font-bold text-slate-900 dark:text-white text-xs md:text-sm">{selectedApplicant.noticePeriod || 'Immediate'}</p>
+                  </div>
+                  <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800/50">
                     <p className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-1">Current CTC</p>
                     <p className="font-bold text-slate-900 dark:text-white text-xs md:text-sm">
-                      {selectedApplicant.currentSalary ? (Math.round(Number(selectedApplicant.currentSalary)) || selectedApplicant.currentSalary) : 'Not specified'}
+                      {selectedApplicant.currentSalary ? (Math.round(Number(selectedApplicant.currentSalary)) || selectedApplicant.currentSalary) : 'N/A'}
                     </p>
                   </div>
-                  <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-lg md:rounded-xl">
+                  <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800/50">
                     <p className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-1">Expected CTC</p>
                     <p className="font-bold text-emerald-600 dark:text-emerald-400 text-xs md:text-sm">
-                      {selectedApplicant.expectedSalary ? (Math.round(Number(selectedApplicant.expectedSalary)) || selectedApplicant.expectedSalary) : 'Not specified'}
+                      {selectedApplicant.expectedSalary ? (Math.round(Number(selectedApplicant.expectedSalary)) || selectedApplicant.expectedSalary) : 'N/A'}
                     </p>
                   </div>
-                  <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-lg md:rounded-xl">
+                  <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800/50">
                     <p className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-1">Work Mode</p>
-                    <p className="font-bold text-indigo-600 dark:text-indigo-400 text-xs md:text-sm">{selectedApplicant.workModePreference || 'Any'}</p>
+                    <p className="font-bold text-indigo-600 dark:text-indigo-400 text-xs md:text-sm">{selectedApplicant.workModePreference || 'Remote'}</p>
                   </div>
-                  <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-lg md:rounded-xl">
+                  <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800/50">
                      <p className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-1">Languages</p>
-                     <p className="font-bold text-slate-900 dark:text-white text-xs md:text-sm truncate">{selectedApplicant.languageProficiency || 'English'}</p>
+                     <p className="font-bold text-slate-900 dark:text-white text-xs md:text-sm">{selectedApplicant.languageProficiency || 'Not Specified'}</p>
                   </div>
-                  <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-lg md:rounded-xl">
+                  <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800/50">
                     <p className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-1">Applied Date</p>
-                    <p className="font-bold text-slate-900 dark:text-white text-xs md:text-sm">{new Date(selectedApplicant.appliedAt).toLocaleDateString()}</p>
+                    <p className="font-bold text-slate-900 dark:text-white text-xs md:text-sm">
+                       {(() => {
+                          const raw = selectedApplicant.appliedAt;
+                          if (!raw) return 'Recently';
+                          const d = raw?.seconds ? new Date(raw.seconds * 1000) : new Date(raw);
+                          return isNaN(d.getTime()) ? 'Recently' : d.toLocaleDateString();
+                        })()}
+                    </p>
+                  </div>
+                  <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800/50">
+                    <p className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-1">Location</p>
+                    <p className="font-bold text-slate-900 dark:text-white text-xs md:text-sm">{selectedApplicant.location || 'Not Specified'}</p>
                   </div>
                 </div>
 
@@ -559,6 +649,61 @@ export function ApplicantTracking() {
                     </section>
                   )}
 
+                  {selectedApplicant.projects && selectedApplicant.projects.length > 0 && typeof selectedApplicant.projects !== 'string' && (
+                    <section>
+                      <h3 className="text-base md:text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+                        <Zap size={20} className="text-emerald-600" />
+                        Key Projects
+                      </h3>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {selectedApplicant.projects.map((proj: any, i: number) => (
+                          <div key={i} className="p-5 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl shadow-sm">
+                            <div className="flex justify-between items-start mb-2">
+                               <h4 className="font-bold text-slate-800 dark:text-white text-sm">{proj.title}</h4>
+                               {proj.link && (
+                                 <a href={proj.link} target="_blank" rel="noreferrer" className="text-emerald-600 hover:text-emerald-700">
+                                   <ExternalLink size={14} />
+                                 </a>
+                               )}
+                            </div>
+                            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">{proj.description}</p>
+                            {proj.technologies && (
+                              <div className="flex flex-wrap gap-1.5 mt-3">
+                                {proj.technologies.split(',').map((tech: string, j: number) => (
+                                  <span key={j} className="px-2 py-0.5 bg-slate-50 dark:bg-slate-800 text-[9px] font-bold text-slate-500 rounded-md">
+                                    {tech.trim()}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  )}
+
+                  {selectedApplicant.certifications && selectedApplicant.certifications.length > 0 && typeof selectedApplicant.certifications !== 'string' && (
+                    <section>
+                      <h3 className="text-base md:text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+                        <Award size={20} className="text-emerald-600" />
+                        Certifications
+                      </h3>
+                      <div className="space-y-3">
+                        {selectedApplicant.certifications.map((cert: any, i: number) => (
+                          <div key={i} className="flex items-center gap-4 p-4 bg-emerald-50/30 dark:bg-emerald-900/10 border border-emerald-100/50 dark:border-emerald-900/20 rounded-2xl">
+                             <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 flex items-center justify-center text-emerald-600 shadow-sm">
+                               <Award size={20} />
+                             </div>
+                             <div>
+                               <h4 className="text-sm font-bold text-slate-800 dark:text-white">{cert.name}</h4>
+                               <p className="text-xs text-slate-500 dark:text-slate-400">{cert.issuer} • {cert.year}</p>
+                             </div>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  )}
+
                   <section>
                     <h3 className="text-base md:text-lg font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
                       <ExternalLink size={20} className="text-emerald-600" />
@@ -567,10 +712,22 @@ export function ApplicantTracking() {
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-700">
                         <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Resume File</p>
-                        <p className="text-sm font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                          <Download size={14} className="text-emerald-600" />
-                          {selectedApplicant.resumeFileName || 'profile-resume.pdf'}
-                        </p>
+                        {selectedApplicant.resumeUrl ? (
+                          <a 
+                            href={selectedApplicant.resumeUrl} 
+                            target="_blank" 
+                            rel="noreferrer"
+                            className="text-sm font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-2"
+                          >
+                            <Download size={14} />
+                            {selectedApplicant.resumeFileName || 'Download Resume'}
+                          </a>
+                        ) : (
+                          <p className="text-sm font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2 opacity-60">
+                            <FileText size={14} className="text-slate-400" />
+                            {selectedApplicant.resumeFileName || 'No resume link provided'}
+                          </p>
+                        )}
                       </div>
                       <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-700">
                         <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Phone</p>
@@ -641,7 +798,7 @@ export function ApplicantTracking() {
                       variant="secondary" 
                       className="flex-1 py-3 md:py-4 rounded-xl md:rounded-2xl font-bold text-sm md:text-base"
                       onClick={() => {
-                        updateStatus(selectedApplicant.id, 'shortlisted', 50);
+                        updateStatus(selectedApplicant.id, 'shortlisted', 40);
                         alert('Candidate shortlisted!');
                       }}
                     >
@@ -650,9 +807,17 @@ export function ApplicantTracking() {
                   ) : selectedApplicant.status === 'shortlisted' ? (
                     <Button 
                       variant="secondary" 
-                      className="flex-1 py-3 md:py-4 rounded-xl md:rounded-2xl font-bold text-sm md:text-base"
+                      className="flex-1 py-3 md:py-4 rounded-xl md:rounded-2xl font-bold text-sm md:text-base bg-orange-600 hover:bg-orange-700"
+                      onClick={() => setShowAssignmentModal(true)}
+                    >
+                      Send Assignment
+                    </Button>
+                  ) : selectedApplicant.status === 'assignment' ? (
+                    <Button 
+                      variant="secondary" 
+                      className="flex-1 py-3 md:py-4 rounded-xl md:rounded-2xl font-bold text-sm md:text-base bg-indigo-600 hover:bg-indigo-700"
                       onClick={() => {
-                        updateStatus(selectedApplicant.id, 'interview', 75);
+                        updateStatus(selectedApplicant.id, 'interview', 80);
                         alert('Interview stage started!');
                       }}
                     >
@@ -661,7 +826,7 @@ export function ApplicantTracking() {
                   ) : selectedApplicant.status === 'interview' ? (
                     <Button 
                       variant="secondary" 
-                      className="flex-1 py-3 md:py-4 rounded-xl md:rounded-2xl font-bold text-sm md:text-base bg-indigo-600 hover:bg-indigo-700"
+                      className="flex-1 py-3 md:py-4 rounded-xl md:rounded-2xl font-bold text-sm md:text-base bg-emerald-600 hover:bg-emerald-700"
                       onClick={() => {
                         updateStatus(selectedApplicant.id, 'offer', 100);
                         alert('Offer stage started!');
@@ -689,6 +854,106 @@ export function ApplicantTracking() {
                   )}
                 </div>
               </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Assignment Compose Modal */}
+      <AnimatePresence>
+        {showAssignmentModal && selectedApplicant && (
+          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setShowAssignmentModal(false)}
+              className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
+            />
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl shadow-2xl p-6 space-y-5"
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center">
+                    <ClipboardList size={20} className="text-orange-600 dark:text-orange-400" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-slate-900 dark:text-white">Send Technical Assignment</h3>
+                    <p className="text-xs text-slate-400">To: {selectedApplicant.name}</p>
+                  </div>
+                </div>
+                <button onClick={() => setShowAssignmentModal(false)}>
+                  <XCircle size={22} className="text-slate-300 hover:text-slate-500" />
+                </button>
+              </div>
+
+              <div className="space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Assignment Title *</label>
+                  <input
+                    value={assignmentForm.title}
+                    onChange={(e) => setAssignmentForm(f => ({ ...f, title: e.target.value }))}
+                    placeholder="e.g. Build a REST API in Node.js"
+                    className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500 text-sm dark:text-white transition-all"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Task Description *</label>
+                  <textarea
+                    value={assignmentForm.description}
+                    onChange={(e) => setAssignmentForm(f => ({ ...f, description: e.target.value }))}
+                    rows={4}
+                    placeholder="Describe the scope, objectives, and expected deliverables..."
+                    className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500 text-sm dark:text-white transition-all resize-none"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Due Date</label>
+                    <input
+                      type="date"
+                      value={assignmentForm.dueDate}
+                      onChange={(e) => setAssignmentForm(f => ({ ...f, dueDate: e.target.value }))}
+                      className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-orange-500/30 text-sm dark:text-white transition-all"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Submission URL</label>
+                    <input
+                      value={assignmentForm.submissionLink}
+                      onChange={(e) => setAssignmentForm(f => ({ ...f, submissionLink: e.target.value }))}
+                      placeholder="GitHub, Drive..."
+                      className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-orange-500/30 text-sm dark:text-white transition-all"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <button
+                disabled={!assignmentForm.title || !assignmentForm.description || isSendingAssignment}
+                onClick={async () => {
+                  if (!assignmentForm.title || !assignmentForm.description) return;
+                  setIsSendingAssignment(true);
+                  try {
+                    await sendAssignment(selectedApplicant.id, assignmentForm);
+                    updateStatus(selectedApplicant.id, 'assignment', 60);
+                    setShowAssignmentModal(false);
+                    setAssignmentForm({ title: '', description: '', dueDate: '', submissionLink: '' });
+                  } catch (e) {
+                    alert('Failed to send assignment');
+                  } finally {
+                    setIsSendingAssignment(false);
+                  }
+                }}
+                className="w-full py-3 bg-orange-600 hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all"
+              >
+                <Send size={16} />
+                {isSendingAssignment ? 'Sending...' : 'Send Assignment'}
+              </button>
             </motion.div>
           </div>
         )}

@@ -38,8 +38,25 @@ export function DashboardOverview() {
     { label: 'Shortlisted', value: applications.filter(a => a.status === 'shortlisted').length, trend: '+Realtime', up: true, icon: TrendingUp, color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-50 dark:bg-emerald-900/20' },
   ];
 
+  const getDisplayName = () => {
+    if (user?.name) return user.name.split(' ')[0];
+    const emailHandle = user?.email?.split('@')[0] || 'Recruiter';
+    return emailHandle.charAt(0).toUpperCase() + emailHandle.slice(1);
+  };
+
   return (
     <div className="space-y-6 md:space-y-8">
+      <div className="mb-2">
+        <h2 className="text-lg md:text-2xl lg:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
+          Welcome back, {getDisplayName()}!
+        </h2>
+        <p className="text-xs md:text-base text-slate-500 dark:text-slate-400 mt-1 font-medium">
+          {isVerified 
+            ? "Your organization is verified. All your job postings are live and trusted."
+            : "Complete your organization's verification to unlock full recruitment potential."}
+        </p>
+      </div>
+
       {isVerified ? (
         <div className="p-4 bg-emerald-50/50 dark:bg-emerald-900/10 border border-emerald-100 dark:border-emerald-800/30 rounded-2xl flex items-center justify-between">
           <div className="flex items-center gap-3">

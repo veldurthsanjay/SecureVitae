@@ -16,12 +16,24 @@ export default function SignupPage() {
   const { signup, loginWithGoogle, addPasswordToAccount } = useAuth() as any;
   const navigate = useNavigate();
 
+  const handleRedirection = (user: any) => {
+    if (!user.role) {
+      navigate('/portal-entry');
+    } else if (!user.isEmailVerified && user.role !== 'admin') {
+      navigate('/verify-email');
+    } else {
+      if (user.role === 'hr') navigate('/hr/dashboard');
+      else if (user.role === 'jobseeker') navigate('/job-seeker/dashboard');
+      else if (user.role === 'admin') navigate('/admin/dashboard');
+    }
+  };
+
   const handleGoogleLogin = async () => {
     setError(null);
     try {
       const loggedInUser = await loginWithGoogle();
       if (loggedInUser) {
-        navigate('/role-selection');
+        handleRedirection(loggedInUser);
       }
     } catch (err: any) {
       setError(err.message || 'Google sign in failed');
@@ -37,7 +49,8 @@ export default function SignupPage() {
     try {
       const newUser = await signup(email, password);
       if (newUser) {
-        navigate('/role-selection');
+        // After successful email signup, always go to verification.
+        navigate('/verify-email');
       }
     } catch (err: any) {
       if (err.message === 'This email is already registered. Please use "Continue with Google" to log in.') {
@@ -57,7 +70,7 @@ export default function SignupPage() {
     try {
       await loginWithGoogle();
       await addPasswordToAccount(password);
-      navigate('/role-selection');
+      navigate('/');
     } catch (err: any) {
       setError(err.message || 'Failed to verify and link account');
       setIsSubmitting(false);

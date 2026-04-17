@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   Briefcase, MapPin, Calendar, CheckCircle2, Eye, Award,
   XCircle, Gift, ChevronDown, ChevronUp, FileText, Phone,
-  Clock, Sparkles, User
+  Clock, Sparkles, User, ClipboardList, Send, ExternalLink
 } from 'lucide-react';
 import { Card } from '../Shared/Card';
 import { Badge } from '../Shared/Badge';
@@ -12,11 +12,12 @@ import { useAuth } from '../Shared/context/AuthContext';
 
 // Status pipeline steps (rejected/offer are terminal states shown separately)
 const PIPELINE_STEPS = [
-  { id: 'applied',     label: 'Applied',     icon: CheckCircle2 },
-  { id: 'viewed',      label: 'Viewed',      icon: Eye },
-  { id: 'shortlisted', label: 'Shortlisted', icon: Award },
-  { id: 'interview',   label: 'Interview',   icon: Calendar },
-  { id: 'offer',       label: 'Offer',       icon: Gift },
+  { id: 'applied',     label: 'Applied',      icon: CheckCircle2 },
+  { id: 'viewed',      label: 'Viewed',       icon: Eye },
+  { id: 'shortlisted', label: 'Shortlisted',  icon: Award },
+  { id: 'assignment',  label: 'Assignment',   icon: ClipboardList },
+  { id: 'interview',   label: 'Interview',    icon: Calendar },
+  { id: 'offer',       label: 'Offer',        icon: Gift },
 ];
 
 function getStepIndex(status: string): number {
@@ -47,8 +48,10 @@ function formatDate(ts: any): string {
 }
 
 export function ApplicationsTracker() {
-  const { applicants, jobs, user } = useAuth();
+  const { applicants, jobs, user, submitAssignment } = useAuth();
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [submissionUrls, setSubmissionUrls] = useState<Record<string, string>>({});
+  const [submitting, setSubmitting] = useState<string | null>(null);
 
   // Only show current user's applications
   const myApplications = applicants
@@ -102,9 +105,18 @@ export function ApplicationsTracker() {
           const stepIndex = isRejected ? -1 : getStepIndex(app.status);
           const isExpanded = expanded === app.id;
 
+          // Progress bar: when in assignment stage, refine based on submission
+          const isAssignmentStage = app.status === 'assignment';
+          const assignmentStepRefinement = (isAssignmentStage && app.assignment)
+            ? (app.assignment.status === 'submitted' || app.assignment.status === 'reviewed' ? 3.5 : 3)
+            : null;
+          const effectiveStep = assignmentStepRefinement !== null
+            ? assignmentStepRefinement
+            : (isRejected ? -1 : getStepIndex(app.status));
+
           // Progress bar width: prefer app.progress from HR, fallback to step-based
           const progressPct = isRejected ? 0 : 
-            (app.progress !== undefined ? app.progress : Math.round((stepIndex / (PIPELINE_STEPS.length - 1)) * 100));
+            (app.progress !== undefined ? app.progress : Math.round((effectiveStep / (PIPELINE_STEPS.length - 1)) * 100));
 
           return (
             <motion.div
@@ -235,6 +247,44 @@ export function ApplicationsTracker() {
                   )}
 
                   {/* Expandable details */}
+
+                  {/* Assignment Banner — shown prominently when in assignment stage */}
+                  {app.assignment && (app.status === 'shortlisted' || app.status === 'assignment') && (
+                    <div className={`mb-4 p-4 rounded-2xl border flex items-start gap-3 ${
+                      app.assignment.status === 'submitted' ? 'bg-blue-50 dark:bg-blue-900/10 border-blue-200 dark:border-blue-900/30' :
+                      app.assignment.status === 'reviewed' ? 'bg-emerald-50 dark:bg-emerald-900/10 border-emerald-200 dark:border-emerald-900/30' :
+                      'bg-orange-50 dark:bg-orange-900/10 border-orange-200 dark:border-orange-900/30'
+                    }`}>
+                      <ClipboardList size={20} className={`shrink-0 mt-0.5 ${
+                        app.assignment.status === 'submitted' ? 'text-blue-500' :
+                        app.assignment.status === 'reviewed' ? 'text-emerald-500' : 'text-orange-500'
+                      }`} />
+                      <div className="flex-1 min-w-0">
+                        <p className={`text-sm font-bold ${
+                          app.assignment.status === 'submitted' ? 'text-blue-700 dark:text-blue-400' :
+                          app.assignment.status === 'reviewed' ? 'text-emerald-700 dark:text-emerald-400' : 'text-orange-700 dark:text-orange-400'
+                        }`}>
+                          {app.assignment.status === 'submitted' ? '✓ Assignment Submitted' :
+                           app.assignment.status === 'reviewed' ? '✓ Assignment Reviewed by HR' :
+                           '📋 Action Required: Technical Assignment Received'}
+                        </p>
+                        <p className="text-xs text-slate-500 mt-1 font-medium">{app.assignment.title}</p>
+                        {app.assignment.dueDate && app.assignment.status === 'pending' && (
+                          <p className="text-[10px] text-orange-500 font-bold mt-1 flex items-center gap-1">
+                            <Clock size={10} /> Due: {app.assignment.dueDate}
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        onClick={() => setExpanded(app.id)}
+                        className="text-[10px] font-black uppercase px-2 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-emerald-600 transition-colors shrink-0"
+                      >
+                        {app.assignment.status === 'pending' ? 'Submit →' : 'View'}
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Expandable details */}
                   <button
                     onClick={() => setExpanded(isExpanded ? null : app.id)}
                     className="flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
@@ -290,6 +340,89 @@ export function ApplicationsTracker() {
                                 <Sparkles size={11} /> AI Match Insight
                               </p>
                               <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{app.aiInsights}</p>
+                            </div>
+                          )}
+
+                          {/* Technical Assignment Details */}
+                          {app.assignment && (
+                            <div className="sm:col-span-2 space-y-4">
+                              <div className="flex items-center gap-2">
+                                <ClipboardList size={16} className="text-orange-500" />
+                                <p className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">Technical Assignment</p>
+                                <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full ${
+                                  app.assignment.status === 'submitted' ? 'bg-blue-100 text-blue-700' :
+                                  app.assignment.status === 'reviewed' ? 'bg-emerald-100 text-emerald-700' :
+                                  'bg-orange-100 text-orange-700'
+                                }`}>
+                                  {app.assignment.status}
+                                </span>
+                              </div>
+                              <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800 space-y-3">
+                                <div>
+                                  <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Title</p>
+                                  <p className="text-sm font-bold text-slate-800 dark:text-white">{app.assignment.title}</p>
+                                </div>
+                                <div>
+                                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5 flex items-center gap-1.5"><FileText size={10} /> Recruiter Instructions</p>
+                                  <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line bg-white/50 dark:bg-slate-900/50 p-3 rounded-lg border border-slate-100 dark:border-slate-800">{app.assignment.description}</p>
+                                </div>
+                                {app.assignment.dueDate && (
+                                  <div className="flex items-center gap-2 text-sm">
+                                    <Clock size={14} className="text-orange-500" />
+                                    <span className="text-slate-600 dark:text-slate-300 font-semibold">Deadline: {app.assignment.dueDate}</span>
+                                  </div>
+                                )}
+                                {app.assignment.submissionLink && (
+                                  <a href={app.assignment.submissionLink.startsWith('http') ? app.assignment.submissionLink : `https://${app.assignment.submissionLink}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-sm text-emerald-600 hover:underline font-bold bg-emerald-50 dark:bg-emerald-900/20 px-3 py-2 rounded-lg border border-emerald-100 dark:border-emerald-800/40 w-fit">
+                                    <ExternalLink size={14} /> View Reference / Detailed Brief
+                                  </a>
+                                )}
+                              </div>
+
+                              {/* Submission Form */}
+                              {app.assignment.status === 'pending' && (
+                                <div className="space-y-3 bg-emerald-50/30 dark:bg-emerald-900/10 p-4 rounded-xl border border-emerald-100 dark:border-emerald-900/30">
+                                  <label className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-widest flex items-center gap-1.5">
+                                    <Send size={10} /> Your Solution Link
+                                  </label>
+                                  <div className="flex gap-2">
+                                    <input
+                                      value={submissionUrls[app.id] || ''}
+                                      onChange={(e) => setSubmissionUrls(prev => ({ ...prev, [app.id]: e.target.value }))}
+                                      placeholder="Paste your GitHub, Google Drive, or personal link here..."
+                                      className="flex-1 px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 text-sm dark:text-white transition-all shadow-sm"
+                                    />
+                                    <button
+                                      disabled={!submissionUrls[app.id] || submitting === app.id}
+                                      onClick={async () => {
+                                        if (!submissionUrls[app.id]) return;
+                                        setSubmitting(app.id);
+                                        try {
+                                          await submitAssignment(app.id, submissionUrls[app.id]);
+                                          setSubmissionUrls(prev => ({ ...prev, [app.id]: '' }));
+                                          alert('Assignment submitted successfully!');
+                                        } catch (err) {
+                                          alert('Failed to submit assignment. Please try again.');
+                                        } finally {
+                                          setSubmitting(null);
+                                        }
+                                      }}
+                                      className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white rounded-xl transition-all font-bold text-sm shadow-lg shadow-emerald-600/20"
+                                    >
+                                      {submitting === app.id ? 'Sending...' : 'Submit Work'}
+                                    </button>
+                                  </div>
+                                  <p className="text-[10px] text-slate-400 font-medium">Please ensure the link is public or accessible to the hiring team.</p>
+                                </div>
+                              )}
+
+                              {/* Already submitted */}
+                              {(app.assignment.status === 'submitted' || app.assignment.status === 'reviewed') && app.assignment.submissionUrl && (
+                                <div className="p-3 bg-blue-50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-900/30 rounded-xl">
+                                  <p className="text-xs font-bold text-blue-600 uppercase tracking-wider mb-1">Your Submission</p>
+                                  <a href={app.assignment.submissionUrl} target="_blank" rel="noreferrer" className="text-sm text-blue-600 hover:underline font-bold break-all">{app.assignment.submissionUrl}</a>
+                                </div>
+                              )}
                             </div>
                           )}
                           

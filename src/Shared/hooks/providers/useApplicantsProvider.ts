@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { collection, onSnapshot, getDoc, doc, updateDoc, Timestamp, addDoc, query, where, getDocs } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import type { Applicant, Job } from '../../context/AuthContext';
+import { sendJobApplicationEmail } from '../../lib/emailService';
 
 const cleanData = (data: any) => {
   const clean: any = {};
@@ -104,6 +105,53 @@ export function useApplicantsProvider(user: any, jobs: Job[]) {
     }
   };
 
+  const sendAssignment = async (applicantId: string, assignment: {
+    title: string;
+    description: string;
+    dueDate?: string;
+    submissionLink?: string;
+  }) => {
+    if (user && user.role === 'hr') {
+      try {
+        const { Timestamp } = await import('firebase/firestore');
+        await updateDoc(doc(db, 'applicants', applicantId), cleanData({
+          assignment: {
+            ...assignment,
+            sentAt: Timestamp.now(),
+            status: 'pending',
+          }
+        }));
+      } catch (error) {
+        console.error('Error sending assignment:', error);
+        throw error;
+      }
+    }
+  };
+
+  const submitAssignment = async (applicantId: string, submissionUrl: string) => {
+    if (user && user.role === 'jobseeker') {
+      try {
+        const { Timestamp } = await import('firebase/firestore');
+        const applicantRef = doc(db, 'applicants', applicantId);
+        const snap = await getDoc(applicantRef);
+        if (snap.exists()) {
+          const currentAssignment = snap.data().assignment || {};
+          await updateDoc(applicantRef, cleanData({
+            assignment: {
+              ...currentAssignment,
+              submissionUrl,
+              submittedAt: Timestamp.now(),
+              status: 'submitted',
+            }
+          }));
+        }
+      } catch (error) {
+        console.error('Error submitting assignment:', error);
+        throw error;
+      }
+    }
+  };
+
   const rateApplicant = async (applicantId: string, rating: number) => {
     if (user && user.role === 'hr') {
       try {
@@ -198,11 +246,15 @@ export function useApplicantsProvider(user: any, jobs: Job[]) {
           currentTitle: applicationData.currentTitle || user.headline || '',
           coverLetter: applicationData.coverLetter || '',
           resumeFileName: applicationData.resumeFileName || '',
+          resumeUrl: applicationData.resumeUrl || user.resume?.resumeUrl || '',
           linkedinUrl: applicationData.linkedinUrl || '',
           portfolioUrl: applicationData.portfolioUrl || '',
           noticePeriod: applicationData.noticePeriod || '',
           currentSalary: applicationData.currentSalary || '',
           expectedSalary: applicationData.expectedSalary || '',
+          yearsOfExperience: applicationData.yearsOfExperience || '',
+          languageProficiency: applicationData.languageProficiency || '',
+          workModePreference: applicationData.workModePreference || '',
           screeningAnswers: applicationData.screeningAnswers || [],
           skills: applicationData.skills || user.resume?.skills || [],
           experience: applicationData.experience || user.resume?.experience || [],
@@ -224,6 +276,9 @@ export function useApplicantsProvider(user: any, jobs: Job[]) {
         };
 
         await addDoc(collection(db, 'applicants'), cleanData(newApplicant));
+        
+        // TRIGGER: Inform the candidate about their application
+        sendJobApplicationEmail(newApplicant.email, newApplicant.name, newApplicant.jobTitle, newApplicant.companyName);
 
       } catch (error: any) {
         console.error('Error detail in applyForJob:', error);
@@ -232,5 +287,5 @@ export function useApplicantsProvider(user: any, jobs: Job[]) {
     }
   };
 
-  return { applicants, updateApplicantStatus, addApplicantNote, rateApplicant, applyForJob };
+  return { applicants, updateApplicantStatus, addApplicantNote, rateApplicant, applyForJob, sendAssignment, submitAssignment };
 }

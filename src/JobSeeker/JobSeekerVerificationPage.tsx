@@ -13,7 +13,8 @@ import {
   Award,
   Upload,
   FileImage,
-  Trash2
+  Trash2,
+  AlertCircle
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../Shared/context/AuthContext';
@@ -417,6 +418,10 @@ export default function JobSeekerVerificationPage() {
                   <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
                     <Award size={16} className="text-rose-600" /> Top Professional Certification
                   </label>
+                  <div className="px-3 py-1 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 rounded-lg flex items-center gap-2">
+                    <AlertCircle size={12} className="text-amber-600 dark:text-amber-500" />
+                    <span className="text-[10px] font-bold text-amber-600 dark:text-amber-500 uppercase tracking-tight">Proof of Certification is Mandatory for Audit</span>
+                  </div>
                   {formData.certification.proofImage && (
                     <button 
                       type="button"

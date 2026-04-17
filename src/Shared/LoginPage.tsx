@@ -16,12 +16,33 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
+  React.useEffect(() => {
+    // Check if the user was just kicked out due to a block
+    const errorType = sessionStorage.getItem('auth_error_type');
+    if (errorType === 'account-blocked') {
+      setError('Administrative Notice: Your access to the SecureVitae platform has been suspended. Please check your official email for a formal notice or contact our support team for assistance.');
+      sessionStorage.removeItem('auth_error_type');
+    }
+  }, []);
+
+  const handleRedirection = (user: any) => {
+    if (!user.role) {
+      navigate('/portal-entry');
+    } else if (!user.isEmailVerified && user.role !== 'admin') {
+      navigate('/verify-email');
+    } else {
+      if (user.role === 'hr') navigate('/hr/dashboard');
+      else if (user.role === 'jobseeker') navigate('/job-seeker/dashboard');
+      else if (user.role === 'admin') navigate('/admin/dashboard');
+    }
+  };
+
   const handleGoogleLogin = async () => {
     setError(null);
     try {
       const loggedInUser = await loginWithGoogle();
       if (loggedInUser) {
-        navigate('/role-selection');
+        handleRedirection(loggedInUser);
       }
     } catch (err: any) {
       setError(err.message || 'Google sign in failed');
@@ -36,7 +57,7 @@ export default function LoginPage() {
     try {
       const loggedInUser = await login(email, password);
       if (loggedInUser) {
-        navigate('/role-selection');
+        handleRedirection(loggedInUser);
       }
     } catch (err: any) {
       setError(err.message || 'Failed to sign in');

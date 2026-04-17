@@ -174,6 +174,14 @@ export default function HRWaitingPage() {
                 <p className="text-slate-400 dark:text-slate-500 font-medium">Your Role</p>
                 <p className="font-bold text-slate-800 dark:text-slate-200">{user.companyDetails.hrRole}</p>
               </div>
+              <div className="space-y-1">
+                <p className="text-slate-400 dark:text-slate-500 font-medium">Location</p>
+                <p className="font-bold text-slate-800 dark:text-slate-200">{user.companyDetails.location || "Not Set"}</p>
+              </div>
+              <div className="space-y-1 col-span-full">
+                <p className="text-slate-400 dark:text-slate-500 font-medium">About Organization</p>
+                <p className="text-slate-600 dark:text-slate-300 leading-relaxed text-sm italic">{user.companyDetails.about || "No description provided."}</p>
+              </div>
             </div>
           </div>
 

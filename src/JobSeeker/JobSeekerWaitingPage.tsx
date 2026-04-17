@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { ShieldCheck, Clock, ArrowLeft, CheckCircle, RefreshCcw, Sparkles, Linkedin, AlertCircle, Briefcase, GraduationCap, Award, User, ExternalLink } from 'lucide-react';
+import { ShieldCheck, Clock, ArrowLeft, CheckCircle, RefreshCcw, Sparkles, Linkedin, Github, Globe, AlertCircle, Briefcase, GraduationCap, Award, User, ExternalLink } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../Shared/context/AuthContext';
 import { Button } from '../Shared/Button';
@@ -161,9 +161,25 @@ export default function JobSeekerWaitingPage() {
               <div className="space-y-1">
                 <p className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-2"><Linkedin size={14}/> LinkedIn</p>
                 <p className="font-bold text-slate-800 dark:text-slate-200 truncate">
-                  <a href={details.linkedin} target="_blank" className="hover:text-emerald-500 flex items-center gap-1">View Profile <ExternalLink size={12}/></a>
+                  <a href={details.linkedin} target="_blank" rel="noopener noreferrer" className="hover:text-emerald-500 flex items-center gap-1">View Profile <ExternalLink size={12}/></a>
                 </p>
               </div>
+
+              <div className="space-y-1">
+                <p className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-2"><Github size={14}/> GitHub</p>
+                <p className="font-bold text-slate-800 dark:text-slate-200 truncate">
+                  <a href={details.github} target="_blank" rel="noopener noreferrer" className="hover:text-emerald-500 flex items-center gap-1">Open Repo <ExternalLink size={12}/></a>
+                </p>
+              </div>
+
+              {details.portfolio && (
+                <div className="space-y-1">
+                  <p className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-2"><Globe size={14}/> Portfolio</p>
+                  <p className="font-bold text-slate-800 dark:text-slate-200 truncate">
+                    <a href={details.portfolio} target="_blank" rel="noopener noreferrer" className="hover:text-emerald-500 flex items-center gap-1">Visit Site <ExternalLink size={12}/></a>
+                  </p>
+                </div>
+              )}
               
               <div className="space-y-1">
                 <p className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-2"><Briefcase size={14}/> Latest Role</p>

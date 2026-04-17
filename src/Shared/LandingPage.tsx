@@ -73,7 +73,18 @@ export default function LandingPage() {
   const { user } = useAuth();
 
   useEffect(() => {
-    if (user) navigate('/role-selection');
+    if (user) {
+      if (!user.role) {
+        navigate('/portal-entry');
+      } else if (!user.isEmailVerified && user.role !== 'admin') {
+        navigate('/verify-email');
+      } else {
+        // Direct to appropriate dashboard
+        if (user.role === 'hr') navigate('/hr/dashboard');
+        else if (user.role === 'jobseeker') navigate('/job-seeker/dashboard');
+        else if (user.role === 'admin') navigate('/admin/dashboard');
+      }
+    }
   }, [user, navigate]);
 
   useEffect(() => {
@@ -195,7 +206,7 @@ export default function LandingPage() {
           <Button
             size="lg"
             className="gap-2 group px-8 sm:px-10 py-3.5 sm:py-4 text-base sm:text-lg font-semibold transition-all duration-300 hover:shadow-xl hover:shadow-emerald-200/40 dark:hover:shadow-emerald-900/20 active:scale-[0.98] bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl w-full max-w-xs"
-            onClick={() => navigate('/login')}
+            onClick={() => navigate('/portal-entry')}
           >
             Get Started
             <ArrowRight size={20} className="group-hover:translate-x-2 transition-transform duration-300" />
@@ -223,7 +234,7 @@ export default function LandingPage() {
               <Button
                 size="lg"
                 className="gap-2.5 group px-10 py-4 text-lg font-semibold transition-all duration-300 hover:shadow-xl hover:shadow-emerald-200/40 dark:hover:shadow-emerald-900/30 active:scale-[0.98] rounded-xl"
-                onClick={() => navigate('/login')}
+                onClick={() => navigate('/portal-entry')}
               >
                 Get Started
                 <ArrowRight size={22} className="group-hover:translate-x-1.5 transition-transform duration-300" />

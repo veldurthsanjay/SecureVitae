@@ -78,17 +78,17 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           className={`p-4 rounded-2xl border flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm ${
-            user.verificationStatus === 'pending'
-              ? 'bg-blue-50 border-blue-100 dark:bg-blue-900/10 dark:border-blue-800'
+            user.verificationStatus === 'pending' || !user.verificationStatus || user.verificationStatus === 'none'
+              ? 'bg-amber-50 border-amber-100 dark:bg-amber-900/10 dark:border-amber-800'
               : user.verificationStatus === 'rejected'
                 ? 'bg-rose-50 border-rose-100 dark:bg-rose-900/10 dark:border-rose-800'
-                : 'bg-amber-50 border-amber-100 dark:bg-amber-900/10 dark:border-amber-800'
+                : 'bg-emerald-50 border-emerald-100 dark:bg-emerald-900/10 dark:border-emerald-800'
           }`}
         >
           <div className="flex items-center gap-4">
             <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${
-              user.verificationStatus === 'pending' ? 'bg-blue-100 text-blue-600' : 
-              user.verificationStatus === 'rejected' ? 'bg-rose-100 text-rose-600' : 'bg-amber-100 text-amber-600'
+              user.verificationStatus === 'pending' || !user.verificationStatus || user.verificationStatus === 'none' ? 'bg-amber-100 text-amber-600' : 
+              user.verificationStatus === 'rejected' ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-600'
             }`}>
               <ShieldCheck size={24} />
             </div>

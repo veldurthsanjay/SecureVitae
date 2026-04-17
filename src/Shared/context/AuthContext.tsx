@@ -21,6 +21,7 @@ import {
 } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 import { mapAuthError } from '../lib/errors';
+import { sendWelcomeEmail, sendVerificationStatusEmail, sendAccountStatusEmail } from '../lib/emailService';
 
 import { useJobsProvider } from '../hooks/providers/useJobsProvider';
 import { useApplicantsProvider } from '../hooks/providers/useApplicantsProvider';
@@ -63,6 +64,7 @@ export interface Job {
   contactEmail?: string;
   contactPhone?: string;
   questions?: any[];
+  interviewSteps?: string[];
 }
 
 export interface Applicant {
@@ -71,7 +73,7 @@ export interface Applicant {
   hrId?: string;
   name: string;
   email: string;
-  status: 'applied' | 'viewed' | 'shortlisted' | 'interview' | 'offer' | 'rejected';
+  status: 'applied' | 'viewed' | 'shortlisted' | 'assignment' | 'interview' | 'offer' | 'rejected';
   matchScore: number;
   experience: string;
   skills: string[];
@@ -84,6 +86,16 @@ export interface Applicant {
   aiInsights?: string;
   suggestedQuestions?: string[];
   progress?: number;
+  assignment?: {
+    title: string;
+    description: string;
+    dueDate?: string;
+    submissionLink?: string;
+    sentAt?: any;
+    submittedAt?: any;
+    submissionUrl?: string;
+    status: 'pending' | 'submitted' | 'reviewed';
+  };
 }
 
 export interface Interview {
@@ -256,6 +268,8 @@ interface AuthContextType {
   adminBlockUser: (userId: string, isBlocked: boolean) => Promise<void>;
   addPasswordToAccount: (pwd: string) => Promise<void>;
   markVerificationCelebrationSeen: () => Promise<void>;
+  sendAssignment: (applicantId: string, assignment: { title: string; description: string; dueDate?: string; submissionLink?: string; }) => Promise<void>;
+  submitAssignment: (applicantId: string, submissionUrl: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -273,10 +287,13 @@ const cleanData = (data: any) => {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [pendingRole, setPendingRole] = useState<UserRole>(() => {
+    return (sessionStorage.getItem('sv_pending_role') as UserRole) || null;
+  });
 
   // Hook integrations replacing monolithic logic
   const { jobs, addJob, updateJobStatus, deleteJob, reportJob } = useJobsProvider(user);
-  const { applicants, updateApplicantStatus, addApplicantNote, rateApplicant, applyForJob } = useApplicantsProvider(user, jobs);
+  const { applicants, updateApplicantStatus, addApplicantNote, rateApplicant, applyForJob, sendAssignment, submitAssignment } = useApplicantsProvider(user, jobs);
   const { interviews, scheduleInterview, updateInterviewStatus } = useInterviewsProvider(user);
   const { messages, sendMessage } = useMessagesProvider(user);
   const { allUsers } = useAdminUsersProvider(user);
@@ -296,6 +313,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             if (userData.blocked) {
               await signOut(auth);
               setUser(null);
+              // Store a flag so the Login page can show a specific message
+              sessionStorage.setItem('auth_error_type', 'account-blocked');
             } else if (isAdmin && userData.role !== 'admin') {
               const updatedAdmin: User = { ...userData, role: 'admin', verificationStatus: 'approved', id: firebaseUser.uid, isEmailVerified: firebaseUser.emailVerified };
               try {
@@ -431,12 +450,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         id: firebaseUser.uid,
         email: firebaseUser.email!,
         name: firebaseUser.displayName || '',
-        role: isAdmin ? 'admin' : null,
+        role: isAdmin ? 'admin' : (pendingRole || null),
         verificationStatus: isAdmin ? 'approved' : 'none',
         isEmailVerified: firebaseUser.emailVerified
       };
       await setDoc(doc(db, 'users', firebaseUser.uid), cleanData(newUser));
       setUser(newUser);
+      
+      // Clear pending role after successful resolution
+      if (pendingRole) sessionStorage.removeItem('sv_pending_role');
+      
+      // TRIGGER: Welcome Email for Google Signup
+      await sendWelcomeEmail(newUser.email, newUser.name);
+      
       return newUser;
     } catch (error: any) {
       if (error.code === 'auth/popup-closed-by-user' || error.code === 'auth/popup-blocked') {
@@ -453,7 +479,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const { user: firebaseUser } = await createUserWithEmailAndPassword(auth, email, password);
       const isAdmin = email === 'admin@securehireva.com';
-      const finalRole = isAdmin ? 'admin' : role;
+      const finalRole = isAdmin ? 'admin' : (role || pendingRole);
       const vStatus: VerificationStatus = finalRole === 'admin' ? 'approved' : 'none';
 
       const newUser: User = {
@@ -466,6 +492,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await setDoc(doc(db, 'users', firebaseUser.uid), cleanData(newUser));
       await sendVerificationEmail();
       setUser(newUser);
+      
+      // Clear pending role after successful registration
+      if (pendingRole) sessionStorage.removeItem('sv_pending_role');
+
+      // TRIGGER: Welcome Email for Email Signup
+      await sendWelcomeEmail(email, '');
+
       return newUser;
     } catch (error: any) {
       throw new Error(mapAuthError(error.code));
@@ -612,6 +645,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       await updateDoc(doc(db, 'users', userId), cleanData(updateData));
+      
+      // TRIGGER: Inform user about their verification result
+      const fullDoc = await getDoc(doc(db, 'users', userId)); 
+      if (fullDoc.exists() && (status === 'approved' || status === 'rejected')) {
+        const u = fullDoc.data() as User;
+        sendVerificationStatusEmail(u.email, u.name || '', status as 'approved' | 'rejected', u.role);
+      }
     } catch (error) {
       console.error('Error updating verification status:', error);
       throw error;
@@ -671,7 +711,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const adminBlockUser = async (userId: string, isBlocked: boolean) => {
     if (user?.role !== 'admin') return;
     try {
+      // 1. Fetch user info before blocking to send email
+      const userDoc = await getDoc(doc(db, 'users', userId));
+      
+      // 2. Perform the update
       await updateDoc(doc(db, 'users', userId), { blocked: isBlocked });
+
+      // 3. Trigger notification email
+      if (userDoc.exists()) {
+        const u = userDoc.data() as User;
+        sendAccountStatusEmail(u.email, u.name || '', isBlocked);
+      }
     } catch (error) {
       console.error('Error blocking user:', error);
       throw error;
@@ -735,7 +785,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       updateVerificationStatus, updateProfile, sendVerificationEmail, checkEmailVerification, allUsers, jobs, applicants, interviews, messages,
       addJob, updateJobStatus, updateApplicantStatus, addApplicantNote, rateApplicant,
       scheduleInterview, updateInterviewStatus, sendMessage, deleteJob, reportJob, applyForJob, toggleSaveJob,
-      adminBlockUser, adminDeleteUser, addPasswordToAccount, markVerificationCelebrationSeen
+      adminBlockUser, adminDeleteUser, addPasswordToAccount, markVerificationCelebrationSeen, sendAssignment, submitAssignment
     }}>
       {!loading && children}
     </AuthContext.Provider>

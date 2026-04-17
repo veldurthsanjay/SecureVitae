@@ -332,6 +332,7 @@ export const Step1Overview: React.FC<StepProps> = ({ formData, handleInputChange
                                 min="0"
                                 value={formData.experienceMin}
                                 onChange={e => handleInputChange('experienceMin', e.target.value)}
+                                onWheel={e => e.currentTarget.blur()}
                                 className="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all dark:text-slate-200 font-bold"
                             />
                             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400 lowercase italic">Min</span>
@@ -344,6 +345,7 @@ export const Step1Overview: React.FC<StepProps> = ({ formData, handleInputChange
                                 min="0"
                                 value={formData.experienceMax}
                                 onChange={e => handleInputChange('experienceMax', e.target.value)}
+                                onWheel={e => e.currentTarget.blur()}
                                 className="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all dark:text-slate-200 font-bold"
                             />
                             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400 lowercase italic">Max</span>

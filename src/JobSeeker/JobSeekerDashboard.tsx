@@ -20,11 +20,8 @@ export default function JobSeekerDashboard() {
   const [activeTab, setActiveTab] = React.useState('dashboard');
   const [showCelebration, setShowCelebration] = React.useState(false);
 
-  React.useEffect(() => {
-    if (user?.verificationStatus === 'pending' || user?.verificationStatus === 'rejected') {
-      navigate('/jobseeker/waiting');
-    }
-  }, [user?.verificationStatus, navigate]);
+  // Removed forced redirect to waiting page to allow 'Back to Dashboard' nav to work
+  // Verification status is handled by individual component gating
 
   React.useEffect(() => {
     if (user?.verificationStatus === 'approved' && !user.hasSeenVerificationCelebration) {

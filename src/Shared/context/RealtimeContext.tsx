@@ -7,7 +7,7 @@ export interface RealtimeApplication {
   userId: string;
   name: string;
   email: string;
-  status: 'applied' | 'viewed' | 'shortlisted' | 'interview' | 'offer' | 'rejected';
+  status: 'applied' | 'viewed' | 'shortlisted' | 'assignment' | 'interview' | 'offer' | 'rejected';
   progress: number; // 0 to 100
   appliedAt: string;
   matchScore: number;
@@ -26,6 +26,17 @@ export interface RealtimeApplication {
   portfolioUrl?: string;
   aiInsights?: string;
   suggestedQuestions?: string[];
+  assignment?: {
+    title: string;
+    description: string;
+    dueDate?: string;
+    submissionLink?: string;
+    sentAt?: any;
+    submittedAt?: any;
+    submissionUrl?: string;
+    status: 'pending' | 'submitted' | 'reviewed';
+  };
+  workModePreference?: string;
 }
 
 interface RealtimeContextType {
@@ -46,10 +57,22 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // Sync applications state with firebaseApplicants whenever they change
     if (firebaseApplicants.length > 0) {
-      setApplications(firebaseApplicants.map(a => ({
-        ...a,
-        progress: a.progress !== undefined ? a.progress : (a.status === 'shortlisted' ? 100 : (a.status === 'applied' ? 0 : 50))
-      })));
+      setApplications(firebaseApplicants.map(a => {
+        let defaultProgress = 0;
+        switch(a.status) {
+          case 'applied': defaultProgress = 0; break;
+          case 'viewed': defaultProgress = 20; break;
+          case 'shortlisted': defaultProgress = 40; break;
+          case 'assignment': defaultProgress = 60; break;
+          case 'interview': defaultProgress = 80; break;
+          case 'offer': defaultProgress = 100; break;
+          default: defaultProgress = 0;
+        }
+        return {
+          ...a,
+          progress: a.progress !== undefined ? a.progress : defaultProgress
+        };
+      }));
     } else {
       setApplications([]);
     }
@@ -67,10 +90,22 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       if (firebaseApplicants.length > 0) {
         socket.send(JSON.stringify({ 
           type: 'SYNC_STATE', 
-          data: firebaseApplicants.map(a => ({
-            ...a,
-            progress: a.progress !== undefined ? a.progress : (a.status === 'shortlisted' ? 100 : (a.status === 'applied' ? 0 : 50))
-          }))
+          data: firebaseApplicants.map(a => {
+            let dp = 0;
+            switch(a.status) {
+              case 'applied': dp = 0; break;
+              case 'viewed': dp = 20; break;
+              case 'shortlisted': dp = 40; break;
+              case 'assignment': dp = 60; break;
+              case 'interview': dp = 80; break;
+              case 'offer': dp = 100; break;
+              default: dp = 0;
+            }
+            return {
+              ...a,
+              progress: a.progress !== undefined ? a.progress : dp
+            };
+          })
         }));
       }
     };

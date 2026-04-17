@@ -20,8 +20,10 @@ export default function EmailVerificationPage() {
       navigate('/login');
       return;
     }
-    if (user.isEmailVerified) {
-      navigate('/role-selection');
+    if (user.isEmailVerified && user.role) {
+      if (user.role === 'hr') navigate('/hr/dashboard');
+      else if (user.role === 'jobseeker') navigate('/job-seeker/dashboard');
+      else if (user.role === 'admin') navigate('/admin/dashboard');
     }
   }, [user, navigate]);
 
@@ -44,7 +46,9 @@ export default function EmailVerificationPage() {
     try {
       const isVerified = await checkEmailVerification();
       if (isVerified) {
-        navigate('/role-selection');
+        if (user?.role === 'hr') navigate('/hr/dashboard');
+        else if (user?.role === 'jobseeker') navigate('/job-seeker/dashboard');
+        else if (user?.role === 'admin') navigate('/admin/dashboard');
       } else {
         setError('Email not verified yet. Please check your inbox and click the link.');
       }

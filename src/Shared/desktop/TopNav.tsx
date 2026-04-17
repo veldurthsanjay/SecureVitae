@@ -70,7 +70,7 @@ export function TopNav({ onPostJob, activeTab, setActiveTab, onOpenMessages, onO
             <p className="text-[7px] md:text-[10px] lg:text-xs xl:text-[13px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-[0.25em] mt-1 flex items-center gap-1.5 transition-all duration-300">
               <span className="w-1 h-1 rounded-full bg-emerald-500" />
               {user?.role === 'hr' ? 'Enterprise' : 'Job Seeker'}
-              {user?.role === 'jobseeker' && user?.verificationStatus === 'approved' && (
+              {user?.verificationStatus === 'approved' && (
                 <ShieldCheck size={14} className="text-emerald-500 shrink-0 ml-1" />
               )}
             </p>

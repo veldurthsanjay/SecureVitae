@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  X, CheckCircle2, CheckCircle, ShieldX, Sparkles, FileText, MapPin, Zap, Briefcase, ChevronDown, Check, HelpCircle, TriangleAlert, Building2, ShieldCheck, Brain, Globe
+  X, CheckCircle2, CheckCircle, ShieldX, Sparkles, FileText, MapPin, Zap, Briefcase, ChevronDown, Check, HelpCircle, TriangleAlert, Building2, ShieldCheck, Brain, Globe, GraduationCap, Plus
 } from 'lucide-react';
 import { Badge } from './Badge';
 import { Button } from './Button';
+import { COMMON_SKILLS } from '../HR/job-builder/constants';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 
@@ -168,8 +169,9 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
   const userEdu = user?.resume?.education?.[0];
   const [currentJobTitle, setCurrentJobTitle] = useState(userExp?.title || '');
   const [currentCompany, setCurrentCompany] = useState(userExp?.company || '');
-  const [highestDegree, setHighestDegree] = useState(userEdu?.degree || '');
-  const [yearsOfExp, setYearsOfExp] = useState('');
+  const [educationList, setEducationList] = useState<any[]>(user?.resume?.education || [{ degree: '', school: '', year: '' }]);
+  const [yearsOfExp, setYearsOfExp] = useState(user?.resume?.experience?.[0]?.period || '');
+  const [isFresher, setIsFresher] = useState(yearsOfExp.toLowerCase().includes('fresher') || !userExp?.company);
 
   // Additional Critical HR Data
   const [currentCTC, setCurrentCTC] = useState(user?.currentSalary || '');
@@ -190,12 +192,37 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
     return Math.min(98, Math.max(70, Math.floor((matchCount / jobSkills.length) * 100) + 10));
   }, [job.skills, skills]);
 
+  const skillSuggestions = useMemo(() => {
+    const jobSkills = job.skills || [];
+    const lowerInput = skillInput.trim().toLowerCase();
+    
+    // 1. Get Skills Required by Job not yet in user skills
+    const jobSpecificSuggestions = jobSkills.filter(s => 
+      !skills.some(us => us.toLowerCase() === s.toLowerCase())
+    );
+
+    // 2. Combine with COMMON_SKILLS
+    const allSources = [...new Set([...jobSpecificSuggestions, ...COMMON_SKILLS])];
+
+    // 3. Filter by current input if exists
+    if (lowerInput) {
+      return allSources.filter(s => 
+        s.toLowerCase().includes(lowerInput) && 
+        !skills.some(us => us.toLowerCase() === s.toLowerCase())
+      ).slice(0, 8);
+    }
+
+    // 4. If no input, just show job specific ones that are missing
+    return jobSpecificSuggestions.slice(0, 6);
+  }, [job.skills, skills, skillInput]);
+
   // Pending requirements logic
   const isNameMissing = !name.trim() || !phone.trim();
   const isResumeMissing = !useProfileResume && !customResumeFile;
   const isSkillsMissing = skills.length === 0;
   // Experience is completely optional to efficiently support freshers
-  const isExpMissing = false;
+  const isEduMissing = educationList.length === 0 || educationList.some(edu => !edu.degree?.trim() || !edu.school?.trim());
+  const isExperienceMissing = !isFresher && (!currentJobTitle.trim() || !currentCompany.trim());
   const isSalaryMissing = !expectedSalary.trim() || !currentCTC.trim();
   const isNoticeMissing = !noticePeriod.trim();
   const isWorkModeMissing = !workModePreference.trim();
@@ -210,7 +237,8 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
                        (isNameMissing ? 1 : 0) + 
                        (isResumeMissing ? 1 : 0) + 
                        (isSkillsMissing ? 1 : 0) + 
-                       (isExpMissing ? 1 : 0) +
+                       (isEduMissing ? 1 : 0) +
+                       (isExperienceMissing ? 1 : 0) +
                        (isWorkModeMissing ? 1 : 0);
 
   const isReadyToApply = missingCount === 0;
@@ -226,7 +254,8 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
       if (isNameMissing) setExpandedReq('contact');
       else if (isResumeMissing) setExpandedReq('resume');
       else if (isSkillsMissing) setExpandedReq('skills');
-      else if (isExpMissing) setExpandedReq('exp');
+      else if (isEduMissing) setExpandedReq('edu');
+      else if (isExperienceMissing) setExpandedReq('exp');
       else if (isWorkModeMissing) setExpandedReq('workmode');
       else if (isSalaryMissing || isNoticeMissing) setExpandedReq('salary');
       else if (screeningQuestions.length > 0 && !answers[0]) setExpandedReq('q-0');
@@ -257,15 +286,17 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
     try {
       const finalCoverLetter = coverLetterText.trim();
 
-      const hrId = (job as any).companyId || (job as any).hrId || '';
+      const hrId = (job as any).companyId || (job as any).hrId || (job as any).userId || '';
       
       // Compute the rich local dump to inject
-      const augmentedExperience = currentJobTitle 
-        ? [{ title: currentJobTitle, company: currentCompany, description: 'Core Profile Snapshot' }, ...(user?.resume?.experience?.slice(1) || [])]
-        : user?.resume?.experience || [];
+      const augmentedExperience = isFresher
+        ? [{ title: 'Fresher', company: 'Not Applicable', period: '0 yrs', description: 'Available to start immediately' }]
+        : (currentJobTitle 
+            ? [{ title: currentJobTitle, company: currentCompany, period: yearsOfExp, description: 'Core Profile Snapshot' }, ...(user?.resume?.experience?.slice(1) || [])]
+            : user?.resume?.experience || []);
         
-      const augmentedEducation = highestDegree
-        ? [{ degree: highestDegree, school: 'Specified during Smart Apply' }, ...(user?.resume?.education?.slice(1) || [])]
+      const augmentedEducation = educationList.length > 0
+        ? educationList.map(edu => ({ ...edu, school: edu.school || 'Private Institution' }))
         : user?.resume?.education || [];
 
       // Attempt silent profile update just in case they didn't click "Save Identity"
@@ -275,7 +306,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
            payload.name = name;
            payload.phone = phone;
         }
-        if (skills !== user?.resume?.skills || currentJobTitle !== userExp?.title || highestDegree !== userEdu?.degree) {
+        if (skills !== user?.resume?.skills || currentJobTitle !== userExp?.title || educationList !== user?.resume?.education) {
            payload.resume = { 
              ...user?.resume, 
              skills, 
@@ -307,6 +338,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
         companyName: job.companyName,
         coverLetter: finalCoverLetter,
         resumeFileName: useProfileResume ? (user?.resume?.resumeFileName || 'profile-resume.pdf') : customResumeName,
+        resumeUrl: useProfileResume ? (user?.resume?.resumeUrl || '') : '', 
         phone: phone,
         location: user?.location || 'Remote',
         currentTitle: currentJobTitle || user?.headline || 'Professional',
@@ -348,19 +380,28 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
     setExpandedReq(null);
   };
 
+  const handleSaveEducation = async () => {
+    if (isEduMissing) return;
+    try {
+      await updateProfile({ 
+        resume: { ...user?.resume, education: educationList } 
+      });
+    } catch(e) { console.error(e); }
+    setExpandedReq(null);
+  };
+
   const handleSaveExperience = async () => {
-    if (isExpMissing) return;
-    const updatedExp = currentJobTitle 
-      ? [{ title: currentJobTitle, company: currentCompany, period: yearsOfExp, description: '' }, ...(user?.resume?.experience?.slice(1) || [])]
-      : user?.resume?.experience || [];
+    if (isExperienceMissing) return;
     
-    const updatedEdu = highestDegree
-      ? [{ degree: highestDegree, school: userEdu?.school || '' }, ...(user?.resume?.education?.slice(1) || [])]
-      : user?.resume?.education || [];
+    const updatedExp = isFresher 
+      ? [{ title: 'Fresher', company: 'Not Applicable', period: 'Fresher (0 yrs)', description: '' }]
+      : (currentJobTitle 
+          ? [{ title: currentJobTitle, company: currentCompany, period: yearsOfExp, description: '' }, ...(user?.resume?.experience?.slice(1) || [])]
+          : user?.resume?.experience || []);
 
     try {
       await updateProfile({ 
-        resume: { ...user?.resume, skills, experience: updatedExp, education: updatedEdu } 
+        resume: { ...user?.resume, experience: updatedExp } 
       });
     } catch(e) { console.error(e); }
     setExpandedReq(null);
@@ -552,11 +593,20 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
                       </div>
                       <div className="flex items-center gap-2">
                         <div className="w-8 h-8 rounded-lg bg-slate-50 dark:bg-slate-800 flex items-center justify-center shrink-0">
+                          <GraduationCap size={16} className="text-slate-400" />
+                        </div>
+                        <div className="truncate flex-1">
+                           <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Education</p>
+                           <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 truncate">{educationList[0]?.degree || (user?.resume?.education?.[0]?.degree || 'Academic History')}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div className="w-8 h-8 rounded-lg bg-slate-50 dark:bg-slate-800 flex items-center justify-center shrink-0">
                           <Briefcase size={16} className="text-slate-400" />
                         </div>
                         <div className="truncate flex-1">
                            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Experience</p>
-                           <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 truncate">{currentJobTitle ? `${currentJobTitle} @ ${currentCompany}` : (user?.resume?.experience?.[0]?.company || 'Fresher')}</p>
+                           <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 truncate">{isFresher ? 'Fresher (0 yrs)' : (currentJobTitle ? `${currentJobTitle} @ ${currentCompany}` : (user?.resume?.experience?.[0]?.company || 'Professional History'))}</p>
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
@@ -732,8 +782,42 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
                                   </Badge>
                                ))}
                              </div>
-                             <input className={inputClass} value={skillInput} onChange={e => setSkillInput(e.target.value)} onKeyDown={handleAddSkill} placeholder="Type a skill and press Enter (e.g. Sales, React)..." />
-                             <div className="mt-4 flex justify-end">
+                             
+                             <div className="relative">
+                               <input className={inputClass} value={skillInput} onChange={e => setSkillInput(e.target.value)} onKeyDown={handleAddSkill} placeholder="Type a skill and press Enter (e.g. Sales, React)..." />
+                               
+                               {skillSuggestions.length > 0 && (
+                                 <div className="mt-3 space-y-2">
+                                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1.5 ml-1">
+                                     <Sparkles size={10} className="text-emerald-500" /> Suggestions
+                                   </p>
+                                   <div className="flex flex-wrap gap-2">
+                                     {skillSuggestions.map(suggestion => (
+                                       <button
+                                         key={suggestion}
+                                         type="button"
+                                         onClick={() => {
+                                           if (!skills.includes(suggestion)) {
+                                             setSkills([...skills, suggestion]);
+                                             setSkillInput('');
+                                           }
+                                         }}
+                                         className={`text-[11px] px-3 py-1.5 rounded-xl border transition-all flex items-center gap-1.5 font-bold ${
+                                           job.skills?.includes(suggestion)
+                                             ? 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100'
+                                             : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-100'
+                                         }`}
+                                       >
+                                         {suggestion}
+                                         <Plus size={12} />
+                                       </button>
+                                     ))}
+                                   </div>
+                                 </div>
+                               )}
+                             </div>
+
+                             <div className="mt-6 flex justify-end">
                                 <Button size="sm" onClick={handleSaveSkills} disabled={isSkillsMissing}>Save Skills</Button>
                              </div>
                            </div>
@@ -741,60 +825,175 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
                        </div>
                      )}
 
-                     {/* Experience Snapshot */}
-                     {(isExpMissing || currentJobTitle || highestDegree) && (
-                       <div className={`rounded-2xl border transition-all overflow-hidden ${isExpMissing ? 'border-amber-200 bg-amber-50/30 dark:border-amber-900/50 dark:bg-amber-900/10' : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'}`}>
-                         <button onClick={() => toggleReq('exp')} className="w-full flex items-center justify-between p-4 text-left group">
-                           <div className="flex items-center gap-3">
-                             <div className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 border-2 ${!isExpMissing ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 dark:border-slate-600 text-transparent'}`}>
-                               <Check size={12} />
-                             </div>
-                             <div>
-                               <p className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 transition-colors">Experience Snapshot</p>
-                               <p className="text-xs font-medium text-slate-500 truncate mt-0.5">{!isExpMissing ? `${highestDegree} • ${currentJobTitle} @ ${currentCompany}` : 'Required for deep data dump'}</p>
-                             </div>
-                           </div>
-                           <ChevronDown size={18} className={`text-slate-400 transition-transform ${expandedReq === 'exp' ? 'rotate-180' : ''}`} />
-                         </button>
-                         {expandedReq === 'exp' && (
-                           <div className="p-4 pt-1 border-t border-slate-100 dark:border-slate-800/80 mt-1">
-                             <p className="text-xs text-slate-500 mb-4 font-medium">Professional highlights for instant HR filtering.</p>
-                             <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-                               <div>
-                                 <label className={labelClass}>Highest Degree <span className="text-red-500">*</span></label>
-                                 <input className={inputClass} value={highestDegree} onChange={e => setHighestDegree(e.target.value)} placeholder="e.g. B.Tech CS" />
-                               </div>
-                               <div>
-                                 <label className={labelClass}>Current Job Title <span className="text-red-500">*</span></label>
-                                 <input className={inputClass} value={currentJobTitle} onChange={e => setCurrentJobTitle(e.target.value)} placeholder="e.g. Lead Designer" />
-                               </div>
-                               <div>
-                                 <label className={labelClass}>Company Name <span className="text-red-500">*</span></label>
-                                 <input className={inputClass} value={currentCompany} onChange={e => setCurrentCompany(e.target.value)} placeholder="e.g. Acme Corp" />
-                               </div>
-                               <div>
-                                 <label className={labelClass}>Total Exp <span className="text-red-500">*</span></label>
-                                 <select className={inputClass} value={yearsOfExp} onChange={e => setYearsOfExp(e.target.value)}>
-                                   <option value="">Select Level</option>
-                                   <option>Fresher (0 yrs)</option>
-                                   <option>1 year</option>
-                                   <option>2 years</option>
-                                   <option>3 years</option>
-                                   <option>4 years</option>
-                                   <option>5 years</option>
-                                   <option>6-8 years</option>
-                                   <option>9-12 years</option>
-                                   <option>12+ years</option>
-                                 </select>
-                               </div>
-                             </div>
-                             <div className="mt-4 flex justify-end">
-                                <Button size="sm" onClick={handleSaveExperience} disabled={isExpMissing}>Save to Profile</Button>
-                             </div>
-                           </div>
-                         )}
-                       </div>
-                     )}
+                      {/* Education Snapshot */}
+                      {(isEduMissing || educationList.length > 0) && (
+                        <div className={`rounded-2xl border transition-all overflow-hidden ${isEduMissing ? 'border-amber-200 bg-amber-50/30 dark:border-amber-900/50 dark:bg-amber-900/10' : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'}`}>
+                          <button onClick={() => toggleReq('edu')} className="w-full flex items-center justify-between p-4 text-left group">
+                            <div className="flex items-center gap-3">
+                              <div className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 border-2 ${!isEduMissing ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 dark:border-slate-600 text-transparent'}`}>
+                                <Check size={12} />
+                              </div>
+                              <div>
+                                <p className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 transition-colors">Education Background</p>
+                                <p className="text-xs font-medium text-slate-500 truncate mt-0.5">{!isEduMissing ? `${educationList.length} qualifications found` : 'Required academic details'}</p>
+                              </div>
+                            </div>
+                            <ChevronDown size={18} className={`text-slate-400 transition-transform ${expandedReq === 'edu' ? 'rotate-180' : ''}`} />
+                          </button>
+                          {expandedReq === 'edu' && (
+                            <div className="p-4 pt-1 border-t border-slate-100 dark:border-slate-800/80 mt-1">
+                              <p className="text-xs text-slate-500 mb-6 font-medium">Add all your academic degrees to help recruiters verify your domain expertise.</p>
+                              
+                              <div className="space-y-8">
+                                {educationList.map((edu, idx) => (
+                                  <div key={idx} className="relative p-6 bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-slate-200 dark:border-slate-800 grow-animation">
+                                    {educationList.length > 1 && (
+                                      <button 
+                                        onClick={() => setEducationList(educationList.filter((_, i) => i !== idx))}
+                                        className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-red-100 dark:bg-red-900/30 text-red-600 flex items-center justify-center hover:bg-red-200 transition-colors"
+                                      >
+                                        <X size={12} />
+                                      </button>
+                                    )}
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                      <div>
+                                        <label className={labelClass}>Degree / Qualification <span className="text-red-500">*</span></label>
+                                        <input 
+                                          className={inputClass} 
+                                          value={edu.degree} 
+                                          onChange={e => {
+                                            const newList = [...educationList];
+                                            newList[idx].degree = e.target.value;
+                                            setEducationList(newList);
+                                          }} 
+                                          placeholder="e.g. B.Tech Computer Science" 
+                                        />
+                                      </div>
+                                      <div>
+                                        <label className={labelClass}>Institution / University <span className="text-red-500">*</span></label>
+                                        <input 
+                                          className={inputClass} 
+                                          value={edu.school} 
+                                          onChange={e => {
+                                            const newList = [...educationList];
+                                            newList[idx].school = e.target.value;
+                                            setEducationList(newList);
+                                          }} 
+                                          placeholder="e.g. Stanford University" 
+                                        />
+                                      </div>
+                                      <div>
+                                        <label className={labelClass}>Graduation Year</label>
+                                        <input 
+                                          className={inputClass} 
+                                          type="number" 
+                                          value={edu.year} 
+                                          onChange={e => {
+                                            const newList = [...educationList];
+                                            newList[idx].year = e.target.value;
+                                            setEducationList(newList);
+                                          }} 
+                                          placeholder="e.g. 2023" 
+                                          min="1990" 
+                                          max="2030" 
+                                        />
+                                      </div>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+
+                              <div className="mt-8 pt-4 border-t border-slate-100 dark:border-slate-800/50 flex flex-col sm:flex-row items-center justify-between gap-4">
+                                <button 
+                                  onClick={() => setEducationList([...educationList, { degree: '', school: '', year: '' }])}
+                                  className="text-xs font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 dark:bg-emerald-900/20 rounded-lg transition-all"
+                                >
+                                  + Add Another Qualification
+                                </button>
+                                <Button size="sm" onClick={handleSaveEducation} disabled={isEduMissing}>Save All Education</Button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Experience Snapshot */}
+                      {(isExperienceMissing || currentJobTitle || currentCompany || yearsOfExp || isFresher) && (
+                        <div className={`rounded-2xl border transition-all overflow-hidden ${isExperienceMissing ? 'border-amber-200 bg-amber-50/30 dark:border-amber-900/50 dark:bg-amber-900/10' : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'}`}>
+                          <button onClick={() => toggleReq('exp')} className="w-full flex items-center justify-between p-4 text-left group">
+                            <div className="flex items-center gap-3">
+                              <div className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 border-2 ${!isExperienceMissing ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 dark:border-slate-600 text-transparent'}`}>
+                                <Check size={12} />
+                              </div>
+                              <div>
+                                <p className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 transition-colors">Professional Experience</p>
+                                <p className="text-xs font-medium text-slate-500 truncate mt-0.5">{isFresher ? 'Currently a Fresher' : (!isExperienceMissing ? `${currentJobTitle} @ ${currentCompany} • ${yearsOfExp}` : 'Required for profile audit')}</p>
+                              </div>
+                            </div>
+                            <ChevronDown size={18} className={`text-slate-400 transition-transform ${expandedReq === 'exp' ? 'rotate-180' : ''}`} />
+                          </button>
+                          {expandedReq === 'exp' && (
+                            <div className="p-4 pt-1 border-t border-slate-100 dark:border-slate-800/80 mt-1">
+                              <div className="flex items-center justify-between mb-4">
+                                <p className="text-xs text-slate-500 font-medium">Capture your professional trajectory for the hiring team.</p>
+                                <label className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 dark:bg-slate-800 rounded-xl cursor-pointer hover:border-emerald-500/50 border border-transparent transition-all group">
+                                  <input 
+                                    type="checkbox"
+                                    checked={isFresher}
+                                    onChange={(e) => {
+                                      setIsFresher(e.target.checked);
+                                      if (e.target.checked) setYearsOfExp('Fresher (0 yrs)');
+                                    }}
+                                    className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                                  />
+                                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-500 group-hover:text-emerald-600">I am a Fresher</span>
+                                </label>
+                              </div>
+
+                              {!isFresher && (
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                                  <div>
+                                    <label className={labelClass}>Current Job Title <span className="text-red-500">*</span></label>
+                                    <input className={inputClass} value={currentJobTitle} onChange={e => setCurrentJobTitle(e.target.value)} placeholder="e.g. Lead Designer" />
+                                  </div>
+                                  <div>
+                                    <label className={labelClass}>Company Name <span className="text-red-500">*</span></label>
+                                    <input className={inputClass} value={currentCompany} onChange={e => setCurrentCompany(e.target.value)} placeholder="e.g. Acme Corp" />
+                                  </div>
+                                </div>
+                              )}
+
+                              <div>
+                                <label className={labelClass}>Total Experience <span className="text-red-500">*</span></label>
+                                <select 
+                                  className={inputClass} 
+                                  value={yearsOfExp} 
+                                  onChange={e => {
+                                    setYearsOfExp(e.target.value);
+                                    if (e.target.value.includes('Fresher')) setIsFresher(true);
+                                    else setIsFresher(false);
+                                  }}
+                                >
+                                  <option value="">Select Level</option>
+                                  <option>Fresher (0 yrs)</option>
+                                  <option>1 year</option>
+                                  <option>2 years</option>
+                                  <option>3 years</option>
+                                  <option>4 years</option>
+                                  <option>5 years</option>
+                                  <option>6-8 years</option>
+                                  <option>9-12 years</option>
+                                  <option>12+ years</option>
+                                </select>
+                              </div>
+
+                              <div className="mt-4 flex justify-end">
+                                 <Button size="sm" onClick={handleSaveExperience} disabled={isExperienceMissing}>Save Experience</Button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
 
                      {/* Combined Salary/Notice/CTC block */}
                      {(isSalaryMissing || isNoticeMissing || expectedSalary || noticePeriod || currentCTC) && (

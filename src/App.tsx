@@ -5,9 +5,9 @@ import { ThemeProvider } from './Shared/context/ThemeContext';
 import { RealtimeProvider } from './Shared/context/RealtimeContext';
 import { LoadingSpinner } from './Shared/LoadingSpinner';
 import LandingPage from './Shared/LandingPage';
+import PortalEntryPage from './Shared/PortalEntryPage';
 import LoginPage from './Shared/LoginPage';
 import SignupPage from './Shared/SignupPage';
-import RoleSelectionPage from './Shared/RoleSelectionPage';
 import JobSeekerDashboard from './JobSeeker/JobSeekerDashboard';
 import JobSeekerVerificationPage from './JobSeeker/JobSeekerVerificationPage';
 import JobSeekerWaitingPage from './JobSeeker/JobSeekerWaitingPage';
@@ -32,13 +32,16 @@ function ProtectedRoute({ children, role }: { children: React.ReactNode; role?: 
   if (!user) return <Navigate to="/login" />;
   if (!user.isEmailVerified && user.role !== 'admin') return <Navigate to="/verify-email" />;
 
-  // If user has no role, they MUST go to role-selection
+  // If user has no role, they MUST go to portal-entry
   if (!user.role) {
-    if (window.location.pathname !== '/role-selection') {
-      return <Navigate to="/role-selection" />;
+    if (window.location.pathname !== '/portal-entry') {
+      return <Navigate to="/portal-entry" />;
     }
   } else if (role && user.role !== role) {
-    return <Navigate to="/role-selection" />;
+    // If they have a role but are on the wrong path, redirect them to their dashboard
+    if (user.role === 'hr') return <Navigate to="/hr/dashboard" />;
+    if (user.role === 'jobseeker') return <Navigate to="/job-seeker/dashboard" />;
+    if (user.role === 'admin') return <Navigate to="/admin/dashboard" />;
   }
 
   return <>{children}</>;
@@ -52,7 +55,22 @@ function HRRoute({ children }: { children: React.ReactNode }) {
   if (isOffline) return <>{children}</>; // Stay on current page if offline
   
   if (!user) return <Navigate to="/login" />;
-  if (user.role !== 'hr') return <Navigate to="/role-selection" />;
+  if (user.role !== 'hr') return <Navigate to="/portal-entry" />;
+
+  return <>{children}</>;
+}
+
+function PublicRoute({ children }: { children: React.ReactNode }) {
+  const { user, loading } = useAuth();
+  if (loading) return <LoadingSpinner fullscreen label="Verifying Access" />;
+  
+  if (user) {
+    if (!user.role) return <Navigate to="/portal-entry" />;
+    if (!user.isEmailVerified && user.role !== 'admin') return <Navigate to="/verify-email" />;
+    if (user.role === 'hr') return <Navigate to="/hr/dashboard" />;
+    if (user.role === 'jobseeker') return <Navigate to="/job-seeker/dashboard" />;
+    if (user.role === 'admin') return <Navigate to="/admin/dashboard" />;
+  }
 
   return <>{children}</>;
 }
@@ -71,12 +89,16 @@ export default function App() {
           <Router>
             <ScrollToTop />
             <Routes>
-              {/* Public Routes */}
-              <Route path="/" element={<LandingPage />} />
-              <Route path="/role-selection" element={
-                <ProtectedRoute>
-                  <RoleSelectionPage />
-                </ProtectedRoute>
+              {/* Public Routes - Guarded against logged-in users */}
+              <Route path="/" element={
+                <PublicRoute>
+                  <LandingPage />
+                </PublicRoute>
+              } />
+              <Route path="/portal-entry" element={
+                <PublicRoute>
+                  <PortalEntryPage />
+                </PublicRoute>
               } />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/signup" element={<SignupPage />} />
