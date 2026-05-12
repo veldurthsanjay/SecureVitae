@@ -4,7 +4,7 @@ import { Button } from '../../Shared/Button';
 import { Badge } from '../../Shared/Badge';
 import { Briefcase, Users, Search, X, MapPin, Building2, Calendar } from 'lucide-react';
 import type { Job } from '../../Shared/context/AuthContext';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 
 interface AdminJobRegistryProps {
   jobs: Job[];

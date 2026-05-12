@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { Card } from '../../Shared/Card';
 import { Calendar, User, MessageSquare, Briefcase, Activity as ActivityIcon, Clock, ChevronRight } from 'lucide-react';
 import type { Applicant, Interview, Message, Job } from '../../Shared/context/AuthContext';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 
 interface AdminActivityFeedProps {
   applicants: Applicant[];
@@ -17,7 +17,7 @@ type TimelineEvent = {
   timestamp: Date;
   title: string;
   description: string;
-  icon: any;
+  Icon: any;
   color: string;
   bgColor: string;
 };
@@ -37,7 +37,7 @@ export function AdminActivityFeed({ applicants, interviews, messages, jobs }: Ad
           timestamp: date,
           title: 'New Job Application',
           description: `${app.name} submitted an application. Status: ${app.status}`,
-          icon: User,
+          Icon: User,
           color: 'text-emerald-500',
           bgColor: 'bg-emerald-50 dark:bg-emerald-900/20 shadow-emerald-500/20'
         });
@@ -47,14 +47,15 @@ export function AdminActivityFeed({ applicants, interviews, messages, jobs }: Ad
     // Parse Interviews
     interviews.forEach(int => {
       if (int.date) {
-        const date = int.date.toDate ? int.date.toDate() : new Date(int.date);
+        // Handle potential string dates or timestamps
+        const date = (int as any).createdAt?.toDate ? (int as any).createdAt.toDate() : new Date(int.date);
         events.push({
           id: `int_${int.id}`,
           type: 'interview',
-          timestamp: date, // technically scheduled date, but represents activity marker
+          timestamp: date,
           title: `Interview ${int.status === 'scheduled' ? 'Scheduled' : int.status.charAt(0).toUpperCase() + int.status.slice(1)}`,
           description: `A ${int.type} interview is set for ${int.time}.`,
-          icon: Calendar,
+          Icon: Calendar,
           color: 'text-amber-500',
           bgColor: 'bg-amber-50 dark:bg-amber-900/20 shadow-amber-500/20'
         });
@@ -71,7 +72,7 @@ export function AdminActivityFeed({ applicants, interviews, messages, jobs }: Ad
           timestamp: date,
           title: 'Direct Message Exchanged',
           description: `System routed a new message between participants.`,
-          icon: MessageSquare,
+          Icon: MessageSquare,
           color: 'text-blue-500',
           bgColor: 'bg-blue-50 dark:bg-blue-900/20 shadow-blue-500/20'
         });
@@ -88,14 +89,14 @@ export function AdminActivityFeed({ applicants, interviews, messages, jobs }: Ad
           timestamp: date,
           title: 'New Job Posted',
           description: `${job.companyName} published "${job.title}".`,
-          icon: Briefcase,
+          Icon: Briefcase,
           color: 'text-indigo-500',
           bgColor: 'bg-indigo-50 dark:bg-indigo-900/20 shadow-indigo-500/20'
         });
       }
     });
 
-    return events.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime()).slice(0, 50); // Show last 50
+    return events.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime()).slice(0, 50);
   }, [applicants, interviews, messages, jobs]);
 
   return (
@@ -127,7 +128,7 @@ export function AdminActivityFeed({ applicants, interviews, messages, jobs }: Ad
               >
                 {/* Timeline Dot */}
                 <span className={`absolute -left-[17px] top-1 flex h-8 w-8 items-center justify-center rounded-full ring-4 ring-white dark:ring-slate-900 shadow-md ${event.bgColor}`}>
-                  <event.icon size={14} className={`${event.color}`} />
+                  <event.Icon size={14} className={`${event.color}`} />
                 </span>
 
                 <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between mb-1.5 gap-1">

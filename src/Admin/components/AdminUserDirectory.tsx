@@ -4,7 +4,7 @@ import { Button } from '../../Shared/Button';
 import { Badge } from '../../Shared/Badge';
 import { Building2, User as UserIcon, ShieldAlert, Shield, Search, Filter, MoreVertical, Ban, Trash2 } from 'lucide-react';
 import type { User } from '../../Shared/context/AuthContext';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 
 interface AdminUserDirectoryProps {
   users: User[];

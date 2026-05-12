@@ -1,19 +1,21 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { X, ShieldCheck, Mail, MapPin, Monitor, ExternalLink, Star, Briefcase, Award, GraduationCap, ChevronDown, Check, Save } from 'lucide-react';
-import { useAuth, type Interview, type User } from '../../Shared/context/AuthContext';
+import { X, ShieldCheck, Mail, MapPin, Monitor, ExternalLink, Star, Briefcase, Award, GraduationCap, ChevronDown, Check, Save, Video, Phone } from 'lucide-react';
+import { useAuth, type Interview, type Applicant } from '../../Shared/context/AuthContext';
+import { useRealtime } from '../../Shared/context/RealtimeContext';
 import { Badge } from '../../Shared/Badge';
 import { Button } from '../../Shared/Button';
 import { cn } from '../../Shared/lib/utils';
 
 interface Props {
   interview: Interview;
-  applicant?: User;
+  applicant?: Applicant;
   onClose: () => void;
 }
 
 export function InterviewDetailsModal({ interview, applicant, onClose }: Props) {
   const { updateInterviewStatus } = useAuth();
+  const { updateStatus } = useRealtime();
   
   const [technical, setTechnical] = useState(interview.feedback?.technical || 0);
   const [communication, setCommunication] = useState(interview.feedback?.communication || 0);
@@ -31,6 +33,7 @@ export function InterviewDetailsModal({ interview, applicant, onClose }: Props) 
     
     setIsSaving(true);
     try {
+      // 1. Update Interview Record
       await updateInterviewStatus(interview.id, {
         status: 'completed',
         feedback: {
@@ -41,6 +44,25 @@ export function InterviewDetailsModal({ interview, applicant, onClose }: Props) 
           decision
         }
       });
+
+      // 2. Sync Global Applicant Status
+      if (applicant) {
+        let newStatus: any = undefined;
+        let progress = 80;
+
+        if (decision === 'offer') {
+          newStatus = 'offer';
+          progress = 100;
+        } else if (decision === 'reject') {
+          newStatus = 'rejected';
+          progress = 100;
+        }
+
+        if (newStatus) {
+          updateStatus(applicant.id, newStatus, progress);
+        }
+      }
+
       onClose();
     } catch (err: any) {
       alert('Failed to save evaluation: ' + err.message);
@@ -125,35 +147,42 @@ export function InterviewDetailsModal({ interview, applicant, onClose }: Props) 
                     <MapPin size={16} /> {applicant.location}
                   </div>
                 )}
-                <div className="flex items-center gap-3 pt-2">
-                   <a href={interview.meetingLink || '#'} target="_blank" rel="noopener noreferrer" className="flex-1">
-                      <Button variant="outline" className="w-full justify-center">
-                        <Monitor size={16} className="mr-2" /> Join Meeting
-                      </Button>
-                   </a>
-                </div>
+                {applicant?.phone && (
+                  <div className="flex items-center gap-3 text-slate-600 dark:text-slate-400 text-sm">
+                    <Phone size={16} /> {applicant.phone}
+                  </div>
+                )}
+                {interview.status !== 'completed' && (
+                  <div className="flex items-center gap-3 pt-2">
+                    <a href={interview.meetingLink || '#'} target="_blank" rel="noopener noreferrer" className="flex-1">
+                        <Button variant="outline" className="w-full justify-center">
+                          <Monitor size={16} className="mr-2" /> Join Meeting
+                        </Button>
+                    </a>
+                  </div>
+                )}
               </div>
 
-              {applicant?.resume && (
+              {applicant?.experience && (
                 <div className="space-y-6 pt-6 border-t border-slate-200 dark:border-slate-800">
                   <h3 className="font-bold text-slate-900 dark:text-white uppercase tracking-wider text-xs">Profile Verification</h3>
                   
-                  {applicant.resume.experience?.[0] && (
+                  {applicant.experience[0] && (
                     <div className="flex gap-3 text-sm">
                       <Briefcase size={16} className="text-slate-400 shrink-0 mt-0.5" />
                       <div>
-                        <p className="font-bold text-slate-900 dark:text-white">{applicant.resume.experience[0].title}</p>
-                        <p className="text-slate-500">{applicant.resume.experience[0].company}</p>
+                        <p className="font-bold text-slate-900 dark:text-white">{applicant.experience[0].title}</p>
+                        <p className="text-slate-500">{applicant.experience[0].company}</p>
                       </div>
                     </div>
                   )}
 
-                  {applicant.resume.education?.[0] && (
+                  {applicant.education[0] && (
                     <div className="flex gap-3 text-sm">
                       <GraduationCap size={16} className="text-slate-400 shrink-0 mt-0.5" />
                       <div>
-                        <p className="font-bold text-slate-900 dark:text-white">{applicant.resume.education[0].school}</p>
-                        <p className="text-slate-500">{applicant.resume.education[0].degree}</p>
+                        <p className="font-bold text-slate-900 dark:text-white">{applicant.education[0].school}</p>
+                        <p className="text-slate-500">{applicant.education[0].degree}</p>
                       </div>
                     </div>
                   )}
@@ -166,107 +195,141 @@ export function InterviewDetailsModal({ interview, applicant, onClose }: Props) 
             </div>
           </div>
 
-          {/* Right Split - Evaluation Matrix */}
+          {/* Right Split - Content Area */}
           <div className="md:w-[60%] flex flex-col h-[500px] md:h-auto overflow-y-auto no-scrollbar">
             <div className="p-6 md:p-8 flex-1">
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Evaluation Matrix</h3>
-              <p className="text-slate-500 dark:text-slate-400 text-sm mb-8">Score the candidate fairly based on their performance in the {interview.type} round.</p>
+              {interview.status === 'completed' ? (
+                <>
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Evaluation Matrix</h3>
+                  <p className="text-slate-500 dark:text-slate-400 text-sm mb-8">Score the candidate fairly based on their performance in the {interview.type} round.</p>
 
-              <div className="space-y-8">
-                <div>
-                  <div className="flex justify-between items-end mb-2">
-                    <label className="font-bold text-slate-700 dark:text-slate-300 text-sm block">Technical / Role Fit</label>
-                    <span className="text-xs font-bold text-slate-400">{technical}/5</span>
-                  </div>
-                  {renderStars(technical, setTechnical)}
-                </div>
-                
-                <div>
-                  <div className="flex justify-between items-end mb-2">
-                    <label className="font-bold text-slate-700 dark:text-slate-300 text-sm block">Communication Skills</label>
-                    <span className="text-xs font-bold text-slate-400">{communication}/5</span>
-                  </div>
-                  {renderStars(communication, setCommunication)}
-                </div>
+                  <div className="space-y-8">
+                    <div>
+                      <div className="flex justify-between items-end mb-2">
+                        <label className="font-bold text-slate-700 dark:text-slate-300 text-sm block">Technical / Role Fit</label>
+                        <span className="text-xs font-bold text-slate-400">{technical}/5</span>
+                      </div>
+                      {renderStars(technical, setTechnical)}
+                    </div>
+                    
+                    <div>
+                      <div className="flex justify-between items-end mb-2">
+                        <label className="font-bold text-slate-700 dark:text-slate-300 text-sm block">Communication Skills</label>
+                        <span className="text-xs font-bold text-slate-400">{communication}/5</span>
+                      </div>
+                      {renderStars(communication, setCommunication)}
+                    </div>
 
-                <div>
-                  <div className="flex justify-between items-end mb-2">
-                    <label className="font-bold text-slate-700 dark:text-slate-300 text-sm block">Culture & Values Alignment</label>
-                    <span className="text-xs font-bold text-slate-400">{culture}/5</span>
-                  </div>
-                  {renderStars(culture, setCulture)}
-                </div>
+                    <div>
+                      <div className="flex justify-between items-end mb-2">
+                        <label className="font-bold text-slate-700 dark:text-slate-300 text-sm block">Culture & Values Alignment</label>
+                        <span className="text-xs font-bold text-slate-400">{culture}/5</span>
+                      </div>
+                      {renderStars(culture, setCulture)}
+                    </div>
 
-                <div className="pt-4">
-                  <label className="font-bold text-slate-700 dark:text-slate-300 text-sm block mb-3">Private Notes</label>
-                  <textarea
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Enter detailed feedback here. This is only visible to the hiring team..."
-                    className="w-full p-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl resize-none outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 min-h-[120px] dark:text-white transition-all text-sm"
-                  />
-                </div>
+                    <div className="pt-4">
+                      <label className="font-bold text-slate-700 dark:text-slate-300 text-sm block mb-3">Private Notes</label>
+                      <textarea
+                        value={notes}
+                        onChange={(e) => setNotes(e.target.value)}
+                        placeholder="Enter detailed feedback here. This is only visible to the hiring team..."
+                        className="w-full p-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl resize-none outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 min-h-[120px] dark:text-white transition-all text-sm"
+                      />
+                    </div>
 
-                <div className="pt-2 pb-6">
-                  <label className="font-bold text-slate-700 dark:text-slate-300 text-sm block mb-3">Final Recommendation</label>
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                    <button
-                      onClick={() => setDecision('offer')}
-                      className={cn(
-                        "p-3 rounded-xl border text-sm font-bold transition-all flex flex-col items-center justify-center gap-2",
-                        decision === 'offer' 
-                          ? "bg-emerald-50 dark:bg-emerald-900/20 border-emerald-500 text-emerald-700 dark:text-emerald-400 shadow-md shadow-emerald-500/10 scale-[1.02]" 
-                          : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-500 hover:border-emerald-200"
-                      )}
+                    <div className="pt-2 pb-6">
+                      <label className="font-bold text-slate-700 dark:text-slate-300 text-sm block mb-3">Final Recommendation</label>
+                      <div className="grid grid-cols-2 gap-3">
+                        {(['offer', 'reject'] as const).map((opt) => (
+                          <button
+                            key={opt}
+                            onClick={() => setDecision(opt)}
+                            className={cn(
+                              "p-4 rounded-2xl border text-sm font-bold transition-all flex flex-col items-center justify-center gap-2",
+                              decision === opt 
+                                ? cn(
+                                    "shadow-md scale-[1.02]",
+                                    opt === 'offer' && "bg-emerald-50 dark:bg-emerald-900/20 border-emerald-500 text-emerald-700 dark:text-emerald-400 shadow-emerald-500/10",
+                                    opt === 'reject' && "bg-red-50 dark:bg-red-900/20 border-red-500 text-red-700 dark:text-red-400 shadow-red-500/10"
+                                  )
+                                : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-500 hover:border-blue-200"
+                            )}
+                          >
+                            {opt === 'offer' ? 'Offer Candidate' : 'Reject Candidate'}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="h-full flex flex-col items-center justify-center p-8 text-center">
+                  <div className="w-20 h-20 bg-blue-50 dark:bg-blue-900/20 rounded-3xl flex items-center justify-center text-blue-600 dark:text-blue-400 mb-6 shadow-xl shadow-blue-500/5">
+                    <Monitor size={40} />
+                  </div>
+                  <h3 className="text-2xl font-black text-slate-900 dark:text-white mb-3">Interview Scheduled</h3>
+                  <p className="text-slate-500 dark:text-slate-400 text-sm max-w-sm mx-auto mb-10 leading-relaxed">
+                    The evaluation matrix and feedback forms will be unlocked once this interview is marked as <strong className="text-emerald-600 dark:text-emerald-400 font-black">COMPLETED</strong> in the main dashboard.
+                  </p>
+                  
+                  <div className="w-full max-w-md space-y-4">
+                    <div className="p-5 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-slate-100 dark:border-slate-800 text-left">
+                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Interview Details</p>
+                      <div className="grid grid-cols-2 gap-6">
+                        <div>
+                          <p className="text-xs text-slate-500 mb-1">Round Type</p>
+                          <p className="text-sm font-bold text-slate-900 dark:text-white">{interview.type}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-slate-500 mb-1">Interviewer</p>
+                          <p className="text-sm font-bold text-slate-900 dark:text-white">{interview.interviewerName || 'To be assigned'}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-slate-500 mb-1">Date</p>
+                          <p className="text-sm font-bold text-slate-900 dark:text-white">{interview.date}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-slate-500 mb-1">Time</p>
+                          <p className="text-sm font-bold text-slate-900 dark:text-white">{interview.time}</p>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    {interview.meetingLink && (
+                      <a href={interview.meetingLink.startsWith('http') ? interview.meetingLink : `https://${interview.meetingLink}`} target="_blank" rel="noopener noreferrer" className="block">
+                        <Button className="w-full bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white font-black h-14 rounded-2xl shadow-xl shadow-emerald-900/10 text-sm uppercase tracking-widest gap-3 border-none transition-all duration-300">
+                          <Video size={20} /> Join Meeting Now
+                        </Button>
+                      </a>
+                    )}
+                    
+                    <Button 
+                      onClick={async () => {
+                        if (window.confirm('Mark this interview as completed? It will move to the Feedback tab.')) {
+                          await updateInterviewStatus(interview.id, { status: 'completed' });
+                          onClose();
+                        }
+                      }}
+                      className="w-full bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white font-black h-14 rounded-2xl shadow-xl shadow-amber-900/10 text-sm uppercase tracking-widest gap-3 border-none transition-all duration-300"
                     >
-                      Offer
-                    </button>
-                    <button
-                      onClick={() => setDecision('next_round')}
-                      className={cn(
-                        "p-3 rounded-xl border text-sm font-bold transition-all flex flex-col items-center justify-center gap-2",
-                        decision === 'next_round' 
-                          ? "bg-blue-50 dark:bg-blue-900/20 border-blue-500 text-blue-700 dark:text-blue-400 shadow-md shadow-blue-500/10 scale-[1.02]" 
-                          : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-500 hover:border-blue-200"
-                      )}
-                    >
-                      Next Round
-                    </button>
-                    <button
-                      onClick={() => setDecision('hold')}
-                      className={cn(
-                        "p-3 rounded-xl border text-sm font-bold transition-all flex flex-col items-center justify-center gap-2",
-                        decision === 'hold' 
-                          ? "bg-amber-50 dark:bg-amber-900/20 border-amber-500 text-amber-700 dark:text-amber-400 shadow-md shadow-amber-500/10 scale-[1.02]" 
-                          : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-500 hover:border-amber-200"
-                      )}
-                    >
-                      Hold
-                    </button>
-                    <button
-                      onClick={() => setDecision('reject')}
-                      className={cn(
-                        "p-3 rounded-xl border text-sm font-bold transition-all flex flex-col items-center justify-center gap-2",
-                        decision === 'reject' 
-                          ? "bg-red-50 dark:bg-red-900/20 border-red-500 text-red-700 dark:text-red-400 shadow-md shadow-red-500/10 scale-[1.02]" 
-                          : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-500 hover:border-red-200"
-                      )}
-                    >
-                      Reject
-                    </button>
+                      <Check size={20} /> Mark as Completed
+                    </Button>
                   </div>
                 </div>
-              </div>
+              )}
             </div>
 
             <div className="p-4 md:p-6 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-3 sticky bottom-0">
-              <Button variant="outline" onClick={onClose} className="font-bold border-slate-200 h-11 px-6">
-                Cancel
+              <Button variant="outline" onClick={onClose} className="font-bold border-slate-200 h-11 px-6 rounded-xl">
+                {interview.status === 'completed' ? 'Cancel' : 'Close'}
               </Button>
-              <Button onClick={handleSave} disabled={isSaving} className="font-bold shadow-lg shadow-blue-500/20 h-11 px-8 gap-2 bg-blue-600 hover:bg-blue-700 text-white border-0">
-                <Save size={18} />
-                {isSaving ? 'Saving...' : 'Save Evaluation'}
-              </Button>
+              {interview.status === 'completed' && (
+                <Button onClick={handleSave} disabled={isSaving} className="font-black shadow-lg shadow-emerald-500/20 h-11 px-8 gap-2 bg-emerald-600 hover:bg-emerald-700 text-white border-0 rounded-xl uppercase tracking-widest text-[10px]">
+                  <Save size={18} />
+                  {isSaving ? 'Saving...' : 'Save Evaluation'}
+                </Button>
+              )}
             </div>
           </div>
         </div>

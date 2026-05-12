@@ -69,19 +69,26 @@ export interface Job {
 
 export interface Applicant {
   id: string;
+  userId: string;
   jobId: string;
   hrId?: string;
   name: string;
   email: string;
+  phone?: string;
+  location?: string;
+  currentTitle?: string;
+  summary?: string;
+  skills: string[];
+  experience: any[];
+  education: any[];
+  verificationStatus?: VerificationStatus;
   status: 'applied' | 'viewed' | 'shortlisted' | 'assignment' | 'interview' | 'offer' | 'rejected';
   matchScore: number;
-  experience: string;
-  skills: string[];
   appliedAt: any;
   resumeUrl?: string;
   linkedinUrl?: string;
   portfolioUrl?: string;
-  notes?: string;
+  notes?: any[];
   rating?: number;
   aiInsights?: string;
   suggestedQuestions?: string[];
@@ -101,10 +108,13 @@ export interface Applicant {
 export interface Interview {
   id: string;
   applicantId: string;
+  candidateId: string;
   jobId: string;
-  date: any;
+  date: string;
   time: string;
-  type: 'technical' | 'hr' | 'final';
+  interviewerName?: string;
+  notes?: string;
+  type: 'Technical' | 'HR' | 'Management' | 'Assignment Review' | 'final' | string;
   status: 'scheduled' | 'completed' | 'cancelled';
   meetingLink?: string;
   feedback?: {
@@ -256,6 +266,8 @@ interface AuthContextType {
   updateJobStatus: (jobId: string, status: 'open' | 'closed') => Promise<void>;
   updateApplicantStatus: (applicantId: string, status: Applicant['status']) => Promise<void>;
   addApplicantNote: (applicantId: string, note: string) => Promise<void>;
+  editApplicantNote: (applicantId: string, noteIndex: number, newNoteText: string) => Promise<void>;
+  deleteApplicantNote: (applicantId: string, noteIndex: number) => Promise<void>;
   rateApplicant: (applicantId: string, rating: number) => Promise<void>;
   scheduleInterview: (interview: Omit<Interview, 'id'>) => Promise<void>;
   updateInterviewStatus: (interviewId: string, updates: Partial<Interview>) => Promise<void>;
@@ -268,7 +280,7 @@ interface AuthContextType {
   adminBlockUser: (userId: string, isBlocked: boolean) => Promise<void>;
   addPasswordToAccount: (pwd: string) => Promise<void>;
   markVerificationCelebrationSeen: () => Promise<void>;
-  sendAssignment: (applicantId: string, assignment: { title: string; description: string; dueDate?: string; submissionLink?: string; }) => Promise<void>;
+  sendAssignment: (applicantId: string, assignment: { title: string; description: string; dueDate?: string; resourceLink?: string; estimatedTime?: string; }) => Promise<void>;
   submitAssignment: (applicantId: string, submissionUrl: string) => Promise<void>;
 }
 
@@ -293,7 +305,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Hook integrations replacing monolithic logic
   const { jobs, addJob, updateJobStatus, deleteJob, reportJob } = useJobsProvider(user);
-  const { applicants, updateApplicantStatus, addApplicantNote, rateApplicant, applyForJob, sendAssignment, submitAssignment } = useApplicantsProvider(user, jobs);
+  const { applicants, updateApplicantStatus, addApplicantNote, editApplicantNote, deleteApplicantNote, rateApplicant, applyForJob, sendAssignment, submitAssignment } = useApplicantsProvider(user, jobs);
   const { interviews, scheduleInterview, updateInterviewStatus } = useInterviewsProvider(user);
   const { messages, sendMessage } = useMessagesProvider(user);
   const { allUsers } = useAdminUsersProvider(user);
@@ -783,7 +795,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <AuthContext.Provider value={{
       user, login, loginWithGoogle, logout, signup, setRole, submitVerification, submitSeekerVerification,
       updateVerificationStatus, updateProfile, sendVerificationEmail, checkEmailVerification, allUsers, jobs, applicants, interviews, messages,
-      addJob, updateJobStatus, updateApplicantStatus, addApplicantNote, rateApplicant,
+      addJob, updateJobStatus, updateApplicantStatus, addApplicantNote, editApplicantNote, deleteApplicantNote, rateApplicant,
       scheduleInterview, updateInterviewStatus, sendMessage, deleteJob, reportJob, applyForJob, toggleSaveJob,
       adminBlockUser, adminDeleteUser, addPasswordToAccount, markVerificationCelebrationSeen, sendAssignment, submitAssignment
     }}>

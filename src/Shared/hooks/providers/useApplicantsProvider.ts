@@ -105,11 +105,62 @@ export function useApplicantsProvider(user: any, jobs: Job[]) {
     }
   };
 
+  const editApplicantNote = async (applicantId: string, noteIndex: number, newNoteText: string) => {
+    if (user && user.role === 'hr') {
+        try {
+            const applicantRef = doc(db, 'applicants', applicantId);
+            const applicantSnap = await getDoc(applicantRef);
+            
+            if (applicantSnap.exists()) {
+                const currentNotes = applicantSnap.data().notes || [];
+                if (noteIndex >= 0 && noteIndex < currentNotes.length) {
+                    currentNotes[noteIndex] = {
+                        ...currentNotes[noteIndex],
+                        text: newNoteText,
+                        editedAt: Timestamp.now()
+                    };
+                    
+                    await updateDoc(applicantRef, cleanData({
+                        notes: currentNotes
+                    }));
+                }
+            }
+        } catch (error) {
+            console.error('Error editing note:', error);
+            throw error;
+        }
+    }
+  };
+
+  const deleteApplicantNote = async (applicantId: string, noteIndex: number) => {
+    if (user && user.role === 'hr') {
+        try {
+            const applicantRef = doc(db, 'applicants', applicantId);
+            const applicantSnap = await getDoc(applicantRef);
+            
+            if (applicantSnap.exists()) {
+                const currentNotes = applicantSnap.data().notes || [];
+                if (noteIndex >= 0 && noteIndex < currentNotes.length) {
+                    currentNotes.splice(noteIndex, 1);
+                    
+                    await updateDoc(applicantRef, cleanData({
+                        notes: currentNotes
+                    }));
+                }
+            }
+        } catch (error) {
+            console.error('Error deleting note:', error);
+            throw error;
+        }
+    }
+  };
+
   const sendAssignment = async (applicantId: string, assignment: {
     title: string;
     description: string;
     dueDate?: string;
-    submissionLink?: string;
+    resourceLink?: string;
+    estimatedTime?: string;
   }) => {
     if (user && user.role === 'hr') {
       try {
@@ -287,5 +338,5 @@ export function useApplicantsProvider(user: any, jobs: Job[]) {
     }
   };
 
-  return { applicants, updateApplicantStatus, addApplicantNote, rateApplicant, applyForJob, sendAssignment, submitAssignment };
+  return { applicants, updateApplicantStatus, addApplicantNote, editApplicantNote, deleteApplicantNote, rateApplicant, applyForJob, sendAssignment, submitAssignment };
 }

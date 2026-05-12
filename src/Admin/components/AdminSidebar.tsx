@@ -1,6 +1,6 @@
 import React from 'react';
 import { LayoutDashboard, Users, Briefcase, Activity, ShieldCheck, Settings } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 
 export type AdminTab = 'overview' | 'users' | 'jobs' | 'activity' | 'verifications';
 
@@ -35,6 +35,7 @@ export function AdminSidebar({ activeTab, setActiveTab, pendingCount }: AdminSid
         <nav className="space-y-2">
           {tabs.map((tab) => {
             const isActive = activeTab === tab.id;
+            const Icon = tab.icon;
             return (
               <button
                 key={tab.id}
@@ -46,7 +47,7 @@ export function AdminSidebar({ activeTab, setActiveTab, pendingCount }: AdminSid
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <tab.icon size={18} className={isActive ? 'text-red-500' : 'text-slate-400'} />
+                  <Icon size={18} className={isActive ? 'text-red-500' : 'text-slate-400'} />
                   <span className="text-sm">{tab.label}</span>
                 </div>
                 {tab.badge !== undefined && tab.badge > 0 && (

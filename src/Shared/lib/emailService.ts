@@ -148,3 +148,34 @@ export const sendAccountStatusEmail = async (
     console.error('Failed to send account status email:', error);
   }
 };
+
+/**
+ * Sends a notification when an interview is scheduled.
+ */
+export const sendInterviewEmail = async (
+  to_email: string,
+  to_name: string,
+  date: string,
+  time: string,
+  type: string,
+  meetingLink?: string
+) => {
+  if (!PUBLIC_KEY || !APPLICATION_TEMPLATE) {
+    console.warn('EmailJS not configured. Skipping interview email for:', to_email);
+    return;
+  }
+
+  try {
+    const templateParams = {
+      email: to_email,
+      name: to_name || 'Candidate',
+      subject: `Interview Invitation: ${type} Round`,
+      message: `You have been invited for a ${type} interview round on ${new Date(date).toLocaleDateString()} at ${time}. ${meetingLink ? `Meeting Link: ${meetingLink}` : 'The meeting link will be shared shortly.'}`,
+    };
+
+    await emailjs.send(SERVICE_ID, APPLICATION_TEMPLATE, templateParams);
+    console.log(`Interview email sent successfully to: ${to_email}`);
+  } catch (error) {
+    console.error('Failed to send interview email:', error);
+  }
+};

@@ -30,7 +30,7 @@ export function useInterviewsProvider(user: any) {
       } else if (user.role === 'hr') {
         interviewsRef = collection(db, 'users', user.id, 'interviews');
       } else {
-        interviewsRef = query(collectionGroup(db, 'interviews'), where('applicantId', '==', user.id));
+        interviewsRef = query(collectionGroup(db, 'interviews'), where('candidateId', '==', user.id));
       }
 
       interviewsUnsubscribe = onSnapshot(
@@ -39,9 +39,12 @@ export function useInterviewsProvider(user: any) {
           setInterviews(snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id }) as Interview));
         },
         (error) => {
-          const ignored = ['permission-denied', 'failed-precondition', 'unimplemented'];
-          if (!ignored.includes(error.code) && !error.message?.includes('requires a')) {
+          const ignored = ['permission-denied', 'unimplemented'];
+          if (!ignored.includes(error.code)) {
             console.error('Interviews listener error:', error);
+            if (error.message?.includes('requires a')) {
+              console.warn('ACTION REQUIRED: Create Firestore Collection Group Index for "interviews". Check the error message link above.');
+            }
           }
         }
       );

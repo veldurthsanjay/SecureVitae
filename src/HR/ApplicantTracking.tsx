@@ -28,8 +28,11 @@ import {
   GraduationCap,
   Sparkle,
   ClipboardList,
-  Send,
-  CheckCheck
+  CheckCheck,
+  BadgeCheck,
+  Pencil,
+  Trash2,
+  Send
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../Shared/context/AuthContext';
@@ -42,6 +45,8 @@ import { Button } from '../Shared/Button';
 import { ContentRenderer } from '../Shared/ContentRenderer';
 import { getCandidateMatches } from '../Shared/lib/recommendationEngine';
 import { Brain } from 'lucide-react';
+import { jsPDF } from 'jspdf';
+import { cn } from '../Shared/lib/utils';
 
 const columns: { id: RealtimeApplication['status'], label: string, color: string }[] = [
   { id: 'applied', label: 'Applied', color: 'bg-blue-500' },
@@ -54,10 +59,11 @@ const columns: { id: RealtimeApplication['status'], label: string, color: string
 ];
 
 export function ApplicantTracking() {
-  const { scheduleInterview, addApplicantNote, rateApplicant, jobs, allUsers, sendAssignment } = useAuth();
+  const { scheduleInterview, addApplicantNote, editApplicantNote, deleteApplicantNote, rateApplicant, jobs, allUsers, sendAssignment } = useAuth();
   const { applications, updateStatus } = useRealtime();
   const [selectedApplicantId, setSelectedApplicantId] = useState<string | null>(null);
   const [selectedJobId, setSelectedJobId] = useState<string>('');
+  const [showJobDropdown, setShowJobDropdown] = useState(false);
   const selectedApplicant = applications.find(a => a.id === selectedApplicantId) || null;
 
   const handleSelectApplicant = (id: string) => {
@@ -72,9 +78,19 @@ export function ApplicantTracking() {
 
   const [activeStatus, setActiveStatus] = useState<RealtimeApplication['status']>('applied');
   const [noteText, setNoteText] = useState('');
+  const [editingNoteIndex, setEditingNoteIndex] = useState<number | null>(null);
+  const [editingNoteText, setEditingNoteText] = useState('');
   const [showAssignmentModal, setShowAssignmentModal] = useState(false);
-  const [assignmentForm, setAssignmentForm] = useState({ title: '', description: '', dueDate: '', submissionLink: '' });
+  const [assignmentForm, setAssignmentForm] = useState({ title: '', description: '', dueDate: '', resourceLink: '', estimatedTime: '' });
   const [isSendingAssignment, setIsSendingAssignment] = useState(false);
+
+  // Toast State
+  const [toastMessage, setToastMessage] = useState<{ text: string, type: 'success' | 'error' } | null>(null);
+
+  const showToast = (text: string, type: 'success' | 'error' = 'success') => {
+    setToastMessage({ text, type });
+    setTimeout(() => setToastMessage(null), 3000);
+  };
 
   // Auto-update to 'viewed' when HR selects an 'applied' applicant
   useEffect(() => {
@@ -84,12 +100,36 @@ export function ApplicantTracking() {
   }, [selectedApplicantId, selectedApplicant?.status]);
 
   const handleSaveNote = async () => {
-    if (!selectedApplicantId) return;
+    if (!selectedApplicantId || !noteText.trim()) return;
     try {
       await addApplicantNote(selectedApplicantId, noteText);
-      alert('Note saved successfully!');
+      setNoteText('');
+      showToast('Note saved successfully!');
     } catch (err: any) {
-      alert('Failed to save note: ' + err.message);
+      showToast('Failed to save note: ' + err.message, 'error');
+    }
+  };
+
+  const handleUpdateNote = async (index: number) => {
+    if (!selectedApplicantId || !editingNoteText.trim()) return;
+    try {
+      await editApplicantNote(selectedApplicantId, index, editingNoteText);
+      setEditingNoteIndex(null);
+      setEditingNoteText('');
+      showToast('Note updated successfully!');
+    } catch (err: any) {
+      showToast('Failed to update note: ' + err.message, 'error');
+    }
+  };
+
+  const handleDeleteNote = async (index: number) => {
+    if (!selectedApplicantId) return;
+    if (!window.confirm('Are you sure you want to delete this note?')) return;
+    try {
+      await deleteApplicantNote(selectedApplicantId, index);
+      showToast('Note deleted successfully!');
+    } catch (err: any) {
+      showToast('Failed to delete note: ' + err.message, 'error');
     }
   };
 
@@ -98,7 +138,7 @@ export function ApplicantTracking() {
     try {
       await rateApplicant(selectedApplicantId, rating);
     } catch (err: any) {
-      alert('Failed to update rating: ' + err.message);
+      showToast('Failed to update rating: ' + err.message, 'error');
     }
   };
 
@@ -121,7 +161,7 @@ export function ApplicantTracking() {
       const progress = progressMap[status] || 0;
       updateStatus(id, status, progress);
     } catch (err: any) {
-      alert('Failed to update applicant status: ' + err.message);
+      showToast('Failed to update applicant status: ' + err.message, 'error');
     }
   };
 
@@ -129,11 +169,99 @@ export function ApplicantTracking() {
     e.preventDefault();
   };
 
+  const handleDownloadResume = async (e: React.MouseEvent, applicant: any) => {
+    e.preventDefault();
+    const url = applicant.resumeUrl || applicant.resume?.resumeBase64;
+    const filename = applicant.resumeFileName || 'Candidate_Resume.pdf';
+
+    try {
+      if (url && url.startsWith('data:')) {
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      } else if (url) {
+        const response = await fetch(url);
+        const blob = await response.blob();
+        const blobUrl = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        window.URL.revokeObjectURL(blobUrl);
+      } else {
+        // Fallback: Generate a clean PDF resume from profile data
+        const doc = new jsPDF();
+        let yPos = 20;
+
+        // Helper
+        const addSection = (title: string, content: string) => {
+          doc.setFontSize(14);
+          doc.setFont("helvetica", "bold");
+          doc.setTextColor(0, 150, 80); // Emerald-ish color
+          doc.text(title, 20, yPos);
+          yPos += 8;
+
+          doc.setFontSize(11);
+          doc.setFont("helvetica", "normal");
+          doc.setTextColor(50, 50, 50);
+
+          const splitText = doc.splitTextToSize(content, 170);
+          doc.text(splitText, 20, yPos);
+          yPos += (splitText.length * 6) + 10;
+
+          if (yPos > 280) {
+            doc.addPage();
+            yPos = 20;
+          }
+        };
+
+        // Header
+        doc.setFontSize(24);
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(20, 20, 20);
+        doc.text(applicant.name || 'Candidate Name', 20, yPos);
+        yPos += 10;
+
+        doc.setFontSize(11);
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(100, 100, 100);
+        doc.text(`Email: ${applicant.email || 'N/A'} | Phone: ${applicant.phone || 'N/A'} | Location: ${applicant.location || 'N/A'}`, 20, yPos);
+        yPos += 15;
+
+        // Skills
+        const skillsText = (applicant.skills || []).join(', ') || 'Not specified';
+        addSection("SKILLS", skillsText);
+
+        // Experience
+        const expText = (applicant.experience || []).map((exp: any) =>
+          `${exp.title || exp.role} at ${exp.company}\nDuration: ${exp.duration || exp.period}\n${exp.description || ''}`
+        ).join('\n\n') || 'Not specified';
+        addSection("EXPERIENCE", expText);
+
+        // Education
+        const eduText = (applicant.education || []).map((edu: any) =>
+          `${edu.degree} from ${edu.school} (Class of ${edu.year})`
+        ).join('\n') || 'Not specified';
+        addSection("EDUCATION", eduText);
+
+        doc.save(filename.endsWith('.pdf') ? filename : `${filename}.pdf`);
+      }
+    } catch (error) {
+      console.error("Download failed, opening in new tab", error);
+      if (url) window.open(url, '_blank');
+    }
+  };
+
   const filteredApplicants = applications.filter(a => a.status === activeStatus);
 
   // ── Suggested Candidates (ML Match) ──────────────────────────────────────
   const activeJob = jobs.find(j => j.id === selectedJobId) || jobs[0];
-  const suggestedCandidates = (activeJob && allUsers) 
+  const suggestedCandidates = (activeJob && allUsers)
     ? getCandidateMatches(activeJob, allUsers).filter(m => !applications.some(a => a.userId === m.user.id && a.jobId === activeJob.id))
     : [];
 
@@ -142,17 +270,92 @@ export function ApplicantTracking() {
       {/* Job Selector for Filtering/Matching */}
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center text-white">
+        <div className="flex items-center gap-3 relative">
+          <div className="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20">
             <Briefcase size={20} />
           </div>
-          <select 
-            value={selectedJobId} 
-            onChange={(e) => setSelectedJobId(e.target.value)}
-            className="bg-transparent border-none font-bold text-lg md:text-xl text-slate-900 dark:text-white focus:ring-0 outline-none cursor-pointer"
-          >
-            <option value="">All Active Jobs</option>
-            {jobs.map(j => <option key={j.id} value={j.id}>{j.title}</option>)}
-          </select>
+          
+          <div className="relative">
+            <button
+              onClick={() => setShowJobDropdown(!showJobDropdown)}
+              className="flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors group"
+            >
+              <h2 className="text-lg md:text-xl font-black text-slate-900 dark:text-white">
+                {jobs.find(j => j.id === selectedJobId)?.title || "All Active Jobs"}
+              </h2>
+              <ChevronDown 
+                size={20} 
+                className={cn(
+                  "text-slate-400 transition-transform duration-300",
+                  showJobDropdown && "rotate-180"
+                )} 
+              />
+            </button>
+
+            <AnimatePresence>
+              {showJobDropdown && (
+                <>
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    onClick={() => setShowJobDropdown(false)}
+                    className="fixed inset-0 z-40"
+                  />
+                  <motion.div
+                    initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                    className="absolute top-full left-0 mt-2 w-72 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl shadow-2xl z-50 overflow-hidden"
+                  >
+                    <div className="p-2 space-y-1">
+                      <button
+                        onClick={() => {
+                          setSelectedJobId('');
+                          setShowJobDropdown(false);
+                        }}
+                        className={cn(
+                          "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all",
+                          selectedJobId === '' 
+                            ? "bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400"
+                            : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800"
+                        )}
+                      >
+                        <div className={cn(
+                          "w-1.5 h-1.5 rounded-full",
+                          selectedJobId === '' ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-700"
+                        )} />
+                        All Active Jobs
+                      </button>
+                      
+                      {jobs.map(job => (
+                        <button
+                          key={job.id}
+                          onClick={() => {
+                            setSelectedJobId(job.id);
+                            setShowJobDropdown(false);
+                          }}
+                          className={cn(
+                            "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all text-left",
+                            selectedJobId === job.id 
+                              ? "bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400"
+                              : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800"
+                          )}
+                        >
+                          <div className={cn(
+                            "w-1.5 h-1.5 rounded-full",
+                            selectedJobId === job.id ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-700"
+                          )} />
+                          {job.title}
+                        </button>
+                      ))}
+                    </div>
+                  </motion.div>
+                </>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
         </div>
       </div>
       {/* Status Tabs - Unified for all screens */}
@@ -161,17 +364,15 @@ export function ApplicantTracking() {
           <button
             key={status.id}
             onClick={() => setActiveStatus(status.id)}
-            className={`flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-bold whitespace-nowrap transition-all border ${
-              activeStatus === status.id 
-                ? 'bg-emerald-600 text-white border-emerald-600 shadow-lg shadow-emerald-600/20' 
-                : 'bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
-            }`}
+            className={`flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-bold whitespace-nowrap transition-all border ${activeStatus === status.id
+              ? 'bg-emerald-600 text-white border-emerald-600 shadow-lg shadow-emerald-600/20'
+              : 'bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+              }`}
           >
             <div className={`w-2 h-2 rounded-full ${activeStatus === status.id ? 'bg-white' : status.color}`} />
             {status.label}
-            <span className={`text-[10px] px-2 py-0.5 rounded-full ${
-              activeStatus === status.id ? 'bg-white/20' : 'bg-slate-50 dark:bg-slate-800'
-            }`}>
+            <span className={`text-[10px] px-2 py-0.5 rounded-full ${activeStatus === status.id ? 'bg-white/20' : 'bg-slate-50 dark:bg-slate-800'
+              }`}>
               {applications.filter(a => a.status === status.id).length}
             </span>
           </button>
@@ -207,12 +408,12 @@ export function ApplicantTracking() {
                     </div>
                     <div className="min-w-0">
                       <h4 className="font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 transition-colors truncate text-sm sm:text-base">{applicant.name}</h4>
-                       <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">Applied {(() => {
-                          const raw = applicant.appliedAt;
-                          if (!raw) return 'Recently';
-                          const d = raw?.seconds ? new Date(raw.seconds * 1000) : new Date(raw);
-                          return isNaN(d.getTime()) ? 'Recently' : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-                        })()}</p>
+                      <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">Applied {(() => {
+                        const raw = applicant.appliedAt;
+                        if (!raw) return 'Recently';
+                        const d = raw?.seconds ? new Date(raw.seconds * 1000) : new Date(raw);
+                        return isNaN(d.getTime()) ? 'Recently' : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+                      })()}</p>
                     </div>
                   </div>
                   <div className="flex flex-col items-end gap-1.5 shrink-0">
@@ -223,7 +424,7 @@ export function ApplicantTracking() {
                     <div className="flex flex-col items-end gap-1">
                       <span className="text-[8px] sm:text-[9px] font-bold text-slate-400 uppercase tracking-tighter">Progress</span>
                       <div className="w-14 sm:w-20 h-1 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden border border-slate-200/50 dark:border-slate-700/50">
-                        <motion.div 
+                        <motion.div
                           initial={{ width: 0 }}
                           animate={{ width: `${applicant.progress}%` }}
                           className={`h-full ${applicant.progress === 100 ? 'bg-emerald-500' : 'bg-amber-500'}`}
@@ -232,43 +433,11 @@ export function ApplicantTracking() {
                     </div>
                   </div>
                 </div>
-                
-                <div className="flex flex-wrap items-center justify-between pt-4 sm:pt-5 border-t border-slate-50 dark:border-slate-800 gap-3">
-                  <div className="flex gap-2">
-                    <button className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-slate-400 dark:text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-all">
-                      <Mail size={14} sm:size={16} />
-                    </button>
-                    <button className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-slate-400 dark:text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-all">
-                      <Calendar size={14} sm:size={16} />
-                    </button>
-                  </div>
-                  <div className="flex items-center gap-3 ml-auto">
-                    {applicant.status === 'applied' && (
-                      <button 
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          updateStatus(applicant.id, 'shortlisted', 50);
-                        }}
-                        className="px-3 sm:px-4 py-1.5 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 text-[9px] sm:text-[10px] font-bold rounded-lg border border-emerald-100 dark:border-emerald-800 hover:bg-emerald-600 hover:text-white transition-all shadow-sm"
-                      >
-                        Shortlist
-                      </button>
-                    )}
-                    {applicant.status === 'viewed' && (
-                      <button 
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          updateStatus(applicant.id, 'shortlisted', 50);
-                        }}
-                        className="px-3 sm:px-4 py-1.5 bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400 text-[9px] sm:text-[10px] font-bold rounded-xl border border-indigo-100 dark:border-indigo-800 hover:bg-indigo-600 hover:text-white transition-all shadow-sm"
-                      >
-                        Shortlist
-                      </button>
-                    )}
-                    <div className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-bold text-[10px] sm:text-xs group-hover:translate-x-1 transition-transform">
-                      View
-                      <ChevronRight size={14} sm:size={16} />
-                    </div>
+
+                <div className="flex flex-wrap items-center justify-end pt-4 sm:pt-5 border-t border-slate-50 dark:border-slate-800 gap-3">
+                  <div className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-bold text-[10px] sm:text-xs group-hover:translate-x-1 transition-transform">
+                    View
+                    <ChevronRight size={14} sm:size={16} />
                   </div>
                 </div>
               </Card>
@@ -330,7 +499,7 @@ export function ApplicantTracking() {
             >
               {/* Mobile handle */}
               <div className="md:hidden w-12 h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full mx-auto mt-4 mb-2" onClick={() => setSelectedApplicantId(null)} />
-              
+
               <div className="p-4 sm:p-6 md:p-8">
                 <div className="flex justify-between items-start mb-6 md:mb-10">
                   <div className="flex flex-col md:flex-row gap-4 md:gap-6">
@@ -339,113 +508,94 @@ export function ApplicantTracking() {
                     </div>
                     <div>
                       <div className="flex items-center gap-3">
-                        <h2 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white">{selectedApplicant.name}</h2>
-                        <Badge className="bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border-emerald-100 dark:border-emerald-800 text-[10px] md:text-xs">
-                          {selectedApplicant.matchScore}% Match
+                        <h2 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white flex-shrink-0">{selectedApplicant.name}</h2>
+                        {(selectedApplicant.status === 'applied' || selectedApplicant.status === 'viewed') && (
+                          <Badge icon={null} className="bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border-emerald-100 dark:border-emerald-800 text-[10px] md:text-xs whitespace-nowrap">
+                            {selectedApplicant.matchScore}% Match
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-3 mt-1">
+                        <p className="text-slate-500 dark:text-slate-400 font-medium text-sm md:text-base">{selectedApplicant.email}</p>
+                        <Badge className="bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 border-emerald-100 dark:border-emerald-800/50 px-2 py-0.5 text-[10px] flex items-center gap-1.5 whitespace-nowrap">
+                          {/* <BadgeCheck size={14} className="text-emerald-500" /> */}
+                          Verified Candidate
                         </Badge>
                       </div>
-                      <p className="text-slate-500 dark:text-slate-400 mt-1 font-medium text-sm md:text-base">{selectedApplicant.email}</p>
                       {selectedApplicant.currentTitle && (
                         <p className="text-emerald-600 dark:text-emerald-400 font-bold text-sm mt-1 flex items-center gap-1.5">
                           <Briefcase size={14} />
                           {selectedApplicant.currentTitle}
                         </p>
                       )}
-                      
+
                       <div className="flex items-center gap-4 mt-4">
-                        <div className="flex gap-1">
-                          {[1, 2, 3, 4, 5].map((star) => (
-                            <button
-                              key={star}
-                              onClick={() => handleRate(star)}
-                              className={`transition-colors ${
-                                (0) >= star 
-                                  ? 'text-amber-400' 
-                                  : 'text-slate-200 dark:text-slate-700 hover:text-amber-200'
-                              }`}
-                            >
-                              <Star size={20} fill="currentColor" />
-                            </button>
-                          ))}
-                        </div>
-                        <div className="w-px h-4 bg-slate-200 dark:bg-slate-800" />
-                        <div className="flex gap-4">
+                        <div className="flex flex-wrap gap-4 md:gap-6">
                           {selectedApplicant.linkedinUrl && (
-                            <a href={selectedApplicant.linkedinUrl.startsWith('http') ? selectedApplicant.linkedinUrl : `https://${selectedApplicant.linkedinUrl}`} 
-                               target="_blank" rel="noreferrer" 
-                               className="text-slate-400 dark:text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 transition-colors flex items-center gap-1.5"
-                               title="LinkedIn Profile">
-                              <ExternalLink size={20} />
+                            <a href={selectedApplicant.linkedinUrl.startsWith('http') ? selectedApplicant.linkedinUrl : `https://${selectedApplicant.linkedinUrl}`}
+                              target="_blank" rel="noreferrer"
+                              className="text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors flex items-center gap-1.5 font-medium text-sm"
+                              title="LinkedIn Profile">
+                              <ExternalLink size={18} />
+                              <span>LinkedIn</span>
                             </a>
                           )}
                           {selectedApplicant.portfolioUrl && (
-                            <a href={selectedApplicant.portfolioUrl.startsWith('http') ? selectedApplicant.portfolioUrl : `https://${selectedApplicant.portfolioUrl}`} 
-                               target="_blank" rel="noreferrer" 
-                               className="text-slate-400 dark:text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors flex items-center gap-1.5"
-                               title="Portfolio / GitHub">
-                              <Link size={20} />
+                            <a href={selectedApplicant.portfolioUrl.startsWith('http') ? selectedApplicant.portfolioUrl : `https://${selectedApplicant.portfolioUrl}`}
+                              target="_blank" rel="noreferrer"
+                              className="text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors flex items-center gap-1.5 font-medium text-sm"
+                              title="Portfolio / GitHub">
+                              <Link size={18} />
+                              <span>Portfolio</span>
                             </a>
                           )}
-                          <a href={`mailto:${selectedApplicant.email}`} className="text-slate-400 dark:text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">
-                            <Mail size={20} />
+                          <a href={`mailto:${selectedApplicant.email}`} className="text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors flex items-center gap-1.5 font-medium text-sm">
+                            <Mail size={18} />
+                            <span>Email</span>
                           </a>
                         </div>
                       </div>
                     </div>
                   </div>
-                  <button 
+                  <button
                     onClick={() => setSelectedApplicantId(null)}
-                    className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
+                    className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors shrink-0"
                   >
                     <XCircle size={24} className="text-slate-400 dark:text-slate-500" />
                   </button>
                 </div>
 
-                {/* Real-time Progress Control for HR */}
-                {(selectedApplicant.status === 'viewed' || selectedApplicant.status === 'shortlisted' || selectedApplicant.status === 'interview') && (
-                  <Card className="p-4 sm:p-6 border-indigo-100 dark:border-slate-800 bg-indigo-50/10 dark:bg-slate-800/20 rounded-xl mb-6">
-                    <div className="flex items-center justify-between mb-4">
-                      <h3 className="text-sm font-bold text-indigo-900 dark:text-indigo-400 uppercase tracking-wider flex items-center gap-2">
-                        <TrendingUp size={16} /> Progress Control
-                      </h3>
-                      <Badge className="bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-400">
-                        {selectedApplicant.progress}% Complete
-                      </Badge>
+                {/* Interview Phase Guidance */}
+                {selectedApplicant.status === 'interview' && (
+                  <div className="mb-8 p-4 bg-amber-50 dark:bg-amber-900/10 border border-amber-100 dark:border-amber-800/30 rounded-2xl flex items-center gap-3 animate-in fade-in slide-in-from-top-4">
+                    <div className="w-10 h-10 rounded-full bg-amber-600 text-white flex items-center justify-center shadow-lg shadow-amber-500/20 shrink-0">
+                      <Calendar size={20} />
                     </div>
-                    <div className="space-y-4">
-                      <input 
-                        type="range" 
-                        min="0" 
-                        max="100" 
-                        step="5"
-                        value={selectedApplicant.progress} 
-                        onChange={(e) => updateStatus(selectedApplicant.id, selectedApplicant.status, parseInt(e.target.value))}
-                        className="w-full h-3 bg-indigo-100 dark:bg-slate-700 rounded-full appearance-none cursor-pointer accent-indigo-600"
-                      />
-                      <div className="flex justify-between text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                        <span>Initiated</span>
-                        <span>Evaluation In-Progress</span>
-                        <span>Completed</span>
-                      </div>
+                    <div>
+                      <h4 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-widest">Interview Phase Active</h4>
+                      <p className="text-[11px] text-amber-700 dark:text-amber-400 font-bold uppercase mt-0.5 leading-relaxed">
+                        Manage scheduling, meeting links, and candidate evaluations in the main <span className="underline decoration-2 underline-offset-4 font-black">"Interviews"</span> tab in Header
+                      </p>
                     </div>
-                  </Card>
+                  </div>
                 )}
 
+                {/* Progress Control removed as per user request */}
+
                 {/* Technical Assignment Section */}
-                {selectedApplicant.status === 'shortlisted' && (
+                {(selectedApplicant.status === 'shortlisted' || selectedApplicant.status === 'assignment') && (
                   <Card className="p-4 sm:p-6 border-orange-100 dark:border-orange-900/30 bg-orange-50/30 dark:bg-orange-900/10 rounded-xl mb-6">
                     <div className="flex items-center justify-between mb-4">
                       <h3 className="text-sm font-bold text-orange-700 dark:text-orange-400 uppercase tracking-wider flex items-center gap-2">
                         <ClipboardList size={16} /> Technical Assignment
                       </h3>
                       {selectedApplicant.assignment ? (
-                        <span className={`text-[10px] font-black uppercase px-2 py-1 rounded-full ${
-                          selectedApplicant.assignment.status === 'submitted' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' :
+                        <span className={`text-[10px] font-black uppercase px-2 py-1 rounded-full ${selectedApplicant.assignment.status === 'submitted' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' :
                           selectedApplicant.assignment.status === 'reviewed' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' :
-                          'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400'
-                        }`}>
+                            'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400'
+                          }`}>
                           {selectedApplicant.assignment.status === 'submitted' ? '✓ Submitted' :
-                           selectedApplicant.assignment.status === 'reviewed' ? '✓ Reviewed' : '⏳ Pending'}
+                            selectedApplicant.assignment.status === 'reviewed' ? '✓ Reviewed' : '⏳ Pending'}
                         </span>
                       ) : null}
                     </div>
@@ -460,10 +610,30 @@ export function ApplicantTracking() {
                           <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Description</p>
                           <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{selectedApplicant.assignment.description}</p>
                         </div>
-                        {selectedApplicant.assignment.dueDate && (
-                          <div className="flex items-center gap-2 text-sm">
-                            <Clock size={14} className="text-orange-500" />
-                            <span className="text-slate-600 dark:text-slate-300 font-medium">Due: {selectedApplicant.assignment.dueDate}</span>
+                        <div className="flex flex-wrap items-center gap-4 text-xs font-medium">
+                          {selectedApplicant.assignment.dueDate && (
+                            <div className="flex items-center gap-1.5 text-slate-500">
+                              <Clock size={14} className="text-orange-500" />
+                              <span>Due: {selectedApplicant.assignment.dueDate}</span>
+                            </div>
+                          )}
+                          {selectedApplicant.assignment.estimatedTime && (
+                            <div className="flex items-center gap-1.5 text-slate-500">
+                              <Briefcase size={14} className="text-emerald-500" />
+                              <span>Time: {selectedApplicant.assignment.estimatedTime}</span>
+                            </div>
+                          )}
+                        </div>
+                        {selectedApplicant.assignment.resourceLink && (
+                          <div className="pt-2">
+                            <a
+                              href={selectedApplicant.assignment.resourceLink.startsWith('http') ? selectedApplicant.assignment.resourceLink : `https://${selectedApplicant.assignment.resourceLink}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-xs font-bold text-emerald-600 hover:underline flex items-center gap-1.5"
+                            >
+                              <Link size={12} /> View Starter Resource
+                            </a>
                           </div>
                         )}
                         {selectedApplicant.assignment.submissionUrl && (
@@ -522,18 +692,18 @@ export function ApplicantTracking() {
                     <p className="font-bold text-indigo-600 dark:text-indigo-400 text-xs md:text-sm">{selectedApplicant.workModePreference || 'Remote'}</p>
                   </div>
                   <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800/50">
-                     <p className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-1">Languages</p>
-                     <p className="font-bold text-slate-900 dark:text-white text-xs md:text-sm">{selectedApplicant.languageProficiency || 'Not Specified'}</p>
+                    <p className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-1">Languages</p>
+                    <p className="font-bold text-slate-900 dark:text-white text-xs md:text-sm">{selectedApplicant.languageProficiency || 'Not Specified'}</p>
                   </div>
                   <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800/50">
                     <p className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-1">Applied Date</p>
                     <p className="font-bold text-slate-900 dark:text-white text-xs md:text-sm">
-                       {(() => {
-                          const raw = selectedApplicant.appliedAt;
-                          if (!raw) return 'Recently';
-                          const d = raw?.seconds ? new Date(raw.seconds * 1000) : new Date(raw);
-                          return isNaN(d.getTime()) ? 'Recently' : d.toLocaleDateString();
-                        })()}
+                      {(() => {
+                        const raw = selectedApplicant.appliedAt;
+                        if (!raw) return 'Recently';
+                        const d = raw?.seconds ? new Date(raw.seconds * 1000) : new Date(raw);
+                        return isNaN(d.getTime()) ? 'Recently' : d.toLocaleDateString();
+                      })()}
                     </p>
                   </div>
                   <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800/50">
@@ -543,49 +713,6 @@ export function ApplicantTracking() {
                 </div>
 
                 <div className="space-y-8 md:space-y-10">
-                  {/* Screening Answers Section */}
-                  {selectedApplicant.screeningAnswers && selectedApplicant.screeningAnswers.length > 0 && (
-                    <section>
-                      <h3 className="text-base md:text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
-                        <HelpCircle size={20} className="text-emerald-600" />
-                        Screening Answers
-                      </h3>
-                      <div className="space-y-3">
-                        {selectedApplicant.screeningAnswers.map((ans: any, idx: number) => (
-                          <div key={idx} className={`p-4 rounded-2xl border ${
-                            ans.isKnockout ? 'border-red-100 bg-red-50/30 dark:border-red-900/20 dark:bg-red-900/5' : 'border-slate-100 bg-slate-50/50 dark:border-slate-800 dark:bg-slate-800/30'
-                          }`}>
-                            <div className="flex justify-between items-start gap-4 mb-2">
-                              <p className="text-xs font-bold text-slate-900 dark:text-white flex-1">{ans.question}</p>
-                              {ans.isKnockout && (
-                                <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center gap-1 shrink-0">
-                                  <Check size={9} /> Required Qualification
-                                </span>
-                              )}
-                            </div>
-                            <p className={`text-sm font-bold ${
-                              ans.answer === 'No' && ans.isKnockout ? 'text-red-500' : 'text-emerald-600 dark:text-emerald-400'
-                            }`}>
-                              {ans.answer}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    </section>
-                  )}
-
-                  {/* Cover Letter Section */}
-                  {selectedApplicant.coverLetter && (
-                    <section>
-                      <h3 className="text-base md:text-lg font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
-                        <FileText size={20} className="text-emerald-600" />
-                        Cover Letter
-                      </h3>
-                      <div className="p-4 sm:p-6 bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700 rounded-xl text-sm text-slate-600 dark:text-slate-300 leading-relaxed overflow-hidden">
-                        <ContentRenderer content={selectedApplicant.coverLetter} />
-                      </div>
-                    </section>
-                  )}
 
                   <section>
                     <h3 className="text-base md:text-lg font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
@@ -617,14 +744,35 @@ export function ApplicantTracking() {
                             <div className="absolute left-[-9px] top-0 w-4 h-4 rounded-full bg-white dark:bg-slate-900 border-2 border-emerald-500" />
                             <div className="flex flex-col md:flex-row md:justify-between items-start mb-1 gap-1">
                               <div>
-                                <h4 className="text-sm font-bold text-slate-900 dark:text-white">{exp.title || exp.role}</h4>
-                                <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400">{exp.company}</p>
+                                <h4 className="text-sm font-bold text-slate-900 dark:text-white flex flex-wrap items-center gap-2">
+                                  {exp.title || exp.role}
+                                  {exp.employmentType && (
+                                    <span className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-[9px] text-slate-500 rounded-md font-medium uppercase tracking-wider">{exp.employmentType}</span>
+                                  )}
+                                </h4>
+                                <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                                  <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400">{exp.company}</p>
+                                  {(exp.location || exp.locationType) && (
+                                    <p className="text-[10px] text-slate-400 font-medium">
+                                      • {exp.location}{exp.location && exp.locationType ? ' (' + exp.locationType + ')' : exp.locationType}
+                                    </p>
+                                  )}
+                                </div>
                               </div>
-                              <span className="text-[10px] font-bold text-slate-400 uppercase bg-slate-50 dark:bg-slate-800/50 px-2 py-1 rounded-lg">
-                                {exp.duration || exp.period}
+                              <span className="text-[10px] font-bold text-slate-400 uppercase bg-slate-50 dark:bg-slate-800/50 px-2 py-1 rounded-lg text-right mt-1 md:mt-0 whitespace-nowrap">
+                                {exp.startDate && exp.endDate ? `${exp.startDate} - ${exp.endDate}` : (exp.duration || exp.period)}
                               </span>
                             </div>
                             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mt-2">{exp.description}</p>
+                            {exp.skills && exp.skills.length > 0 && (
+                              <div className="flex flex-wrap gap-1.5 mt-2.5">
+                                {exp.skills.map((skill: string, j: number) => (
+                                  <span key={j} className="text-[9px] px-2 py-0.5 bg-emerald-50 dark:bg-emerald-900/10 text-emerald-600 dark:text-emerald-400 rounded-md border border-emerald-100/50 dark:border-emerald-800/30">
+                                    {skill}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
                           </div>
                         ))}
                       </div>
@@ -659,12 +807,12 @@ export function ApplicantTracking() {
                         {selectedApplicant.projects.map((proj: any, i: number) => (
                           <div key={i} className="p-5 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl shadow-sm">
                             <div className="flex justify-between items-start mb-2">
-                               <h4 className="font-bold text-slate-800 dark:text-white text-sm">{proj.title}</h4>
-                               {proj.link && (
-                                 <a href={proj.link} target="_blank" rel="noreferrer" className="text-emerald-600 hover:text-emerald-700">
-                                   <ExternalLink size={14} />
-                                 </a>
-                               )}
+                              <h4 className="font-bold text-slate-800 dark:text-white text-sm">{proj.title}</h4>
+                              {proj.link && (
+                                <a href={proj.link} target="_blank" rel="noreferrer" className="text-emerald-600 hover:text-emerald-700">
+                                  <ExternalLink size={14} />
+                                </a>
+                              )}
                             </div>
                             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">{proj.description}</p>
                             {proj.technologies && (
@@ -691,13 +839,13 @@ export function ApplicantTracking() {
                       <div className="space-y-3">
                         {selectedApplicant.certifications.map((cert: any, i: number) => (
                           <div key={i} className="flex items-center gap-4 p-4 bg-emerald-50/30 dark:bg-emerald-900/10 border border-emerald-100/50 dark:border-emerald-900/20 rounded-2xl">
-                             <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 flex items-center justify-center text-emerald-600 shadow-sm">
-                               <Award size={20} />
-                             </div>
-                             <div>
-                               <h4 className="text-sm font-bold text-slate-800 dark:text-white">{cert.name}</h4>
-                               <p className="text-xs text-slate-500 dark:text-slate-400">{cert.issuer} • {cert.year}</p>
-                             </div>
+                            <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 flex items-center justify-center text-emerald-600 shadow-sm">
+                              <Award size={20} />
+                            </div>
+                            <div>
+                              <h4 className="text-sm font-bold text-slate-800 dark:text-white">{cert.name}</h4>
+                              <p className="text-xs text-slate-500 dark:text-slate-400">{cert.issuer} • {cert.year}</p>
+                            </div>
                           </div>
                         ))}
                       </div>
@@ -706,22 +854,20 @@ export function ApplicantTracking() {
 
                   <section>
                     <h3 className="text-base md:text-lg font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
-                      <ExternalLink size={20} className="text-emerald-600" />
-                      Candidate Experience
+                      <Link size={20} className="text-emerald-600" />
+                      Contact & Documents
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-700">
                         <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Resume File</p>
-                        {selectedApplicant.resumeUrl ? (
-                          <a 
-                            href={selectedApplicant.resumeUrl} 
-                            target="_blank" 
-                            rel="noreferrer"
-                            className="text-sm font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-2"
+                        {selectedApplicant.resumeFileName || selectedApplicant.resumeUrl ? (
+                          <button
+                            onClick={(e) => handleDownloadResume(e, selectedApplicant)}
+                            className="text-sm font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-2 cursor-pointer"
                           >
                             <Download size={14} />
                             {selectedApplicant.resumeFileName || 'Download Resume'}
-                          </a>
+                          </button>
                         ) : (
                           <p className="text-sm font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2 opacity-60">
                             <FileText size={14} className="text-slate-400" />
@@ -731,10 +877,17 @@ export function ApplicantTracking() {
                       </div>
                       <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-700">
                         <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Phone</p>
-                        <p className="text-sm font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                          <Phone size={14} className="text-emerald-600" />
-                          {selectedApplicant.phone || 'Not provided'}
-                        </p>
+                        {selectedApplicant.phone ? (
+                          <a href={`tel:${selectedApplicant.phone}`} className="text-sm font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-2 transition-colors">
+                            <Phone size={14} />
+                            {selectedApplicant.phone}
+                          </a>
+                        ) : (
+                          <p className="text-sm font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2 opacity-60">
+                            <Phone size={14} className="text-slate-400" />
+                            Not provided
+                          </p>
+                        )}
                       </div>
                       <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-700">
                         <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Location</p>
@@ -745,113 +898,234 @@ export function ApplicantTracking() {
                       </div>
                     </div>
                   </section>
-                  {/* AI Insights Section */}
-                  <section className="p-6 bg-gradient-to-br from-emerald-50 to-blue-50 dark:from-emerald-900/10 dark:to-blue-900/10 rounded-[2rem] border border-emerald-100/50 dark:border-emerald-800/30">
-                    <div className="flex items-center gap-2 mb-4">
-                      <div className="w-8 h-8 rounded-lg bg-emerald-600 flex items-center justify-center text-white">
-                        <Sparkles size={16} />
-                      </div>
-                      <h3 className="text-lg font-bold text-slate-900 dark:text-white">AI Candidate Insights</h3>
-                    </div>
-                    <div className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed overflow-hidden">
-                      <ContentRenderer content={selectedApplicant.aiInsights || "AI is analyzing this candidate's profile based on the job requirements. Insights will appear here shortly."} />
-                    </div>
-                    
-                    {selectedApplicant.suggestedQuestions && selectedApplicant.suggestedQuestions.length > 0 && (
-                      <div className="mt-6 space-y-3">
-                        <h4 className="text-xs font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider flex items-center gap-2">
-                          <MessageSquare size={14} /> Suggested Interview Questions
-                        </h4>
-                        <div className="space-y-2">
-                          {selectedApplicant.suggestedQuestions.map((q, i) => (
-                            <div key={i} className="p-3 bg-white/60 dark:bg-slate-900/60 rounded-xl text-xs text-slate-600 dark:text-slate-400 border border-emerald-50 dark:border-emerald-900/20">
-                              {q}
+
+
+                  {/* Screening Answers Section */}
+                  {selectedApplicant.screeningAnswers && selectedApplicant.screeningAnswers.length > 0 && (
+                    <section>
+                      <h3 className="text-base md:text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+                        <HelpCircle size={20} className="text-emerald-600" />
+                        Screening Answers
+                      </h3>
+                      <div className="space-y-3">
+                        {selectedApplicant.screeningAnswers.map((ans: any, idx: number) => (
+                          <div key={idx} className={`p-4 rounded-2xl border ${ans.isKnockout ? 'border-red-100 bg-red-50/30 dark:border-red-900/20 dark:bg-red-900/5' : 'border-slate-100 bg-slate-50/50 dark:border-slate-800 dark:bg-slate-800/30'
+                            }`}>
+                            <div className="flex justify-between items-start gap-4 mb-2">
+                              <p className="text-xs font-bold text-slate-900 dark:text-white flex-1">{ans.question}</p>
+                              {ans.isKnockout && (
+                                <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center gap-1 shrink-0">
+                                  <Check size={9} /> Required Qualification
+                                </span>
+                              )}
                             </div>
-                          ))}
+                            <p className={`text-sm font-bold ${ans.answer === 'No' && ans.isKnockout ? 'text-red-500' : 'text-emerald-600 dark:text-emerald-400'
+                              }`}>
+                              {ans.answer}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  )}
+
+                  {/* Cover Letter Section */}
+                  {selectedApplicant.coverLetter && (
+                    <section>
+                      <h3 className="text-base md:text-lg font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
+                        <FileText size={20} className="text-emerald-600" />
+                        Cover Letter
+                      </h3>
+                      <div className="p-4 sm:p-6 bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700 rounded-xl text-sm text-slate-600 dark:text-slate-300 leading-relaxed overflow-hidden">
+                        <ContentRenderer content={selectedApplicant.coverLetter} />
+                      </div>
+                    </section>
+                  )}
+
+                  {/* AI Insights Section (Visual Score - Minimal) */}
+                  {(selectedApplicant.status === 'applied' || selectedApplicant.status === 'viewed') && (
+                    <section className="p-4 bg-emerald-50/50 dark:bg-emerald-900/10 rounded-2xl border border-emerald-100/50 dark:border-emerald-800/30 flex items-center justify-between gap-4 mb-6">
+                      <div className="flex items-center gap-4">
+                        <div className="relative w-14 h-14 flex items-center justify-center bg-white dark:bg-slate-900 rounded-full shadow-sm border-[4px] border-emerald-50 dark:border-emerald-900/20 shrink-0">
+                          <svg className="absolute inset-0 w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                            <circle cx="50" cy="50" r="46" stroke="currentColor" strokeWidth="8" fill="none" className="text-emerald-50 dark:text-emerald-900/20" />
+                            <circle cx="50" cy="50" r="46" stroke="currentColor" strokeWidth="8" fill="none" strokeDasharray="289.026" strokeDashoffset={289.026 * (1 - (selectedApplicant.matchScore || 0) / 100)} className="transition-all duration-1000 text-emerald-500" />
+                          </svg>
+                          <div className="relative flex flex-col items-center">
+                            <span className="text-[15px] font-black text-emerald-600 dark:text-emerald-400 leading-none">{selectedApplicant.matchScore || 0}%</span>
+                          </div>
+                        </div>
+                        <div>
+                          <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                            <Brain size={14} className="text-emerald-600" /> Shortlist Match Percentage
+                          </h3>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+                            Candidate meets {selectedApplicant.matchScore || 0}% of the required criteria for shortlisting.
+                          </p>
                         </div>
                       </div>
-                    )}
-                  </section>
+                      <div>
+                        <div className="hidden sm:inline-flex items-center px-3 py-1.5 bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold uppercase tracking-wider rounded-lg shadow-sm border border-emerald-100 dark:border-emerald-800/50">
+                          {selectedApplicant.matchScore >= 75 ? 'Highly Recommended' : selectedApplicant.matchScore >= 50 ? 'Average Match' : 'Weak Match'}
+                        </div>
+                      </div>
+                    </section>
+                  )}
 
                   <section>
                     <h3 className="text-base md:text-lg font-bold text-slate-900 dark:text-white mb-3 md:mb-4">Internal Notes</h3>
-                    <div className="flex items-center justify-between mb-3 md:mb-4">
-                      <button 
+
+                    {/* Display existing notes */}
+                    {selectedApplicant.notes && Array.isArray(selectedApplicant.notes) && selectedApplicant.notes.length > 0 && (
+                      <div className="mb-6 space-y-3">
+                        {selectedApplicant.notes.map((note: any, index: number) => (
+                          <div key={index} className="p-4 bg-emerald-50/50 dark:bg-emerald-900/10 border border-emerald-100/50 dark:border-emerald-800/30 rounded-xl group relative">
+                            {editingNoteIndex === index ? (
+                              <div className="space-y-3">
+                                <textarea
+                                  className="w-full p-3 bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-700 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 min-h-[80px] text-sm dark:text-slate-200 resize-y"
+                                  value={editingNoteText}
+                                  onChange={(e) => setEditingNoteText(e.target.value)}
+                                />
+                                <div className="flex items-center justify-end gap-2">
+                                  <button
+                                    onClick={() => {
+                                      setEditingNoteIndex(null);
+                                      setEditingNoteText('');
+                                    }}
+                                    className="px-3 py-1.5 text-xs font-bold text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors"
+                                  >
+                                    Cancel
+                                  </button>
+                                  <button
+                                    onClick={() => handleUpdateNote(index)}
+                                    disabled={!editingNoteText.trim()}
+                                    className="px-3 py-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg disabled:opacity-50 transition-colors"
+                                  >
+                                    Save Changes
+                                  </button>
+                                </div>
+                              </div>
+                            ) : (
+                              <>
+                                <p className="text-sm text-slate-700 dark:text-slate-300 whitespace-pre-wrap">{note.text}</p>
+                                <div className="flex items-center justify-between mt-3">
+                                  <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-500 uppercase tracking-wider flex items-center gap-1.5">
+                                    {note.authorName} {note.editedAt && <span className="opacity-60 lowercase font-normal">(edited)</span>}
+                                  </span>
+                                  <span className="text-[10px] text-slate-400">
+                                    {note.editedAt?.toDate
+                                      ? new Date(note.editedAt.toDate()).toLocaleDateString()
+                                      : note.createdAt?.toDate
+                                        ? new Date(note.createdAt.toDate()).toLocaleDateString()
+                                        : 'Just now'}
+                                  </span>
+                                </div>
+                                <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1">
+                                  <button
+                                    onClick={() => {
+                                      setEditingNoteIndex(index);
+                                      setEditingNoteText(note.text);
+                                    }}
+                                    className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 rounded-md transition-colors"
+                                    title="Edit Note"
+                                  >
+                                    <Pencil size={14} />
+                                  </button>
+                                  <button
+                                    onClick={() => handleDeleteNote(index)}
+                                    className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-md transition-colors"
+                                    title="Delete Note"
+                                  >
+                                    <Trash2 size={14} />
+                                  </button>
+                                </div>
+                              </>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mb-3 md:mb-4">Add a new note</p>
+                    <textarea
+                      className="w-full p-4 md:p-6 bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700 rounded-2xl md:rounded-[2rem] outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 min-h-[120px] md:min-h-[150px] text-sm md:text-base dark:text-slate-200 resize-y"
+                      placeholder="Type your note here... (only visible to HR team)"
+                      value={noteText}
+                      onChange={(e) => setNoteText(e.target.value)}
+                    />
+                    <div className="flex justify-end mt-3 md:mt-4">
+                      <button
                         onClick={handleSaveNote}
-                        className="text-xs font-bold text-emerald-600 hover:text-emerald-700 transition-colors"
+                        disabled={!noteText.trim()}
+                        className="px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                       >
                         Save Note
                       </button>
                     </div>
-                    <textarea 
-                      className="w-full p-4 md:p-6 bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700 rounded-2xl md:rounded-[2rem] outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 min-h-[120px] md:min-h-[150px] text-sm md:text-base dark:text-slate-200"
-                      placeholder="Add private notes about this candidate..."
-                      value={noteText}
-                      onChange={(e) => setNoteText(e.target.value)}
-                    />
                   </section>
                 </div>
 
                 <div className="sticky bottom-0 bg-white dark:bg-slate-900 pt-6 pb-24 md:pb-8 border-t border-slate-200 dark:border-slate-800 mt-10 flex flex-wrap gap-3 md:gap-4 transition-colors duration-200">
                   {selectedApplicant.status === 'applied' || selectedApplicant.status === 'viewed' ? (
-                    <Button 
-                      variant="secondary" 
+                    <Button
+                      variant="secondary"
                       className="flex-1 py-3 md:py-4 rounded-xl md:rounded-2xl font-bold text-sm md:text-base"
                       onClick={() => {
                         updateStatus(selectedApplicant.id, 'shortlisted', 40);
-                        alert('Candidate shortlisted!');
+                        showToast('Candidate shortlisted!');
+                        setSelectedApplicantId(null);
                       }}
                     >
                       Shortlist
                     </Button>
                   ) : selectedApplicant.status === 'shortlisted' ? (
-                    <Button 
-                      variant="secondary" 
-                      className="flex-1 py-3 md:py-4 rounded-xl md:rounded-2xl font-bold text-sm md:text-base bg-orange-600 hover:bg-orange-700"
+                    <Button
+                      variant="secondary"
+                      className="flex-1 py-3 md:py-4 rounded-xl md:rounded-2xl font-bold text-sm md:text-base bg-emerald-600 hover:bg-emerald-700 !text-white"
                       onClick={() => setShowAssignmentModal(true)}
                     >
                       Send Assignment
                     </Button>
                   ) : selectedApplicant.status === 'assignment' ? (
-                    <Button 
-                      variant="secondary" 
-                      className="flex-1 py-3 md:py-4 rounded-xl md:rounded-2xl font-bold text-sm md:text-base bg-indigo-600 hover:bg-indigo-700"
+                    <Button
+                      variant="secondary"
+                      className="flex-1 py-3 md:py-4 rounded-xl md:rounded-2xl font-bold text-sm md:text-base bg-emerald-600 hover:bg-emerald-700 !text-white"
+                      disabled={selectedApplicant.assignment?.status !== 'submitted' && selectedApplicant.assignment?.status !== 'reviewed'}
                       onClick={() => {
                         updateStatus(selectedApplicant.id, 'interview', 80);
-                        alert('Interview stage started!');
+                        showToast('Interview stage started!');
+                        setSelectedApplicantId(null);
                       }}
                     >
-                      Schedule Interview
+                      {selectedApplicant.assignment?.status === 'submitted' || selectedApplicant.assignment?.status === 'reviewed'
+                        ? 'Schedule Interview'
+                        : 'Awaiting Assignment...'}
                     </Button>
                   ) : selectedApplicant.status === 'interview' ? (
-                    <Button 
-                      variant="secondary" 
-                      className="flex-1 py-3 md:py-4 rounded-xl md:rounded-2xl font-bold text-sm md:text-base bg-emerald-600 hover:bg-emerald-700"
-                      onClick={() => {
-                        updateStatus(selectedApplicant.id, 'offer', 100);
-                        alert('Offer stage started!');
-                      }}
-                    >
-                      Make Offer
-                    </Button>
+                    <div className="w-full p-4 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 rounded-xl text-center font-bold text-sm">
+                      Interview in Progress
+                    </div>
                   ) : selectedApplicant.status === 'offer' ? (
                     <div className="w-full p-4 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 rounded-xl text-center font-bold">
                       Offer Sent to Candidate
                     </div>
                   ) : null}
 
-                  {selectedApplicant.status !== 'rejected' && selectedApplicant.status !== 'offer' && (
-                    <Button 
-                      variant="outline" 
-                      className="flex-1 py-3 md:py-4 rounded-xl md:rounded-2xl font-bold text-sm md:text-base text-red-600 dark:text-red-400 border-red-100 dark:border-red-900/20 hover:bg-red-50 dark:hover:bg-red-900/30"
-                      onClick={() => {
-                        updateStatus(selectedApplicant.id, 'rejected', 0);
-                        setSelectedApplicantId(null);
-                      }}
-                    >
-                      Reject
-                    </Button>
-                  )}
+                  {selectedApplicant.status !== 'rejected' &&
+                    selectedApplicant.status !== 'offer' &&
+                    selectedApplicant.status !== 'interview' && (
+                      <Button
+                        variant="outline"
+                        className="flex-1 py-3 md:py-4 rounded-xl md:rounded-2xl font-bold text-sm md:text-base text-red-600 dark:text-red-400 border-red-100 dark:border-red-900/20 hover:bg-red-50 dark:hover:bg-red-900/30"
+                        onClick={() => {
+                          updateStatus(selectedApplicant.id, 'rejected', 0);
+                          setSelectedApplicantId(null);
+                        }}
+                      >
+                        Reject
+                      </Button>
+                    )}
                 </div>
               </div>
             </motion.div>
@@ -874,31 +1148,36 @@ export function ApplicantTracking() {
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl shadow-2xl p-6 space-y-5"
+              className="relative w-full max-w-4xl max-h-[90vh] bg-white dark:bg-slate-900 rounded-3xl shadow-2xl overflow-hidden flex flex-col"
             >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center">
-                    <ClipboardList size={20} className="text-orange-600 dark:text-orange-400" />
+              {/* Header - Fixed at top */}
+              <div className="px-6 md:px-10 py-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-slate-900 z-10 shrink-0">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center">
+                    <ClipboardList size={24} className="text-emerald-600 dark:text-emerald-400" />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-slate-900 dark:text-white">Send Technical Assignment</h3>
-                    <p className="text-xs text-slate-400">To: {selectedApplicant.name}</p>
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-white">Send Technical Assignment</h3>
+                    <p className="text-sm text-slate-400">To: {selectedApplicant.name}</p>
                   </div>
                 </div>
-                <button onClick={() => setShowAssignmentModal(false)}>
-                  <XCircle size={22} className="text-slate-300 hover:text-slate-500" />
+                <button
+                  onClick={() => setShowAssignmentModal(false)}
+                  className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors"
+                >
+                  <XCircle size={24} className="text-slate-300 hover:text-slate-500" />
                 </button>
               </div>
 
-              <div className="space-y-4">
+              {/* Body - Scrollable */}
+              <div className="px-6 md:px-10 py-8 space-y-8 overflow-y-auto custom-scrollbar flex-1">
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Assignment Title *</label>
                   <input
                     value={assignmentForm.title}
                     onChange={(e) => setAssignmentForm(f => ({ ...f, title: e.target.value }))}
                     placeholder="e.g. Build a REST API in Node.js"
-                    className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500 text-sm dark:text-white transition-all"
+                    className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/30 text-sm dark:text-white transition-all"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -906,56 +1185,93 @@ export function ApplicantTracking() {
                   <textarea
                     value={assignmentForm.description}
                     onChange={(e) => setAssignmentForm(f => ({ ...f, description: e.target.value }))}
-                    rows={4}
+                    rows={8}
                     placeholder="Describe the scope, objectives, and expected deliverables..."
-                    className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500 text-sm dark:text-white transition-all resize-none"
+                    className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/30 text-sm dark:text-white transition-all resize-none"
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Due Date</label>
+                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Due Date *</label>
                     <input
                       type="date"
                       value={assignmentForm.dueDate}
                       onChange={(e) => setAssignmentForm(f => ({ ...f, dueDate: e.target.value }))}
-                      className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-orange-500/30 text-sm dark:text-white transition-all"
+                      className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/30 text-sm dark:text-white transition-all"
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Submission URL</label>
+                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Resource / Starter Code Link *</label>
                     <input
-                      value={assignmentForm.submissionLink}
-                      onChange={(e) => setAssignmentForm(f => ({ ...f, submissionLink: e.target.value }))}
-                      placeholder="GitHub, Drive..."
-                      className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-orange-500/30 text-sm dark:text-white transition-all"
+                      value={assignmentForm.resourceLink}
+                      onChange={(e) => setAssignmentForm(f => ({ ...f, resourceLink: e.target.value }))}
+                      placeholder="GitHub Repo, Drive Link..."
+                      className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/30 text-sm dark:text-white transition-all"
                     />
                   </div>
                 </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Estimated Time to Complete</label>
+                  <input
+                    value={assignmentForm.estimatedTime}
+                    onChange={(e) => setAssignmentForm(f => ({ ...f, estimatedTime: e.target.value }))}
+                    placeholder="e.g. 3-4 Hours, 2 Days..."
+                    className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/30 text-sm dark:text-white transition-all"
+                  />
+                </div>
               </div>
 
-              <button
-                disabled={!assignmentForm.title || !assignmentForm.description || isSendingAssignment}
-                onClick={async () => {
-                  if (!assignmentForm.title || !assignmentForm.description) return;
-                  setIsSendingAssignment(true);
-                  try {
-                    await sendAssignment(selectedApplicant.id, assignmentForm);
-                    updateStatus(selectedApplicant.id, 'assignment', 60);
-                    setShowAssignmentModal(false);
-                    setAssignmentForm({ title: '', description: '', dueDate: '', submissionLink: '' });
-                  } catch (e) {
-                    alert('Failed to send assignment');
-                  } finally {
-                    setIsSendingAssignment(false);
-                  }
-                }}
-                className="w-full py-3 bg-orange-600 hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all"
-              >
-                <Send size={16} />
-                {isSendingAssignment ? 'Sending...' : 'Send Assignment'}
-              </button>
+              {/* Footer - Fixed at bottom */}
+              <div className="px-6 md:px-10 py-6 border-t border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-800/20 shrink-0">
+                <button
+                  disabled={!assignmentForm.title || !assignmentForm.description || !assignmentForm.dueDate || !assignmentForm.resourceLink || isSendingAssignment}
+                  onClick={async () => {
+                    if (!assignmentForm.title || !assignmentForm.description || !assignmentForm.dueDate || !assignmentForm.resourceLink) return;
+                    setIsSendingAssignment(true);
+                    try {
+                      await sendAssignment(selectedApplicant.id, assignmentForm);
+                      updateStatus(selectedApplicant.id, 'assignment', 60);
+                      showToast('Assignment sent successfully!');
+                      setShowAssignmentModal(false);
+                      setSelectedApplicantId(null);
+                      setAssignmentForm({ title: '', description: '', dueDate: '', resourceLink: '', estimatedTime: '' });
+                    } catch (e: any) {
+                      showToast('Failed to send assignment: ' + e.message, 'error');
+                    } finally {
+                      setIsSendingAssignment(false);
+                    }
+                  }}
+                  className="w-full py-4 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-2xl font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-lg shadow-emerald-500/20"
+                >
+                  <Send size={18} />
+                  {isSendingAssignment ? 'Sending...' : 'Send Assignment to Candidate'}
+                </button>
+              </div>
             </motion.div>
           </div>
+        )}
+      </AnimatePresence>
+
+      {/* Global Toast Notification */}
+      <AnimatePresence>
+        {toastMessage && (
+          <motion.div
+            initial={{ opacity: 0, y: 50, scale: 0.9, x: '-50%' }}
+            animate={{ opacity: 1, y: 0, scale: 1, x: '-50%' }}
+            exit={{ opacity: 0, y: 20, scale: 0.9, x: '-50%' }}
+            className={`fixed bottom-8 left-1/2 z-[100] px-5 py-3.5 rounded-full shadow-2xl flex items-center gap-3 whitespace-nowrap border ${toastMessage.type === 'error'
+              ? 'bg-red-50 text-red-600 border-red-200 dark:bg-red-900/90 dark:text-red-100 dark:border-red-800'
+              : 'bg-slate-900 text-white border-slate-700 dark:bg-white dark:text-slate-900 dark:border-slate-200'
+              }`}
+          >
+            {toastMessage.type === 'error' ? (
+              <XCircle size={18} className="shrink-0" />
+            ) : (
+              <CheckCheck size={18} className="text-emerald-500 shrink-0" />
+            )}
+            <span className="font-bold text-sm">{toastMessage.text}</span>
+          </motion.div>
         )}
       </AnimatePresence>
     </div>

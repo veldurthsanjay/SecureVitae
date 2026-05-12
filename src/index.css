@@ -59,4 +59,8 @@
     -ms-overflow-style: none !important;
     scrollbar-width: none !important;
   }
+  @keyframes shine {
+    0% { transform: translateX(-100%) skewX(-15deg); }
+    100% { transform: translateX(250%) skewX(-15deg); }
+  }
 }

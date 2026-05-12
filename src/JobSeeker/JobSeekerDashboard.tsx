@@ -24,6 +24,19 @@ export default function JobSeekerDashboard() {
   // Verification status is handled by individual component gating
 
   React.useEffect(() => {
+    const handleNavJobs = () => setActiveTab('jobs');
+    const handleNavApps = () => setActiveTab('applications');
+    
+    window.addEventListener('navigate-to-jobs', handleNavJobs);
+    window.addEventListener('navigate-to-applications', handleNavApps);
+    
+    return () => {
+      window.removeEventListener('navigate-to-jobs', handleNavJobs);
+      window.removeEventListener('navigate-to-applications', handleNavApps);
+    };
+  }, []);
+
+  React.useEffect(() => {
     if (user?.verificationStatus === 'approved' && !user.hasSeenVerificationCelebration) {
       setShowCelebration(true);
       

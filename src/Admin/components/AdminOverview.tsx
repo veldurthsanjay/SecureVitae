@@ -2,7 +2,7 @@ import React from 'react';
 import { Card } from '../../Shared/Card';
 import { Briefcase, Users, FileText, Activity, TrendingUp, Building2, ShieldCheck } from 'lucide-react';
 import type { Job, User, Applicant } from '../../Shared/context/AuthContext';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 
 interface AdminOverviewProps {
   jobs: Job[];
@@ -39,9 +39,14 @@ export function AdminOverview({ jobs, allUsers, applicants }: AdminOverviewProps
               <div className={`absolute -right-6 -top-6 w-24 h-24 rounded-full ${stat.bg} opacity-50 group-hover:scale-150 transition-transform duration-500`} />
               
               <div className="relative">
-                <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 ${stat.bg}`}>
-                  <stat.icon className={stat.color} size={24} />
-                </div>
+                {(() => {
+                  const Icon = stat.icon;
+                  return (
+                    <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 ${stat.bg}`}>
+                      <Icon className={stat.color} size={24} />
+                    </div>
+                  );
+                })()}
                 <h3 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">{stat.value}</h3>
                 <p className="text-sm font-semibold text-slate-500 dark:text-slate-400 mt-1">{stat.label}</p>
                 {stat.total && (

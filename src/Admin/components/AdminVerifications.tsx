@@ -4,7 +4,7 @@ import { Button } from '../../Shared/Button';
 import { Badge } from '../../Shared/Badge';
 import { Check, X, Building2, User, Mail, Globe, Linkedin, Search, Github, ExternalLink, Calendar, Award } from 'lucide-react';
 import type { User as AuthUser } from '../../Shared/context/AuthContext';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 
 interface AdminVerificationsProps {
   pendingHRs: AuthUser[];

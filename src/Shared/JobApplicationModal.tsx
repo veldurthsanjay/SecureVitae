@@ -180,17 +180,77 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
   const [workModePreference, setWorkModePreference] = useState(user?.workModePreference || '');
   const [languageProficiency, setLanguageProficiency] = useState(user?.languageProficiency || 'English');
 
-  // Match Simulation Setup
+  // Advanced Multi-Factor Match Engine
   const matchScore = useMemo(() => {
+    // 1. SKILL DENSITY (40% Weight)
+    let skillScore = 0;
     const jobSkills = job.skills || [];
-    if (!jobSkills.length || !skills.length) return 85;
-    
-    const matchCount = skills.filter(s => 
-      jobSkills.some((js: string) => js.toLowerCase().includes(s.toLowerCase()))
-    ).length;
-    
-    return Math.min(98, Math.max(70, Math.floor((matchCount / jobSkills.length) * 100) + 10));
-  }, [job.skills, skills]);
+    if (jobSkills.length > 0) {
+      const matchCount = skills.filter(s => 
+        jobSkills.some((js: string) => js.toLowerCase().includes(s.toLowerCase()))
+      ).length;
+      skillScore = (matchCount / jobSkills.length) * 100;
+    } else {
+      skillScore = 100; // If no skills required, automatic 100% for this category
+    }
+
+    // 2. EXPERIENCE ALIGNMENT (30% Weight)
+    let expScore = 0;
+    // Extract candidate years (basic parse, default to 0 for Fresher)
+    const candidateYears = parseInt(yearsOfExp.match(/\d+/)?.[0] || '0', 10);
+    // Attempt to infer job required years from title keywords
+    const jobTitleLower = job.title.toLowerCase();
+    let requiredYears = 2; // default intermediate
+    if (jobTitleLower.includes('senior') || jobTitleLower.includes('lead') || jobTitleLower.includes('principal')) {
+      requiredYears = 5;
+    } else if (jobTitleLower.includes('junior') || jobTitleLower.includes('fresher') || jobTitleLower.includes('entry')) {
+      requiredYears = 0;
+    }
+
+    if (candidateYears >= requiredYears) {
+      expScore = 100;
+    } else if (requiredYears > 0 && candidateYears > 0) {
+      expScore = (candidateYears / requiredYears) * 100;
+    } else {
+      expScore = 0; // Fresher applying for experienced role
+    }
+
+    // 3. TITLE RELEVANCE (20% Weight)
+    let titleScore = 20; // Default baseline
+    if (currentJobTitle && job.title) {
+      const currKeywords = currentJobTitle.toLowerCase().split(/[\s,-]+/);
+      const jobKeywords = job.title.toLowerCase().split(/[\s,-]+/);
+      const matchingKeywords = currKeywords.filter(k => k.length > 2 && jobKeywords.includes(k)).length;
+      
+      if (matchingKeywords > 0) {
+        titleScore = Math.min(100, 50 + (matchingKeywords * 25));
+      }
+    }
+
+    // 4. SCREENING ANSWERS (10% Weight)
+    let answerScore = 100;
+    if (screeningQuestions.length > 0) {
+       let passed = 0;
+       screeningQuestions.forEach((q, i) => {
+          if (q.isKnockout && answers[i] === 'No') {
+            passed -= 2; // Heavy penalty
+          } else if (answers[i] && answers[i].length > 0) {
+            passed += 1;
+          }
+       });
+       answerScore = Math.max(0, Math.min(100, (passed / screeningQuestions.length) * 100));
+    }
+
+    // Calculate final weighted score
+    const finalScore = Math.floor(
+      (skillScore * 0.40) + 
+      (expScore * 0.30) + 
+      (titleScore * 0.20) + 
+      (answerScore * 0.10)
+    );
+
+    return Math.min(99, Math.max(0, finalScore));
+  }, [job.skills, job.title, skills, yearsOfExp, currentJobTitle, screeningQuestions, answers]);
 
   const skillSuggestions = useMemo(() => {
     const jobSkills = job.skills || [];
@@ -288,6 +348,21 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
 
       const hrId = (job as any).companyId || (job as any).hrId || (job as any).userId || '';
       
+      // Convert custom resume file to base64 so HR can download the exact file
+      let customResumeBase64 = '';
+      if (!useProfileResume && customResumeFile) {
+         try {
+           customResumeBase64 = await new Promise((resolve, reject) => {
+             const reader = new FileReader();
+             reader.readAsDataURL(customResumeFile);
+             reader.onload = () => resolve(reader.result as string);
+             reader.onerror = error => reject(error);
+           });
+         } catch(e) {
+           console.error("Failed to read resume file", e);
+         }
+      }
+
       // Compute the rich local dump to inject
       const augmentedExperience = isFresher
         ? [{ title: 'Fresher', company: 'Not Applicable', period: '0 yrs', description: 'Available to start immediately' }]
@@ -338,7 +413,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
         companyName: job.companyName,
         coverLetter: finalCoverLetter,
         resumeFileName: useProfileResume ? (user?.resume?.resumeFileName || 'profile-resume.pdf') : customResumeName,
-        resumeUrl: useProfileResume ? (user?.resume?.resumeUrl || '') : '', 
+        resumeUrl: useProfileResume ? (user?.resume?.resumeUrl || user?.resume?.resumeBase64 || '') : customResumeBase64, 
         phone: phone,
         location: user?.location || 'Remote',
         currentTitle: currentJobTitle || user?.headline || 'Professional',
@@ -463,8 +538,8 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
             Your smart application for <strong>{job.title}</strong> is now with the recruiter.
           </p>
           <div className="space-y-3 relative z-10">
-            <Button onClick={() => { onSuccess(); onClose(); }} className="w-full rounded-xl py-3.5 font-bold shadow-xl shadow-emerald-500/20 bg-emerald-600 hover:bg-emerald-700">Explore More Jobs</Button>
-            <Button variant="outline" onClick={() => { onSuccess(); onClose(); }} className="w-full rounded-xl py-3.5 font-bold border-2 dark:border-slate-800">Track Applications</Button>
+            <Button onClick={() => { onSuccess(); onClose(); window.dispatchEvent(new CustomEvent('navigate-to-jobs')); }} className="w-full rounded-xl py-3.5 font-bold shadow-xl shadow-emerald-500/20 bg-emerald-600 hover:bg-emerald-700">Explore More Jobs</Button>
+            <Button variant="outline" onClick={() => { onSuccess(); onClose(); window.dispatchEvent(new CustomEvent('navigate-to-applications')); }} className="w-full rounded-xl py-3.5 font-bold border-2 dark:border-slate-800">Track Applications</Button>
           </div>
         </motion.div>
       </div>
