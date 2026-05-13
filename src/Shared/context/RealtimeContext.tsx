@@ -79,9 +79,24 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   }, [firebaseApplicants]);
 
   useEffect(() => {
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${protocol}//${window.location.host}`;
-    const socket = new WebSocket(wsUrl);
+    // Only attempt custom WebSocket connection on localhost (Development)
+    // Production (Firebase Hosting) is static and doesn't support the custom Node server WebSockets.
+    // Real-time updates in production are already handled by our Firebase Sync (above).
+    const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    
+    if (!isLocal) {
+      return;
+    }
+
+    let socket: WebSocket;
+    try {
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${protocol}//${window.location.host}`;
+      socket = new WebSocket(wsUrl);
+    } catch (e) {
+      console.warn('Realtime WebSocket could not be initialized.');
+      return;
+    }
 
     socket.onopen = () => {
       setConnected(true);
@@ -111,34 +126,41 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     };
 
     socket.onmessage = (event) => {
-      const message = JSON.parse(event.data);
-
-      switch (message.type) {
-        case 'INIT':
-          setApplications(message.data);
-          break;
-        case 'APP_CREATED':
-          setApplications(prev => [...prev, message.data]);
-          break;
-        case 'APP_UPDATED':
-          setApplications(prev => prev.map(app => 
-            app.id === message.data.id ? message.data : app
-          ));
-          break;
+      try {
+        const message = JSON.parse(event.data);
+        switch (message.type) {
+          case 'INIT':
+            setApplications(message.data);
+            break;
+          case 'APP_CREATED':
+            setApplications(prev => [...prev, message.data]);
+            break;
+          case 'APP_UPDATED':
+            setApplications(prev => prev.map(app => 
+              app.id === message.data.id ? message.data : app
+            ));
+            break;
+        }
+      } catch (err) {
+        // Silently handle parse errors
       }
+    };
+
+    socket.onerror = () => {
+      // Handle production hosting where WS server isn't running
+      setConnected(false);
     };
 
     socket.onclose = () => {
       setConnected(false);
-      // Reconnect logic could go here
     };
 
     setWs(socket);
 
     return () => {
-      socket.close();
+      if (socket) socket.close();
     };
-  }, []); // Only connect once on mount
+  }, [firebaseApplicants]); // Re-sync if firebase data changes to keep local server updated
 
   const updateStatus = (id: string, status: RealtimeApplication['status'], progress?: number) => {
     // Persist to Firebase
