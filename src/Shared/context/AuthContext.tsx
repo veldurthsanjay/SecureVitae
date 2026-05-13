@@ -17,7 +17,8 @@ import {
   setDoc,
   getDoc,
   updateDoc,
-  onSnapshot
+  onSnapshot,
+  collection
 } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 import { mapAuthError } from '../lib/errors';
@@ -282,6 +283,8 @@ interface AuthContextType {
   markVerificationCelebrationSeen: () => Promise<void>;
   sendAssignment: (applicantId: string, assignment: { title: string; description: string; dueDate?: string; resourceLink?: string; estimatedTime?: string; }) => Promise<void>;
   submitAssignment: (applicantId: string, submissionUrl: string) => Promise<void>;
+  allReviews: any[];
+  addReview: (review: any) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -309,6 +312,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { interviews, scheduleInterview, updateInterviewStatus } = useInterviewsProvider(user);
   const { messages, sendMessage } = useMessagesProvider(user);
   const { allUsers } = useAdminUsersProvider(user);
+  const [allReviews, setAllReviews] = useState<any[]>([]);
 
   // Core Authentication & User Doc Listeners
   useEffect(() => {
@@ -405,6 +409,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       authUnsubscribe();
       userSnapshotUnsubscribe();
     };
+  }, []);
+
+  // Listen for Reviews
+  useEffect(() => {
+    const reviewsRef = collection(db, 'reviews');
+    const reviewsUnsubscribe = onSnapshot(reviewsRef, (snapshot) => {
+      setAllReviews(snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id })));
+    });
+
+    return () => reviewsUnsubscribe();
   }, []);
 
   const login = async (email: string, password: string) => {
@@ -791,13 +805,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const addReview = async (review: any) => {
+    try {
+      const { collection, addDoc, Timestamp } = await import('firebase/firestore');
+      await addDoc(collection(db, 'reviews'), cleanData({
+        ...review,
+        timestamp: Timestamp.now(),
+        approved: true, // Auto-approve for now
+        isPublic: true
+      }));
+    } catch (error) {
+      console.error('Error adding review:', error);
+      throw error;
+    }
+  };
+
   return (
     <AuthContext.Provider value={{
       user, login, loginWithGoogle, logout, signup, setRole, submitVerification, submitSeekerVerification,
       updateVerificationStatus, updateProfile, sendVerificationEmail, checkEmailVerification, allUsers, jobs, applicants, interviews, messages,
       addJob, updateJobStatus, updateApplicantStatus, addApplicantNote, editApplicantNote, deleteApplicantNote, rateApplicant,
       scheduleInterview, updateInterviewStatus, sendMessage, deleteJob, reportJob, applyForJob, toggleSaveJob,
-      adminBlockUser, adminDeleteUser, addPasswordToAccount, markVerificationCelebrationSeen, sendAssignment, submitAssignment
+      adminBlockUser, adminDeleteUser, addPasswordToAccount, markVerificationCelebrationSeen, sendAssignment, submitAssignment,
+      allReviews, addReview
     }}>
       {!loading && children}
     </AuthContext.Provider>

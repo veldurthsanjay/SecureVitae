@@ -12,6 +12,7 @@ import { calculateTrustScoreML } from '../Shared/lib/mlEngine';
 import { getJobRecommendations, getActivityBasedRecommendations } from '../Shared/lib/recommendationEngine';
 import { JobDetailsModal } from '../Shared/JobDetailsModal';
 import { JobApplicationModal } from '../Shared/JobApplicationModal';
+import { LiveReviewsFeed } from '../Shared/components/LiveReviewsFeed';
 import { useNavigate } from 'react-router-dom';
 import { Job } from '../Shared/context/AuthContext';
 
@@ -341,6 +342,8 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
           />
         )}
       </AnimatePresence>
+
+      <LiveReviewsFeed />
     </div>
   );
 }

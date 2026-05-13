@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { Badge } from './Badge';
 import { Button } from './Button';
+import { FeedbackModal } from './components/FeedbackModal';
 import { COMMON_SKILLS } from '../HR/job-builder/constants';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
@@ -89,6 +90,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
   const [knockedOut, setKnockedOut] = useState(false);
   const [knockoutQuestion, setKnockoutQuestion] = useState('');
   const [success, setSuccess] = useState(false);
+  const [showFeedback, setShowFeedback] = useState(false);
   
   // Application Data States
   const [expectedSalary, setExpectedSalary] = useState(user?.expectedSalary || '');
@@ -435,6 +437,8 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
         })),
       });
       setSuccess(true);
+      // Automatically show feedback after 1.5s of success
+      setTimeout(() => setShowFeedback(true), 1500);
     } catch (err: any) {
       setError(err.message || 'Failed to submit application.');
     } finally {
@@ -541,6 +545,13 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
             <Button onClick={() => { onSuccess(); onClose(); window.dispatchEvent(new CustomEvent('navigate-to-jobs')); }} className="w-full rounded-xl py-3.5 font-bold shadow-xl shadow-emerald-500/20 bg-emerald-600 hover:bg-emerald-700">Explore More Jobs</Button>
             <Button variant="outline" onClick={() => { onSuccess(); onClose(); window.dispatchEvent(new CustomEvent('navigate-to-applications')); }} className="w-full rounded-xl py-3.5 font-bold border-2 dark:border-slate-800">Track Applications</Button>
           </div>
+
+          <FeedbackModal 
+            isOpen={showFeedback} 
+            onClose={() => { setShowFeedback(false); onSuccess(); onClose(); }}
+            type="application"
+            userName={user?.name}
+          />
         </motion.div>
       </div>
     );

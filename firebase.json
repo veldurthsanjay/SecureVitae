@@ -6,6 +6,19 @@
       "**/.*",
       "**/node_modules/**"
     ],
+    "redirects": [
+      {
+        "source": "/**",
+        "destination": "https://securevitae.in",
+        "type": 301,
+        "condition": {
+          "host": [
+            "hireva-77197.web.app",
+            "hireva-77197.firebaseapp.com"
+          ]
+        }
+      }
+    ],
     "rewrites": [
       {
         "source": "**",

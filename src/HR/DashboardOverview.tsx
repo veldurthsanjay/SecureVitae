@@ -15,6 +15,7 @@ import { Badge } from '../Shared/Badge';
 import { Button } from '../Shared/Button';
 import { useAuth } from '../Shared/context/AuthContext';
 import { useRealtime } from '../Shared/context/RealtimeContext';
+import { LiveReviewsFeed } from '../Shared/components/LiveReviewsFeed';
 import {
   XAxis,
   YAxis,
@@ -159,6 +160,8 @@ export function DashboardOverview() {
           </button>
         </Card>
       </div>
+
+      <LiveReviewsFeed />
     </div>
   );
 }

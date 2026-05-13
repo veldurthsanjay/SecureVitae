@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../Shared/context/AuthContext';
+import { FeedbackModal } from '../Shared/components/FeedbackModal';
 import { detectFraudPattern } from '../Shared/lib/mlEngine';
 import { AlertTriangle } from 'lucide-react';
 import { Card } from '../Shared/Card';
@@ -46,6 +47,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
   const [currentStep, setCurrentStep] = useState(1);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
+  const [showFeedback, setShowFeedback] = useState(false);
   const [formData, setFormData] = useState<JobFormData>({
     organizationType: 'Company',
     companyName: user?.companyDetails?.companyName || '',
@@ -110,7 +112,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
     try {
       setIsPublishing(true);
       await addJob(jobData);
-      onClose();
+      setShowFeedback(true);
     } catch (err: any) {
       alert('Failed to publish job: ' + err.message);
     } finally {
@@ -410,6 +412,13 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
           </div>
         </div>
       </Card>
+
+      <FeedbackModal 
+        isOpen={showFeedback}
+        onClose={onClose}
+        type="posting"
+        userName={user?.name}
+      />
     </div>
   );
 }
