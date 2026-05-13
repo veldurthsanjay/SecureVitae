@@ -79,12 +79,13 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   }, [firebaseApplicants]);
 
   useEffect(() => {
-    // Only attempt custom WebSocket connection on localhost (Development)
+    // Only attempt custom WebSocket connection in Development mode (Vite)
     // Production (Firebase Hosting) is static and doesn't support the custom Node server WebSockets.
     // Real-time updates in production are already handled by our Firebase Sync (above).
-    const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    const isDev = import.meta.env.DEV;
     
-    if (!isLocal) {
+    if (!isDev) {
+      setConnected(false);
       return;
     }
 
@@ -94,7 +95,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       const wsUrl = `${protocol}//${window.location.host}`;
       socket = new WebSocket(wsUrl);
     } catch (e) {
-      console.warn('Realtime WebSocket could not be initialized.');
+      setConnected(false);
       return;
     }
 
