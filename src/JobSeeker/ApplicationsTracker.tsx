@@ -88,63 +88,32 @@ export function ApplicationsTracker() {
             {myApplications.length} total applications · Track your progress in real-time.
           </p>
         </div>
-        <div className="flex bg-slate-100/50 dark:bg-slate-900/50 p-1 rounded-2xl border border-slate-200/50 dark:border-slate-800/50 w-full md:w-auto relative group overflow-x-auto no-scrollbar">
-          <div
-            className={cn(
-              "absolute top-1 bottom-1 bg-white dark:bg-slate-800 rounded-xl shadow-sm transition-all duration-300 ease-out z-0",
-              subTab === 'hunt' ? "left-1 w-[calc(33.33%-4px)]" :
-                subTab === 'assignments' ? "left-[33.33%] w-[calc(33.33%-2px)]" :
-                  "left-[66.66%] w-[calc(33.33%-4px)]"
-            )}
-          />
-          <button
-            onClick={() => setSubTab('hunt')}
-            className={cn(
-              "flex-1 md:flex-none md:min-w-[120px] px-4 py-2.5 rounded-xl text-[10px] font-bold uppercase tracking-wider relative z-10 transition-colors duration-300 flex items-center justify-center gap-1.5 whitespace-nowrap",
-              subTab === 'hunt' ? "text-emerald-600 dark:text-emerald-400" : "text-slate-500"
-            )}
-          >
-            <Send size={12} />
-            Applications
-            <span className={cn(
-              "ml-1 text-[9px] px-1.5 py-0.5 rounded-md",
-              subTab === 'hunt' ? "bg-emerald-50 dark:bg-emerald-900/40" : "bg-slate-200 dark:bg-slate-800"
-            )}>
-              {huntApps.length}
-            </span>
-          </button>
-          <button
-            onClick={() => setSubTab('assignments')}
-            className={cn(
-              "flex-1 md:flex-none md:min-w-[120px] px-4 py-2.5 rounded-xl text-[10px] font-bold uppercase tracking-wider relative z-10 transition-colors duration-300 flex items-center justify-center gap-1.5 whitespace-nowrap",
-              subTab === 'assignments' ? "text-emerald-600 dark:text-emerald-400" : "text-slate-500"
-            )}
-          >
-            <ClipboardList size={12} />
-            Assignments
-            <span className={cn(
-              "ml-1 text-[9px] px-1.5 py-0.5 rounded-md",
-              subTab === 'assignments' ? "bg-emerald-50 dark:bg-emerald-900/40" : "bg-slate-200 dark:bg-slate-800"
-            )}>
-              {assignmentApps.length}
-            </span>
-          </button>
-          <button
-            onClick={() => setSubTab('selection')}
-            className={cn(
-              "flex-1 md:flex-none md:min-w-[120px] px-4 py-2.5 rounded-xl text-[10px] font-bold uppercase tracking-wider relative z-10 transition-colors duration-300 flex items-center justify-center gap-1.5 whitespace-nowrap",
-              subTab === 'selection' ? "text-emerald-600 dark:text-emerald-400" : "text-slate-500"
-            )}
-          >
-            <Calendar size={12} />
-            Interviews
-            <span className={cn(
-              "ml-1 text-[9px] px-1.5 py-0.5 rounded-md",
-              subTab === 'selection' ? "bg-emerald-50 dark:bg-emerald-900/40" : "bg-slate-200 dark:bg-slate-800"
-            )}>
-              {selectionApps.length}
-            </span>
-          </button>
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 scroll-smooth w-full md:w-auto">
+          {[
+            { id: 'hunt', label: 'Applications', count: huntApps.length, icon: Send },
+            { id: 'assignments', label: 'Assignments', count: assignmentApps.length, icon: ClipboardList },
+            { id: 'selection', label: 'Interviews', count: selectionApps.length, icon: Calendar }
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setSubTab(tab.id as any)}
+              className={cn(
+                "flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all border shrink-0 whitespace-nowrap",
+                subTab === tab.id 
+                  ? "bg-emerald-600 text-white border-emerald-600 shadow-lg shadow-emerald-600/20" 
+                  : "bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
+              )}
+            >
+              <tab.icon size={12} />
+              {tab.label}
+              <span className={cn(
+                "ml-1 text-[9px] px-2 py-0.5 rounded-full",
+                subTab === tab.id ? "bg-white/20 text-white" : "bg-slate-50 dark:bg-slate-800 text-slate-500"
+              )}>
+                {tab.count}
+              </span>
+            </button>
+          ))}
         </div>
       </div>
 
@@ -202,12 +171,16 @@ export function ApplicationsTracker() {
                         <div className="flex flex-col sm:flex-row items-start justify-between gap-4 mb-6">
                           <div className="flex items-start gap-4 flex-1 min-w-0">
                             <div className={cn(
-                              "w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0 border",
-                              isOffer ? "bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800" :
-                                isRejected ? "bg-red-50 dark:bg-red-900/20 border-red-100 dark:border-red-800" :
-                                  "bg-slate-50 dark:bg-slate-800 border-slate-100 dark:border-slate-700"
+                              "w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0 border overflow-hidden bg-white dark:bg-slate-900",
+                              isOffer ? "border-amber-200 dark:border-amber-800 shadow-md" :
+                                isRejected ? "border-red-100 dark:border-red-800" :
+                                  "border-slate-100 dark:border-slate-700 shadow-sm"
                             )}>
-                              <Briefcase size={22} className={cn(isOffer ? "text-amber-600" : isRejected ? "text-red-400" : "text-emerald-600")} />
+                              {job?.companyLogo ? (
+                                <img src={job.companyLogo} alt="Logo" className="w-full h-full object-contain p-2" />
+                              ) : (
+                                <Briefcase size={22} className={cn(isOffer ? "text-amber-600" : isRejected ? "text-red-400" : "text-emerald-600")} />
+                              )}
                             </div>
                             <div className="min-w-0 flex-1">
                               <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white truncate">

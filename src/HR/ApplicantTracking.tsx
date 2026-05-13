@@ -271,22 +271,26 @@ export function ApplicantTracking() {
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-3">
         <div className="flex items-center gap-3 relative">
-          <div className="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20">
-            <Briefcase size={20} />
+          <div className="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20 overflow-hidden border border-emerald-500/50">
+            {activeJob?.companyLogo ? (
+              <img src={activeJob.companyLogo} alt="Logo" className="w-full h-full object-contain p-1.5 bg-white" />
+            ) : (
+              <Briefcase size={20} />
+            )}
           </div>
           
           <div className="relative">
             <button
               onClick={() => setShowJobDropdown(!showJobDropdown)}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors group"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors group max-w-[200px] sm:max-w-none"
             >
-              <h2 className="text-lg md:text-xl font-black text-slate-900 dark:text-white">
+              <h2 className="text-base sm:text-lg md:text-xl font-black text-slate-900 dark:text-white truncate">
                 {jobs.find(j => j.id === selectedJobId)?.title || "All Active Jobs"}
               </h2>
               <ChevronDown 
-                size={20} 
+                size={18} 
                 className={cn(
-                  "text-slate-400 transition-transform duration-300",
+                  "text-slate-400 transition-transform duration-300 shrink-0",
                   showJobDropdown && "rotate-180"
                 )} 
               />
@@ -358,15 +362,15 @@ export function ApplicantTracking() {
         </div>
         </div>
       </div>
-      {/* Status Tabs - Unified for all screens */}
-      <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar scroll-smooth overscroll-x-contain">
+      {/* Status Tabs - Reverted to individual button style but responsive */}
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 scroll-smooth">
         {columns.map((status) => (
           <button
             key={status.id}
             onClick={() => setActiveStatus(status.id)}
-            className={`flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-bold whitespace-nowrap transition-all border ${activeStatus === status.id
-              ? 'bg-emerald-600 text-white border-emerald-600 shadow-lg shadow-emerald-600/20'
-              : 'bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+            className={`flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-bold whitespace-nowrap transition-all border shrink-0 ${activeStatus === status.id
+                ? 'bg-emerald-600 text-white border-emerald-600 shadow-lg shadow-emerald-600/20'
+                : 'bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
               }`}
           >
             <div className={`w-2 h-2 rounded-full ${activeStatus === status.id ? 'bg-white' : status.color}`} />

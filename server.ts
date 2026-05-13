@@ -14,7 +14,6 @@ async function startServer() {
   let applications: any[] = [];
 
   wss.on("connection", (ws) => {
-    console.log("New client connected");
 
     // Send initial state
     ws.send(JSON.stringify({ type: "INIT", data: applications }));
@@ -22,7 +21,6 @@ async function startServer() {
     ws.on("message", (message) => {
       try {
         const payload = JSON.parse(message.toString());
-        console.log("Received:", payload);
 
         switch (payload.type) {
           case "APPLY":
@@ -70,7 +68,6 @@ async function startServer() {
     });
 
     ws.on("close", () => {
-      console.log("Client disconnected");
     });
   });
 

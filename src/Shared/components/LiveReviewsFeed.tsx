@@ -41,10 +41,10 @@ export function LiveReviewsFeed() {
               initial={{ opacity: 0, x: 50 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: index * 0.15, type: 'spring', stiffness: 50 }}
-              className="flex-shrink-0 w-[650px] bg-white dark:bg-slate-900 py-6 px-8 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl shadow-slate-200/40 dark:shadow-none hover:border-emerald-500/40 transition-all duration-500 group flex items-center gap-8 relative overflow-hidden"
+              className="flex-shrink-0 w-[88vw] sm:w-[450px] md:w-[650px] bg-white dark:bg-slate-900 pt-12 pb-6 md:py-6 px-6 sm:px-8 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl shadow-slate-200/40 dark:shadow-none hover:border-emerald-500/40 transition-all duration-500 group flex flex-col md:flex-row items-start md:items-center gap-6 md:gap-8 relative overflow-hidden"
             >
               {/* Corner Review Tag */}
-              <div className="absolute top-0 left-0 px-6 py-2 bg-emerald-600 text-white rounded-br-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-emerald-500/20 z-30">
+              <div className="absolute top-0 left-0 px-4 md:px-6 py-1.5 md:py-2 bg-emerald-600 text-white rounded-br-2xl text-[9px] md:text-[10px] font-black uppercase tracking-widest shadow-lg shadow-emerald-500/20 z-30">
                 Review
               </div>
 
@@ -52,21 +52,23 @@ export function LiveReviewsFeed() {
               <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-50 dark:bg-emerald-900/10 rounded-full -mr-16 -mt-16 blur-3xl opacity-50 group-hover:opacity-100 transition-opacity" />
 
               {/* Left Column: User Profile */}
-              <div className="flex flex-col items-center shrink-0 w-32">
-                <div className="relative mb-3">
-                  <div className="w-16 h-16 bg-gradient-to-tr from-slate-50 to-slate-100 dark:from-slate-800 dark:to-slate-900 text-emerald-600 dark:text-emerald-400 rounded-2xl flex items-center justify-center font-black text-2xl shadow-inner border border-slate-200 dark:border-slate-700 relative z-10">
+              <div className="flex flex-row md:flex-col items-center md:shrink-0 gap-4 md:gap-0 md:w-32">
+                <div className="relative mb-0 md:mb-3">
+                  <div className="w-12 h-12 md:w-16 md:h-16 bg-gradient-to-tr from-slate-50 to-slate-100 dark:from-slate-800 dark:to-slate-900 text-emerald-600 dark:text-emerald-400 rounded-xl md:rounded-2xl flex items-center justify-center font-black text-xl md:text-2xl shadow-inner border border-slate-200 dark:border-slate-700 relative z-10">
                     {review.userName[0]}
                   </div>
-                  <div className="absolute -bottom-1 -right-1 w-6 h-6 bg-emerald-600 text-white rounded-lg flex items-center justify-center shadow-lg z-20 border-2 border-white dark:border-slate-900">
-                    <UserCheck size={12} />
+                  <div className="absolute -bottom-1 -right-1 w-5 h-5 md:w-6 md:h-6 bg-emerald-600 text-white rounded-lg flex items-center justify-center shadow-lg z-20 border-2 border-white dark:border-slate-900">
+                    <UserCheck size={10} className="md:w-3 md:h-3" />
                   </div>
                 </div>
-                <h4 className="text-sm font-black text-slate-900 dark:text-white text-center leading-tight">
-                  {review.userName}
-                </h4>
-                <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mt-1">
-                  {review.type === 'application' ? 'Candidate' : 'Recruiter'}
-                </p>
+                <div className="text-left md:text-center">
+                  <h4 className="text-sm font-black text-slate-900 dark:text-white leading-tight">
+                    {review.userName}
+                  </h4>
+                  <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mt-0.5 md:mt-1">
+                    {review.type === 'application' ? 'Candidate' : 'Recruiter'}
+                  </p>
+                </div>
               </div>
 
               {/* Right Column: Content */}

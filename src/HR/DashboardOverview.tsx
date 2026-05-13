@@ -102,20 +102,20 @@ export function DashboardOverview() {
         </div>
       )}
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+      <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
         {stats.map((stat, i) => (
-          <Card key={i} className="p-4 md:p-6 rounded-xl md:rounded-2xl border-amber-100 dark:border-slate-800 bg-white dark:bg-slate-900 hover:shadow-lg transition-all duration-300">
-            <div className="flex items-center justify-between mb-2 md:mb-4">
-              <div className={`w-10 h-10 md:w-12 md:h-12 rounded-lg md:rounded-xl flex items-center justify-center ${stat.bg}`}>
+          <Card key={i} className="p-4 md:p-6 rounded-2xl border-amber-100 dark:border-slate-800 bg-white dark:bg-slate-900 hover:shadow-lg transition-all duration-300">
+            <div className="flex items-center justify-between mb-3 md:mb-4">
+              <div className={`w-10 h-10 md:w-12 md:h-12 rounded-xl flex items-center justify-center ${stat.bg}`}>
                 <stat.icon className={stat.color} size={20} />
               </div>
-              <div className={`hidden md:flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-lg ${stat.up ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400' : 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400'}`}>
-                {stat.up ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />}
+              <div className={`flex items-center gap-1 text-[9px] md:text-[10px] font-bold px-2 py-1 rounded-lg ${stat.up ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400' : 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400'}`}>
+                {stat.up ? <ArrowUpRight size={12} className="md:w-3.5 md:h-3.5" /> : <ArrowDownRight size={12} className="md:w-3.5 md:h-3.5" />}
                 {stat.trend}
               </div>
             </div>
             <p className="text-[10px] md:text-sm font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider md:tracking-widest">{stat.label}</p>
-            <h3 className="text-xl md:text-3xl font-bold text-slate-900 dark:text-white mt-1">{stat.value}</h3>
+            <h3 className="text-xl md:text-3xl font-black text-slate-900 dark:text-white mt-1">{stat.value}</h3>
           </Card>
         ))}
       </div>
@@ -140,8 +140,12 @@ export function DashboardOverview() {
               <div className="space-y-4">
                 {applications.slice(0, 5).map((app) => (
                   <div key={app.id} className="flex items-center gap-4 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-                    <div className="w-10 h-10 rounded-lg bg-white dark:bg-slate-900 flex items-center justify-center text-emerald-600 font-bold shadow-sm">
-                      {app.name?.[0] || '?'}
+                    <div className="w-10 h-10 rounded-lg bg-white dark:bg-slate-900 flex items-center justify-center overflow-hidden border border-slate-100 dark:border-slate-700 shadow-sm shrink-0">
+                      {jobs.find(j => j.id === app.jobId)?.companyLogo ? (
+                        <img src={jobs.find(j => j.id === app.jobId)?.companyLogo} alt="Logo" className="w-full h-full object-contain p-1.5" />
+                      ) : (
+                        <Briefcase size={18} className="text-emerald-600" />
+                      )}
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{app.name}</p>

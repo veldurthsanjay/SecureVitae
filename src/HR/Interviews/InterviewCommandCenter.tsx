@@ -54,13 +54,13 @@ function ScheduleInterviewModal({ applicant, onClose, onSchedule }: ScheduleInte
         exit={{ opacity: 0, scale: 0.95, y: 20 }}
         className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl flex flex-col max-h-[90vh] border border-slate-200 dark:border-slate-800"
       >
-        <div className="p-8 sm:p-12 overflow-y-auto custom-scrollbar">
-          <div className="flex items-center justify-between mb-10">
+        <div className="p-6 sm:p-12 overflow-y-auto custom-scrollbar">
+          <div className="flex items-start justify-between mb-6 sm:mb-10">
             <div>
-              <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400 mb-3 px-4 py-1.5 rounded-full text-[11px] font-black uppercase tracking-widest border-none">
+              <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400 mb-2 sm:mb-3 px-3 sm:px-4 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-[11px] font-black uppercase tracking-widest border-none">
                 Scheduling Interview
               </Badge>
-              <h2 className="text-3xl font-black text-slate-900 dark:text-white leading-tight">
+              <h2 className="text-xl sm:text-3xl font-black text-slate-900 dark:text-white leading-tight">
                 Set Interview for {applicant.name}
               </h2>
             </div>
@@ -72,8 +72,8 @@ function ScheduleInterviewModal({ applicant, onClose, onSchedule }: ScheduleInte
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="grid grid-cols-2 gap-4">
+          <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1 flex items-center gap-1.5">
                   <Calendar size={12} className="text-emerald-500" /> Interview Date
@@ -218,39 +218,41 @@ export function InterviewCommandCenter() {
         </div>
       </div>
 
-      {/* Modern Tabs */}
-      <div className="flex items-center p-1.5 bg-slate-100/80 dark:bg-slate-800/50 rounded-2xl w-full border border-slate-200 dark:border-slate-700/50">
-        {[
-          { id: 'pending', label: 'To Schedule', count: toBeScheduled.length, color: 'bg-slate-400' },
-          { id: 'upcoming', label: 'Upcoming', count: upcoming.length, color: 'bg-blue-400' },
-          { id: 'evaluating', label: 'Needs Evaluation', count: needsFeedback.length, color: 'bg-amber-400' },
-          { id: 'finalized', label: 'Final Decisions', count: completed.length, color: 'bg-emerald-500' }
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id as any)}
-            className={`flex-1 relative flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-bold transition-all duration-300 ${activeTab === tab.id
-                ? 'text-white'
-                : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
-              }`}
-          >
-            {activeTab === tab.id && (
-              <motion.div
-                layoutId="activeTabPill"
-                className="absolute inset-0 bg-emerald-700 rounded-xl shadow-md shadow-emerald-900/10"
-                transition={{ type: 'spring', bounce: 0.15, duration: 0.5 }}
-              />
-            )}
-            <span className={`relative z-10 w-1.5 h-1.5 rounded-full ${activeTab === tab.id ? 'bg-emerald-300' : tab.color}`} />
-            <span className="relative z-10">{tab.label}</span>
-            {tab.count > 0 && (
-              <span className={`relative z-10 ml-1 text-[10px] px-2 py-0.5 rounded-lg ${activeTab === tab.id ? 'bg-white/10 text-emerald-50' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-400'
-                }`}>
-                {tab.count}
-              </span>
-            )}
-          </button>
-        ))}
+      {/* Modern Tabs - Optimized for Mobile */}
+      <div className="flex items-center p-1 bg-slate-100/80 dark:bg-slate-800/50 rounded-2xl w-full border border-slate-200 dark:border-slate-700/50 overflow-x-auto no-scrollbar">
+        <div className="flex items-center min-w-max md:min-w-0 md:w-full">
+          {[
+            { id: 'pending', label: 'To Schedule', count: toBeScheduled.length, color: 'bg-slate-400' },
+            { id: 'upcoming', label: 'Upcoming', count: upcoming.length, color: 'bg-blue-400' },
+            { id: 'evaluating', label: 'Needs Evaluation', count: needsFeedback.length, color: 'bg-amber-400' },
+            { id: 'finalized', label: 'Final Decisions', count: completed.length, color: 'bg-emerald-500' }
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id as any)}
+              className={`flex-1 relative flex items-center justify-center gap-2 px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl text-[11px] sm:text-sm font-bold transition-all duration-300 whitespace-nowrap ${activeTab === tab.id
+                  ? 'text-white'
+                  : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
+                }`}
+            >
+              {activeTab === tab.id && (
+                <motion.div
+                  layoutId="activeTabPill"
+                  className="absolute inset-0 bg-emerald-700 rounded-xl shadow-md shadow-emerald-900/10"
+                  transition={{ type: 'spring', bounce: 0.15, duration: 0.5 }}
+                />
+              )}
+              <span className={`relative z-10 w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full ${activeTab === tab.id ? 'bg-emerald-300' : tab.color}`} />
+              <span className="relative z-10">{tab.label}</span>
+              {tab.count > 0 && (
+                <span className={`relative z-10 ml-1 text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded-lg ${activeTab === tab.id ? 'bg-white/10 text-emerald-50' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-400'
+                  }`}>
+                  {tab.count}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Content Area */}

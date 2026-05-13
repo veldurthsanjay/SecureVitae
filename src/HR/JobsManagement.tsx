@@ -173,8 +173,12 @@ export function JobsManagement({ onPostJob }: { onPostJob: () => void }) {
 
                   <div className="flex gap-4">
 
-                    <div className="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center">
-                      <Briefcase className="text-emerald-600" />
+                    <div className="w-12 h-12 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 flex items-center justify-center overflow-hidden shadow-sm">
+                      {job.companyLogo ? (
+                        <img src={job.companyLogo} alt="Logo" className="w-full h-full object-contain p-2" />
+                      ) : (
+                        <Briefcase className="text-emerald-600" />
+                      )}
                     </div>
 
                     <div>

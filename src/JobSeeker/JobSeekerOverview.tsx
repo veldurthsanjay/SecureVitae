@@ -193,8 +193,12 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
                   <Card className="p-5 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl hover:border-emerald-200 hover:shadow-xl transition-all cursor-pointer relative group overflow-hidden">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-6">
                       <div className="flex items-center gap-4 md:gap-6 flex-1 min-w-0">
-                        <div className="w-12 h-12 bg-slate-50 dark:bg-slate-800 rounded-xl flex items-center justify-center border border-slate-100 dark:border-slate-700 shrink-0 group-hover:bg-emerald-50 dark:group-hover:bg-emerald-900/20 transition-colors">
-                          <Briefcase size={24} className="text-slate-400 group-hover:text-emerald-600 transition-colors" />
+                        <div className="w-12 h-12 bg-white dark:bg-slate-900 rounded-xl flex items-center justify-center border border-slate-100 dark:border-slate-700 shrink-0 group-hover:bg-emerald-50 dark:group-hover:bg-emerald-900/20 transition-colors overflow-hidden">
+                          {job.companyLogo ? (
+                            <img src={job.companyLogo} alt="Logo" className="w-full h-full object-contain p-2" />
+                          ) : (
+                            <Briefcase size={24} className="text-slate-400 group-hover:text-emerald-600 transition-colors" />
+                          )}
                         </div>
                         <div className="min-w-0 flex-1">
                           <h4 className="font-bold text-slate-900 dark:text-white text-sm sm:text-base group-hover:text-emerald-600 transition-colors leading-snug mb-1 pr-24 md:pr-0">
@@ -259,8 +263,12 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
                 <Card className="p-4 md:p-6 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl hover:shadow-xl hover:border-emerald-200 transition-all cursor-pointer relative overflow-hidden group">
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-6">
                     <div className="flex items-center gap-4 md:gap-6 flex-1 min-w-0">
-                      <div className="w-12 md:w-16 h-12 md:h-16 bg-slate-50 dark:bg-slate-800 rounded-2xl flex items-center justify-center border border-slate-100 dark:border-slate-700 shrink-0 group-hover:bg-emerald-50 dark:group-hover:bg-emerald-900/20 transition-colors">
-                        <Briefcase size={28} className="text-slate-400 group-hover:text-emerald-600 transition-colors" />
+                      <div className="w-12 md:w-16 h-12 md:h-16 bg-white dark:bg-slate-900 rounded-2xl flex items-center justify-center border border-slate-100 dark:border-slate-700 shrink-0 group-hover:bg-emerald-50 dark:group-hover:bg-emerald-900/20 transition-colors overflow-hidden">
+                        {job.companyLogo ? (
+                          <img src={job.companyLogo} alt="Logo" className="w-full h-full object-contain p-2" />
+                        ) : (
+                          <Briefcase size={28} className="text-slate-400 group-hover:text-emerald-600 transition-colors" />
+                        )}
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 mb-1">

@@ -24,11 +24,6 @@ const ACCOUNT_STATUS_TEMPLATE = (import.meta as any).env.VITE_EMAIL_ACCOUNT_STAT
  * Sends a welcome email to new users after registration.
  */
 export const sendWelcomeEmail = async (to_email: string, to_name: string) => {
-  console.log('[EmailService] --- START WELCOME EMAIL ---');
-  console.log('[EmailService] Target:', to_email);
-  console.log('[EmailService] Public Key Status:', PUBLIC_KEY ? 'Loaded' : 'MISSING');
-  console.log('[EmailService] Service ID Status:', SERVICE_ID ? 'Loaded' : 'MISSING');
-  console.log('[EmailService] Template ID Status:', WELCOME_TEMPLATE ? 'Loaded' : 'MISSING');
 
   if (!PUBLIC_KEY || !WELCOME_TEMPLATE) {
     console.error('[EmailService] ERROR: EmailJS configuration is incomplete. Check your .env.local file and RESTART your server.');
@@ -43,11 +38,8 @@ export const sendWelcomeEmail = async (to_email: string, to_name: string) => {
       message: 'We are thrilled to have you on board. Your professional journey starts here.',
     };
 
-    console.log('[EmailService] Final Template Params:', JSON.stringify(templateParams, null, 2));
-    console.log('[EmailService] Sending request to EmailJS...');
     // Passing PUBLIC_KEY as the 4th argument is more reliable in many environments
     const response = await emailjs.send(SERVICE_ID, WELCOME_TEMPLATE, templateParams, PUBLIC_KEY);
-    console.log('[EmailService] SUCCESS! Email sent successfully.', response.status, response.text);
   } catch (error: any) {
     console.error('[EmailService] FAILED to send email:', error);
     if (error?.text) console.error('[EmailService] Error details:', error.text);
@@ -81,7 +73,6 @@ export const sendVerificationStatusEmail = async (
     };
 
     await emailjs.send(SERVICE_ID, VERIFICATION_TEMPLATE, templateParams);
-    console.log(`Verification ${status} email sent successfully to:`, to_email);
   } catch (error) {
     console.error('Failed to send verification email:', error);
   }
@@ -112,7 +103,6 @@ export const sendJobApplicationEmail = async (
     };
 
     await emailjs.send(SERVICE_ID, APPLICATION_TEMPLATE, templateParams);
-    console.log(`Job application email sent successfully to: ${to_email} for ${companyName}`);
   } catch (error) {
     console.error('Failed to send job application email:', error);
   }
@@ -143,7 +133,6 @@ export const sendAccountStatusEmail = async (
     };
 
     await emailjs.send(SERVICE_ID, ACCOUNT_STATUS_TEMPLATE, templateParams);
-    console.log(`Account status (${isBlocked ? 'blocked' : 'unblocked'}) email sent to: ${to_email}`);
   } catch (error) {
     console.error('Failed to send account status email:', error);
   }
@@ -174,7 +163,6 @@ export const sendInterviewEmail = async (
     };
 
     await emailjs.send(SERVICE_ID, APPLICATION_TEMPLATE, templateParams);
-    console.log(`Interview email sent successfully to: ${to_email}`);
   } catch (error) {
     console.error('Failed to send interview email:', error);
   }

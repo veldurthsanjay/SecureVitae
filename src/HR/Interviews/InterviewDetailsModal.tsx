@@ -73,7 +73,7 @@ export function InterviewDetailsModal({ interview, applicant, onClose }: Props) 
 
   const renderStars = (rating: number, setRating: (val: number) => void) => {
     return (
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-0.5 sm:gap-1">
         {[1, 2, 3, 4, 5].map((star) => (
           <button
             key={star}
@@ -81,9 +81,9 @@ export function InterviewDetailsModal({ interview, applicant, onClose }: Props) 
             className="group p-1"
           >
             <Star 
-              size={24} 
+              size={20} 
               className={cn(
-                "transition-all duration-200", 
+                "sm:w-6 sm:h-6 transition-all duration-200", 
                 star <= rating 
                   ? "fill-amber-400 text-amber-500 scale-110" 
                   : "text-slate-300 dark:text-slate-600 group-hover:text-amber-200"
@@ -109,7 +109,7 @@ export function InterviewDetailsModal({ interview, applicant, onClose }: Props) 
         initial={{ scale: 0.95, opacity: 0, y: 20 }}
         animate={{ scale: 1, opacity: 1, y: 0 }}
         exit={{ scale: 0.95, opacity: 0, y: 20 }}
-        className="relative w-full max-w-5xl bg-white dark:bg-slate-950 rounded-2xl md:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+        className="relative w-full max-w-5xl bg-white dark:bg-slate-950 rounded-2xl md:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] sm:max-h-[90vh]"
       >
         <button
           onClick={onClose}
@@ -118,16 +118,16 @@ export function InterviewDetailsModal({ interview, applicant, onClose }: Props) 
           <X size={20} className="text-slate-500 dark:text-slate-400" />
         </button>
 
-        <div className="flex flex-col md:flex-row h-full overflow-hidden">
+        <div className="flex flex-col md:flex-row h-full overflow-y-auto md:overflow-hidden custom-scrollbar">
           {/* Left Split - Candidate Overview */}
-          <div className="md:w-[40%] bg-slate-50 dark:bg-slate-900 border-r border-slate-100 dark:border-slate-800 flex flex-col h-full overflow-y-auto no-scrollbar">
-            <div className="p-6 md:p-8">
-              <div className="flex items-start gap-4 mb-6">
-                <div className="w-16 h-16 rounded-2xl bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center font-bold text-2xl text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+          <div className="w-full md:w-[40%] bg-slate-50 dark:bg-slate-900 border-b md:border-b-0 md:border-r border-slate-100 dark:border-slate-800 flex flex-col shrink-0">
+            <div className="p-5 sm:p-8">
+              <div className="flex items-center sm:items-start gap-4 mb-6">
+                <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-xl sm:rounded-2xl bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center font-bold text-xl sm:text-2xl text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
                   {applicant?.name?.[0] || 'U'}
                 </div>
                 <div>
-                  <h2 className="text-xl font-bold text-slate-900 dark:text-white">{applicant?.name || 'Unknown Candidate'}</h2>
+                  <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-tight">{applicant?.name || 'Unknown Candidate'}</h2>
                   {applicant?.verificationStatus === 'approved' && (
                     <Badge className="bg-emerald-100/50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-900/50 mt-2 text-xs flex w-max items-center gap-1.5 py-1 px-2.5">
                       <ShieldCheck size={14} /> Trust Verified
@@ -196,8 +196,8 @@ export function InterviewDetailsModal({ interview, applicant, onClose }: Props) 
           </div>
 
           {/* Right Split - Content Area */}
-          <div className="md:w-[60%] flex flex-col h-[500px] md:h-auto overflow-y-auto no-scrollbar">
-            <div className="p-6 md:p-8 flex-1">
+          <div className="w-full md:w-[60%] flex flex-col">
+            <div className="p-5 sm:p-8 flex-1">
               {interview.status === 'completed' ? (
                 <>
                   <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Evaluation Matrix</h3>
