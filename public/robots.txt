@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://securevitae.in/sitemap.xml
