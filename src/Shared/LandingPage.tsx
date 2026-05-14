@@ -327,6 +327,29 @@ export default function LandingPage() {
           transition={{ duration: 0.8, delay: 0.5 }}
           className="mt-8 pb-12 w-full border-t border-slate-100 dark:border-slate-800 pt-12"
         >
+          {/* Bharat Trust Engine Section */}
+          <div className="mb-12 relative overflow-hidden">
+
+            <div className="absolute inset-0 bg-gradient-to-r from-orange-500/5 via-white/0 to-emerald-500/5 blur-3xl opacity-50 pointer-events-none" />
+            <div className="relative flex flex-col items-center text-center px-4">
+
+              <div className="relative mb-4">
+                <h3 className="text-2xl md:text-4xl font-black text-slate-900 dark:text-white tracking-tight pb-2">
+                  Built for <span className="bg-gradient-to-r from-orange-600 via-slate-600 to-emerald-600 bg-clip-text text-transparent">Bharat</span>. Verified for the World.
+                </h3>
+                <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-24 h-[3px] rounded-full flex overflow-hidden">
+                  <div className="flex-1 bg-orange-500" />
+                  <div className="flex-1 bg-white" />
+                  <div className="flex-1 bg-emerald-500" />
+                </div>
+              </div>
+
+              <p className="text-[11px] sm:text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-[0.2em]">
+                Empowering 1.4 Billion Aspirations.
+              </p>
+            </div>
+          </div>
+
           <div className="flex flex-wrap justify-center gap-x-6 gap-y-4 mb-12 text-sm font-medium text-slate-600 dark:text-slate-400 font-bold uppercase tracking-widest text-[10px]">
             <Link to="/privacy" className="hover:text-emerald-600 transition-colors">Privacy Policy</Link>
             <Link to="/terms" className="hover:text-emerald-600 transition-colors">Terms of Service</Link>
