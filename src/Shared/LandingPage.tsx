@@ -365,18 +365,24 @@ export default function LandingPage() {
                 <div className="flex items-center gap-1.5">
                   <span>Made with</span>
                   <Heart size={18} className="fill-rose-500 text-rose-500 animate-pulse w-3.5 h-3.5 sm:w-5 sm:h-5" />
-                  <span>by Veldurthi Sanjay</span>
+                  <span>by The SecureVitae Team</span>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-center gap-x-3 sm:gap-x-4 gap-y-1.5 text-emerald-600 dark:text-emerald-400 text-[9px] sm:text-xs font-black tracking-[0.1em] sm:tracking-[0.3em] uppercase opacity-90">
-                <span className="hidden sm:inline opacity-30 select-none">/</span>
-                <span>Founder</span>
-                <span className="w-1 h-1 rounded-full bg-emerald-500/40" />
-                <span>CEO</span>
-                <span className="w-1 h-1 rounded-full bg-emerald-500/40" />
-                <span>Developer</span>
-                <span className="hidden sm:inline opacity-30 select-none">/</span>
+              <div className="flex flex-col items-center gap-3">
+                <div className="flex flex-wrap items-center justify-center gap-x-3 sm:gap-x-4 gap-y-1.5 text-emerald-600 dark:text-emerald-400 text-[9px] sm:text-xs font-black tracking-[0.1em] sm:tracking-[0.3em] uppercase opacity-90">
+                  <span className="hidden sm:inline opacity-30 select-none">/</span>
+                  <span>Verified Trust</span>
+                  <span className="w-1 h-1 rounded-full bg-emerald-500/40" />
+                  <span>Neural Matching</span>
+                  <span className="w-1 h-1 rounded-full bg-emerald-500/40" />
+                  <span>Bharat First</span>
+                  <span className="hidden sm:inline opacity-30 select-none">/</span>
+                </div>
+
+                <div className="text-[9px] sm:text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-[0.25em] pt-1">
+                  Founded by <span className="text-slate-900 dark:text-white">Veldurthi Sanjay</span>
+                </div>
               </div>
             </div>
           </div>

@@ -244,7 +244,7 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
                   </h4>
                   <p className="text-xs text-emerald-700 dark:text-emerald-300 mt-1 leading-relaxed">
                     Fields marked with a <Lock size={10} className="inline mb-0.5" /> are locked to maintain your verified credibility. 
-                    If you need to update these details, please contact <a href="mailto:support@securevitae.com" className="font-bold underline hover:text-emerald-600 transition-colors">support@securevitae.com</a>.
+                    If you need to update these details, please contact <a href="mailto:support@securevitae.in" className="font-bold underline hover:text-emerald-600 transition-colors">support@securevitae.in</a>.
                   </p>
                 </div>
               </motion.div>

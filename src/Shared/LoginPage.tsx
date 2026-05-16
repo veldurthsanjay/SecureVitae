@@ -201,10 +201,10 @@ export default function LoginPage() {
                             <div className="pt-3 border-t border-red-200/50 dark:border-red-800/30 flex items-center justify-between">
                               <span className="text-[11px] font-semibold opacity-70">Need assistance?</span>
                               <a 
-                                href="mailto:support@securevitae.com" 
+                                href="mailto:support@securevitae.in" 
                                 className="inline-flex items-center gap-1.5 text-red-700 dark:text-red-400 font-bold hover:underline text-[12px]"
                               >
-                                support@securevitae.com
+                                support@securevitae.in
                               </a>
                             </div>
                           </div>

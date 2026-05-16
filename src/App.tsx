@@ -66,10 +66,13 @@ function PublicRoute({ children }: { children: React.ReactNode }) {
   
   if (user) {
     if (!user.role) return <Navigate to="/portal-entry" />;
-    if (!user.isEmailVerified && user.role !== 'admin') return <Navigate to="/verify-email" />;
-    if (user.role === 'hr') return <Navigate to="/hr/dashboard" />;
-    if (user.role === 'jobseeker') return <Navigate to="/job-seeker/dashboard" />;
-    if (user.role === 'admin') return <Navigate to="/admin/dashboard" />;
+    
+    // Redirect to dashboard if they already have everything set up
+    if (user.isEmailVerified || user.role === 'admin') {
+      if (user.role === 'hr') return <Navigate to="/hr/dashboard" />;
+      if (user.role === 'jobseeker') return <Navigate to="/job-seeker/dashboard" />;
+      if (user.role === 'admin') return <Navigate to="/admin/dashboard" />;
+    }
   }
 
   return <>{children}</>;

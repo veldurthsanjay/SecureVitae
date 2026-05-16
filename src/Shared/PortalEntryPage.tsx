@@ -29,14 +29,9 @@ export default function PortalEntryPage() {
     // If user is already logged in (e.g. Google user with no role)
     if (user) {
       try {
+        // Just set the role. App.tsx's PublicRoute/ProtectedRoute guards 
+        // will automatically detect the state change and redirect to the dashboard.
         await setRole(role);
-        // After setting role, navigate appropriately
-        if (!user.isEmailVerified && user.role !== 'admin') {
-          navigate('/verify-email');
-        } else {
-          if (role === 'hr') navigate('/hr/dashboard');
-          else navigate('/job-seeker/dashboard');
-        }
       } catch (error) {
         console.error("Failed to set role:", error);
       }

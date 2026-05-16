@@ -68,13 +68,13 @@ export default function TermsOfService() {
           <section className="space-y-4">
             <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-4">Intellectual Property</h2>
             <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
-              All content on SecureVitae, including logos, designs, text, and graphics, is the intellectual property of Veldurthi Sanjay and SecureVitae. You may not reproduce or distribute any part of our service without explicit written permission.
+              All content on SecureVitae, including logos, designs, text, and graphics, is the intellectual property of SecureVitae. You may not reproduce or distribute any part of our service without explicit written permission.
             </p>
           </section>
 
           <footer className="pt-12 border-t border-slate-100 dark:border-slate-800 text-center">
             <p className="text-slate-500 dark:text-slate-400 text-sm">
-              Updated: March 31, 2026. For inquiries, contact <span className="text-emerald-600 dark:text-emerald-400">legal@securevitae.com</span>
+              Updated: March 31, 2026. For inquiries, contact <span className="text-emerald-600 dark:text-emerald-400">legal@securevitae.in</span>
             </p>
           </footer>
         </div>

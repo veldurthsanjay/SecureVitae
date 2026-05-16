@@ -456,6 +456,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
       const isAdmin = firebaseUser.email === 'admin@securehireva.com';
 
+      // Use the most current pending role from storage to avoid stale state closure
+      const currentPendingRole = sessionStorage.getItem('sv_pending_role') as UserRole;
+      
       if (userDoc.exists()) {
         let userData = { ...userDoc.data() as User, id: firebaseUser.uid, isEmailVerified: firebaseUser.emailVerified };
         
@@ -476,7 +479,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         id: firebaseUser.uid,
         email: firebaseUser.email!,
         name: firebaseUser.displayName || '',
-        role: isAdmin ? 'admin' : (pendingRole || null),
+        role: isAdmin ? 'admin' : (currentPendingRole || null),
         verificationStatus: isAdmin ? 'approved' : 'none',
         isEmailVerified: firebaseUser.emailVerified
       };
@@ -484,7 +487,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(newUser);
       
       // Clear pending role after successful resolution
-      if (pendingRole) sessionStorage.removeItem('sv_pending_role');
+      if (currentPendingRole) sessionStorage.removeItem('sv_pending_role');
       
       // TRIGGER: Welcome Email for Google Signup
       await sendWelcomeEmail(newUser.email, newUser.name);

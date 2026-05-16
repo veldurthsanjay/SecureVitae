@@ -77,7 +77,7 @@ export default function PrivacyPolicy() {
 
           <footer className="pt-12 border-t border-slate-100 dark:border-slate-800 text-center">
             <p className="text-slate-500 dark:text-slate-400 text-sm">
-              If you have any questions or concern regarding our privacy practices, please contact us at <span className="text-emerald-600 dark:text-emerald-400">privacy@securevitae.com</span>
+              If you have any questions or concern regarding our privacy practices, please contact us at <span className="text-emerald-600 dark:text-emerald-400">privacy@securevitae.in</span>
             </p>
           </footer>
         </div>

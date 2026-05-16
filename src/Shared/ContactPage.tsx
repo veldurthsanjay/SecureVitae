@@ -68,7 +68,7 @@ export default function ContactPage() {
                       <input
                         required
                         type="text"
-                        placeholder="Veldurthi Sanjay"
+                        placeholder="Alex Johnson"
                         className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500/50 text-slate-900 dark:text-white transition-all text-sm"
                       />
                     </div>
@@ -77,7 +77,7 @@ export default function ContactPage() {
                       <input
                         required
                         type="email"
-                        placeholder="sanjay@securevitae.com"
+                        placeholder="alex@securevitae.in"
                         className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500/50 text-slate-900 dark:text-white transition-all text-sm"
                       />
                     </div>
@@ -120,7 +120,7 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Email</h3>
-                  <p className="font-bold text-sm text-slate-700 dark:text-slate-300">support@securevitae.com</p>
+                  <p className="font-bold text-sm text-slate-700 dark:text-slate-300">support@securevitae.in</p>
                 </div>
               </div>
               <div className="flex items-center gap-4">
