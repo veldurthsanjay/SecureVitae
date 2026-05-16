@@ -285,6 +285,7 @@ interface AuthContextType {
   submitAssignment: (applicantId: string, submissionUrl: string) => Promise<void>;
   allReviews: any[];
   addReview: (review: any) => Promise<void>;
+  isNetworkBlocked: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -313,6 +314,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { messages, sendMessage } = useMessagesProvider(user);
   const { allUsers } = useAdminUsersProvider(user);
   const [allReviews, setAllReviews] = useState<any[]>([]);
+  const [isNetworkBlocked, setIsNetworkBlocked] = useState(false);
 
   // Core Authentication & User Doc Listeners
   useEffect(() => {
@@ -344,6 +346,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
           if (userDoc.exists()) {
             const userData = userDoc.data() as User;
+            
+            // ROLE FAIL-SAFE: If Firestore has no role, but we have a recently selected one in session, use it.
+            // This prevents "Role: null" headaches if the initial update was blocked by an AdBlocker.
+            if (!userData.role) {
+              const backupRole = sessionStorage.getItem('sv_last_selected_role') as UserRole;
+              if (backupRole) {
+                console.info('[Auth] Recovered role from session backup due to Firestore sync block.');
+                userData.role = backupRole;
+              }
+            }
 
             if (userData.blocked) {
               await signOut(auth);
@@ -381,6 +393,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }, (error) => {
           clearTimeout(fetchTimeout);
           console.error('User document snapshot error:', error);
+          if (error.message?.includes('blocked-by-client') || error.code === 'unavailable') {
+            setIsNetworkBlocked(true);
+          }
           setLoading(false);
         });
       } else {
@@ -569,9 +584,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await auth.currentUser.reload();
         const firebaseUser = auth.currentUser;
         if (firebaseUser.emailVerified && user) {
+          // 1. Update local state immediately for UI response
           const updatedUser = { ...user, isEmailVerified: true };
           setUser(updatedUser);
-          await updateDoc(doc(db, 'users', firebaseUser.uid), { isEmailVerified: true });
+          
+          // 2. Attempt Firestore update, but don't let it block the flow if it fails (e.g. blocked by AdBlocker)
+          try {
+            await updateDoc(doc(db, 'users', firebaseUser.uid), { isEmailVerified: true });
+          } catch (firestoreErr) {
+            console.warn('[Auth] Firestore verification sync failed (possibly blocked by client), but user is verified in Auth.');
+          }
+          
           return true;
         }
       } catch (error: any) {
@@ -587,8 +610,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const vStatus: VerificationStatus = role === 'hr' ? 'none' : 'none';
         const updatedUser: User = { ...user, role, verificationStatus: vStatus };
-        await updateDoc(doc(db, 'users', user.id), cleanData({ role, verificationStatus: vStatus }));
+        
+        // 1. Update local state immediately for instant redirection
         setUser(updatedUser);
+        
+        // 2. Backup to session storage so we can recover on refresh if Firestore is blocked
+        if (role) sessionStorage.setItem('sv_last_selected_role', role);
+
+        // 3. Attempt Firestore update
+        try {
+          await updateDoc(doc(db, 'users', user.id), cleanData({ role, verificationStatus: vStatus }));
+        } catch (fErr: any) {
+          console.warn('[Auth] Firestore role update sync failed (blocked by client), using local fallback.');
+          setIsNetworkBlocked(true);
+        }
       } catch (error) {
         console.error('Error setting role:', error);
         throw error;

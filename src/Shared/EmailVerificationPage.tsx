@@ -116,6 +116,20 @@ export default function EmailVerificationPage() {
               </div>
             )}
 
+            {/* Network Blocked Notice */}
+            {(error?.includes('blocked-by-client') || error?.includes('unavailable')) && (
+              <div className="p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 rounded-xl flex gap-3 shadow-sm">
+                <ShieldAlert size={20} className="text-amber-600 dark:text-amber-500 shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <p className="text-sm font-bold text-amber-900 dark:text-amber-200">Network Interference Detected</p>
+                  <p className="text-[11px] leading-relaxed text-amber-800/80 dark:text-amber-300/80">
+                    An AdBlocker or firewall is blocking the secure connection to our database. 
+                    <span className="block mt-1 font-bold italic">Please disable your AdBlocker for securevitae.in and refresh to continue.</span>
+                  </p>
+                </div>
+              </div>
+            )}
+
             <Button
               onClick={handleCheckVerification}
               disabled={isSubmitting}
