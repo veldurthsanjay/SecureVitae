@@ -320,7 +320,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const authUnsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
+        // FAIL-SAFE: If onSnapshot is blocked by client (AdBlocker), we need a fallback getDoc
+        const fetchTimeout = setTimeout(async () => {
+          if (loading) {
+            console.warn('[Auth] Real-time listener delayed. Falling back to manual fetch.');
+            try {
+              const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
+              if (userDoc.exists()) {
+                const userData = userDoc.data() as User;
+                setUser({ ...userData, id: firebaseUser.uid, isEmailVerified: firebaseUser.emailVerified });
+              }
+              setLoading(false);
+            } catch (err) {
+              console.error('[Auth] Fallback fetch failed:', err);
+              setLoading(false);
+            }
+          }
+        }, 5000);
+
         userSnapshotUnsubscribe = onSnapshot(doc(db, 'users', firebaseUser.uid), async (userDoc) => {
+          clearTimeout(fetchTimeout);
           const isAdmin = firebaseUser.email === 'admin@securehireva.com';
 
           if (userDoc.exists()) {
@@ -329,7 +348,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             if (userData.blocked) {
               await signOut(auth);
               setUser(null);
-              // Store a flag so the Login page can show a specific message
               sessionStorage.setItem('auth_error_type', 'account-blocked');
             } else if (isAdmin && userData.role !== 'admin') {
               const updatedAdmin: User = { ...userData, role: 'admin', verificationStatus: 'approved', id: firebaseUser.uid, isEmailVerified: firebaseUser.emailVerified };
@@ -337,18 +355,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 await updateDoc(doc(db, 'users', firebaseUser.uid), { role: 'admin', verificationStatus: 'approved' });
                 setUser(updatedAdmin);
               } catch (updateErr) {
-                console.error('Failed to auto-upgrade admin role:', updateErr);
                 setUser(updatedAdmin);
               }
             } else {
               setUser({ ...userData, id: firebaseUser.uid, isEmailVerified: firebaseUser.emailVerified });
             }
           } else {
+            // New User flow (handled by sign-in methods usually, but fail-safe here)
             const newUser: User = {
               id: firebaseUser.uid,
               email: firebaseUser.email!,
               name: firebaseUser.displayName || '',
-              role: isAdmin ? 'admin' : null,
+              role: isAdmin ? 'admin' : (sessionStorage.getItem('sv_pending_role') as UserRole || null),
               verificationStatus: isAdmin ? 'approved' : 'none',
               isEmailVerified: firebaseUser.emailVerified
             };
@@ -356,12 +374,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               await setDoc(doc(db, 'users', firebaseUser.uid), cleanData(newUser));
               setUser(newUser);
             } catch (setErr) {
-              console.error('Failed to create new user doc:', setErr);
               setUser(newUser);
             }
           }
           setLoading(false);
         }, (error) => {
+          clearTimeout(fetchTimeout);
           console.error('User document snapshot error:', error);
           setLoading(false);
         });

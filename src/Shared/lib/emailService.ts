@@ -26,23 +26,20 @@ const ACCOUNT_STATUS_TEMPLATE = (import.meta as any).env.VITE_EMAIL_ACCOUNT_STAT
 export const sendWelcomeEmail = async (to_email: string, to_name: string) => {
 
   if (!PUBLIC_KEY || !WELCOME_TEMPLATE) {
-    console.error('[EmailService] ERROR: EmailJS configuration is incomplete. Check your .env.local file and RESTART your server.');
     return;
   }
 
   try {
     const templateParams = {
-      email: to_email, // Changed from to_email to match your dashboard {{email}}
-      name: to_name || 'there', // Changed from to_name to match {{name}}
+      email: to_email,
+      name: to_name || 'there',
       subject: 'Welcome to SecureVitae!',
       message: 'We are thrilled to have you on board. Your professional journey starts here.',
     };
 
-    // Passing PUBLIC_KEY as the 4th argument is more reliable in many environments
     const response = await emailjs.send(SERVICE_ID, WELCOME_TEMPLATE, templateParams, PUBLIC_KEY);
   } catch (error: any) {
-    console.error('[EmailService] FAILED to send email:', error);
-    if (error?.text) console.error('[EmailService] Error details:', error.text);
+    // Silently handle email failures to prevent app crashes
   }
 };
 
