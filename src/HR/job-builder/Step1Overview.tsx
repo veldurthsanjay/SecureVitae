@@ -68,8 +68,8 @@ export const Step1Overview: React.FC<StepProps> = ({ formData, handleInputChange
                                             onChange={e => {
                                                 const file = e.target.files?.[0];
                                                 if (file) {
-                                                    if (file.size > 100 * 1024) {
-                                                        alert('Logo must be < 100KB');
+                                                    if (file.size > 500 * 1024) {
+                                                        alert('Logo must be < 500KB');
                                                         return;
                                                     }
                                                     const reader = new FileReader();
@@ -223,6 +223,7 @@ export const Step1Overview: React.FC<StepProps> = ({ formData, handleInputChange
                             onChange={e => handleInputChange('workMode', e.target.value)}
                             className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 appearance-none transition-all dark:text-slate-200 font-bold"
                         >
+                            <option value="">Select Mode</option>
                             {workModes.map(mode => <option key={mode} value={mode}>{mode}</option>)}
                         </select>
                         <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
@@ -281,6 +282,7 @@ export const Step1Overview: React.FC<StepProps> = ({ formData, handleInputChange
                             onChange={e => handleInputChange('type', e.target.value)}
                             className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 appearance-none transition-all dark:text-slate-200 font-bold"
                         >
+                            <option value="">Select Type</option>
                             {jobTypes.map(type => <option key={type} value={type}>{type}</option>)}
                         </select>
                         <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
@@ -313,6 +315,7 @@ export const Step1Overview: React.FC<StepProps> = ({ formData, handleInputChange
                         min="1"
                         value={formData.openings}
                         onChange={e => handleInputChange('openings', e.target.value)}
+                        onWheel={e => e.currentTarget.blur()}
                         className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all dark:text-slate-200 font-bold"
                         placeholder="e.g. 3"
                     />
@@ -394,6 +397,7 @@ export const Step1Overview: React.FC<StepProps> = ({ formData, handleInputChange
                                 type="number"
                                 value={formData.salaryMin}
                                 onChange={e => handleInputChange('salaryMin', e.target.value)}
+                                onWheel={e => e.currentTarget.blur()}
                                 className="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all dark:text-slate-200 font-bold"
                             />
                             <span className="text-slate-300 dark:text-slate-600">—</span>
@@ -402,6 +406,7 @@ export const Step1Overview: React.FC<StepProps> = ({ formData, handleInputChange
                                 type="number"
                                 value={formData.salaryMax}
                                 onChange={e => handleInputChange('salaryMax', e.target.value)}
+                                onWheel={e => e.currentTarget.blur()}
                                 className="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all dark:text-slate-200 font-bold"
                             />
                             <select
@@ -448,7 +453,7 @@ export const Step1Overview: React.FC<StepProps> = ({ formData, handleInputChange
                             />
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="grid grid-cols-1 gap-6">
                             <div className="space-y-2">
                                 <label className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
                                     <Link size={12} /> Google Maps Link
@@ -464,12 +469,29 @@ export const Step1Overview: React.FC<StepProps> = ({ formData, handleInputChange
                                 <label className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
                                     <Clock size={12} /> Date & Time Slot
                                 </label>
-                                <input
-                                    value={formData.walkInDateTime}
-                                    onChange={e => handleInputChange('walkInDateTime', e.target.value)}
-                                    className="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all dark:text-slate-200 text-sm"
-                                    placeholder="e.g. 25th March, 10:00 AM - 4:00 PM"
-                                />
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                    <input
+                                        type="date"
+                                        value={formData.walkInDate}
+                                        onChange={e => handleInputChange('walkInDate', e.target.value)}
+                                        className="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all dark:text-slate-200 text-sm"
+                                    />
+                                    <div className="flex items-center gap-2 sm:col-span-2">
+                                        <input
+                                            type="time"
+                                            value={formData.walkInStartTime}
+                                            onChange={e => handleInputChange('walkInStartTime', e.target.value)}
+                                            className="flex-1 px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all dark:text-slate-200 text-sm"
+                                        />
+                                        <span className="text-slate-400 font-bold text-xs uppercase">to</span>
+                                        <input
+                                            type="time"
+                                            value={formData.walkInEndTime}
+                                            onChange={e => handleInputChange('walkInEndTime', e.target.value)}
+                                            className="flex-1 px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all dark:text-slate-200 text-sm"
+                                        />
+                                    </div>
+                                </div>
                             </div>
                         </div>
 

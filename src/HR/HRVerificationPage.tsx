@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'motion/react';
-import { ShieldCheck, Building, Mail, UserCheck, Globe, Linkedin, ArrowLeft, Info } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
+import { ShieldCheck, Building, Mail, UserCheck, Globe, Linkedin, ArrowLeft, Info, AlertTriangle, Check } from 'lucide-react';
 import { useAuth } from '../Shared/context/AuthContext';
 import { Button } from '../Shared/Button';
 import { Card } from '../Shared/Card';
@@ -20,13 +20,36 @@ export default function HRVerificationPage() {
     hrRole: user?.companyDetails?.hrRole || 'Human Resource'
   });
 
+  const [toastMessage, setToastMessage] = useState<{ text: string, type: 'error' | 'success' } | null>(null);
+
+  const showToast = (text: string, type: 'error' | 'success' = 'error') => {
+    setToastMessage({ text, type });
+    setTimeout(() => setToastMessage(null), 4000);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    const officialDomain = formData.officialEmail.split('@')[1]?.toLowerCase();
+    const workDomain = formData.workEmail.split('@')[1]?.toLowerCase();
+    
+    const blockedDomains = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'live.com', 'icloud.com', 'aol.com'];
+
+    if (officialDomain && blockedDomains.includes(officialDomain)) {
+      showToast(`Invalid Company Email! You cannot use a free public email provider (@${officialDomain}) for official company registration.`);
+      return;
+    }
+
+    if (officialDomain && workDomain && officialDomain !== workDomain) {
+      showToast(`Domain Mismatch! Your Work Email must belong to the same company domain as the Official Company Email (@${officialDomain}).`);
+      return;
+    }
+
     try {
       await submitVerification(formData);
       navigate('/hr/waiting');
     } catch (err) {
-      alert('Failed to submit verification: ' + err.message);
+      showToast('Failed to submit verification: ' + err.message);
     }
   };
 
@@ -256,6 +279,25 @@ export default function HRVerificationPage() {
         </Card>
 
       </motion.div>
+
+      {/* Toast Notification */}
+      <AnimatePresence>
+        {toastMessage && (
+          <motion.div
+            initial={{ opacity: 0, y: 50, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 20, scale: 0.95 }}
+            className={`fixed bottom-8 left-1/2 -translate-x-1/2 z-[100] px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-3 border ${
+              toastMessage.type === 'error' 
+                ? 'bg-rose-500 text-white border-rose-400' 
+                : 'bg-emerald-500 text-white border-emerald-400'
+            }`}
+          >
+            {toastMessage.type === 'error' ? <AlertTriangle size={20} className="shrink-0" /> : <Check size={20} className="shrink-0" />}
+            <span className="font-bold text-sm tracking-wide">{toastMessage.text}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

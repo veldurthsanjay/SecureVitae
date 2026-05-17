@@ -211,6 +211,7 @@ export const Step2Requirements: React.FC<StepProps> = ({ formData, handleInputCh
               placeholder="Min Age"
               value={formData.ageMin || ''}
               onChange={e => handleInputChange('ageMin', e.target.value)}
+              onWheel={e => e.currentTarget.blur()}
               className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all dark:text-slate-200 font-bold text-sm"
             />
             <span className="text-slate-400">—</span>
@@ -219,6 +220,7 @@ export const Step2Requirements: React.FC<StepProps> = ({ formData, handleInputCh
               placeholder="Max Age"
               value={formData.ageMax || ''}
               onChange={e => handleInputChange('ageMax', e.target.value)}
+              onWheel={e => e.currentTarget.blur()}
               className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all dark:text-slate-200 font-bold text-sm"
             />
           </div>

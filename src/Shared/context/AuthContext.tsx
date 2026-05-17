@@ -285,6 +285,8 @@ interface AuthContextType {
   submitAssignment: (applicantId: string, submissionUrl: string) => Promise<void>;
   allReviews: any[];
   addReview: (review: any) => Promise<void>;
+  deleteReview: (reviewId: string) => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
   isNetworkBlocked: boolean;
 }
 
@@ -481,6 +483,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const resetPassword = async (email: string) => {
+    try {
+      const actionCodeSettings = {
+        url: 'https://securevitae.in/login',
+        handleCodeInApp: true,
+      };
+      const { sendPasswordResetEmail } = await import('firebase/auth');
+      await sendPasswordResetEmail(auth, email, actionCodeSettings);
+    } catch (error: any) {
+      throw new Error(mapAuthError(error.code));
+    }
+  };
+
   const loginWithGoogle = async () => {
     try {
       const provider = new GoogleAuthProvider();
@@ -570,7 +585,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const sendVerificationEmail = async () => {
     if (auth.currentUser) {
       try {
-        await sendEmailVerification(auth.currentUser);
+        const actionCodeSettings = {
+          // The URL to redirect to after verification. 
+          url: 'https://securevitae.in/login',
+          handleCodeInApp: true,
+        };
+        await sendEmailVerification(auth.currentUser, actionCodeSettings);
       } catch (error: any) {
         console.error('Error sending verification email:', error);
         throw new Error(mapAuthError(error.code));
@@ -876,6 +896,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const deleteReview = async (reviewId: string) => {
+    try {
+      const { doc, deleteDoc } = await import('firebase/firestore');
+      await deleteDoc(doc(db, 'reviews', reviewId));
+    } catch (error) {
+      console.error('Error deleting review:', error);
+      throw error;
+    }
+  };
+
   return (
     <AuthContext.Provider value={{
       user, login, loginWithGoogle, logout, signup, setRole, submitVerification, submitSeekerVerification,
@@ -883,7 +913,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       addJob, updateJobStatus, updateApplicantStatus, addApplicantNote, editApplicantNote, deleteApplicantNote, rateApplicant,
       scheduleInterview, updateInterviewStatus, sendMessage, deleteJob, reportJob, applyForJob, toggleSaveJob,
       adminBlockUser, adminDeleteUser, addPasswordToAccount, markVerificationCelebrationSeen, sendAssignment, submitAssignment,
-      allReviews, addReview
+      allReviews, addReview, deleteReview, resetPassword
     }}>
       {!loading && children}
     </AuthContext.Provider>

@@ -49,7 +49,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
   const [isPublishing, setIsPublishing] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
   const [formData, setFormData] = useState<JobFormData>({
-    organizationType: 'Company',
+    companyType: '',
     companyName: user?.companyDetails?.companyName || '',
     companyWebsite: user?.companyDetails?.website || '',
     title: '',
@@ -61,13 +61,15 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
     salaryCurrency: 'INR (₹)',
     salaryMin: '',
     salaryMax: '',
-    type: 'Full-time',
-    workMode: 'On-site',
+    type: '',
+    workMode: '',
     city: '',
-    openings: '1',
+    openings: '',
+    shiftTiming: '',
 
     requiredSkills: [],
     education: [],
+    interviewType: '',
     noticePeriod: '',
     genderPreference: 'Any',
     ageRange: '',
@@ -84,12 +86,69 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
     contactPhone: '',
     deadline: '',
     isUrgent: false,
+    isWalkIn: false,
+    walkInAddress: '',
+    walkInGoogleMapsLink: '',
+    walkInDate: '',
+    walkInStartTime: '',
+    walkInEndTime: '',
+    walkInContactPerson: '',
+    walkInContactPhone: '',
     benefits: [],
   });
   const [fraudWarning, setFraudWarning] = useState<string | null>(null);
+  const [toastMessage, setToastMessage] = useState<{ text: string, type: 'error' | 'success' } | null>(null);
+
+  const showToast = (text: string, type: 'error' | 'success' = 'error') => {
+    setToastMessage({ text, type });
+    setTimeout(() => setToastMessage(null), 4000);
+  };
 
   const nextStep = () => setCurrentStep(prev => Math.min(prev + 1, steps.length));
   const prevStep = () => setCurrentStep(prev => Math.max(prev - 1, 1));
+
+  const handleNextStep = () => {
+    if (currentStep === 1) {
+      if (!formData.companyType?.trim()) return showToast('Please select the Company Type.');
+      if (!formData.companyLogo?.trim()) return showToast('Please upload a Company Logo.');
+      if (!formData.companyName?.trim()) return showToast('Please enter the Company Name.');
+      if (!formData.companyWebsite?.trim()) return showToast('Please enter the Company Website.');
+      if (!formData.title?.trim()) return showToast('Please enter the Job Title.');
+      if (!formData.workMode?.trim()) return showToast('Please select the Job Mode.');
+      if ((formData.workMode === 'On-site' || formData.workMode === 'Hybrid') && !formData.city?.trim()) return showToast('Please enter the Job Location.');
+      if (!formData.type?.trim()) return showToast('Please select the Job Type.');
+      if (!formData.noticePeriod?.trim()) return showToast('Please select the Notice Period.');
+      if (!String(formData.openings || '').trim()) return showToast('Please enter the number of Openings.');
+      if (!String(formData.experienceMin || '').trim() || !String(formData.experienceMax || '').trim()) return showToast('Please enter the Experience Range (Min & Max).');
+      if (!String(formData.salaryMin || '').trim() || !String(formData.salaryMax || '').trim()) return showToast('Please enter the Salary Budget Range (Min & Max).');
+      
+      if (formData.isWalkIn) {
+        if (!formData.walkInAddress?.trim()) return showToast('Please enter the Walk-in Address.');
+        if (!formData.walkInGoogleMapsLink?.trim()) return showToast('Please provide a Google Maps Link for the Walk-in.');
+        if (!formData.walkInDate?.trim()) return showToast('Please select the Walk-in Date.');
+        if (!formData.walkInStartTime?.trim()) return showToast('Please select the Walk-in Start Time.');
+        if (!formData.walkInEndTime?.trim()) return showToast('Please select the Walk-in End Time.');
+        if (!formData.walkInContactPerson?.trim()) return showToast('Please enter the Walk-in Contact Person.');
+        if (!formData.walkInContactPhone?.trim()) return showToast('Please enter the Walk-in Contact Phone.');
+      }
+    } else if (currentStep === 2) {
+      if (!formData.requiredSkills || formData.requiredSkills.length === 0) return showToast('Please add at least one Required Skill.');
+      if (!formData.education || formData.education.length === 0) return showToast('Please add at least one Target Education Level.');
+      if (!formData.shiftTiming?.trim()) return showToast('Please select a Shift Timing.');
+      if (!formData.interviewType?.trim()) return showToast('Please select an Interview Type.');
+    } else if (currentStep === 4) {
+      if (!formData.responsibilities?.trim()) return showToast('Please enter Job Responsibilities.');
+      if (!formData.requirements?.trim()) return showToast('Please enter Job Requirements.');
+      if (!formData.aboutCompany?.trim()) return showToast('Please enter the About Company details.');
+    } else if (currentStep === 5) {
+      if (!formData.benefits || formData.benefits.length === 0) return showToast('Please add at least one Job Benefit.');
+      if (!formData.contactMethod?.trim()) return showToast('Please select a Contact Method.');
+      if (formData.contactMethod === 'Email' && !formData.contactEmail?.trim()) return showToast('Please enter an Email ID for contact.');
+      if (formData.contactMethod === 'Phone' && !formData.contactPhone?.trim()) return showToast('Please enter a Phone Number for contact.');
+      if (!formData.deadline?.trim()) return showToast('Please enter an Application Deadline.');
+    }
+    nextStep();
+  };
 
   const handleInputChange = (field: keyof JobFormData, value: any) => {
     const numericFields = ['salaryMin', 'salaryMax', 'openings', 'experienceMin', 'experienceMax'];
@@ -362,7 +421,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
                   title: formData.title,
                   companyName: formData.companyName,
                   companyWebsite: formData.companyWebsite,
-                  companyType: formData.organizationType,
+                  companyType: formData.companyType,
                   department: formData.department,
                   industry: formData.industry,
                   experience: formData.experienceLevel,
@@ -389,7 +448,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
                   companyLogo: formData.companyLogo,
                   isWalkIn: formData.isWalkIn,
                   walkInAddress: formData.walkInAddress,
-                  walkInDateTime: formData.walkInDateTime,
+                  walkInDateTime: formData.isWalkIn ? `${formData.walkInDate}, ${formData.walkInStartTime} - ${formData.walkInEndTime}` : '',
                   walkInContactPerson: formData.walkInContactPerson,
                   walkInContactPhone: formData.walkInContactPhone,
                   walkInGoogleMapsLink: formData.walkInGoogleMapsLink,
@@ -403,7 +462,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
               <Button
                 variant="secondary"
                 className="gap-2 md:gap-3 rounded-xl px-5 md:px-10 py-2 md:py-3.5 shadow-lg shadow-emerald-600/20 text-sm md:text-base h-11 md:h-auto"
-                onClick={nextStep}
+                onClick={handleNextStep}
               >
                 <span>Continue</span>
                 <ChevronRight size={18} className="md:w-5 md:h-5" />
@@ -419,6 +478,25 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
         type="posting"
         userName={user?.name}
       />
+
+      {/* Toast Notification */}
+      <AnimatePresence>
+        {toastMessage && (
+          <motion.div
+            initial={{ opacity: 0, y: 50, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 20, scale: 0.95 }}
+            className={`fixed bottom-8 left-1/2 -translate-x-1/2 z-[100] px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-3 border ${
+              toastMessage.type === 'error' 
+                ? 'bg-rose-500 text-white border-rose-400' 
+                : 'bg-emerald-500 text-white border-emerald-400'
+            }`}
+          >
+            {toastMessage.type === 'error' ? <AlertTriangle size={20} /> : <Check size={20} />}
+            <span className="font-bold text-sm tracking-wide">{toastMessage.text}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { AdminVerifications } from './components/AdminVerifications';
 import { AdminUserDirectory } from './components/AdminUserDirectory';
 import { AdminJobRegistry } from './components/AdminJobRegistry';
 import { AdminActivityFeed } from './components/AdminActivityFeed';
+import { AdminReviews } from './components/AdminReviews';
 
 export default function AdminDashboard() {
   const { 
@@ -25,7 +26,9 @@ export default function AdminDashboard() {
     logout,
     adminBlockUser,
     adminDeleteUser,
-    deleteJob
+    deleteJob,
+    allReviews,
+    deleteReview
   } = useAuth();
   
   const { theme, toggleTheme } = useTheme();
@@ -155,6 +158,9 @@ export default function AdminDashboard() {
           )}
           {activeTab === 'activity' && (
             <AdminActivityFeed applicants={applicants} interviews={interviews} messages={messages} jobs={jobs} />
+          )}
+          {activeTab === 'reviews' && (
+            <AdminReviews reviews={allReviews} deleteReview={deleteReview} />
           )}
         </div>
       </main>

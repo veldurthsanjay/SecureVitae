@@ -1,8 +1,8 @@
 import React from 'react';
-import { LayoutDashboard, Users, Briefcase, Activity, ShieldCheck, Settings } from 'lucide-react';
+import { LayoutDashboard, Users, Briefcase, Activity, ShieldCheck, Settings, MessageSquare } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
-export type AdminTab = 'overview' | 'users' | 'jobs' | 'activity' | 'verifications';
+export type AdminTab = 'overview' | 'users' | 'jobs' | 'activity' | 'verifications' | 'reviews';
 
 interface AdminSidebarProps {
   activeTab: AdminTab;
@@ -23,6 +23,7 @@ export function AdminSidebar({ activeTab, setActiveTab, pendingCount }: AdminSid
     { id: 'verifications', label: 'Verifications', icon: ShieldCheck, badge: pendingCount },
     { id: 'users', label: 'User Directory', icon: Users },
     { id: 'jobs', label: 'Job Registry', icon: Briefcase },
+    { id: 'reviews', label: 'Platform Reviews', icon: MessageSquare },
     { id: 'activity', label: 'Audit Logs', icon: Activity },
   ];
 

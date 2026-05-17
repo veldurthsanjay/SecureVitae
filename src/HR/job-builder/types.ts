@@ -46,7 +46,9 @@ export interface JobFormData {
   isWalkIn: boolean;
   walkInAddress: string;
   walkInGoogleMapsLink: string;
-  walkInDateTime: string;
+  walkInDate: string;
+  walkInStartTime: string;
+  walkInEndTime: string;
   walkInContactPerson: string;
   walkInContactPhone: string;
   benefits: string[];

@@ -295,6 +295,7 @@ export default function JobSeekerVerificationPage() {
                         max="2030"
                         value={formData.latestExperience.duration}
                         onChange={(e) => setFormData({ ...formData, latestExperience: { ...formData.latestExperience, duration: e.target.value } })}
+                        onWheel={e => e.currentTarget.blur()}
                         className="w-full px-4 py-3 bg-white dark:bg-slate-950 border border-emerald-500/30 dark:border-emerald-500/20 rounded-xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white"
                       />
                     </div>

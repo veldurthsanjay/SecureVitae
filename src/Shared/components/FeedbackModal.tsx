@@ -42,7 +42,7 @@ export function FeedbackModal({ isOpen, onClose, type, userName }: FeedbackModal
         tags: selectedTags,
         comment,
         type,
-        userName: user?.name || 'Anonymous',
+        userName: userName || user?.name || user?.email?.split('@')[0] || 'Anonymous',
         userRole: user?.role || 'jobseeker',
         userId: user?.id
       });

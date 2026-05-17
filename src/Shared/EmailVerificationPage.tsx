@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { ShieldCheck, ArrowLeft, RefreshCw, Mail, CheckCircle2 } from 'lucide-react';
+import { ShieldCheck, ArrowLeft, RefreshCw, Mail, CheckCircle2, ShieldAlert } from 'lucide-react';
 import { useAuth } from './context/AuthContext';
 import { Button } from './Button';
 import { Card } from './Card';

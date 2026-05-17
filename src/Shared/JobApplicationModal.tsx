@@ -979,6 +979,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
                                             newList[idx].year = e.target.value;
                                             setEducationList(newList);
                                           }} 
+                                          onWheel={e => e.currentTarget.blur()}
                                           placeholder="e.g. 2023" 
                                           min="1990" 
                                           max="2030" 
@@ -1101,11 +1102,11 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
                              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-4">
                                <div>
                                  <label className={labelClass}>Current CTC (₹/yr) <span className="text-red-500">*</span></label>
-                                 <input type="number" className={inputClass} value={currentCTC} onChange={e => setCurrentCTC(e.target.value)} placeholder="e.g. 600000" />
+                                 <input type="number" className={inputClass} value={currentCTC} onChange={e => setCurrentCTC(e.target.value)} onWheel={e => e.currentTarget.blur()} placeholder="e.g. 600000" />
                                </div>
                                <div>
                                  <label className={labelClass}>Expected CTC (₹/yr) <span className="text-red-500">*</span></label>
-                                 <input type="number" className={inputClass} value={expectedSalary} onChange={e => setExpectedSalary(e.target.value)} placeholder="e.g. 1200000" />
+                                 <input type="number" className={inputClass} value={expectedSalary} onChange={e => setExpectedSalary(e.target.value)} onWheel={e => e.currentTarget.blur()} placeholder="e.g. 1200000" />
                                </div>
                                <div>
                                  <label className={labelClass}>Notice Period <span className="text-red-500">*</span></label>
