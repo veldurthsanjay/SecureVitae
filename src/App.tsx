@@ -20,6 +20,7 @@ import EmailVerificationPage from './Shared/EmailVerificationPage';
 import PrivacyPolicy from './Shared/PrivacyPolicy';
 import TermsOfService from './Shared/TermsOfService';
 import ContactPage from './Shared/ContactPage';
+import AuthActionPage from './Shared/AuthActionPage';
 import { ScrollToTop } from './Shared/components/ScrollToTop';
 
 function ProtectedRoute({ children, role }: { children: React.ReactNode; role?: string }) {
@@ -92,6 +93,9 @@ export default function App() {
           <Router>
             <ScrollToTop />
             <Routes>
+              {/* Auth Action URL (Handles Firebase Email Links) */}
+              <Route path="/auth/action" element={<AuthActionPage />} />
+
               {/* Public Routes - Guarded against logged-in users */}
               <Route path="/" element={
                 <PublicRoute>

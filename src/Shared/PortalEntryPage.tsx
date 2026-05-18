@@ -32,6 +32,13 @@ export default function PortalEntryPage() {
         // Just set the role. App.tsx's PublicRoute/ProtectedRoute guards 
         // will automatically detect the state change and redirect to the dashboard.
         await setRole(role);
+        
+        // Force immediate redirection for logged in users setting role
+        if (!user.isEmailVerified) {
+          navigate('/verify-email');
+        } else {
+          navigate(role === 'hr' ? '/hr/dashboard' : '/job-seeker/dashboard');
+        }
       } catch (error) {
         console.error("Failed to set role:", error);
       }
