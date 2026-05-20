@@ -52,6 +52,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
     companyType: '',
     companyName: user?.companyDetails?.companyName || '',
     companyWebsite: user?.companyDetails?.website || '',
+    companyLogo: user?.companyDetails?.logoImage || '',
     title: '',
     department: '',
     industry: '',

@@ -34,7 +34,7 @@ export const sendWelcomeEmail = async (to_email: string, to_name: string) => {
       email: to_email,
       name: to_name || 'there',
       subject: 'Welcome to SecureVitae!',
-      message: 'We are thrilled to have you on board. Your professional journey starts here.',
+      message: `Welcome to SecureVitae\nYour account has been successfully created, and you're now part of a secure and trusted platform built for both professionals and organizations.\n\nWhether you're here to find the right opportunity or hire the right talent, SecureVitae ensures a safe, verified, and AI-powered experience for everyone.`,
     };
 
     const response = await emailjs.send(SERVICE_ID, WELCOME_TEMPLATE, templateParams, PUBLIC_KEY);

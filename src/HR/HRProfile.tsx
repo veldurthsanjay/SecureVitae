@@ -24,10 +24,110 @@ import { Badge } from '../Shared/Badge';
 import { SignOutCard } from '../Shared/components/SignOutCard';
 import { cn } from '../Shared/lib/utils';
 
+const compressAndResizeImage = (file: File, maxWidth: number, maxHeight: number): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = (event) => {
+      const img = new Image();
+      img.src = event.target?.result as string;
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let width = img.width;
+        let height = img.height;
+
+        if (width > height) {
+          if (width > maxWidth) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          }
+        } else {
+          if (height > maxHeight) {
+            width = Math.round((width * maxHeight) / height);
+            height = maxHeight;
+          }
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('Canvas context not available'));
+          return;
+        }
+
+        ctx.drawImage(img, 0, 0, width, height);
+        // Compress to JPEG with 0.7 quality
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+        resolve(dataUrl);
+      };
+      img.onerror = (err) => reject(err);
+    };
+    reader.onerror = (err) => reject(err);
+  });
+};
+
 export function HRProfile() {
   const { user, updateProfile } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [isEditing, setIsEditing] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);
+
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingLogo(true);
+    try {
+      // Compress to max 200x200 for logo
+      const base64 = await compressAndResizeImage(file, 200, 200);
+      
+      await updateProfile({
+        companyDetails: {
+          ...(user?.companyDetails || {
+            companyName: '',
+            cin: '',
+            officialEmail: '',
+            hrRole: '',
+          }),
+          logoImage: base64
+        }
+      });
+    } catch (err: any) {
+      alert('Failed to upload logo: ' + err.message);
+    } finally {
+      setUploadingLogo(false);
+    }
+  };
+
+  const handleCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingCover(true);
+    try {
+      // Compress to max 1200x400 for cover
+      const base64 = await compressAndResizeImage(file, 1200, 400);
+      
+      await updateProfile({
+        companyDetails: {
+          ...(user?.companyDetails || {
+            companyName: '',
+            cin: '',
+            officialEmail: '',
+            hrRole: '',
+          }),
+          coverImage: base64
+        }
+      });
+    } catch (err: any) {
+      alert('Failed to upload cover: ' + err.message);
+    } finally {
+      setUploadingCover(false);
+    }
+  };
 
   const getInitialName = () => {
     if (user?.name) return user.name;
@@ -293,15 +393,35 @@ export function HRProfile() {
 
       {/* Header Profile Section */}
       <div className="relative">
-        <div className="h-48 md:h-64 bg-gradient-to-r from-emerald-600 to-teal-700 rounded-2xl overflow-hidden shadow-lg">
-          <div className="absolute inset-0 opacity-20 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')]" />
+        <div className="h-48 md:h-64 bg-gradient-to-r from-emerald-600 to-teal-700 rounded-2xl overflow-hidden shadow-lg relative">
+          {company?.coverImage ? (
+            <img src={company.coverImage} alt="Cover" className="w-full h-full object-cover" />
+          ) : (
+            <div className="absolute inset-0 opacity-20 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')]" />
+          )}
+          
+          <label className="absolute top-4 right-4 flex items-center gap-2 px-4 py-2 bg-white/95 dark:bg-slate-900/95 hover:bg-white dark:hover:bg-slate-850 text-slate-700 dark:text-slate-200 rounded-xl shadow-lg border border-slate-200/50 dark:border-slate-800/50 text-xs font-bold transition-all active:scale-95 cursor-pointer z-20 backdrop-blur-sm">
+            <Camera size={14} className={uploadingCover ? "animate-spin" : ""} />
+            {uploadingCover ? "Uploading..." : "Change Cover"}
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleCoverUpload}
+              disabled={uploadingCover}
+            />
+          </label>
         </div>
 
         <div className="px-4 sm:px-8 -mt-16 md:-mt-20 flex flex-col md:flex-row items-center md:items-end gap-4 md:gap-6 text-center md:text-left">
           <div className="relative group">
             <div className="w-32 h-32 md:w-40 md:h-40 rounded-xl bg-white dark:bg-slate-900 p-1.5 shadow-2xl">
-              <div className="w-full h-full rounded-lg bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 text-4xl font-bold border-4 border-white dark:border-slate-900">
-                {(user.name || getInitialName())[0]}
+              <div className="w-full h-full rounded-lg bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 text-4xl font-bold border-4 border-white dark:border-slate-900 overflow-hidden">
+                {company?.logoImage ? (
+                  <img src={company.logoImage} alt="Logo" className="w-full h-full object-cover" />
+                ) : (
+                  (user.name || getInitialName())[0]
+                )}
               </div>
             </div>
             {user.verificationStatus === 'approved' && (
@@ -309,9 +429,16 @@ export function HRProfile() {
                 <ShieldCheck size={24} className="md:w-7 md:h-7" />
               </div>
             )}
-            <button className="absolute top-2 right-2 p-2 bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm rounded-lg shadow-sm border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-emerald-600 transition-all active:scale-95 opacity-0 group-hover:opacity-100">
-              <Camera size={16} />
-            </button>
+            <label className="absolute top-2 right-2 p-2.5 bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm rounded-xl shadow-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-emerald-600 transition-all active:scale-95 opacity-0 group-hover:opacity-100 cursor-pointer z-30">
+              <Camera size={16} className={uploadingLogo ? "animate-spin" : ""} />
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleLogoUpload}
+                disabled={uploadingLogo}
+              />
+            </label>
           </div>
 
           <div className="flex-1 pb-4">

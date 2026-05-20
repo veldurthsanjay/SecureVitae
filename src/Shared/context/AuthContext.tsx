@@ -152,6 +152,8 @@ export interface User {
     workEmail?: string;
     location?: string;
     about?: string;
+    logoImage?: string;
+    coverImage?: string;
   };
   seekerVerificationDetails?: {
     fullName: string;
@@ -242,6 +244,7 @@ export interface User {
   savedJobIds?: string[];
   blocked?: boolean;
   hasSeenVerificationCelebration?: boolean;
+  welcomeEmailSent?: boolean;
 }
 
 interface AuthContextType {
@@ -317,6 +320,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { allUsers } = useAdminUsersProvider(user);
   const [allReviews, setAllReviews] = useState<any[]>([]);
   const [isNetworkBlocked, setIsNetworkBlocked] = useState(false);
+
+  // Trigger Welcome Email when verified user enters dashboard for the first time
+  useEffect(() => {
+    const triggerWelcomeEmail = async () => {
+      if (user && user.isEmailVerified && user.role && !user.welcomeEmailSent) {
+        try {
+          // Temporarily set it locally to prevent double triggering
+          setUser(prev => prev ? { ...prev, welcomeEmailSent: true } : null);
+          
+          // Send welcome email
+          await sendWelcomeEmail(user.email, user.name || '');
+          
+          // Save to Firestore
+          await updateDoc(doc(db, 'users', user.id), { welcomeEmailSent: true });
+        } catch (err) {
+          console.error('Error triggering welcome email:', err);
+        }
+      }
+    };
+    triggerWelcomeEmail();
+  }, [user]);
 
   // Core Authentication & User Doc Listeners
   useEffect(() => {
