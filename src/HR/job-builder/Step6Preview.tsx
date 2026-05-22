@@ -68,6 +68,7 @@ export const Step6Preview: React.FC<StepProps> = ({ formData }) => {
             { label: 'Company Type', value: formData.companyType },
             { label: 'Department', value: formData.department },
             { label: 'Education', value: formData.education.length > 0 ? (formData.education.length > 2 ? `${formData.education[0]} +${formData.education.length - 1}` : formData.education.join(', ')) : 'Not specified' },
+            { label: 'Target Batches', value: formData.targetGraduationYears?.length > 0 ? formData.targetGraduationYears.map(y => `${y} Batch`).join(', ') : 'Any Batch' },
             { label: 'Industry', value: formData.industry || 'Not specified' },
             { label: 'Notice Period', value: formData.noticePeriod || 'Not specified' },
             { label: 'Shift Timing', value: formData.shiftTiming || 'Not specified' },

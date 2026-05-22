@@ -96,6 +96,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
     walkInContactPerson: '',
     walkInContactPhone: '',
     benefits: [],
+    targetGraduationYears: [],
   });
   const [fraudWarning, setFraudWarning] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<{ text: string, type: 'error' | 'success' } | null>(null);
@@ -426,6 +427,9 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
                   department: formData.department,
                   industry: formData.industry,
                   experience: formData.experienceLevel,
+                  experienceMin: formData.experienceMin,
+                  experienceMax: formData.experienceMax,
+                  experienceLevel: formData.experienceLevel,
                   location: formData.city ? `${formData.workMode} • ${formData.city}` : formData.workMode,
                   type: formData.type,
                   salary: formData.salaryMax ? `₹${formData.salaryMin} LPA – ₹${formData.salaryMax} LPA` : 'Negotiable',
@@ -453,6 +457,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
                   walkInContactPerson: formData.walkInContactPerson,
                   walkInContactPhone: formData.walkInContactPhone,
                   walkInGoogleMapsLink: formData.walkInGoogleMapsLink,
+                  targetGraduationYears: formData.targetGraduationYears,
                   postedAt: new Date().toISOString()
                 })}
               >

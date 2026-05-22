@@ -246,11 +246,13 @@ export function useApplicantsProvider(user: any, jobs: Job[]) {
               Job: ${jobData.title} at ${jobData.companyName}. 
               Description: ${jobData.description}. 
               Requirements: ${jobData.requirements}.
+              Target Graduation Batches: ${jobData.targetGraduationYears ? jobData.targetGraduationYears.join(', ') : 'Any'}.
               
               Candidate: ${user.name}. 
               Summary: ${user.resume.summary}. 
               Skills: ${user.resume.skills.join(', ')}.
               Experience: ${JSON.stringify(user.resume.experience)}.
+              Education: ${JSON.stringify(user.resume.education)}.
               
               Return ONLY a raw JSON object with:
               1. matchScore (number, 0-100)

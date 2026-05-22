@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  X, CheckCircle2, CheckCircle, ShieldX, Sparkles, FileText, MapPin, Zap, Briefcase, ChevronDown, Check, HelpCircle, TriangleAlert, Building2, ShieldCheck, Brain, Globe, GraduationCap, Plus
+  X, CheckCircle2, CheckCircle, ShieldX, Sparkles, FileText, MapPin, Zap, Briefcase, ChevronDown, Check, HelpCircle, TriangleAlert, Building2, ShieldCheck, Brain, Globe, GraduationCap, Plus, Clock, Calendar
 } from 'lucide-react';
 import { Badge } from './Badge';
 import { Button } from './Button';
@@ -27,12 +27,55 @@ interface Job {
   hrId?: string;
   skills?: string[];
   questions?: ScreeningQuestion[];
+  education?: string | string[];
+  noticePeriod?: string;
+  experienceMin?: string;
+  experienceMax?: string;
+  experienceLevel?: string;
+  experience?: string;
+  targetGraduationYears?: string[];
 }
 
 interface JobApplicationModalProps {
   job: Job;
   onClose: () => void;
   onSuccess: () => void;
+}
+
+const DEGREE_ALIASES: Record<string, string[]> = {
+  'btech': ['btech', 'be', 'bacheloroftechnology', 'bachelorofengineering', 'btechnology', 'bengineering'],
+  'be': ['btech', 'be', 'bacheloroftechnology', 'bachelorofengineering', 'btechnology', 'bengineering'],
+  'mtech': ['mtech', 'me', 'masteroftechnology', 'masterofengineering', 'mtechnology', 'mengineering'],
+  'me': ['mtech', 'me', 'masteroftechnology', 'masterofengineering', 'mtechnology', 'mengineering'],
+  'bca': ['bca', 'bachelorofcomputerapplications', 'bcomputerapplications'],
+  'mca': ['mca', 'masterofcomputerapplications', 'mcomputerapplications'],
+  'bsc': ['bsc', 'bachelorofscience', 'bscience', 'bs'],
+  'msc': ['msc', 'masterofscience', 'mscience', 'ms'],
+  'ms': ['msc', 'masterofscience', 'mscience', 'ms'],
+  'bcom': ['bcom', 'bachelorofcommerce', 'bcommerce'],
+  'mcom': ['mcom', 'masterofcommerce', 'mcommerce'],
+  'ba': ['ba', 'bachelorofarts', 'barts'],
+  'ma': ['ma', 'masterofarts', 'marts'],
+  'bba': ['bba', 'bms', 'bachelorofbusinessadministration', 'bachelorofmanagementstudies', 'bbams'],
+  'bms': ['bba', 'bms', 'bachelorofbusinessadministration', 'bachelorofmanagementstudies', 'bbams'],
+  'mba': ['mba', 'pgdm', 'masterofbusinessadministration', 'postgraduatediplomainmanagement'],
+  'pgdm': ['mba', 'pgdm', 'masterofbusinessadministration', 'postgraduatediplomainmanagement'],
+  'phd': ['phd', 'doctorate', 'doctorofphilosophy'],
+  'diploma': ['diploma']
+};
+
+function parseNoticePeriodToDays(np: string): number {
+  if (!np) return 0;
+  const lower = np.toLowerCase().trim();
+  if (lower.includes('immediate')) return 0;
+  if (lower.includes('15')) return 15;
+  if (lower.includes('30')) return 30;
+  if (lower.includes('45')) return 45;
+  if (lower.includes('60')) return 60;
+  if (lower.includes('90')) return 90;
+  if (lower.includes('3 month')) return 90;
+  if (lower.includes('more than')) return 120;
+  return 0;
 }
 
 export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationModalProps) {
@@ -91,8 +134,13 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
   const [knockoutQuestion, setKnockoutQuestion] = useState('');
   const [success, setSuccess] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
-  
-  // Application Data States
+  interface MismatchDetail {
+    type: 'education' | 'experience' | 'noticePeriod' | 'workMode' | 'graduationYear';
+    title: string;
+    required: string;
+    actual: string;
+  }
+  const [ineligibilityMismatches, setIneligibilityMismatches] = useState<MismatchDetail[] | null>(null);
   const [expectedSalary, setExpectedSalary] = useState(user?.expectedSalary || '');
   const [noticePeriod, setNoticePeriod] = useState(user?.noticePeriod || '');
   const [answers, setAnswers] = useState<Record<number, string>>({});
@@ -179,7 +227,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
   const [currentCTC, setCurrentCTC] = useState(user?.currentSalary || '');
   const [linkedinUrl, setLinkedinUrl] = useState(user?.linkedin || '');
   const [portfolioUrl, setPortfolioUrl] = useState(user?.portfolio || '');
-  const [workModePreference, setWorkModePreference] = useState(user?.workModePreference || '');
+  const [workModePreference, setWorkModePreference] = useState(user?.workModePreference || user?.preferredWorkMode || '');
   const [languageProficiency, setLanguageProficiency] = useState(user?.languageProficiency || 'English');
 
   // Advanced Multi-Factor Match Engine
@@ -342,6 +390,199 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
       }
     }
 
+    // Eligibility Matching Checks
+    const mismatches: MismatchDetail[] = [];
+
+    // 1. Education Eligibility Check
+    const jobEdus = Array.isArray(job.education) ? job.education : (job.education ? [job.education] : []);
+    const targetJobEdus = jobEdus.filter(edu => {
+      const lower = edu.toLowerCase();
+      return !lower.includes('any graduate') && 
+             !lower.includes('graduation not required') && 
+             !lower.includes('any postgraduate') && 
+             !lower.includes('post graduation not required') &&
+             !lower.includes('doctorate not required') &&
+             lower.trim() !== '';
+    });
+    
+    if (targetJobEdus.length > 0) {
+      let eduMatch = false;
+      for (const edu of educationList) {
+        if (!edu.degree) continue;
+        const cleanCand = edu.degree.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (!cleanCand) continue;
+        
+        for (const req of targetJobEdus) {
+          const reqParts = req.split(/[\/,]/);
+          for (const part of reqParts) {
+            const cleanReq = part.toLowerCase().replace(/[^a-z0-9]/g, '');
+            if (!cleanReq) continue;
+            
+            if (cleanCand.includes(cleanReq) || cleanReq.includes(cleanCand)) {
+              eduMatch = true;
+              break;
+            }
+            
+            let aliases: string[] = [];
+            if (DEGREE_ALIASES[cleanReq]) {
+              aliases = DEGREE_ALIASES[cleanReq];
+            } else {
+              const key = Object.keys(DEGREE_ALIASES).find(k => k === cleanReq || DEGREE_ALIASES[k].includes(cleanReq));
+              if (key) aliases = DEGREE_ALIASES[key];
+            }
+            
+            if (aliases.some(alias => cleanCand.includes(alias) || alias.includes(cleanCand))) {
+              eduMatch = true;
+              break;
+            }
+          }
+          if (eduMatch) break;
+        }
+        if (eduMatch) break;
+      }
+      
+      if (!eduMatch) {
+        mismatches.push({
+          type: 'education',
+          title: 'Education Qualification Mismatch',
+          required: targetJobEdus.join(', '),
+          actual: educationList.map(e => e.degree).filter(Boolean).join(', ') || 'None specified'
+        });
+      }
+    }
+
+    // 2. Experience Eligibility Check
+    let minExp = 0;
+    if (job.experienceMin) {
+      minExp = parseInt(String(job.experienceMin), 10) || 0;
+    } else {
+      const expStr = job.experience || job.experienceLevel || '';
+      if (expStr) {
+        const match = String(expStr).match(/\d+/);
+        if (match) {
+          minExp = parseInt(match[0], 10) || 0;
+        }
+      }
+    }
+
+    if (minExp > 0) {
+      let candidateYears = 0;
+      if (!isFresher && yearsOfExp) {
+        const match = yearsOfExp.match(/\d+/);
+        if (match) {
+          candidateYears = parseInt(match[0], 10);
+        }
+      }
+      if (candidateYears < minExp) {
+        let displayedRequiredExp = '';
+        if (job.experience) {
+          displayedRequiredExp = job.experience;
+        } else if (job.experienceLevel) {
+          displayedRequiredExp = job.experienceLevel;
+        } else if (job.experienceMin && job.experienceMax) {
+          displayedRequiredExp = `${job.experienceMin}-${job.experienceMax} Years`;
+        } else if (job.experienceMin) {
+          displayedRequiredExp = `${job.experienceMin}+ Years`;
+        } else {
+          displayedRequiredExp = `${minExp} Years`;
+        }
+
+        mismatches.push({
+          type: 'experience',
+          title: 'Minimum Experience Mismatch',
+          required: displayedRequiredExp,
+          actual: isFresher ? 'Fresher (0 years)' : `${candidateYears} years`
+        });
+      }
+    }
+
+    // 3. Notice Period Eligibility Check
+    if (job.noticePeriod) {
+      const jobDays = parseNoticePeriodToDays(job.noticePeriod);
+      const candidateDays = parseNoticePeriodToDays(noticePeriod);
+      if (candidateDays > jobDays) {
+        mismatches.push({
+          type: 'noticePeriod',
+          title: 'Notice Period Mismatch',
+          required: job.noticePeriod,
+          actual: noticePeriod || 'Immediate'
+        });
+      }
+    }
+
+    // 4. Work Mode Eligibility Check
+    let jobWorkMode = '';
+    if ((job as any).workMode) {
+      jobWorkMode = (job as any).workMode;
+    } else if (job.location) {
+      const locLower = job.location.toLowerCase();
+      if (locLower.includes('remote')) {
+        jobWorkMode = 'Remote';
+      } else if (locLower.includes('hybrid')) {
+        jobWorkMode = 'Hybrid';
+      } else if (locLower.includes('on-site') || locLower.includes('onsite')) {
+        jobWorkMode = 'On-site';
+      }
+    }
+
+    if (jobWorkMode) {
+      const normalize = (mode: string) => {
+        const m = (mode || '').toLowerCase().replace(/[^a-z0-9]/g, '').trim();
+        if (m.includes('remote')) return 'remote';
+        if (m.includes('hybrid')) return 'hybrid';
+        if (m.includes('onsite') || m.includes('on-site') || m.includes('onsitepreference')) return 'onsite';
+        return m;
+      };
+      
+      const normJobMode = normalize(jobWorkMode);
+      const normCandMode = normalize(workModePreference);
+      
+      if (normJobMode && normCandMode && normJobMode !== normCandMode) {
+        mismatches.push({
+          type: 'workMode',
+          title: 'Work Mode Mismatch',
+          required: jobWorkMode,
+          actual: workModePreference || 'None specified'
+        });
+      }
+    }
+
+    // 5. Graduation Year Eligibility Check
+    if (job.targetGraduationYears && job.targetGraduationYears.length > 0) {
+      const years: number[] = [];
+      const extractYear = (str: string | undefined | null): number | null => {
+        if (!str) return null;
+        const match = str.match(/\b(19\d{2}|20\d{2})\b/);
+        if (match) {
+          return parseInt(match[1]);
+        }
+        return null;
+      };
+
+      educationList.forEach(edu => {
+        const y1 = extractYear(edu.year);
+        if (y1 !== null) years.push(y1);
+        const y2 = extractYear(edu.completionDate);
+        if (y2 !== null) years.push(y2);
+      });
+
+      const latestYear = years.length > 0 ? Math.max(...years).toString() : null;
+
+      if (!latestYear || !job.targetGraduationYears.includes(latestYear)) {
+        mismatches.push({
+          type: 'graduationYear',
+          title: 'Graduation Batch Mismatch',
+          required: job.targetGraduationYears.join(', '),
+          actual: latestYear || 'Not Specified'
+        });
+      }
+    }
+
+    if (mismatches.length > 0) {
+      setIneligibilityMismatches(mismatches);
+      return;
+    }
+
     setIsApplying(true);
     setError('');
     
@@ -397,7 +638,10 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
         if (expectedSalary !== user?.expectedSalary) payload.expectedSalary = expectedSalary;
         if (currentCTC !== user?.currentSalary) payload.currentSalary = currentCTC;
         if (languageProficiency !== user?.languageProficiency) payload.languageProficiency = languageProficiency;
-        if (workModePreference !== user?.workModePreference) payload.workModePreference = workModePreference;
+        if (workModePreference !== user?.workModePreference) {
+          payload.workModePreference = workModePreference;
+          payload.preferredWorkMode = workModePreference;
+        }
         if (!useProfileResume && customResumeName) {
            payload.resume = { ...user?.resume, resumeFileName: customResumeName };
            payload.hasResume = true;
@@ -493,7 +737,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
 
   const handleSaveWorkMode = async (mode: string) => {
     setWorkModePreference(mode);
-    try { await updateProfile({ workModePreference: mode }); } catch(e) { console.error(e); }
+    try { await updateProfile({ workModePreference: mode, preferredWorkMode: mode }); } catch(e) { console.error(e); }
     setExpandedReq(null);
   };
 
@@ -508,6 +752,65 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
 
   const inputClass = "w-full px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all text-slate-900 dark:text-white text-sm";
   const labelClass = "block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1.5";
+
+  if (ineligibilityMismatches) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setIneligibilityMismatches(null)} />
+        <motion.div initial={{ scale: 0.95, opacity: 0, y: 20 }} animate={{ scale: 1, opacity: 1, y: 0 }} className="relative w-full max-w-4xl max-h-[90vh] flex flex-col bg-white dark:bg-slate-900 rounded-3xl shadow-2xl p-6 sm:p-8 text-center border border-slate-200 dark:border-slate-800 overflow-hidden" onClick={e => e.stopPropagation()}>
+          <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl bg-amber-50 dark:bg-amber-900/20 flex items-center justify-center mx-auto mb-4 sm:mb-5 text-amber-500 shrink-0">
+            <ShieldX size={32} />
+          </div>
+          
+          <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white mb-1.5 sm:mb-2 shrink-0">Application Eligibility Mismatch</h3>
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mb-4 sm:mb-6 leading-relaxed shrink-0">
+            To maintain our high-trust network, applications are screened against the recruiter's mandatory criteria. Your profile details do not match the minimum requirements for this role.
+          </p>
+
+          <div className="mb-4 sm:mb-6 overflow-y-auto pr-1 text-left custom-scrollbar flex-1 min-h-0 w-full">
+            <div className={`grid grid-cols-1 ${
+              ineligibilityMismatches.length === 2 
+                ? 'sm:grid-cols-2 max-w-3xl mx-auto' 
+                : ineligibilityMismatches.length >= 3 
+                  ? 'sm:grid-cols-2 lg:grid-cols-3' 
+                  : 'max-w-md mx-auto'
+            } gap-4 w-full`}>
+              {ineligibilityMismatches.map((mismatch, index) => (
+                <div key={index} className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800/80 flex flex-col justify-between h-full">
+                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1.5 mb-3 shrink-0">
+                    {mismatch.type === 'education' && <GraduationCap size={12} className="text-indigo-500" />}
+                    {mismatch.type === 'experience' && <Briefcase size={12} className="text-indigo-500" />}
+                    {mismatch.type === 'noticePeriod' && <Clock size={12} className="text-indigo-500" />}
+                    {mismatch.type === 'workMode' && <Globe size={12} className="text-indigo-500" />}
+                    {mismatch.type === 'graduationYear' && <Calendar size={12} className="text-indigo-500" />}
+                    {mismatch.title}
+                  </div>
+                  <div className="grid grid-cols-2 gap-3 text-xs font-semibold border-t border-slate-100 dark:border-slate-800/40 pt-3 flex-1 mt-auto">
+                    <div>
+                      <span className="block text-slate-400 text-[10px] font-bold uppercase tracking-wider mb-1">
+                        {mismatch.type === 'noticePeriod' ? 'Max Req:' : 'Required:'}
+                      </span>
+                      <span className="text-slate-700 dark:text-slate-300 font-bold block break-words">{mismatch.required}</span>
+                    </div>
+                    <div>
+                      <span className="block text-slate-400 text-[10px] font-bold uppercase tracking-wider mb-1">Your Profile:</span>
+                      <span className="text-red-500 dark:text-red-400 font-bold block break-words">{mismatch.actual}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex gap-3 shrink-0 pt-3 border-t border-slate-100 dark:border-slate-800/60 w-full justify-center">
+            <Button variant="outline" onClick={onClose} className="flex-1 max-w-xs rounded-xl py-3 font-bold border-2 dark:border-slate-800 text-xs sm:text-sm">Close</Button>
+            <Button onClick={() => setIneligibilityMismatches(null)} className="flex-1 max-w-xs rounded-xl py-3 font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-lg shadow-amber-500/20 text-xs sm:text-sm">Modify Details</Button>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
+
 
   if (knockedOut) {
     return (

@@ -43,6 +43,9 @@ export interface Job {
   type: string;
   salary: string;
   experience: string;
+  experienceMin?: string;
+  experienceMax?: string;
+  experienceLevel?: string;
   industry?: string;
   department?: string;
   openings?: number;
@@ -66,6 +69,8 @@ export interface Job {
   contactPhone?: string;
   questions?: any[];
   interviewSteps?: string[];
+  companyLogo?: string;
+  targetGraduationYears?: string[];
 }
 
 export interface Applicant {

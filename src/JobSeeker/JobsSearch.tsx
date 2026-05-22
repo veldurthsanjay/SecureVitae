@@ -287,6 +287,7 @@ export function JobsSearch() {
     datePosted: '',
     minRelevance: 0,
     verifiedOnly: false,
+    graduationYear: '',
   });
 
   const triggerSearch = () => {
@@ -344,10 +345,11 @@ export function JobsSearch() {
     })();
 
     const matchesVerified = !filters.verifiedOnly || job.verified || job.companyVerified;
+    const matchesGraduationYear = !filters.graduationYear || !job.targetGraduationYears || job.targetGraduationYears.length === 0 || job.targetGraduationYears.includes(filters.graduationYear);
     const isJobSaved = (user?.savedJobIds || []).includes(job.id);
     const matchesViewMode = viewMode === 'explore' ? true : isJobSaved;
 
-    return matchesSearch && matchesLocation && matchesExperience && matchesIndustry && matchesDepartment && matchesEmployment && matchesAppCount && matchesDate && matchesVerified && matchesViewMode;
+    return matchesSearch && matchesLocation && matchesExperience && matchesIndustry && matchesDepartment && matchesEmployment && matchesAppCount && matchesDate && matchesVerified && matchesGraduationYear && matchesViewMode;
   }).filter(job => !applicants.some(a => a.jobId === job.id && a.userId === user?.id))
     .map(job => {
       if (activeSearchRoles.length > 0) {
@@ -368,7 +370,7 @@ export function JobsSearch() {
   });
 
   const clearFilters = () => {
-    setFilters({ experience: '', salaryRange: '', industry: '', department: '', employmentType: '', applicationsRange: '', datePosted: '', minRelevance: 0, verifiedOnly: false });
+    setFilters({ experience: '', salaryRange: '', industry: '', department: '', employmentType: '', applicationsRange: '', datePosted: '', minRelevance: 0, verifiedOnly: false, graduationYear: '' });
     setSearchRoles([]);
     setSearchLocations([]);
     setSearchExperience('');

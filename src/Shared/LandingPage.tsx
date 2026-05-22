@@ -50,7 +50,7 @@ const slides = [
   {
     title: "Top #1 AI-Powered Match",
     description:
-      "Experience the future of hiring with our state-of-the-art AI engine. Neural matching connects candidates to their dream roles with 99.9% accuracy.",
+      "Experience the future of hiring with our state-of-the-art AI engine. AI matching connects candidates to their dream roles with 99.9% accuracy.",
     icon: Sparkles,
     color: "text-indigo-600",
     bg: "bg-indigo-50",
@@ -374,7 +374,7 @@ export default function LandingPage() {
                   <span className="hidden sm:inline opacity-30 select-none">/</span>
                   <span>Verified Trust</span>
                   <span className="w-1 h-1 rounded-full bg-emerald-500/40" />
-                  <span>Neural Matching</span>
+                  <span>AI Matching</span>
                   <span className="w-1 h-1 rounded-full bg-emerald-500/40" />
                   <span>Bharat First</span>
                   <span className="hidden sm:inline opacity-30 select-none">/</span>
