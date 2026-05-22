@@ -110,6 +110,21 @@ export function JobsFilter({
             {salaryRanges.map(range => <option key={range.label} value={range.value}>{range.label}</option>)}
           </select>
         </div>
+
+        {/* Graduation Batch */}
+        <div className="space-y-2">
+          <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Graduation Batch</label>
+          <select
+            value={filters.graduationYear || ''}
+            onChange={(e) => setFilters({ ...filters, graduationYear: e.target.value })}
+            className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border-2 border-transparent focus:border-emerald-500 rounded-xl outline-none text-sm text-slate-900 dark:text-white appearance-none cursor-pointer"
+          >
+            <option value="">All Batches</option>
+            {['2023', '2024', '2025', '2026', '2027', '2028'].map(year => (
+              <option key={year} value={year}>{year} Batch</option>
+            ))}
+          </select>
+        </div>
       </div>
 
       <div className="mt-8 pt-8 border-t border-slate-100 dark:border-slate-800 flex flex-col md:flex-row justify-between items-center gap-4">

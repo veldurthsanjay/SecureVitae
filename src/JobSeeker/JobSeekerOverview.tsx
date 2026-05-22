@@ -207,7 +207,7 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
                           <p className="text-xs text-slate-500 dark:text-slate-400 truncate mb-3 pr-24 md:pr-0">{job.companyName} • {job.location}</p>
                           <div className="flex flex-wrap gap-2">
                             <span className="px-2 py-0.5 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 text-[9px] font-bold rounded-md border border-emerald-100/50 dark:border-emerald-900/30 flex items-center gap-1 text-center">
-                              <Target size={10} /> Activity Aligned
+                              <Target size={10} /> Recommended for You
                             </span>
                             <span className="px-2 py-0.5 bg-slate-50 dark:bg-slate-800/50 text-slate-600 dark:text-slate-400 text-[9px] font-bold rounded-md border border-slate-100 dark:border-slate-700">
                               {job.type}
@@ -216,10 +216,10 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
                         </div>
                       </div>
 
-                      {/* Relocated Neural Match Badge to the edge top right for mobile, relative for desktop */}
+                      {/* Relocated AI Match Badge to the edge top right for mobile, relative for desktop */}
                       <div className="absolute md:relative top-1 right-1 md:top-auto md:right-auto shrink-0 flex items-center md:justify-end md:border-l md:border-slate-100 md:dark:border-slate-800 md:pl-6 md:h-12 md:mt-0">
                         <span className="flex items-center gap-1.5 px-3 py-1 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 text-[8px] sm:text-[10px] font-extrabold rounded-lg uppercase tracking-tight shadow-sm md:shadow-none border border-emerald-200/50 dark:border-emerald-800/20 md:border-none">
-                          <Sparkles size={10} className="text-emerald-500" /> Neural Match
+                          <Sparkles size={10} className="text-emerald-500" /> AI Match
                         </span>
                       </div>
                     </div>
@@ -282,17 +282,17 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
                         <div className="flex flex-wrap gap-2">
                           {skillMatch && (
                             <span className="px-2 py-0.5 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 text-[9px] font-bold rounded-md border border-emerald-100/50 dark:border-emerald-900/30">
-                              Skills Alignment
+                              Skills Match
                             </span>
                           )}
                           {locationMatch && (
                             <span className="px-2 py-0.5 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 text-[9px] font-bold rounded-md border border-blue-100/50 dark:border-blue-900/30">
-                              Geographic Match
+                              Location Match
                             </span>
                           )}
                           {roleMatch && (
                             <span className="px-2 py-0.5 bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400 text-[9px] font-bold rounded-md border border-purple-100/50 dark:border-purple-900/30">
-                              Strategic Role
+                              Role Match
                             </span>
                           )}
                         </div>

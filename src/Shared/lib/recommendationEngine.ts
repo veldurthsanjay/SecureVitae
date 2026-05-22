@@ -6,6 +6,44 @@ export interface RecommendedJob extends Job {
 }
 
 /**
+ * Extracts the candidate's latest education completion year
+ */
+export const getUserLatestGraduationYear = (user: User): string | null => {
+  if (!user) return null;
+  const years: number[] = [];
+
+  const extractYear = (str: string | undefined | null): number | null => {
+    if (!str) return null;
+    const match = str.match(/\b(19\d{2}|20\d{2})\b/);
+    if (match) {
+      return parseInt(match[1]);
+    }
+    return null;
+  };
+
+  if (user.resume?.education && Array.isArray(user.resume.education)) {
+    user.resume.education.forEach(edu => {
+      const y1 = extractYear(edu.year);
+      if (y1 !== null) years.push(y1);
+      const y2 = extractYear(edu.completionDate);
+      if (y2 !== null) years.push(y2);
+    });
+  }
+
+  if (user.seekerVerificationDetails?.education) {
+    const edu = user.seekerVerificationDetails.education;
+    const y = extractYear(edu.year);
+    if (y !== null) years.push(y);
+  }
+
+  if (years.length > 0) {
+    return Math.max(...years).toString();
+  }
+
+  return null;
+};
+
+/**
  * Generates personalized job recommendations for a user
  */
 export const getJobRecommendations = (
@@ -28,6 +66,8 @@ export const getJobRecommendations = (
   // 2. Identify already applied job IDs to exclude them
   const appliedJobIds = new Set(userApplications.map(app => app.jobId));
 
+  const userGradYear = getUserLatestGraduationYear(user);
+
   // 3. Score and Filter Jobs
   const recommendations = allJobs
     .filter(job => job.status === 'open' && !appliedJobIds.has(job.id))
@@ -40,7 +80,20 @@ export const getJobRecommendations = (
         ...(job.skills || [])
       ]);
 
-      const matchRank = calculateCosineSimilarity(profileFeatures, jobFeatures);
+      let matchRank = calculateCosineSimilarity(profileFeatures, jobFeatures);
+
+      if (job.targetGraduationYears && job.targetGraduationYears.length > 0) {
+        if (userGradYear) {
+          if (job.targetGraduationYears.includes(userGradYear)) {
+            matchRank += 0.15;
+          } else {
+            matchRank -= 0.15;
+          }
+        } else {
+          matchRank -= 0.15;
+        }
+        matchRank = Math.max(0, Math.min(1, matchRank));
+      }
 
       return {
         ...job,
@@ -55,7 +108,7 @@ export const getJobRecommendations = (
 };
 
 /**
- * Advanced Recommendation Engine (v2.0) - Activity-Driven "Neural" Matching
+ * Advanced Recommendation Engine (v2.0) - Activity-Driven "AI" Matching
  * Based on behavioral data (Saves and Applications) rather than just profile static data.
  */
 export const getActivityBasedRecommendations = (
@@ -64,6 +117,8 @@ export const getActivityBasedRecommendations = (
   userApplications: Applicant[] = []
 ): RecommendedJob[] => {
   if (!user || allJobs.length === 0) return [];
+
+  const userGradYear = getUserLatestGraduationYear(user);
 
   // 1. Identify "Activity Data" - Content of jobs already interacted with
   const appliedJobIds = new Set(userApplications.map(app => app.jobId));
@@ -107,7 +162,20 @@ export const getActivityBasedRecommendations = (
 
       // Final Rank: Hybrid "Ensemble" weighting (70% Behavior, 30% Profile)
       // This mimics a deep-learning attention mechanism prioritizing historical interest
-      const matchRank = (activityScore * 0.7) + (profileScore * 0.3);
+      let matchRank = (activityScore * 0.7) + (profileScore * 0.3);
+
+      if (job.targetGraduationYears && job.targetGraduationYears.length > 0) {
+        if (userGradYear) {
+          if (job.targetGraduationYears.includes(userGradYear)) {
+            matchRank += 0.15;
+          } else {
+            matchRank -= 0.15;
+          }
+        } else {
+          matchRank -= 0.15;
+        }
+      }
+      matchRank = Math.max(0, Math.min(1, matchRank));
 
       return {
         ...job,
@@ -141,9 +209,25 @@ export const getCandidateMatches = (
         ...(candidate.resume?.skills || [])
       ]);
 
+      let matchRank = calculateCosineSimilarity(jobFeatures, profileFeatures);
+
+      if (job.targetGraduationYears && job.targetGraduationYears.length > 0) {
+        const candidateGradYear = getUserLatestGraduationYear(candidate);
+        if (candidateGradYear) {
+          if (job.targetGraduationYears.includes(candidateGradYear)) {
+            matchRank += 0.15;
+          } else {
+            matchRank -= 0.15;
+          }
+        } else {
+          matchRank -= 0.15;
+        }
+        matchRank = Math.max(0, Math.min(1, matchRank));
+      }
+
       return {
         user: candidate,
-        matchRank: calculateCosineSimilarity(jobFeatures, profileFeatures)
+        matchRank
       };
     })
     .sort((a, b) => b.matchRank - a.matchRank)

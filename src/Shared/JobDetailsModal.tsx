@@ -196,21 +196,38 @@ export function JobDetailsModal({
                 ))}
               </div>
 
-              {/* Education row - displayed separately for full visibility */}
-              {(Array.isArray(job.education) ? job.education.length > 0 : job.education) && (
-                <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800 border-l-4 border-l-indigo-500">
-                  <div className="flex items-center gap-2 text-slate-400 dark:text-slate-500 mb-2">
-                    <Award size={14} className="text-indigo-500" />
-                    <span className="text-[10px] font-bold uppercase tracking-wider">Required Education</span>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {Array.isArray(job.education)
-                      ? job.education.map((edu: string, i: number) => (
-                        <span key={i} className="px-3 py-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 text-xs font-bold rounded-lg">{edu}</span>
-                      ))
-                      : <span className="text-sm font-bold text-slate-900 dark:text-white">{job.education}</span>
-                    }
-                  </div>
+              {/* Education & Graduation Batch Row */}
+              {((Array.isArray(job.education) ? job.education.length > 0 : job.education) || (job.targetGraduationYears && job.targetGraduationYears.length > 0)) && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {(Array.isArray(job.education) ? job.education.length > 0 : job.education) && (
+                    <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800 border-l-4 border-l-indigo-500">
+                      <div className="flex items-center gap-2 text-slate-400 dark:text-slate-500 mb-2">
+                        <Award size={14} className="text-indigo-500" />
+                        <span className="text-[10px] font-bold uppercase tracking-wider">Required Education</span>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {Array.isArray(job.education)
+                          ? job.education.map((edu: string, i: number) => (
+                            <span key={i} className="px-3 py-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 text-xs font-bold rounded-lg">{edu}</span>
+                          ))
+                          : <span className="text-sm font-bold text-slate-900 dark:text-white">{job.education}</span>
+                        }
+                      </div>
+                    </div>
+                  )}
+                  {job.targetGraduationYears && job.targetGraduationYears.length > 0 && (
+                    <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800 border-l-4 border-l-emerald-500">
+                      <div className="flex items-center gap-2 text-slate-400 dark:text-slate-500 mb-2">
+                        <Calendar size={14} className="text-emerald-500" />
+                        <span className="text-[10px] font-bold uppercase tracking-wider">Target Graduation Batches</span>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {job.targetGraduationYears.map((year: string, i: number) => (
+                          <span key={i} className="px-3 py-1 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 text-xs font-bold rounded-lg">{year} Batch</span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 

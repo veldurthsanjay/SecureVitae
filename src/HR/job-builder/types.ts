@@ -52,6 +52,7 @@ export interface JobFormData {
   walkInContactPerson: string;
   walkInContactPhone: string;
   benefits: string[];
+  targetGraduationYears: string[];
 }
 
 export interface StepProps {

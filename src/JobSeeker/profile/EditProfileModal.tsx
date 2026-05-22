@@ -30,13 +30,19 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
   // Skill Parsing Logic
   const handleSkillInputChange = (val: string) => {
     setSkillInput(val);
+    
+    // Parse the entire comma-separated input and immediately update the form state
+    // so that any custom, unlisted, or manually typed skills are saved successfully.
+    const parsedSkills = val.split(',').map(s => s.trim()).filter(Boolean);
+    updateResume({ skills: parsedSkills });
+
     const parts = val.split(',');
     const lastPart = parts[parts.length - 1].trim();
     
     if (lastPart.length > 0) {
       const filtered = COMMON_SKILLS.filter(skill => 
         skill.toLowerCase().includes(lastPart.toLowerCase()) && 
-        !parts.map(p => p.trim().toLowerCase()).includes(skill.toLowerCase())
+        !parts.slice(0, -1).map(p => p.trim().toLowerCase()).includes(skill.toLowerCase())
       ).slice(0, 5);
       setSuggestions(filtered);
     } else {

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Trash2, GraduationCap, Sparkles, Check, Clock, Users, Globe } from 'lucide-react';
+import { Trash2, GraduationCap, Sparkles, Check, Clock, Users, Globe, Calendar } from 'lucide-react';
 import { cn } from '../../Shared/lib/utils';
 import { StepProps } from './types';
 import { educationOptions, COMMON_SKILLS, shiftOptions, interviewTypes, joiningTimelines, proficiencyLevels, genderOptions } from './constants';
@@ -157,6 +157,44 @@ export const Step2Requirements: React.FC<StepProps> = ({ formData, handleInputCh
             </select>
           )}
         </div>
+      </div>
+
+      <div className="space-y-4">
+        <label className="text-sm font-black text-slate-800 dark:text-slate-200 uppercase tracking-wider flex items-center gap-2">
+          <Calendar size={16} className="text-emerald-500" />
+          Target Graduation Batches (Optional)
+        </label>
+        
+        <div className="flex flex-wrap gap-2.5 p-4 bg-white dark:bg-slate-900 border-2 border-slate-100 dark:border-slate-800 rounded-2xl shadow-inner transition-all">
+          {['2023', '2024', '2025', '2026', '2027', '2028'].map(year => {
+            const isSelected = (formData.targetGraduationYears || []).includes(year);
+            return (
+              <button
+                key={year}
+                type="button"
+                onClick={() => {
+                  const currentYears = formData.targetGraduationYears || [];
+                  const newYears = isSelected
+                    ? currentYears.filter(y => y !== year)
+                    : [...currentYears, year];
+                  handleInputChange('targetGraduationYears', newYears);
+                }}
+                className={cn(
+                  "px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 border shadow-sm",
+                  isSelected
+                    ? "bg-emerald-500 border-emerald-500 text-white hover:bg-emerald-600 shadow-emerald-500/20"
+                    : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-emerald-300 dark:hover:border-emerald-700 hover:bg-emerald-50/30"
+                )}
+              >
+                {year} Batch
+                {isSelected && <Check size={12} />}
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-[10px] md:text-xs text-slate-400 dark:text-slate-500 font-medium leading-relaxed">
+          Specify target graduation batches to filter applicants. If no batch is selected, the job will be open to all graduation years.
+        </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
