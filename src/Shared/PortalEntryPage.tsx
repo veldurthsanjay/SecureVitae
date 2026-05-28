@@ -43,9 +43,9 @@ export default function PortalEntryPage() {
         console.error("Failed to set role:", error);
       }
     } else {
-      // For guests, store role preference and go to signup
+      // For guests, store role preference and go to guest page
       sessionStorage.setItem('sv_pending_role', role);
-      navigate('/signup');
+      navigate(role === 'hr' ? '/hr/guest' : '/jobseeker/guest');
     }
   };
 
@@ -53,9 +53,17 @@ export default function PortalEntryPage() {
     <div className="min-h-screen bg-white dark:bg-slate-950 flex items-start justify-center p-4 transition-colors duration-200 pt-2 md:pt-6">
       <div className="max-w-6xl w-full">
         {/* Branding */}
-        <div className="flex items-center gap-2 mb-6 justify-center md:justify-start">
-          <img src="/assets/securevitae.png" alt="Logo" className="w-8 h-8 object-contain" />
-          <span className="text-xl font-black text-emerald-600">SecureVitae</span>
+        <div className="flex items-center gap-3 md:gap-4 mb-6 justify-center md:justify-start group">
+          <div className="w-10 h-10 md:w-14 md:h-14 flex items-center justify-center p-0 rounded-lg md:rounded-xl overflow-hidden transition-transform duration-300 group-hover:scale-105">
+            <img
+              src="/assets/Vector.svg"
+              alt="SecureVitae Logo"
+              className="w-full h-full object-contain scale-[1.2]"
+            />
+          </div>
+          <span className="text-xl md:text-3xl font-black bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent tracking-tighter">
+            SecureVitae
+          </span>
         </div>
 
         {/* Header */}
@@ -71,29 +79,22 @@ export default function PortalEntryPage() {
         {/* Audited Trust Features - Updated 12 Items */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-16">
           {[
-            { icon: Building2, text: "Legal Status (CIN) Audit", sub: "Verified company registration" },
-            { icon: Globe2, text: "Domain-Locked IDs", sub: "Official business email only" },
-            { icon: FileCheck, text: "Proof-of-Work Verfication", sub: "Mandatory credential audits" },
-            { icon: Sparkles, text: "AI Filtering Engine", sub: "Matches based on technical depth, not keywords" },
-            { icon: ShieldCheck, text: "Verified Shield Status", sub: "Priority ranking for talent" },
-            { icon: ShieldAlert, text: "Admin-Shield Oversight", sub: "Real-time trust monitoring" },
-            { icon: CheckCircle2, text: "Zero Fake/Ghost-Jobs", sub: "Active threat protection" },
-            { icon: Sparkles, text: "AI Fit v2.0", sub: "Instant technical match score for every role" },
-            { icon: UserCheck, text: "Verified Talent Badge", sub: "Stand out with an audited profile" },
-            { icon: Building2, text: "Direct HR Access", sub: "Reach verified hiring leaders directly" },
-            { icon: Wand2, text: "Smart AI Job Builder", sub: "Generate optimized, high-trust job listings in seconds" },
-            { icon: MousePointer2, text: "Smart Instant Apply", sub: "One-click application flow for verified talent" }
+            { icon: FileCheck, text: "Proof-of-Work Verification" },
+            { icon: Sparkles, text: "AI Filtering Engine" },
+            { icon: ShieldCheck, text: "Verified Shield Status" },
+            { icon: UserCheck, text: "Verified Talent Badge" },
+            { icon: Wand2, text: "Smart AI Job Builder" },
+            { icon: MousePointer2, text: "Smart Instant Apply" }
           ].map((item, i) => (
             <motion.div
               key={i}
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: i * 0.05 }}
-              className="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-900/40 border border-slate-100 dark:border-slate-800/50 hover:border-emerald-500/30 transition-all group min-h-[110px] flex flex-col justify-center"
+              className="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-900/40 border border-slate-100 dark:border-slate-800/50 hover:border-emerald-500/30 transition-all group min-h-[90px] flex flex-col items-center justify-center text-center"
             >
               <item.icon size={20} className="text-emerald-500 mb-2 group-hover:scale-110 transition-transform" />
-              <div className="font-bold text-[13px] text-slate-800 dark:text-slate-100 leading-tight mb-1">{item.text}</div>
-              <div className="text-[10px] text-slate-500 dark:text-slate-400 font-medium leading-tight">{item.sub}</div>
+              <div className="font-bold text-[13px] text-slate-800 dark:text-slate-100 leading-tight">{item.text}</div>
             </motion.div>
           ))}
         </div>

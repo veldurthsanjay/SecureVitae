@@ -8,14 +8,16 @@ interface LoadingSpinnerProps {
   className?: string;
   label?: string;
   fullscreen?: boolean;
+  showLogo?: boolean;
 }
 
-export function LoadingSpinner({ 
-  size = 'md', 
-  variant = 'primary', 
+export function LoadingSpinner({
+  size = 'md',
+  variant = 'primary',
   className,
   label,
-  fullscreen = false
+  fullscreen = false,
+  showLogo = true
 }: LoadingSpinnerProps) {
   const containerSize = {
     sm: 'w-5 h-5',
@@ -40,6 +42,21 @@ export function LoadingSpinner({
   const spinner = (
     <div className={cn("flex flex-col items-center justify-center gap-4", className)}>
       <div className={cn("relative", containerSize)}>
+        {/* Center Logo Badge (for md, lg, xl sizes) */}
+        {showLogo && size !== 'sm' && (
+          <motion.div
+            className="absolute inset-[12%] rounded-full overflow-hidden flex items-center justify-center bg-[#04A875]"
+            animate={{ scale: [0.97, 1.03, 0.97] }}
+            transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+          >
+            <img 
+              src="/assets/Vector.svg" 
+              alt="SecureVitae" 
+              className="w-full h-full object-cover rounded-full" 
+            />
+          </motion.div>
+        )}
+
         {/* Track */}
         <svg className="w-full h-full opacity-10" viewBox="0 0 50 50">
           <circle
@@ -81,10 +98,10 @@ export function LoadingSpinner({
             }}
           />
         </motion.svg>
-        
+
         {/* Glow Effect (for larger sizes) */}
         {(size === 'lg' || size === 'xl') && (
-          <motion.div 
+          <motion.div
             className="absolute inset-0 bg-emerald-500/20 blur-xl rounded-full"
             animate={{ scale: [1, 1.2, 1], opacity: [0.3, 0.6, 0.3] }}
             transition={{ duration: 2, repeat: Infinity }}
@@ -93,7 +110,7 @@ export function LoadingSpinner({
       </div>
 
       {label && (
-        <motion.p 
+        <motion.p
           initial={{ opacity: 0, y: 5 }}
           animate={{ opacity: 1, y: 0 }}
           className="text-sm font-bold text-slate-500 dark:text-slate-400 tracking-wide uppercase"
@@ -108,24 +125,17 @@ export function LoadingSpinner({
     return (
       <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-white/80 dark:bg-slate-900/80 backdrop-blur-md">
         <div className="flex flex-col items-center gap-6">
-          <div className="relative">
-             {/* Logo or placeholder for center icon */}
-             <motion.div 
-               className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-xl shadow-emerald-500/20 mb-8"
-               animate={{ scale: [0.95, 1.05, 0.95] }}
-               transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-             >
-               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className="w-6 h-6">
-                 <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
-               </svg>
-             </motion.div>
-             <LoadingSpinner size="lg" variant="primary" />
+          <div className="relative flex items-center justify-center w-24 h-24 mb-6">
+            <LoadingSpinner size="xl" variant="primary" className="absolute inset-0 w-full h-full scale-[1.5]" showLogo={true} />
           </div>
           <div className="text-center space-y-1">
-            <h3 className="text-xl font-bold bg-gradient-to-r from-slate-900 to-slate-600 dark:from-white dark:to-slate-400 bg-clip-text text-transparent">
-              {label || "SecureVitae is loading"}
+            <h3 className="text-3xl font-black tracking-tight bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent">
+              {label || "SecureVitae"}
             </h3>
-            <p className="text-xs text-slate-400 font-medium tracking-widest uppercase">Initializing Secure Environment</p>
+            {!label && (
+              <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-widest">is loading...</p>
+            )}
+            <p className="text-xs text-slate-400 font-medium tracking-widest uppercase mt-2">Initializing Secure Environment</p>
           </div>
         </div>
       </div>

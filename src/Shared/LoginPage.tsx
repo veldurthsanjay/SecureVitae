@@ -29,7 +29,7 @@ export default function LoginPage() {
 
   const handleRedirection = (user: any) => {
     if (!user.role) {
-      navigate('/portal-entry');
+      navigate('/');
     } else if (!user.isEmailVerified && user.role !== 'admin') {
       navigate('/verify-email');
     } else {
@@ -95,17 +95,17 @@ export default function LoginPage() {
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="md:hidden flex items-center gap-2 cursor-pointer group z-50 mb-6"
+        className="md:hidden flex items-center gap-3 cursor-pointer group z-50 mb-6"
         onClick={() => navigate('/')}
       >
-        <div className="w-9 h-9 flex items-center justify-center p-0 transition-transform duration-300 group-hover:scale-110">
+        <div className="w-9 h-9 flex items-center justify-center p-0 rounded-lg overflow-hidden transition-transform duration-300 group-hover:scale-105">
           <img
-            src="/assets/securevitae.png"
+            src="/assets/Vector.svg"
             alt="SecureVitae Logo"
-            className="w-full h-full object-contain"
+            className="w-full h-full object-contain scale-[1.2]"
           />
         </div>
-        <span className="text-lg font-black bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent tracking-tight">
+        <span className="text-lg font-black bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent tracking-tighter">
           SecureVitae
         </span>
       </motion.div>
@@ -119,14 +119,14 @@ export default function LoginPage() {
             className="hidden md:flex items-center gap-3 cursor-pointer group z-50 mb-6"
             onClick={() => navigate('/')}
           >
-            <div className="w-12 h-12 flex items-center justify-center p-0 transition-transform duration-300 group-hover:scale-110">
+            <div className="w-10 h-10 md:w-14 md:h-14 flex items-center justify-center p-0 rounded-lg md:rounded-xl overflow-hidden transition-transform duration-300 group-hover:scale-105">
               <img
-                src="/assets/securevitae.png"
+                src="/assets/Vector.svg"
                 alt="SecureVitae Logo"
-                className="w-full h-full object-contain"
+                className="w-full h-full object-contain scale-[1.2]"
               />
             </div>
-            <span className="text-2xl font-black bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent tracking-tight">
+            <span className="text-2xl font-black bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent tracking-tighter">
               SecureVitae
             </span>
           </motion.div>
@@ -159,14 +159,7 @@ export default function LoginPage() {
                 Welcome back to <span className="text-emerald-600 dark:text-emerald-400 font-bold">SecureVitae</span>
               </motion.p>
 
-              <motion.p
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.8, duration: 0.8 }}
-                className="mt-3 text-slate-500 dark:text-slate-400"
-              >
-                Secure access • Trusted opportunities • Real connections
-              </motion.p>
+
             </motion.div>
             <motion.div
               initial={{ opacity: 0, x: 40 }}

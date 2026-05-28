@@ -373,7 +373,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         userSnapshotUnsubscribe = onSnapshot(doc(db, 'users', firebaseUser.uid), async (userDoc) => {
           clearTimeout(fetchTimeout);
-          const isAdmin = firebaseUser.email === 'admin@securehireva.com';
+          const isAdmin = firebaseUser.email === 'sanjaysv@securevitae.in';
 
           if (userDoc.exists()) {
             const userData = userDoc.data() as User;
@@ -441,7 +441,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setLoading(true);
         const firebaseUser = result.user;
         const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
-        const isAdmin = firebaseUser.email === 'admin@securehireva.com';
+        const isAdmin = firebaseUser.email === 'sanjaysv@securevitae.in';
 
         if (!userDoc.exists()) {
           const newUser: User = {
@@ -489,7 +489,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const { user: firebaseUser } = await signInWithEmailAndPassword(auth, email, password);
       const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
-      const isAdmin = email === 'admin@securehireva.com';
+      const isAdmin = email === 'sanjaysv@securevitae.in';
 
       if (userDoc.exists()) {
         let userData = { ...userDoc.data() as User, id: firebaseUser.uid, isEmailVerified: firebaseUser.emailVerified };
@@ -531,7 +531,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       provider.setCustomParameters({ prompt: 'select_account' });
       const { user: firebaseUser } = await signInWithPopup(auth, provider);
       const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
-      const isAdmin = firebaseUser.email === 'admin@securehireva.com';
+      const isAdmin = firebaseUser.email === 'sanjaysv@securevitae.in';
 
       // Use the most current pending role from storage to avoid stale state closure
       const currentPendingRole = sessionStorage.getItem('sv_pending_role') as UserRole;
@@ -581,7 +581,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signup = async (email: string, password: string, role: UserRole = null) => {
     try {
       const { user: firebaseUser } = await createUserWithEmailAndPassword(auth, email, password);
-      const isAdmin = email === 'admin@securehireva.com';
+      const isAdmin = email === 'sanjaysv@securevitae.in';
       
       // FIX: Read directly from sessionStorage to avoid stale React state
       const currentPendingRole = sessionStorage.getItem('sv_pending_role') as UserRole;

@@ -86,7 +86,7 @@ export function DashboardOverview() {
               <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
                 {user?.verificationStatus === 'pending' ? 'Our team is currently reviewing your details. This usually takes less than 10 minutes.' :
                   user?.verificationStatus === 'rejected' ? 'There was an issue with your documents. Please review and resubmit your details.' :
-                    'To start posting jobs and reaching elite talent, you must first verify your company identity.'}
+                    'To start posting jobs and reaching verified talent, you must first verify your company identity.'}
               </p>
             </div>
           </div>

@@ -181,14 +181,14 @@ export default function JobSeekerDashboard() {
 
                 <h2 className="text-2xl font-black text-slate-900 dark:text-white mb-2">Account Verified!</h2>
                 <p className="text-slate-500 dark:text-slate-400 mb-8 font-medium">
-                  Welcome to the elite club. Your professional credentials are fully validated and the <span className="font-bold text-emerald-600 dark:text-emerald-400">Verified Shield</span> has been added to your profile.
+                  Welcome to the verified network. Your professional credentials are fully validated and the <span className="font-bold text-emerald-600 dark:text-emerald-400">Verified Shield</span> has been added to your profile.
                 </p>
 
                 <div className="bg-slate-50 dark:bg-slate-800/50 rounded-2xl p-4 mb-8 w-full border border-slate-100 dark:border-slate-800">
                   <div className="flex items-center gap-3 text-left">
                     <CheckCircle size={24} className="text-emerald-500 shrink-0" />
                     <div>
-                      <p className="font-bold text-sm text-slate-900 dark:text-white">Start Applying for Elite Jobs</p>
+                      <p className="font-bold text-sm text-slate-900 dark:text-white">Start Applying for Verified Jobs</p>
                       <p className="text-[10px] sm:text-xs text-slate-500 mt-0.5">You now have unrestricted access to apply for premium roles.</p>
                     </div>
                   </div>

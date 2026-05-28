@@ -83,7 +83,7 @@ export function ProfileManager() {
     {
       label: 'Profile Strength', value: `${profileStrength}%`,
       icon: Target, color: 'text-blue-600', bg: 'bg-blue-50 dark:bg-blue-900/20',
-      sub: profileStrength >= 80 ? 'Elite Profile' : profileStrength >= 50 ? 'Medium Profile' : 'Basic Profile'
+      sub: profileStrength >= 80 ? 'Expert Profile' : profileStrength >= 50 ? 'Medium Profile' : 'Basic Profile'
     },
   ];
 

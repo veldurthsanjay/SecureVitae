@@ -435,7 +435,7 @@ export function JobsSearch() {
                   </Badge>
                 </div>
                 <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
-                  {user?.verificationStatus === 'pending' ? 'Your professional career shield is being forged. Finalize your trust profile to stand out to elite recruiters.' :
+                  {user?.verificationStatus === 'pending' ? 'Your professional career shield is being forged. Finalize your trust profile to stand out to verified recruiters.' :
                    user?.verificationStatus === 'rejected' ? 'There was an issue with your professional links. Please update and resubmit to regain access.' :
                    'Elevate your applications with a verified trust badge. Complete your professional profile to unlock priority exposure.'}
                 </p>

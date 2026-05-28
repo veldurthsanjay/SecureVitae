@@ -26,15 +26,15 @@ export function Header({ onAdd, onOpenMessages, onOpenNotifications, activeTab, 
         className="flex items-center gap-3 cursor-pointer group"
         onClick={() => setActiveTab?.('dashboard')}
       >
-        <div className="w-9 h-9 flex items-center justify-center p-0 transition-transform duration-300 group-hover:scale-110">
+        <div className="w-9 h-9 flex items-center justify-center p-0 rounded-lg overflow-hidden transition-transform duration-300 group-hover:scale-105">
           <img 
-            src="/assets/securevitae.png" 
+            src="/assets/Vector.svg" 
             alt="SecureVitae Logo" 
-            className="w-full h-full object-contain" 
+            className="w-full h-full object-contain scale-[1.2]" 
           />
         </div>
         <div className="flex flex-col">
-          <span className="font-black text-lg leading-none tracking-tight bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent drop-shadow-sm">
+          <span className="font-black text-lg leading-none tracking-tighter bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent drop-shadow-sm">
             SecureVitae
           </span>
           <span className="text-[9px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-[0.2em] mt-1 flex items-center gap-1">

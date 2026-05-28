@@ -113,10 +113,10 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 max-w-xl">
                 {user.verificationStatus === 'pending' 
-                  ? 'Your professional details are under review. Once approved, you can apply to elite opportunities with a verified shield.' 
+                  ? 'Your professional details are under review. Once approved, you can apply to verified opportunities with a verified shield.' 
                   : user.verificationStatus === 'rejected'
                     ? 'Your verification was not approved. Please update your details and resubmit to unlock job applications.'
-                    : 'Unlock the ability specifically to apply for elite opportunities by completing a quick professional verification.'}
+                    : 'Unlock the ability specifically to apply for verified opportunities by completing a quick professional verification.'}
               </p>
             </div>
           </div>

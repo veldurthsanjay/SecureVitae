@@ -14,6 +14,8 @@ import JobSeekerWaitingPage from './JobSeeker/JobSeekerWaitingPage';
 import HRVerificationPage from './HR/HRVerificationPage';
 import HRWaitingPage from './HR/HRWaitingPage';
 import HRDashboard from './HR/HRDashboard';
+import HRGuestPage from './HR/HRGuestPage';
+import JobSeekerGuestPage from './JobSeeker/JobSeekerGuestPage';
 import AdminLoginPage from './Admin/AdminLoginPage';
 import AdminDashboard from './Admin/AdminDashboard';
 import EmailVerificationPage from './Shared/EmailVerificationPage';
@@ -33,10 +35,10 @@ function ProtectedRoute({ children, role }: { children: React.ReactNode; role?: 
   if (!user) return <Navigate to="/login" />;
   if (!user.isEmailVerified && user.role !== 'admin') return <Navigate to="/verify-email" />;
 
-  // If user has no role, they MUST go to portal-entry
+  // If user has no role, they MUST go to the LandingPage to pick one
   if (!user.role) {
-    if (window.location.pathname !== '/portal-entry') {
-      return <Navigate to="/portal-entry" />;
+    if (window.location.pathname !== '/') {
+      return <Navigate to="/" />;
     }
   } else if (role && user.role !== role) {
     // If they have a role but are on the wrong path, redirect them to their dashboard
@@ -56,7 +58,7 @@ function HRRoute({ children }: { children: React.ReactNode }) {
   if (isOffline) return <>{children}</>; // Stay on current page if offline
   
   if (!user) return <Navigate to="/login" />;
-  if (user.role !== 'hr') return <Navigate to="/portal-entry" />;
+  if (user.role !== 'hr') return <Navigate to="/" />;
 
   return <>{children}</>;
 }
@@ -66,7 +68,12 @@ function PublicRoute({ children }: { children: React.ReactNode }) {
   if (loading) return <LoadingSpinner fullscreen label="Verifying Access" />;
   
   if (user) {
-    if (!user.role) return <Navigate to="/portal-entry" />;
+    if (!user.role) {
+      if (window.location.pathname !== '/') {
+        return <Navigate to="/" />;
+      }
+      return <>{children}</>;
+    }
     
     // Redirect to dashboard if they already have everything set up
     if (user.isEmailVerified || user.role === 'admin') {
@@ -102,11 +109,7 @@ export default function App() {
                   <LandingPage />
                 </PublicRoute>
               } />
-              <Route path="/portal-entry" element={
-                <PublicRoute>
-                  <PortalEntryPage />
-                </PublicRoute>
-              } />
+
               <Route path="/login" element={<LoginPage />} />
               <Route path="/signup" element={<SignupPage />} />
               <Route path="/verify-email" element={<EmailVerificationPage />} />
@@ -116,6 +119,7 @@ export default function App() {
               <Route path="/contact" element={<ContactPage />} />
 
               {/* Job Seeker Flow */}
+              <Route path="/jobseeker/guest" element={<JobSeekerGuestPage />} />
               <Route path="/job-seeker/dashboard" element={
                 <ProtectedRoute role="jobseeker">
                   <JobSeekerDashboard />
@@ -133,6 +137,7 @@ export default function App() {
               } />
 
               {/* HR Flow */}
+              <Route path="/hr/guest" element={<HRGuestPage />} />
               <Route path="/hr/verify" element={
                 <ProtectedRoute role="hr">
                   <HRVerificationPage />

@@ -94,7 +94,7 @@ export default function HRVerificationPage() {
               <div>
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">Why do we request these details?</h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                  To maintain our <strong>High-Trust Talent Network</strong>, we verify every recruiter's identity. Details like your CIN, Official Website, and Official Email help us prevent fraud and impersonation, protecting both you and our elite candidates.
+                  To maintain our <strong>High-Trust Talent Network</strong>, we verify every recruiter's identity. Details like your CIN, Official Website, and Official Email help us prevent fraud and impersonation, protecting both you and our verified candidates.
                 </p>
               </div>
             </div>

@@ -32,7 +32,8 @@ import {
   BadgeCheck,
   Pencil,
   Trash2,
-  Send
+  Send,
+  X
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../Shared/context/AuthContext';

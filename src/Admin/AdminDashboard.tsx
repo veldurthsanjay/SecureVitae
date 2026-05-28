@@ -78,12 +78,12 @@ export default function AdminDashboard() {
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 transition-colors duration-200">
       <header className="bg-slate-900 text-white px-4 md:px-8 lg:px-10 xl:px-12 py-3 lg:py-4 sticky top-0 z-30 shadow-lg transition-all duration-300">
         <div className="max-w-[1600px] mx-auto flex justify-between items-center">
-          <div className="flex items-center gap-2 md:gap-3">
-            <div className="w-8 h-8 md:w-10 md:h-10 lg:w-12 lg:h-12 shrink-0 transition-all duration-300 bg-white/5 rounded-xl p-1">
+          <div className="flex items-center gap-2 md:gap-3 group">
+            <div className="w-8 h-8 md:w-10 md:h-10 lg:w-12 lg:h-12 shrink-0 overflow-hidden transition-all duration-300 bg-white/5 rounded-lg md:rounded-xl group-hover:scale-105">
               <img 
-                src="/assets/securevitae.png" 
+                src="/assets/Vector.svg" 
                 alt="SecureVitae Logo" 
-                className="w-full h-full object-contain drop-shadow-sm"
+                className="w-full h-full object-contain scale-[1.2] drop-shadow-sm"
                 referrerPolicy="no-referrer"
               />
             </div>

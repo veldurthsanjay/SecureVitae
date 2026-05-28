@@ -111,7 +111,7 @@ export default function JobSeekerVerificationPage() {
               <ShieldCheck className="text-emerald-600 dark:text-emerald-400 shrink-0" size={28} />
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-xl">
-              Verify your professional identity to build trust with top recruiters and unlock elite job opportunities.
+              Verify your professional identity to build trust with top recruiters and unlock verified job opportunities.
             </p>
           </div>
         </div>
@@ -138,7 +138,7 @@ export default function JobSeekerVerificationPage() {
               </div>
               <div className="space-y-1">
                 <p className="text-[10px] font-black text-emerald-600 dark:text-emerald-500 uppercase tracking-widest">Global Standards</p>
-                <p className="text-[11px] leading-snug text-slate-600 dark:text-slate-400 font-medium">Consistent professional data helps us match you with elite global roles.</p>
+                <p className="text-[11px] leading-snug text-slate-600 dark:text-slate-400 font-medium">Consistent professional data helps us match you with verified global roles.</p>
               </div>
               <div className="space-y-1">
                 <p className="text-[10px] font-black text-emerald-600 dark:text-emerald-500 uppercase tracking-widest">Priority Exposure</p>
@@ -421,7 +421,7 @@ export default function JobSeekerVerificationPage() {
                   </label>
                   <div className="px-3 py-1 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 rounded-lg flex items-center gap-2">
                     <AlertCircle size={12} className="text-amber-600 dark:text-amber-500" />
-                    <span className="text-[10px] font-bold text-amber-600 dark:text-amber-500 uppercase tracking-tight">Proof of Certification is Mandatory for Audit</span>
+                    <span className="text-[10px] font-bold text-amber-600 dark:text-amber-500 uppercase tracking-tight">Proof of Certification is Mandatory for Verification</span>
                   </div>
                   {formData.certification.proofImage && (
                     <button 
