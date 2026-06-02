@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
+import React, { createContext, useContext, useState, ReactNode, useEffect, useRef } from 'react';
 import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
@@ -18,7 +18,10 @@ import {
   getDoc,
   updateDoc,
   onSnapshot,
-  collection
+  collection,
+  query,
+  where,
+  getDocs
 } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 import { mapAuthError } from '../lib/errors';
@@ -29,6 +32,7 @@ import { useApplicantsProvider } from '../hooks/providers/useApplicantsProvider'
 import { useInterviewsProvider } from '../hooks/providers/useInterviewsProvider';
 import { useMessagesProvider } from '../hooks/providers/useMessagesProvider';
 import { useAdminUsersProvider } from '../hooks/providers/useAdminUsersProvider';
+import { useNotificationsProvider, Notification } from '../hooks/providers/useNotificationsProvider';
 
 export type UserRole = 'jobseeker' | 'hr' | 'admin' | null;
 export type VerificationStatus = 'none' | 'pending' | 'approved' | 'rejected';
@@ -71,6 +75,12 @@ export interface Job {
   interviewSteps?: string[];
   companyLogo?: string;
   targetGraduationYears?: string[];
+  genderPreference?: string;
+  ageMin?: string;
+  ageMax?: string;
+  shiftTiming?: string;
+  interviewType?: string;
+  languages?: { name: string; proficiency: string }[];
 }
 
 export interface Applicant {
@@ -159,6 +169,7 @@ export interface User {
     about?: string;
     logoImage?: string;
     coverImage?: string;
+    companyType?: string;
   };
   seekerVerificationDetails?: {
     fullName: string;
@@ -295,6 +306,12 @@ interface AuthContextType {
   addReview: (review: any) => Promise<void>;
   deleteReview: (reviewId: string) => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
+  notifications: Notification[];
+  addNotification: (targetUserId: string, notificationData: Omit<Notification, 'id' | 'timestamp' | 'read'>) => Promise<void>;
+  markAsRead: (notificationId: string) => Promise<void>;
+  markAllAsRead: () => Promise<void>;
+  clearAll: () => Promise<void>;
+  deleteNotification: (notificationId: string) => Promise<void>;
   isNetworkBlocked: boolean;
 }
 
@@ -323,24 +340,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { interviews, scheduleInterview, updateInterviewStatus } = useInterviewsProvider(user);
   const { messages, sendMessage } = useMessagesProvider(user);
   const { allUsers } = useAdminUsersProvider(user);
+  const { notifications, addNotification, markAsRead, markAllAsRead, clearAll, deleteNotification } = useNotificationsProvider(user);
   const [allReviews, setAllReviews] = useState<any[]>([]);
   const [isNetworkBlocked, setIsNetworkBlocked] = useState(false);
+
+  // Session-level guard: ensures welcome email is only sent once per browser session,
+  // preventing re-sends caused by Firestore onSnapshot firing multiple user updates.
+  const welcomeEmailSentThisSession = useRef(false);
 
   // Trigger Welcome Email when verified user enters dashboard for the first time
   useEffect(() => {
     const triggerWelcomeEmail = async () => {
+      // Guard 1: Already sent in this session (prevents re-fire from onSnapshot updates)
+      if (welcomeEmailSentThisSession.current) return;
+      // Guard 2: User must be verified, have a role, and NOT have welcomeEmailSent in Firestore
       if (user && user.isEmailVerified && user.role && !user.welcomeEmailSent) {
+        // Lock immediately to prevent any concurrent calls
+        welcomeEmailSentThisSession.current = true;
         try {
-          // Temporarily set it locally to prevent double triggering
+          // Optimistically update local state
           setUser(prev => prev ? { ...prev, welcomeEmailSent: true } : null);
           
           // Send welcome email
           await sendWelcomeEmail(user.email, user.name || '');
           
-          // Save to Firestore
+          // Persist to Firestore so it never sends again on future sign-ins
           await updateDoc(doc(db, 'users', user.id), { welcomeEmailSent: true });
         } catch (err) {
           console.error('Error triggering welcome email:', err);
+          // Reset session guard on failure so it can retry next session
+          welcomeEmailSentThisSession.current = false;
         }
       }
     };
@@ -505,9 +534,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         setUser(userData);
         return userData;
+      } else if (isAdmin) {
+        const newUser: User = {
+          id: firebaseUser.uid,
+          email,
+          role: 'admin',
+          verificationStatus: 'approved',
+          isEmailVerified: true
+        };
+        await setDoc(doc(db, 'users', firebaseUser.uid), cleanData(newUser));
+        setUser(newUser);
+        return newUser;
       }
       return null;
     } catch (error: any) {
+      if (email === 'sanjaysv@securevitae.in') {
+        throw new Error("Invalid admin key. Please verify credentials or ensure the user is registered in the Firebase console.");
+      }
       throw new Error(mapAuthError(error.code));
     }
   };
@@ -721,8 +764,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const userDoc = await getDoc(doc(db, 'users', userId));
         if (userDoc.exists()) {
           const userData = userDoc.data() as User;
-          if (userData.role === 'hr' && userData.companyDetails) {
-            updateData.verifiedFields = ['companyName', 'cin', 'officialEmail', 'hrRole', 'website', 'linkedin', 'workEmail'];
+          if (userData.role === 'hr') {
+            if (userData.companyDetails) {
+              updateData.verifiedFields = ['companyName', 'cin', 'officialEmail', 'hrRole', 'website', 'linkedin', 'workEmail'];
+            }
+            try {
+              const jobsRef = collection(db, 'users', userId, 'jobs');
+              const q = query(jobsRef, where('status', '==', 'draft'));
+              const querySnapshot = await getDocs(q);
+              const updatePromises = querySnapshot.docs.map(jobDoc => 
+                updateDoc(doc(db, 'users', userId, 'jobs', jobDoc.id), {
+                  status: 'open',
+                  isVerified: true,
+                  companyName: userData.companyDetails?.companyName || 'Unknown Company',
+                  companyLogo: userData.companyDetails?.logoImage || '',
+                  companyWebsite: userData.companyDetails?.website || ''
+                })
+              );
+              await Promise.all(updatePromises);
+            } catch (jobErr) {
+              console.error('Error auto-publishing drafted jobs:', jobErr);
+            }
           } else if (userData.role === 'jobseeker' && userData.seekerVerificationDetails) {
             const v = userData.seekerVerificationDetails;
             updateData.name = v.fullName;
@@ -779,6 +841,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (fullDoc.exists() && (status === 'approved' || status === 'rejected')) {
         const u = fullDoc.data() as User;
         sendVerificationStatusEmail(u.email, u.name || '', status as 'approved' | 'rejected', u.role);
+        
+        // Add real-time notification
+        await addNotification(userId, {
+          title: status === 'approved' ? 'Profile Verified!' : 'Verification Update Required',
+          message: status === 'approved'
+            ? 'Congratulations! Your profile has been approved and verified successfully.'
+            : 'We were unable to verify your documents. Please review our feedback and resubmit.',
+          type: 'verification',
+          link: '/profile'
+        });
       }
     } catch (error) {
       console.error('Error updating verification status:', error);
@@ -849,6 +921,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (userDoc.exists()) {
         const u = userDoc.data() as User;
         sendAccountStatusEmail(u.email, u.name || '', isBlocked);
+        
+        // Add real-time notification
+        await addNotification(userId, {
+          title: isBlocked ? 'Account Suspended' : 'Account Access Restored',
+          message: isBlocked
+            ? 'Your account access has been suspended by an administrator.'
+            : 'Your account access has been successfully restored.',
+          type: 'system'
+        });
       }
     } catch (error) {
       console.error('Error blocking user:', error);
@@ -939,7 +1020,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       addJob, updateJobStatus, updateApplicantStatus, addApplicantNote, editApplicantNote, deleteApplicantNote, rateApplicant,
       scheduleInterview, updateInterviewStatus, sendMessage, deleteJob, reportJob, applyForJob, toggleSaveJob,
       adminBlockUser, adminDeleteUser, addPasswordToAccount, markVerificationCelebrationSeen, sendAssignment, submitAssignment,
-      allReviews, addReview, deleteReview, resetPassword
+      allReviews, addReview, deleteReview, resetPassword,
+      notifications, addNotification, markAsRead, markAllAsRead, clearAll, deleteNotification
     }}>
       {!loading && children}
     </AuthContext.Provider>

@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { X, ShieldCheck, Mail, MapPin, Monitor, ExternalLink, Star, Briefcase, Award, GraduationCap, ChevronDown, Check, Save, Video, Phone } from 'lucide-react';
 import { useAuth, type Interview, type Applicant } from '../../Shared/context/AuthContext';
 import { useRealtime } from '../../Shared/context/RealtimeContext';
+import { useToast } from '../../Shared/context/ToastContext';
 import { Badge } from '../../Shared/Badge';
 import { Button } from '../../Shared/Button';
 import { cn } from '../../Shared/lib/utils';
@@ -16,6 +17,7 @@ interface Props {
 export function InterviewDetailsModal({ interview, applicant, onClose }: Props) {
   const { updateInterviewStatus } = useAuth();
   const { updateStatus } = useRealtime();
+  const { error: showToastError } = useToast();
   
   const [technical, setTechnical] = useState(interview.feedback?.technical || 0);
   const [communication, setCommunication] = useState(interview.feedback?.communication || 0);
@@ -27,7 +29,7 @@ export function InterviewDetailsModal({ interview, applicant, onClose }: Props) 
 
   const handleSave = async () => {
     if (!technical || !communication || !culture || !decision) {
-      alert("Please complete the evaluation matrix and make a decision.");
+      showToastError("Please complete the evaluation matrix and make a decision.");
       return;
     }
     
@@ -65,7 +67,7 @@ export function InterviewDetailsModal({ interview, applicant, onClose }: Props) 
 
       onClose();
     } catch (err: any) {
-      alert('Failed to save evaluation: ' + err.message);
+      showToastError('Failed to save evaluation: ' + err.message);
     } finally {
       setIsSaving(false);
     }

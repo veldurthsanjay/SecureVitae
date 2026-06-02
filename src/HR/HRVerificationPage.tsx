@@ -3,11 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { ShieldCheck, Building, Mail, UserCheck, Globe, Linkedin, ArrowLeft, Info, AlertTriangle, Check } from 'lucide-react';
 import { useAuth } from '../Shared/context/AuthContext';
+import { useToast } from '../Shared/context/ToastContext';
 import { Button } from '../Shared/Button';
 import { Card } from '../Shared/Card';
 
 export default function HRVerificationPage() {
   const { submitVerification, logout, user } = useAuth();
+  const { toast: globalToast } = useToast();
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
@@ -20,11 +22,8 @@ export default function HRVerificationPage() {
     hrRole: user?.companyDetails?.hrRole || 'Human Resource'
   });
 
-  const [toastMessage, setToastMessage] = useState<{ text: string, type: 'error' | 'success' } | null>(null);
-
   const showToast = (text: string, type: 'error' | 'success' = 'error') => {
-    setToastMessage({ text, type });
-    setTimeout(() => setToastMessage(null), 4000);
+    globalToast(text, type);
   };
 
   const handleSubmit = async (e) => {
@@ -65,21 +64,23 @@ export default function HRVerificationPage() {
         className="w-full max-w-5xl"
       >
 
-        <div className="mb-8 relative text-center sm:text-left">
-          <button
-            onClick={handleBackToDashboard}
-            className="mb-6 p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:border-emerald-200 dark:hover:border-emerald-800/50 transition-all shadow-sm group w-fit mx-auto sm:mx-0"
-            title="Back to Dashboard"
-          >
-            <ArrowLeft size={20} className="group-hover:-translate-x-1 transition-transform" />
-          </button>
+        <div className="mb-8 flex flex-col gap-2">
+          <div className="flex items-center gap-4">
+            <button
+              onClick={handleBackToDashboard}
+              className="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:border-emerald-200 dark:hover:border-emerald-800/50 transition-all shadow-sm group shrink-0"
+              title="Back to Dashboard"
+            >
+              <ArrowLeft size={20} className="group-hover:-translate-x-1 transition-transform" />
+            </button>
 
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white flex items-center justify-center sm:justify-start gap-2">
-            Recruiter Verification
-            <ShieldCheck className="text-emerald-600 dark:text-emerald-400" size={28} />
-          </h1>
+            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              Recruiter Verification
+              <ShieldCheck className="text-emerald-600 dark:text-emerald-400" size={28} />
+            </h1>
+          </div>
 
-          <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400 mt-2">
+          <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400 pl-[52px]">
             Complete verification to unlock SecureVitae recruiter access.
           </p>
         </div>
@@ -226,7 +227,6 @@ export default function HRVerificationPage() {
                 <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Your Work Email (Company Email)
                 </label>
-
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" size={18} />
                   <input
@@ -238,7 +238,6 @@ export default function HRVerificationPage() {
                     placeholder="yourname@company.com"
                   />
                 </div>
-
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   Use your personal company email. Generic emails are not accepted.
                 </p>
@@ -251,53 +250,33 @@ export default function HRVerificationPage() {
                 </label>
                 <div className="relative">
                   <UserCheck className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" size={18} />
-                  <select
+                  <input
+                    required
                     value={formData.hrRole}
                     onChange={(e) => setFormData({ ...formData, hrRole: e.target.value })}
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 appearance-none text-slate-900 dark:text-white"
-                  >
-                    <option className="dark:bg-slate-900">Human Resource</option>
-                    <option className="dark:bg-slate-900">Talent Acquisition</option>
-                    <option className="dark:bg-slate-900">Technical Recruiter</option>
-                    <option className="dark:bg-slate-900">Hiring Manager</option>
-                  </select>
+                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 text-slate-900 dark:text-white"
+                    placeholder="e.g. Talent Acquisition Manager"
+                  />
                 </div>
               </div>
 
             </div>
 
-            {/* Buttons */}
-            <div className="pt-2">
 
-              <Button type="submit" variant="secondary" className="w-full py-4 text-base font-bold shadow-lg shadow-emerald-600/20">
-                Submit for Verification
+
+            <div className="flex gap-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+              <Button
+                type="submit"
+                variant="primary"
+                className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-lg shadow-emerald-600/20"
+              >
+                Submit Verification
               </Button>
-
             </div>
 
           </form>
         </Card>
-
       </motion.div>
-
-      {/* Toast Notification */}
-      <AnimatePresence>
-        {toastMessage && (
-          <motion.div
-            initial={{ opacity: 0, y: 50, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 20, scale: 0.95 }}
-            className={`fixed bottom-8 left-1/2 -translate-x-1/2 z-[100] px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-3 border ${
-              toastMessage.type === 'error' 
-                ? 'bg-rose-500 text-white border-rose-400' 
-                : 'bg-emerald-500 text-white border-emerald-400'
-            }`}
-          >
-            {toastMessage.type === 'error' ? <AlertTriangle size={20} className="shrink-0" /> : <Check size={20} className="shrink-0" />}
-            <span className="font-bold text-sm tracking-wide">{toastMessage.text}</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }

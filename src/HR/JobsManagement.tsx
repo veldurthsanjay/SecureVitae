@@ -176,6 +176,8 @@ export function JobsManagement({ onPostJob }: { onPostJob: () => void }) {
                     <div className="w-12 h-12 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 flex items-center justify-center overflow-hidden shadow-sm">
                       {job.companyLogo ? (
                         <img src={job.companyLogo} alt="Logo" className="w-full h-full object-contain p-2" />
+                      ) : user?.companyDetails?.logoImage ? (
+                        <img src={user.companyDetails.logoImage} alt="Logo" className="w-full h-full object-contain p-2" />
                       ) : (
                         <Briefcase className="text-emerald-600" />
                       )}
@@ -189,17 +191,39 @@ export function JobsManagement({ onPostJob }: { onPostJob: () => void }) {
                           {job.title}
                         </h3>
 
-                        <Badge className={job.status === 'open'
-                          ? 'bg-emerald-50 text-emerald-600'
-                          : 'bg-slate-100 text-slate-500'}>
-                          {job.status === 'open' ? 'Active' : 'Closed'}
-                        </Badge>
+                        {job.status === 'draft' || (user?.verificationStatus !== 'approved' && job.status === 'open') ? (
+                          <Badge 
+                            icon={null}
+                            className="bg-amber-50 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-900/30"
+                          >
+                            DRAFT
+                          </Badge>
+                        ) : (
+                          <Badge className={job.status === 'open'
+                            ? 'bg-emerald-50 text-emerald-600'
+                            : 'bg-slate-100 text-slate-500'}>
+                            {job.status === 'open' ? 'Active' : 'Closed'}
+                          </Badge>
+                        )}
 
                       </div>
 
                       <p className="text-sm text-emerald-600 font-bold">
-                        {job.companyName}
+                        {job.companyName && job.companyName !== 'Unknown Company' 
+                          ? job.companyName 
+                          : (user?.companyDetails?.companyName || 'Unknown Company')}
                       </p>
+
+                      {user?.verificationStatus !== 'approved' && (
+                        <div className="flex items-center gap-1.5 mt-1 text-xs font-bold text-amber-600 dark:text-amber-400">
+                          <span>⚠️</span>
+                          <span>
+                            {user?.verificationStatus === 'pending'
+                              ? 'Company verification is pending'
+                              : 'Company verification is required to publish'}
+                          </span>
+                        </div>
+                      )}
 
                       <div className="flex flex-wrap gap-4 mt-2 text-sm text-slate-500">
 

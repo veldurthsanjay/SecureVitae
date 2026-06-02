@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Save, Lock, FileText, Plus, Trash2, Upload, ChevronDown, Info } from 'lucide-react';
 import { Button } from '../../Shared/Button';
+import { useToast } from '../../Shared/context/ToastContext';
 import { UserProfile } from './types';
 import { COMMON_SKILLS } from '../../HR/job-builder/constants';
 
@@ -12,6 +13,7 @@ interface EditProfileModalProps {
 }
 
 export function EditProfileModal({ user, updateProfile, onClose }: EditProfileModalProps) {
+  const { error: showToastError } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [resumeError, setResumeError] = useState('');
@@ -128,7 +130,7 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
         onClose();
       }, 1500);
     } catch (err: any) {
-      alert('Failed to update profile: ' + err.message);
+      showToastError('Failed to update profile: ' + err.message);
     } finally {
       setIsSaving(false);
     }

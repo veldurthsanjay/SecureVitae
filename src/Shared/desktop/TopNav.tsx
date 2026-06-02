@@ -47,8 +47,10 @@ const jobSeekerNavItems = [
 ];
 
 export function TopNav({ onPostJob, activeTab, setActiveTab, onOpenMessages, onOpenNotifications, isGuest = false, guestRole }: TopNavProps) {
-  const { user } = useAuth();
+  const { user, notifications } = useAuth();
   const { theme, toggleTheme } = useTheme();
+
+  const unreadNotificationsCount = notifications ? notifications.filter(n => !n.read).length : 0;
 
   const navItems = isGuest 
     ? (guestRole === 'hr' ? hrNavItems : jobSeekerNavItems)
@@ -83,7 +85,7 @@ export function TopNav({ onPostJob, activeTab, setActiveTab, onOpenMessages, onO
           </div>
         </div>
       </div>
-
+ 
       {/* Center Section: Navigation - Hidden on mobile, shown on desktop */}
       <nav className="hidden md:flex items-center justify-center gap-1 flex-1 overflow-x-auto no-scrollbar px-2 scroll-smooth overscroll-x-contain">
         {navItems.map((item) => (
@@ -116,7 +118,7 @@ export function TopNav({ onPostJob, activeTab, setActiveTab, onOpenMessages, onO
           </button>
         ))}
       </nav>
-
+ 
       {/* Right Section: Actions - Responsive width */}
       <div className="flex-shrink-0 flex items-center justify-end gap-2 md:gap-3 lg:gap-5 pl-2 md:w-48 lg:w-64">
         {/* Post a Job button only for HR */}
@@ -129,7 +131,7 @@ export function TopNav({ onPostJob, activeTab, setActiveTab, onOpenMessages, onO
             Post a Job
           </Button>
         )}
-
+ 
         {isGuest ? (
           <Button 
             variant="secondary"
@@ -147,13 +149,17 @@ export function TopNav({ onPostJob, activeTab, setActiveTab, onOpenMessages, onO
             >
               <MessageSquare className="w-[18px] h-[18px] md:w-5 md:h-5 lg:w-[22px] lg:h-[22px] xl:w-[24px] xl:h-[24px]" />
             </button>
-
+ 
             <button 
               onClick={() => onOpenNotifications?.()}
               className="relative p-1.5 md:p-2 lg:p-2.5 xl:p-3 text-slate-500 dark:text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-slate-800 rounded-xl transition-all"
             >
               <Bell className="w-[18px] h-[18px] md:w-5 md:h-5 lg:w-[22px] lg:h-[22px] xl:w-[24px] xl:h-[24px]" />
-              <span className="absolute top-1 right-1 md:top-1.5 md:right-1.5 w-1.5 h-1.5 md:w-2 md:h-2 bg-red-500 rounded-full border-2 border-white dark:border-slate-900"></span>
+              {unreadNotificationsCount > 0 && (
+                <span className="absolute top-1 right-1 md:top-1.5 md:right-1.5 min-w-[16px] h-4 bg-red-500 rounded-full text-[9px] font-bold text-white flex items-center justify-center px-1 border-2 border-white dark:border-slate-900">
+                  {unreadNotificationsCount}
+                </span>
+              )}
             </button>
           </>
         )}

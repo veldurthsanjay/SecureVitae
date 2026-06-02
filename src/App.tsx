@@ -88,16 +88,18 @@ function PublicRoute({ children }: { children: React.ReactNode }) {
 
 import { OfflineOverlay } from './Shared/OfflineOverlay';
 import { useNetworkStatus } from './Shared/hooks/useNetworkStatus';
+import { ToastProvider } from './Shared/context/ToastContext';
 
 export default function App() {
   const isOffline = useNetworkStatus();
 
   return (
     <ThemeProvider>
-      <AuthProvider>
-        <RealtimeProvider>
-          <OfflineOverlay isOffline={isOffline} />
-          <Router>
+      <ToastProvider>
+        <AuthProvider>
+          <RealtimeProvider>
+            <OfflineOverlay isOffline={isOffline} />
+            <Router>
             <ScrollToTop />
             <Routes>
               {/* Auth Action URL (Handles Firebase Email Links) */}
@@ -167,6 +169,7 @@ export default function App() {
           </Router>
         </RealtimeProvider>
       </AuthProvider>
-    </ThemeProvider>
+    </ToastProvider>
+  </ThemeProvider>
   );
 }

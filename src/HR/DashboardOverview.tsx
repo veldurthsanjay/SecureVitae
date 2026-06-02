@@ -80,13 +80,13 @@ export function DashboardOverview() {
             <div>
               <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
                 {user?.verificationStatus === 'pending' ? 'Verification in Progress' :
-                  user?.verificationStatus === 'rejected' ? 'Verification Rejected' :
-                    'Verify Your Company'}
+                  user?.verificationStatus === 'rejected' ? 'Verification Action Required' :
+                    'Company Verification Status'}
               </h3>
               <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
-                {user?.verificationStatus === 'pending' ? 'Our team is currently reviewing your details. This usually takes less than 10 minutes.' :
-                  user?.verificationStatus === 'rejected' ? 'There was an issue with your documents. Please review and resubmit your details.' :
-                    'To start posting jobs and reaching verified talent, you must first verify your company identity.'}
+                {user?.verificationStatus === 'pending' ? 'Our team is reviewing your credentials. You can draft jobs while waiting; they will publish automatically upon approval.' :
+                  user?.verificationStatus === 'rejected' ? 'There was an issue with your credentials. Please resubmit your verification details to activate drafted jobs.' :
+                    'Draft job postings immediately with the Smart AI Job Builder. Complete company verification to activate your listings and go live.'}
               </p>
             </div>
           </div>

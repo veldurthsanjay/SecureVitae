@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, MessageSquare, Bell, Clock } from 'lucide-react';
+import { X, MessageSquare, Clock } from 'lucide-react';
 
 interface MessagesDrawerProps {
   isOpen: boolean;

@@ -9,7 +9,7 @@ import { Button } from '../Shared/Button';
 export default function HRWaitingPage() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const [timeLeft, setTimeLeft] = useState(600);
+  const [timeLeft, setTimeLeft] = useState(300);
 
   useEffect(() => {
     if (user?.verificationStatus === 'approved') {
@@ -23,9 +23,9 @@ export default function HRWaitingPage() {
     let targetTime = expiry ? parseInt(expiry, 10) : 0;
     let now = Math.floor(Date.now() / 1000);
 
-    // Start from 10:00 when entering fresh or expired
-    if (!targetTime || targetTime <= now) {
-      targetTime = now + 600;
+    // Start from 5:00 when entering fresh or expired, or if old timer exceeds 300s
+    if (!targetTime || targetTime <= now || (targetTime - now) > 300) {
+      targetTime = now + 300;
       localStorage.setItem('hrVerificationExpiry', targetTime.toString());
     }
 
@@ -34,16 +34,16 @@ export default function HRWaitingPage() {
       let remaining = targetTime - currentNow;
 
       if (remaining <= 0) {
-        targetTime = currentNow + 600;
+        targetTime = currentNow + 300;
         localStorage.setItem('hrVerificationExpiry', targetTime.toString());
-        remaining = 600;
+        remaining = 300;
       }
       setTimeLeft(remaining);
     };
 
     updateTimer();
     const timer = setInterval(updateTimer, 1000);
-    
+
     return () => clearInterval(timer);
   }, []);
 
@@ -83,7 +83,7 @@ export default function HRWaitingPage() {
               <p className="text-slate-500 dark:text-slate-400 text-base sm:text-lg">
                 {user.verificationStatus === 'rejected'
                   ? 'We were unable to verify your company details at this time.'
-                  : 'We are currently verifying your company information. This process normally takes up to 10 minutes to complete'}
+                  : 'We are currently verifying your company information. This process normally takes up to 5 minutes to complete'}
               </p>
             </div>
 
@@ -98,7 +98,7 @@ export default function HRWaitingPage() {
                 <div className="h-1 w-full bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden mb-3">
                   <motion.div
                     initial={{ width: "0%" }}
-                    animate={{ width: `${(timeLeft / 600) * 100}%` }}
+                    animate={{ width: `${(timeLeft / 300) * 100}%` }}
                     className="h-full bg-emerald-500"
                   />
                 </div>
@@ -173,14 +173,6 @@ export default function HRWaitingPage() {
               <div className="space-y-1">
                 <p className="text-slate-400 dark:text-slate-500 font-medium">Your Role</p>
                 <p className="font-bold text-slate-800 dark:text-slate-200">{user.companyDetails.hrRole}</p>
-              </div>
-              <div className="space-y-1">
-                <p className="text-slate-400 dark:text-slate-500 font-medium">Location</p>
-                <p className="font-bold text-slate-800 dark:text-slate-200">{user.companyDetails.location || "Not Set"}</p>
-              </div>
-              <div className="space-y-1 col-span-full">
-                <p className="text-slate-400 dark:text-slate-500 font-medium">About Organization</p>
-                <p className="text-slate-600 dark:text-slate-300 leading-relaxed text-sm italic">{user.companyDetails.about || "No description provided."}</p>
               </div>
             </div>
           </div>

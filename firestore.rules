@@ -37,6 +37,11 @@ service cloud.firestore {
       match /messages/{docId} {
         allow read, write: if isOwner(userId) || (signedIn() && resource.data.receiverId == request.auth.uid) || getRole() == 'admin';
       }
+      
+      match /notifications/{docId} {
+        allow read, update, delete: if isOwner(userId) || getRole() == 'admin';
+        allow create: if signedIn();
+      }
     }
 
     // Top-level Applicants collection

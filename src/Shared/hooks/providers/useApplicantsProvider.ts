@@ -66,10 +66,21 @@ export function useApplicantsProvider(user: any, jobs: Job[]) {
         const applicantSnap = await getDoc(applicantRef);
         if (applicantSnap.exists()) {
           const applicantData = applicantSnap.data() as Applicant;
-          const hrId = applicantData.hrId;
-          const jobId = applicantData.jobId;
+          
+          if (applicantData.userId) {
+            const jobData = jobs.find(j => j.id === applicantData.jobId);
+            const jobTitle = jobData?.title || 'your applied position';
+            const companyName = jobData?.companyName || 'the hiring organization';
 
-          // 3. Keep HR subcollection denormalized data in sync if needed (optional based on your data model)
+            await addDoc(collection(db, 'users', applicantData.userId, 'notifications'), {
+              title: 'Application Status Updated',
+              message: `Your application for ${jobTitle} at ${companyName} has been updated to: ${status.toUpperCase()}.`,
+              type: 'application',
+              read: false,
+              timestamp: Timestamp.now(),
+              link: '/applications'
+            });
+          }
         }
 
       } catch (error) {
@@ -316,9 +327,23 @@ export function useApplicantsProvider(user: any, jobs: Job[]) {
           certifications: applicationData.certifications || user.resume?.certifications || [],
           summary: applicationData.summary || user.resume?.summary || '',
           profileSnapshot: {
-             ...user,
+             id: user.id,
+             email: user.email,
              name: applicationData.fullName || user.name || 'Anonymous',
-             phone: applicationData.phone || user.phone || ''
+             role: user.role,
+             verificationStatus: user.verificationStatus || 'pending',
+             phone: applicationData.phone || user.phone || '',
+             location: user.location || '',
+             headline: user.headline || '',
+             isEmailVerified: user.isEmailVerified || false,
+             linkedin: user.linkedin || '',
+             github: user.github || '',
+             portfolio: user.portfolio || '',
+             noticePeriod: user.noticePeriod || '',
+             expectedSalary: user.expectedSalary || '',
+             currentSalary: user.currentSalary || '',
+             languageProficiency: user.languageProficiency || '',
+             workModePreference: user.workModePreference || '',
           },
           status: 'applied' as const,
           progress: 0,
@@ -332,6 +357,27 @@ export function useApplicantsProvider(user: any, jobs: Job[]) {
         
         // TRIGGER: Inform the candidate about their application
         sendJobApplicationEmail(newApplicant.email, newApplicant.name, newApplicant.jobTitle, newApplicant.companyName);
+
+        // Add real-time notification to the candidate
+        await addDoc(collection(db, 'users', user.id, 'notifications'), {
+          title: 'Application Submitted',
+          message: `Your application for ${newApplicant.jobTitle} at ${newApplicant.companyName} was submitted.`,
+          type: 'application',
+          read: false,
+          timestamp: Timestamp.now(),
+          link: '/applications'
+        });
+
+        // Add real-time notification to the HR recruiter
+        await addDoc(collection(db, 'users', hrId, 'notifications'), {
+          title: 'New Applicant',
+          message: `${newApplicant.name} applied for your job: ${newApplicant.jobTitle}.`,
+          type: 'application',
+          read: false,
+          timestamp: Timestamp.now(),
+          link: '/dashboard'
+        });
+
 
       } catch (error: any) {
         console.error('Error detail in applyForJob:', error);

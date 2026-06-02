@@ -9,12 +9,19 @@ import {
   FileText,
   Eye,
   Globe,
+  Lock,
+  Clock,
+  ShieldAlert,
+  Sparkles,
+  X,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../Shared/context/AuthContext';
+import { useNavigate } from 'react-router-dom';
 import { FeedbackModal } from '../Shared/components/FeedbackModal';
 import { detectFraudPattern } from '../Shared/lib/mlEngine';
 import { AlertTriangle } from 'lucide-react';
+import { useToast } from '../Shared/context/ToastContext';
 import { Card } from '../Shared/Card';
 import { Button } from '../Shared/Button';
 import { cn } from '../Shared/lib/utils';
@@ -27,6 +34,7 @@ import { Step3Screening } from './job-builder/Step3Screening';
 import { Step4Description } from './job-builder/Step4Description';
 import { Step5Benefits } from './job-builder/Step5Benefits';
 import { Step6Preview } from './job-builder/Step6Preview';
+import { AICopilotSidebar } from './job-builder/AICopilotSidebar';
 
 interface SmartJobBuilderProps {
   onClose: () => void;
@@ -44,10 +52,13 @@ const steps = [
 
 export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobBuilderProps) {
   const { addJob, user } = useAuth();
+  const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(1);
+  const [showCopilot, setShowCopilot] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
+  const [unverifiedModal, setUnverifiedModal] = useState<'none' | 'pending' | 'rejected' | null>(null);
   const [formData, setFormData] = useState<JobFormData>({
     companyType: '',
     companyName: user?.companyDetails?.companyName || '',
@@ -98,12 +109,40 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
     benefits: [],
     targetGraduationYears: [],
   });
+  const { toast: globalToast } = useToast();
   const [fraudWarning, setFraudWarning] = useState<string | null>(null);
-  const [toastMessage, setToastMessage] = useState<{ text: string, type: 'error' | 'success' } | null>(null);
+  const [countdown, setCountdown] = useState<number | null>(null);
+
+  React.useEffect(() => {
+    let timer: NodeJS.Timeout;
+    let interval: NodeJS.Timeout;
+    if (unverifiedModal === 'none') {
+      setCountdown(20);
+      interval = setInterval(() => {
+        setCountdown(prev => {
+          if (prev !== null && prev > 1) {
+            return prev - 1;
+          }
+          return 0;
+        });
+      }, 1000);
+
+      timer = setTimeout(() => {
+        setUnverifiedModal(null);
+        onClose();
+        navigate('/hr/verify');
+      }, 20000);
+    } else {
+      setCountdown(null);
+    }
+    return () => {
+      clearTimeout(timer);
+      clearInterval(interval);
+    };
+  }, [unverifiedModal, navigate, onClose]);
 
   const showToast = (text: string, type: 'error' | 'success' = 'error') => {
-    setToastMessage({ text, type });
-    setTimeout(() => setToastMessage(null), 4000);
+    globalToast(text, type);
   };
 
   const nextStep = () => setCurrentStep(prev => Math.min(prev + 1, steps.length));
@@ -111,10 +150,6 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
 
   const handleNextStep = () => {
     if (currentStep === 1) {
-      if (!formData.companyType?.trim()) return showToast('Please select the Company Type.');
-      if (!formData.companyLogo?.trim()) return showToast('Please upload a Company Logo.');
-      if (!formData.companyName?.trim()) return showToast('Please enter the Company Name.');
-      if (!formData.companyWebsite?.trim()) return showToast('Please enter the Company Website.');
       if (!formData.title?.trim()) return showToast('Please enter the Job Title.');
       if (!formData.workMode?.trim()) return showToast('Please select the Job Mode.');
       if ((formData.workMode === 'On-site' || formData.workMode === 'Hybrid') && !formData.city?.trim()) return showToast('Please enter the Job Location.');
@@ -123,7 +158,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
       if (!String(formData.openings || '').trim()) return showToast('Please enter the number of Openings.');
       if (!String(formData.experienceMin || '').trim() || !String(formData.experienceMax || '').trim()) return showToast('Please enter the Experience Range (Min & Max).');
       if (!String(formData.salaryMin || '').trim() || !String(formData.salaryMax || '').trim()) return showToast('Please enter the Salary Budget Range (Min & Max).');
-      
+
       if (formData.isWalkIn) {
         if (!formData.walkInAddress?.trim()) return showToast('Please enter the Walk-in Address.');
         if (!formData.walkInGoogleMapsLink?.trim()) return showToast('Please provide a Google Maps Link for the Walk-in.');
@@ -139,6 +174,8 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
       if (!formData.shiftTiming?.trim()) return showToast('Please select a Shift Timing.');
       if (!formData.interviewType?.trim()) return showToast('Please select an Interview Type.');
     } else if (currentStep === 4) {
+      if (!formData.companyLogo?.trim()) return showToast('Please upload a Company Logo.');
+      if (!formData.companyType?.trim()) return showToast('Please select the Company Type.');
       if (!formData.responsibilities?.trim()) return showToast('Please enter Job Responsibilities.');
       if (!formData.requirements?.trim()) return showToast('Please enter Job Requirements.');
       if (!formData.aboutCompany?.trim()) return showToast('Please enter the About Company details.');
@@ -170,12 +207,19 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
       return;
     }
 
+    // 2. High-Trust Profile Validation (Bypassed per request)
+
     try {
       setIsPublishing(true);
       await addJob(jobData);
-      setShowFeedback(true);
+      const vStatus = user?.verificationStatus || 'none';
+      if (vStatus === 'approved') {
+        setShowFeedback(true);
+      } else {
+        setUnverifiedModal(vStatus);
+      }
     } catch (err: any) {
-      alert('Failed to publish job: ' + err.message);
+      showToast('Failed to publish job: ' + err.message, 'error');
     } finally {
       setIsPublishing(false);
     }
@@ -183,7 +227,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
 
   const generateWithAI = async () => {
     if (!formData.title) {
-      alert("Please enter a job title first.");
+      showToast("Please enter a job title first.", 'error');
       return;
     }
 
@@ -241,7 +285,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
     } catch (error: any) {
       console.error("AI Generation failed:", error);
       const errorMsg = error.message || "Unknown error";
-      alert(`AI Generation failed: ${errorMsg}. Please check your console and API key.`);
+      showToast(`AI Generation failed: ${errorMsg}. Please check your console and API key.`, 'error');
     } finally {
       setIsGenerating(false);
     }
@@ -249,7 +293,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
 
   const generateScreeningQuestions = async () => {
     if (!formData.title) {
-      alert("Please enter a job title first.");
+      showToast("Please enter a job title first.", 'error');
       return;
     }
 
@@ -290,7 +334,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
       }));
     } catch (error) {
       console.error("AI Screening Generation failed:", error);
-      alert("Failed to generate screening questions. Please try again.");
+      showToast("Failed to generate screening questions. Please try again.", 'error');
     } finally {
       setIsGenerating(false);
     }
@@ -317,7 +361,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
 
   return (
     <div className="w-full flex flex-col">
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
         <div className="flex items-center gap-4">
           <button
             onClick={onClose}
@@ -326,7 +370,9 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
             <ChevronLeft size={20} className="md:w-6 md:h-6" />
           </button>
           <div>
-            <h2 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white">Smart Job Builder</h2>
+            <div className="flex items-center gap-3">
+              <h2 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white">Smart Job Builder</h2>
+            </div>
             <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400">Create a high-impact job posting in minutes</p>
           </div>
         </div>
@@ -350,157 +396,331 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
         </div>
       </div>
 
-      <Card className="flex-1 flex flex-col overflow-hidden shadow-xl border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 transition-colors duration-200">
-        {/* Fraud Warning Banner */}
-        <AnimatePresence>
-          {(() => {
-            const result = detectFraudPattern(`${formData.title} ${formData.responsibilities} ${formData.requirements}`);
-            if (result.isSuspicious) {
-              return (
+      <div className="w-full relative">
+        <div className="flex flex-col w-full">
+          <Card className="flex-1 flex flex-col overflow-hidden shadow-xl border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 transition-colors duration-200">
+            {/* Fraud Warning Banner */}
+            <AnimatePresence>
+              {(() => {
+                const result = detectFraudPattern(`${formData.title} ${formData.responsibilities} ${formData.requirements}`);
+                if (result.isSuspicious) {
+                  return (
+                    <motion.div
+                      initial={{ height: 0 }}
+                      animate={{ height: 'auto' }}
+                      exit={{ height: 0 }}
+                      className="bg-amber-50 dark:bg-amber-900/20 border-b border-amber-100 dark:border-amber-900/30 px-6 py-3 flex items-center gap-3"
+                    >
+                      <AlertTriangle className="text-amber-600 shrink-0" size={18} />
+                      <p className="text-xs font-medium text-amber-800 dark:text-amber-400">
+                        <span className="font-bold">AI Insight:</span> This posting might be flagged as suspicious: {result.reason}. Consider revising for better trust.
+                      </p>
+                    </motion.div>
+                  );
+                }
+                return null;
+              })()}
+            </AnimatePresence>
+
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-10 no-scrollbar min-h-[500px]">
+              <AnimatePresence mode="wait">
                 <motion.div
-                  initial={{ height: 0 }}
-                  animate={{ height: 'auto' }}
-                  exit={{ height: 0 }}
-                  className="bg-amber-50 dark:bg-amber-900/20 border-b border-amber-100 dark:border-amber-900/30 px-6 py-3 flex items-center gap-3"
+                  key={currentStep}
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -20 }}
+                  transition={{ duration: 0.3 }}
                 >
-                  <AlertTriangle className="text-amber-600 shrink-0" size={18} />
-                  <p className="text-xs font-medium text-amber-800 dark:text-amber-400">
-                    <span className="font-bold">AI Insight:</span> This posting might be flagged as suspicious: {result.reason}. Consider revising for better trust.
-                  </p>
+                  {renderStepContent()}
                 </motion.div>
-              );
-            }
-            return null;
-          })()}
-        </AnimatePresence>
-
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-10 no-scrollbar min-h-[500px]">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={currentStep}
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20 }}
-              transition={{ duration: 0.3 }}
-            >
-              {renderStepContent()}
-            </motion.div>
-          </AnimatePresence>
-        </div>
-
-        <div className="p-4 md:p-6 lg:p-8 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between gap-4 transition-colors duration-200">
-          <Button
-            variant="outline"
-            onClick={prevStep}
-            disabled={currentStep === 1}
-            className={cn(
-              "gap-1.5 md:gap-2 rounded-xl px-4 md:px-8 py-2 md:py-3 text-sm md:text-base dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 h-11 md:h-auto",
-              currentStep === 1 && "opacity-0 pointer-events-none" // Hide instead of disable for better balance
-            )}
-          >
-            <ChevronLeft size={18} className="md:w-5 md:h-5" />
-            <span className="hidden sm:inline">Back</span>
-          </Button>
-
-          <div className="flex flex-col items-center flex-1">
-            <span className="text-[10px] md:text-sm font-bold text-slate-400 md:text-slate-500 uppercase tracking-widest whitespace-nowrap">
-              Step {currentStep} <span className="text-slate-300 dark:text-slate-700 mx-1">/</span> {steps.length}
-            </span>
-            <div className="hidden md:flex gap-1 mt-1.5">
-              {steps.map(s => (
-                <div key={s.id} className={cn("w-6 h-1 rounded-full", s.id <= currentStep ? "bg-emerald-500" : "bg-slate-200 dark:bg-slate-700")} />
-              ))}
+              </AnimatePresence>
             </div>
-          </div>
 
-          <div className="flex items-center gap-3">
-            {currentStep === steps.length ? (
+            <div className="p-4 md:p-6 lg:p-8 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between gap-4 transition-colors duration-200">
               <Button
-                variant="secondary"
-                className="gap-2 md:gap-3 rounded-xl px-5 md:px-10 py-2 md:py-3.5 shadow-lg shadow-emerald-600/20 text-sm md:text-base h-11 md:h-auto"
-                loading={isPublishing}
-                onClick={() => onPublish({
-                  title: formData.title,
-                  companyName: formData.companyName,
-                  companyWebsite: formData.companyWebsite,
-                  companyType: formData.companyType,
-                  department: formData.department,
-                  industry: formData.industry,
-                  experience: formData.experienceLevel,
-                  experienceMin: formData.experienceMin,
-                  experienceMax: formData.experienceMax,
-                  experienceLevel: formData.experienceLevel,
-                  location: formData.city ? `${formData.workMode} • ${formData.city}` : formData.workMode,
-                  type: formData.type,
-                  salary: formData.salaryMax ? `₹${formData.salaryMin} LPA – ₹${formData.salaryMax} LPA` : 'Negotiable',
-                  openings: parseInt(formData.openings) || 1,
-                  skills: formData.requiredSkills,
-                  description: formData.responsibilities + "\n\n" + formData.requirements,
-                  responsibilities: formData.responsibilities,
-                  requirements: formData.requirements,
-                  aboutCompany: formData.aboutCompany,
-                  deadline: formData.deadline,
-                  isUrgent: formData.isUrgent,
-                  benefits: formData.benefits,
-                  education: formData.education,
-                  noticePeriod: formData.noticePeriod,
-                  contactMethod: formData.contactMethod,
-                  contactEmail: formData.contactEmail,
-                  contactPhone: formData.contactPhone,
-                  questions: formData.questions,
-                  applicantsCount: 0,
-                  status: 'open',
-                  companyLogo: formData.companyLogo,
-                  isWalkIn: formData.isWalkIn,
-                  walkInAddress: formData.walkInAddress,
-                  walkInDateTime: formData.isWalkIn ? `${formData.walkInDate}, ${formData.walkInStartTime} - ${formData.walkInEndTime}` : '',
-                  walkInContactPerson: formData.walkInContactPerson,
-                  walkInContactPhone: formData.walkInContactPhone,
-                  walkInGoogleMapsLink: formData.walkInGoogleMapsLink,
-                  targetGraduationYears: formData.targetGraduationYears,
-                  postedAt: new Date().toISOString()
-                })}
+                variant="outline"
+                onClick={prevStep}
+                disabled={currentStep === 1}
+                className={cn(
+                  "gap-1.5 md:gap-2 rounded-xl px-4 md:px-8 py-2 md:py-3 text-sm md:text-base dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 h-11 md:h-auto",
+                  currentStep === 1 && "opacity-0 pointer-events-none" // Hide instead of disable for better balance
+                )}
               >
-                Publish Job
-                <Check size={18} className="md:w-5 md:h-5" />
+                <ChevronLeft size={18} className="md:w-5 md:h-5" />
+                <span className="hidden sm:inline">Back</span>
               </Button>
-            ) : (
-              <Button
-                variant="secondary"
-                className="gap-2 md:gap-3 rounded-xl px-5 md:px-10 py-2 md:py-3.5 shadow-lg shadow-emerald-600/20 text-sm md:text-base h-11 md:h-auto"
-                onClick={handleNextStep}
-              >
-                <span>Continue</span>
-                <ChevronRight size={18} className="md:w-5 md:h-5" />
-              </Button>
-            )}
-          </div>
+
+              <div className="flex flex-col items-center flex-1">
+                <span className="text-[10px] md:text-sm font-bold text-slate-400 md:text-slate-500 uppercase tracking-widest whitespace-nowrap">
+                  Step {currentStep} <span className="text-slate-300 dark:text-slate-700 mx-1">/</span> {steps.length}
+                </span>
+                <div className="hidden md:flex gap-1 mt-1.5">
+                  {steps.map(s => (
+                    <div key={s.id} className={cn("w-6 h-1 rounded-full", s.id <= currentStep ? "bg-emerald-500" : "bg-slate-200 dark:bg-slate-700")} />
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                {currentStep === steps.length ? (
+                  <Button
+                    variant="secondary"
+                    className="gap-2 md:gap-3 rounded-xl px-5 md:px-10 py-2 md:py-3.5 shadow-lg shadow-emerald-600/20 text-sm md:text-base h-11 md:h-auto"
+                    loading={isPublishing}
+                    onClick={() => onPublish({
+                      title: formData.title,
+                      companyName: formData.companyName,
+                      companyWebsite: formData.companyWebsite,
+                      companyType: formData.companyType,
+                      department: formData.department,
+                      industry: formData.industry,
+                      experience: formData.experienceLevel,
+                      experienceMin: formData.experienceMin,
+                      experienceMax: formData.experienceMax,
+                      experienceLevel: formData.experienceLevel,
+                      location: formData.city ? `${formData.workMode} • ${formData.city}` : formData.workMode,
+                      type: formData.type,
+                      salary: formData.salaryMax ? `₹${formData.salaryMin} LPA – ₹${formData.salaryMax} LPA` : 'Negotiable',
+                      openings: parseInt(formData.openings) || 1,
+                      skills: formData.requiredSkills,
+                      description: formData.responsibilities + "\n\n" + formData.requirements,
+                      responsibilities: formData.responsibilities,
+                      requirements: formData.requirements,
+                      aboutCompany: formData.aboutCompany,
+                      deadline: formData.deadline,
+                      isUrgent: formData.isUrgent,
+                      benefits: formData.benefits,
+                      education: formData.education,
+                      noticePeriod: formData.noticePeriod,
+                      contactMethod: formData.contactMethod,
+                      contactEmail: formData.contactEmail,
+                      contactPhone: formData.contactPhone,
+                      questions: formData.questions,
+                      applicantsCount: 0,
+                      status: 'open',
+                      companyLogo: formData.companyLogo,
+                      isWalkIn: formData.isWalkIn,
+                      walkInAddress: formData.walkInAddress,
+                      walkInDateTime: formData.isWalkIn ? `${formData.walkInDate}, ${formData.walkInStartTime} - ${formData.walkInEndTime}` : '',
+                      walkInContactPerson: formData.walkInContactPerson,
+                      walkInContactPhone: formData.walkInContactPhone,
+                      walkInGoogleMapsLink: formData.walkInGoogleMapsLink,
+                      targetGraduationYears: formData.targetGraduationYears,
+                      genderPreference: formData.genderPreference,
+                      ageMin: formData.ageMin,
+                      ageMax: formData.ageMax,
+                      shiftTiming: formData.shiftTiming,
+                      interviewType: formData.interviewType,
+                      interviewSteps: formData.interviewSteps,
+                      languages: formData.languages,
+                      postedAt: new Date().toISOString()
+                    })}
+                  >
+                    Publish Job
+                    <Check size={18} className="md:w-5 md:h-5" />
+                  </Button>
+                ) : (
+                  <Button
+                    variant="secondary"
+                    className="gap-2 md:gap-3 rounded-xl px-5 md:px-10 py-2 md:py-3.5 shadow-lg shadow-emerald-600/20 text-sm md:text-base h-11 md:h-auto"
+                    onClick={handleNextStep}
+                  >
+                    <span>Continue</span>
+                    <ChevronRight size={18} className="md:w-5 md:h-5" />
+                  </Button>
+                )}
+              </div>
+            </div>
+          </Card>
         </div>
-      </Card>
 
-      <FeedbackModal 
+        <AnimatePresence>
+          {showCopilot && (
+            <>
+              {/* Backdrop covering layout */}
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setShowCopilot(false)}
+                className="fixed top-16 md:top-[84px] lg:top-[88px] xl:top-[94px] inset-x-0 bottom-0 bg-slate-950/40 backdrop-blur-sm z-40"
+              />
+
+              {/* Sliding Drawer Container */}
+              <motion.div
+                initial={{ opacity: 0, x: '100%' }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: '100%' }}
+                transition={{ type: 'spring', damping: 30, stiffness: 250 }}
+                className="fixed top-16 md:top-[84px] lg:top-[88px] xl:top-[94px] right-0 h-[calc(100vh-64px)] md:h-[calc(100vh-84px)] lg:h-[calc(100vh-88px)] xl:h-[calc(100vh-94px)] w-full sm:w-[80vw] md:w-[50vw] xl:w-[45vw] z-50 bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl p-6 flex flex-col"
+              >
+                <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4 mb-4 shrink-0">
+                  <span className="font-extrabold text-sm text-slate-800 dark:text-white uppercase tracking-wider flex items-center gap-2">
+                    <Sparkles className="text-emerald-500 animate-pulse animate-bounce" size={16} />
+                    SecureAI Assistant
+                  </span>
+                  <button
+                    onClick={() => setShowCopilot(false)}
+                    className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg transition-colors"
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
+                <div className="flex-1 min-h-0 flex flex-col">
+                  <AICopilotSidebar
+                    currentStep={currentStep}
+                    formData={formData}
+                    onApplyTemplate={(tpl) => {
+                      setFormData(prev => ({
+                        ...prev,
+                        ...tpl
+                      }));
+                    }}
+                    onQuickCommand={(field, val) => {
+                      setFormData(prev => ({
+                        ...prev,
+                        [field]: val
+                      }));
+                    }}
+                    isGenerating={isGenerating}
+                    onStartAIGenerate={generateWithAI}
+                  />
+                </div>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
+      </div>
+
+      {/* Floating Bottom Right SecureAI Toggle Button */}
+      <div className="fixed bottom-6 right-6 z-40">
+        <motion.button
+          whileHover={{ scale: 1.05, y: -2 }}
+          whileTap={{ scale: 0.95 }}
+          onClick={() => setShowCopilot(prev => !prev)}
+          className="relative p-[2px] overflow-hidden rounded-full flex items-center justify-center shadow-2xl transition-all duration-300 group"
+        >
+          {/* Rotating Conic Gradient Background */}
+          <motion.div
+            animate={{ rotate: 360 }}
+            transition={{ repeat: Infinity, duration: 4, ease: "linear" }}
+            className="absolute inset-[-150%] bg-[conic-gradient(from_0deg,#10b981,#34d399,#2dd4bf,#84cc16,#10b981)] rounded-full filter blur-[1px]"
+          />
+
+          {/* Button Content */}
+          <div className="relative z-10 flex items-center gap-2.5 px-5 py-3 rounded-full font-black text-xs uppercase tracking-wider bg-slate-900 text-white dark:bg-slate-950 border border-slate-800/80">
+            <Sparkles className="w-4 h-4 text-emerald-400 animate-pulse" />
+            <span>Secure AI</span>
+          </div>
+        </motion.button>
+      </div>
+
+      <FeedbackModal
         isOpen={showFeedback}
         onClose={onClose}
         type="posting"
         userName={user?.name}
       />
 
-      {/* Toast Notification */}
+      {/* Verification Lock Modal for Unverified Recruiters */}
       <AnimatePresence>
-        {toastMessage && (
-          <motion.div
-            initial={{ opacity: 0, y: 50, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 20, scale: 0.95 }}
-            className={`fixed bottom-8 left-1/2 -translate-x-1/2 z-[100] px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-3 border ${
-              toastMessage.type === 'error' 
-                ? 'bg-rose-500 text-white border-rose-400' 
-                : 'bg-emerald-500 text-white border-emerald-400'
-            }`}
-          >
-            {toastMessage.type === 'error' ? <AlertTriangle size={20} /> : <Check size={20} />}
-            <span className="font-bold text-sm tracking-wide">{toastMessage.text}</span>
-          </motion.div>
+        {unverifiedModal && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => {
+                setUnverifiedModal(null);
+                onClose();
+              }}
+              className="absolute inset-0 bg-slate-900/60 backdrop-blur-md"
+            />
+
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.9, opacity: 0, y: 20 }}
+              className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800 p-8 sm:p-10 text-center"
+              onClick={e => e.stopPropagation()}
+            >
+              {unverifiedModal === 'none' ? (
+                <>
+                  <div className="w-20 h-20 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 rounded-full flex items-center justify-center mx-auto mb-6 shadow-sm border border-emerald-100 dark:border-emerald-900/30">
+                    <Lock size={36} className="animate-bounce" />
+                  </div>
+                  <h3 className="text-2xl font-black text-slate-900 dark:text-white mb-3">
+                    Job Post Draft Saved Successfully!
+                  </h3>
+                  <p className="text-sm text-slate-500 dark:text-slate-400 mb-6 leading-relaxed">
+                    Once company verification is done, it goes live.
+                  </p>
+                  {countdown !== null && (
+                    <div className="mb-6 p-2 bg-emerald-50 dark:bg-emerald-950/20 rounded-xl border border-emerald-100 dark:border-emerald-900/30 text-xs font-bold text-emerald-600 dark:text-emerald-400 animate-pulse inline-block">
+                      ⏳ Redirecting to verification page in {countdown}s...
+                    </div>
+                  )}
+                  <Button
+                    onClick={() => {
+                      setUnverifiedModal(null);
+                      onClose();
+                      navigate('/hr/verify');
+                    }}
+                    className="w-full py-3.5 rounded-xl font-black uppercase tracking-widest bg-emerald-600 hover:bg-emerald-700 text-white shadow-xl shadow-emerald-500/20 transition-all flex items-center justify-center gap-2"
+                  >
+                    Verify Company Now
+                    <ChevronRight size={18} />
+                  </Button>
+                </>
+              ) : unverifiedModal === 'pending' ? (
+                <>
+                  <div className="w-20 h-20 bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 rounded-full flex items-center justify-center mx-auto mb-6 shadow-sm border border-amber-100 dark:border-amber-900/30">
+                    <Clock size={36} className="animate-pulse" />
+                  </div>
+                  <h3 className="text-2xl font-black text-slate-900 dark:text-white mb-3">
+                    Draft Saved! Pending Verification ⏳
+                  </h3>
+                  <p className="text-sm text-slate-500 dark:text-slate-400 mb-8 leading-relaxed">
+                    Your job draft is saved. Our verification team is currently reviewing your credentials. Once approved, this job will automatically go live!
+                  </p>
+                  <Button
+                    onClick={() => {
+                      setUnverifiedModal(null);
+                      onClose();
+                      navigate('/hr/waiting');
+                    }}
+                    className="w-full py-3.5 rounded-xl font-black uppercase tracking-widest bg-amber-600 hover:bg-amber-700 text-white shadow-xl shadow-amber-500/20 transition-all flex items-center justify-center gap-2"
+                  >
+                    Check Status
+                    <ChevronRight size={18} />
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <div className="w-20 h-20 bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 rounded-full flex items-center justify-center mx-auto mb-6 shadow-sm border border-rose-100 dark:border-rose-900/30">
+                    <ShieldAlert size={36} />
+                  </div>
+                  <h3 className="text-2xl font-black text-slate-900 dark:text-white mb-3">
+                    Draft Saved! Verification Needed 🔒
+                  </h3>
+                  <p className="text-sm text-slate-500 dark:text-slate-400 mb-8 leading-relaxed">
+                    Your job is saved as a draft. Your verification request was previously rejected or needs update. Please review your credentials to activate this listing.
+                  </p>
+                  <Button
+                    onClick={() => {
+                      setUnverifiedModal(null);
+                      onClose();
+                      navigate('/hr/waiting');
+                    }}
+                    className="w-full py-3.5 rounded-xl font-black uppercase tracking-widest bg-rose-600 hover:bg-rose-700 text-white shadow-xl shadow-rose-500/20 transition-all flex items-center justify-center gap-2"
+                  >
+                    Update Verification
+                    <ChevronRight size={18} />
+                  </Button>
+                </>
+              )}
+            </motion.div>
+          </div>
         )}
       </AnimatePresence>
     </div>

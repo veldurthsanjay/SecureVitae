@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../Shared/context/AuthContext';
+import { useToast } from '../Shared/context/ToastContext';
 import { useNavigate } from 'react-router-dom';
 import { TopNav } from '../Shared/desktop/TopNav';
 import { DashboardOverview } from './DashboardOverview';
@@ -15,6 +16,7 @@ import { BottomNav } from '../Shared/mobile/BottomNav';
 
 export default function HRDashboard() {
   const { addJob, user } = useAuth();
+  const { error: showToastError } = useToast();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = React.useState('dashboard');
 
@@ -32,20 +34,11 @@ export default function HRDashboard() {
       setIsPosting(false);
       setActiveTab('jobs');
     } catch (err: any) {
-      alert('Failed to post job: ' + err.message);
+      showToastError('Failed to post job: ' + err.message);
     }
   };
 
   const handlePostJobClick = () => {
-    if (user?.verificationStatus === 'none') {
-      navigate('/hr/verify');
-      return;
-    }
-    if (user?.verificationStatus === 'pending' || user?.verificationStatus === 'rejected') {
-      navigate('/hr/waiting');
-      return;
-    }
-    
     setActiveTab('jobs');
     setIsPosting(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });

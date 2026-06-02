@@ -18,6 +18,7 @@ import {
   Moon
 } from 'lucide-react';
 import { useAuth } from '../Shared/context/AuthContext';
+import { useToast } from '../Shared/context/ToastContext';
 import { useTheme } from '../Shared/context/ThemeContext';
 import { Card } from '../Shared/Card';
 import { Badge } from '../Shared/Badge';
@@ -71,6 +72,7 @@ const compressAndResizeImage = (file: File, maxWidth: number, maxHeight: number)
 export function HRProfile() {
   const { user, updateProfile } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const { success: showToastSuccess, error: showToastError } = useToast();
   const [isEditing, setIsEditing] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
@@ -96,7 +98,7 @@ export function HRProfile() {
         }
       });
     } catch (err: any) {
-      alert('Failed to upload logo: ' + err.message);
+      showToastError('Failed to upload logo: ' + err.message);
     } finally {
       setUploadingLogo(false);
     }
@@ -123,7 +125,7 @@ export function HRProfile() {
         }
       });
     } catch (err: any) {
-      alert('Failed to upload cover: ' + err.message);
+      showToastError('Failed to upload cover: ' + err.message);
     } finally {
       setUploadingCover(false);
     }
@@ -192,9 +194,9 @@ export function HRProfile() {
         }
       });
       setIsEditing(false);
-      alert('Profile updated successfully!');
+      showToastSuccess('Profile updated successfully!');
     } catch (err: any) {
-      alert('Failed to update profile: ' + err.message);
+      showToastError('Failed to update profile: ' + err.message);
     }
   };
 

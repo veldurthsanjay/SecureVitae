@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Sparkles, MapPin, Clock, User, Link, Phone, Banknote, ChevronDown, Upload, X, Building2, Briefcase, Globe, Layout, Laptop, Target, Database, TrendingUp, Search } from 'lucide-react';
+import { motion } from 'motion/react';
 import { Button } from '../../Shared/Button';
 import { cn } from '../../Shared/lib/utils';
 import { StepProps } from './types';
@@ -35,99 +36,7 @@ export const Step1Overview: React.FC<StepProps> = ({ formData, handleInputChange
 
     return (
         <div className="space-y-8">
-            <div className="p-6 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800 space-y-6 animate-in fade-in duration-500">
-                <div className="flex flex-col sm:flex-row gap-6">
-                    <div className="space-y-3 shrink-0">
-                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                            <Building2 size={12} />
-                            Company Logo
-                        </label>
-                        <div className="relative group">
-                            <div className={cn(
-                                "w-20 h-20 rounded-2xl border-2 border-dashed flex flex-col items-center justify-center transition-all overflow-hidden bg-white dark:bg-slate-900",
-                                formData.companyLogo ? "border-emerald-500" : "border-slate-200 dark:border-slate-700 hover:border-emerald-400"
-                            )}>
-                                {formData.companyLogo ? (
-                                    <div className="relative w-full h-full">
-                                        <img src={formData.companyLogo} alt="Logo" className="w-full h-full object-contain p-2" />
-                                        <button
-                                            onClick={() => handleInputChange('companyLogo', '')}
-                                            className="absolute top-1 right-1 p-1 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
-                                        >
-                                            <X size={10} />
-                                        </button>
-                                    </div>
-                                ) : (
-                                    <label className="cursor-pointer flex flex-col items-center gap-1 p-2 w-full h-full justify-center">
-                                        <Upload size={18} className="text-slate-400 group-hover:text-emerald-500" />
-                                        <span className="text-[8px] font-bold text-slate-500 uppercase">Logo</span>
-                                        <input
-                                            type="file"
-                                            accept="image/*"
-                                            className="hidden"
-                                            onChange={e => {
-                                                const file = e.target.files?.[0];
-                                                if (file) {
-                                                    if (file.size > 500 * 1024) {
-                                                        alert('Logo must be < 500KB');
-                                                        return;
-                                                    }
-                                                    const reader = new FileReader();
-                                                    reader.onloadend = () => handleInputChange('companyLogo', reader.result as string);
-                                                    reader.readAsDataURL(file);
-                                                }
-                                            }}
-                                        />
-                                    </label>
-                                )}
-                            </div>
-                        </div>
-                    </div>
 
-                    <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Company Name</label>
-                            <input
-                                value={formData.companyName}
-                                onChange={e => handleInputChange('companyName', e.target.value)}
-                                className="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all dark:text-slate-200 font-bold"
-                                placeholder="e.g. Acme corp"
-                            />
-                        </div>
-
-                        <div className="space-y-2">
-                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Company Website</label>
-                            <input
-                                value={formData.companyWebsite}
-                                onChange={e => handleInputChange('companyWebsite', e.target.value)}
-                                className="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all dark:text-slate-200"
-                                placeholder="e.g. acme.com"
-                            />
-                        </div>
-
-                        <div className="col-span-full space-y-2">
-                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Company Type</label>
-                            <div className="flex flex-wrap gap-2">
-                                {companyTypes.map(type => (
-                                    <button
-                                        key={type}
-                                        type="button"
-                                        onClick={() => handleInputChange('companyType', type)}
-                                        className={cn(
-                                            "px-4 py-2 rounded-lg border text-xs font-bold transition-all",
-                                            formData.companyType === type
-                                                ? "bg-emerald-600 border-emerald-600 text-white shadow-lg shadow-emerald-500/10"
-                                                : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600"
-                                        )}
-                                    >
-                                        {type}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
 
             <div className="space-y-2">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -140,10 +49,10 @@ export const Step1Overview: React.FC<StepProps> = ({ formData, handleInputChange
                         size="sm"
                         loading={isGenerating}
                         onClick={generateWithAI}
-                        className="w-full sm:w-auto gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-lg shadow-emerald-600/20"
+                        className="w-full sm:w-auto gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-lg shadow-emerald-600/20 transition-all duration-200 hover:-translate-y-0.5"
                     >
                         <Sparkles size={16} />
-                        Generate (AI)
+                        Generate with Secure AI
                     </Button>
                 </div>
                 <div className="relative" ref={titleRef}>
@@ -154,12 +63,16 @@ export const Step1Overview: React.FC<StepProps> = ({ formData, handleInputChange
                             setShowTitleSugs(e.target.value.length > 0);
                         }}
                         onFocus={() => { if ((formData.title || '').length > 0) setShowTitleSugs(true); }}
-                        className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all dark:text-slate-200 font-bold"
+                        className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-900/50 focus:shadow-lg focus:shadow-emerald-500/5 transition-all dark:text-slate-200 font-bold"
                         placeholder="e.g. Senior Product Designer"
                         autoComplete="off"
                     />
                     {showTitleSugs && filteredRoles.length > 0 && (
-                        <div className="absolute left-0 right-0 top-full mt-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl z-50 overflow-hidden max-h-[240px] overflow-y-auto">
+                        <motion.div
+                            initial={{ opacity: 0, y: -8, scale: 0.98 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            className="absolute left-0 right-0 top-full mt-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl z-50 overflow-hidden max-h-[240px] overflow-y-auto"
+                        >
                             {filteredRoles.map(role => (
                                 <button
                                     key={role}
@@ -173,7 +86,7 @@ export const Step1Overview: React.FC<StepProps> = ({ formData, handleInputChange
                                     {role}
                                 </button>
                             ))}
-                        </div>
+                        </motion.div>
                     )}
                 </div>
             </div>
@@ -246,12 +159,16 @@ export const Step1Overview: React.FC<StepProps> = ({ formData, handleInputChange
                                 setShowCitySugs(e.target.value.length > 0);
                             }}
                             onFocus={() => { if ((formData.city || '').length > 0) setShowCitySugs(true); }}
-                            className="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all dark:text-slate-200 font-bold"
+                            className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-900/50 focus:shadow-lg focus:shadow-emerald-500/5 transition-all dark:text-slate-200 font-bold"
                             placeholder="e.g. Hyderabad, Bangalore, Mumbai..."
                             autoComplete="off"
                         />
                         {showCitySugs && filteredCities.length > 0 && (
-                            <div className="absolute left-0 right-0 top-full mt-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl z-50 overflow-hidden max-h-[240px] overflow-y-auto">
+                            <motion.div
+                                initial={{ opacity: 0, y: -8, scale: 0.98 }}
+                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                className="absolute left-0 right-0 top-full mt-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl z-50 overflow-hidden max-h-[240px] overflow-y-auto"
+                            >
                                 {filteredCities.map(city => (
                                     <button
                                         key={city}
@@ -265,7 +182,7 @@ export const Step1Overview: React.FC<StepProps> = ({ formData, handleInputChange
                                         {city}
                                     </button>
                                 ))}
-                            </div>
+                            </motion.div>
                         )}
                     </div>
                 </div>

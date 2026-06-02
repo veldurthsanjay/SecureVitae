@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, MapPin, Briefcase, TrendingUp, Users, Calendar, Building2, CheckCircle2, Award, Zap, HelpCircle, Clock, Heart, Mail, Globe, ChevronRight, Brain, Sparkles, Info, User, Layout, ArrowRight } from 'lucide-react';
+import { X, MapPin, Briefcase, TrendingUp, Users, Calendar, Building2, CheckCircle2, Award, Zap, HelpCircle, Clock, Heart, Mail, Globe, ChevronRight, Brain, Sparkles, Info, User, Layout, ArrowRight, Sun, MessageSquare } from 'lucide-react';
 import { Button } from './Button';
 import { Badge } from './Badge';
 import { Card } from './Card';
@@ -63,6 +63,14 @@ export function JobDetailsModal({
     return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
   };
 
+  const displayCompanyName = job.companyName && job.companyName !== 'Unknown Company'
+    ? job.companyName
+    : (job.companyId === user?.id ? user?.companyDetails?.companyName : 'Unknown Company');
+
+  const displayCompanyLogo = job.companyLogo || (job.companyId === user?.id ? user?.companyDetails?.logoImage : '');
+
+  const displayWebsite = job.companyWebsite || (job.companyId === user?.id ? user?.companyDetails?.website : '');
+
   return (
     <>
       <AnimatePresence>
@@ -94,15 +102,15 @@ export function JobDetailsModal({
                 <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 md:w-16 md:h-16 bg-white dark:bg-slate-800 rounded-xl flex items-center justify-center shadow-sm border border-slate-100 dark:border-slate-700 shrink-0 overflow-hidden">
-                    {job.companyLogo ? (
-                      <img src={job.companyLogo} alt="Logo" className="w-full h-full object-contain p-2" />
+                    {displayCompanyLogo ? (
+                      <img src={displayCompanyLogo} alt="Logo" className="w-full h-full object-contain p-2" />
                     ) : (
                       <Building2 className="text-emerald-600" size={28} />
                     )}
                   </div>
                   <div>
                     <h2 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white">{job.title}</h2>
-                    <p className="text-emerald-600 dark:text-emerald-400 font-bold mt-0.5">{job.companyName}</p>
+                    <p className="text-emerald-600 dark:text-emerald-400 font-bold mt-0.5">{displayCompanyName}</p>
                   </div>
                 </div>
                 <button
@@ -137,9 +145,9 @@ export function JobDetailsModal({
                   </Badge>
                 )}
 
-                {job.companyWebsite && (
+                {displayWebsite && (
                   <a
-                    href={job.companyWebsite.startsWith('http') ? job.companyWebsite : `https://${job.companyWebsite}`}
+                    href={displayWebsite.startsWith('http') ? displayWebsite : `https://${displayWebsite}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center justify-center gap-1.5 text-[9px] sm:text-[10px] font-bold px-3 py-1.5 rounded-lg border bg-violet-50 dark:bg-violet-900/20 text-violet-700 dark:text-violet-400 border-violet-200 dark:border-violet-800 hover:bg-violet-100 transition-colors col-span-2 sm:w-auto shrink-0 mt-1 sm:mt-0 whitespace-nowrap"
@@ -185,6 +193,8 @@ export function JobDetailsModal({
                   { icon: Building2, label: 'Industry', value: job.industry || 'IT & Software' },
                   { icon: User, label: 'Gender Pref.', value: job.genderPreference || 'Any' },
                   { icon: Calendar, label: 'Age Range', value: (job.ageMin && job.ageMax) ? `${job.ageMin}-${job.ageMax} Yrs` : 'Any' },
+                  { icon: Sun, label: 'Shift Timing', value: job.shiftTiming || 'Not specified' },
+                  { icon: MessageSquare, label: 'Interview Type', value: job.interviewType || 'Not specified' },
                 ].map((item, i) => (
                   <div key={i} className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800 transition-all hover:bg-slate-100 dark:hover:bg-slate-800">
                     <div className="flex items-center gap-2 text-slate-400 dark:text-slate-500 mb-1">
@@ -280,22 +290,22 @@ export function JobDetailsModal({
 
                   {/* Interview Roadmap Visual */}
                   {job.interviewSteps && job.interviewSteps.length > 0 && (
-                    <section className="space-y-6 pt-6 border-t border-slate-100 dark:border-slate-800">
-                      <h3 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                        <div className="w-1.5 h-6 bg-blue-500 rounded-full" />
+                    <section className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+                      <h3 className="text-xs font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
+                        <div className="w-1.5 h-3 bg-blue-500 rounded-full" />
                         Interview Process Roadmap
                       </h3>
-                      <div className="flex items-center gap-4 overflow-x-auto pb-4 no-scrollbar">
+                      <div className="flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar">
                         {job.interviewSteps.map((step: string, idx: number) => (
                           <React.Fragment key={idx}>
                             <div className="flex-shrink-0">
-                              <div className="p-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-center shadow-sm min-w-[140px]">
-                                <span className="text-[10px] font-black text-emerald-600 uppercase tracking-tighter">Round {idx + 1}</span>
-                                <p className="text-sm font-bold text-slate-800 dark:text-slate-200 mt-1">{step}</p>
+                              <div className="py-2 px-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-center shadow-sm min-w-[100px] max-w-[120px]">
+                                <span className="text-[8px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Round {idx + 1}</span>
+                                <p className="text-xs font-extrabold text-slate-800 dark:text-slate-200 mt-0.5 truncate" title={step}>{step}</p>
                               </div>
                             </div>
                             {idx < job.interviewSteps.length - 1 && (
-                              <ChevronRight className="text-slate-300 shrink-0" size={20} />
+                              <ChevronRight className="text-slate-300 dark:text-slate-600 shrink-0" size={14} />
                             )}
                           </React.Fragment>
                         ))}
@@ -477,12 +487,7 @@ export function JobDetailsModal({
                   ) : (
                     <Button
                       onClick={() => {
-                        if (user?.verificationStatus === 'approved') {
-                          onApply?.(job.id, job.companyId);
-                        } else {
-                          onClose();
-                          window.location.href = '/jobseeker/verify';
-                        }
+                        onApply?.(job.id, job.companyId);
                       }}
                       loading={isApplying}
                       className="rounded-xl px-10 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-500/20 w-full sm:w-auto font-bold transition-all"

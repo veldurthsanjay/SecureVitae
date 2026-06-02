@@ -7,6 +7,7 @@ import {
 import { Card } from '../Shared/Card';
 import { Badge } from '../Shared/Badge';
 import { useAuth } from '../Shared/context/AuthContext';
+import { useToast } from '../Shared/context/ToastContext';
 import { Button } from '../Shared/Button';
 import { calculateTrustScoreML } from '../Shared/lib/mlEngine';
 import { getJobRecommendations, getActivityBasedRecommendations } from '../Shared/lib/recommendationEngine';
@@ -19,25 +20,13 @@ import { Job } from '../Shared/context/AuthContext';
 export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) => void }) {
   const navigate = useNavigate();
   const { jobs, user, applicants, interviews } = useAuth();
+  const { warning: showToastWarning } = useToast();
   const [showSkillsGap, setShowSkillsGap] = useState(false);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [applyingJob, setApplyingJob] = useState<Job | null>(null);
 
   const handleApplyClick = (job: Job) => {
-    if (!user) { alert('Please login to apply for jobs'); return; }
-
-    // Professional Verification Gate
-    if (user.role === 'jobseeker') {
-      if (!user.verificationStatus || user.verificationStatus === 'none') {
-        navigate('/jobseeker/verify');
-        return;
-      }
-      if (user.verificationStatus === 'pending' || user.verificationStatus === 'rejected') {
-        navigate('/jobseeker/waiting');
-        return;
-      }
-    }
-
+    if (!user) { showToastWarning('Please login to apply for jobs'); return; }
     setApplyingJob(job);
     setSelectedJob(null);
   };

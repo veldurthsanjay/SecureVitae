@@ -5,6 +5,7 @@ import { Badge } from '../../Shared/Badge';
 import { Check, X, Building2, User, Mail, Globe, Linkedin, Search, Github, ExternalLink, Calendar, Award } from 'lucide-react';
 import type { User as AuthUser } from '../../Shared/context/AuthContext';
 import { motion, AnimatePresence } from 'motion/react';
+import { useToast } from '../../Shared/context/ToastContext';
 
 interface AdminVerificationsProps {
   pendingHRs: AuthUser[];
@@ -13,6 +14,7 @@ interface AdminVerificationsProps {
 }
 
 export function AdminVerifications({ pendingHRs, pendingJobSeekers, updateVerificationStatus }: AdminVerificationsProps) {
+  const { success: showToastSuccess, error: showToastError } = useToast();
   const totalPending = pendingHRs.length + pendingJobSeekers.length;
   const [activeView, setActiveView] = React.useState<'hr' | 'jobseeker'>('hr');
   return (
@@ -130,8 +132,9 @@ export function AdminVerifications({ pendingHRs, pendingJobSeekers, updateVerifi
                         onClick={async () => {
                           try {
                             await updateVerificationStatus(hr.id, 'approved');
+                            showToastSuccess('HR verified successfully!');
                           } catch (err: any) {
-                            alert('Failed to approve: ' + err.message);
+                            showToastError('Failed to approve: ' + err.message);
                           }
                         }}
                       >
@@ -144,8 +147,9 @@ export function AdminVerifications({ pendingHRs, pendingJobSeekers, updateVerifi
                         onClick={async () => {
                           try {
                             await updateVerificationStatus(hr.id, 'rejected');
+                            showToastSuccess('HR request rejected.');
                           } catch (err: any) {
-                            alert('Failed to reject: ' + err.message);
+                            showToastError('Failed to reject: ' + err.message);
                           }
                         }}
                       >
@@ -318,8 +322,9 @@ export function AdminVerifications({ pendingHRs, pendingJobSeekers, updateVerifi
                         onClick={async () => {
                           try {
                             await updateVerificationStatus(seeker.id, 'approved');
+                            showToastSuccess('Candidate verified successfully!');
                           } catch (err: any) {
-                            alert('Failed to approve: ' + err.message);
+                            showToastError('Failed to approve: ' + err.message);
                           }
                         }}
                       >
@@ -332,8 +337,9 @@ export function AdminVerifications({ pendingHRs, pendingJobSeekers, updateVerifi
                         onClick={async () => {
                           try {
                             await updateVerificationStatus(seeker.id, 'rejected');
+                            showToastSuccess('Candidate request rejected.');
                           } catch (err: any) {
-                            alert('Failed to reject: ' + err.message);
+                            showToastError('Failed to reject: ' + err.message);
                           }
                         }}
                       >

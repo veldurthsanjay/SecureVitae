@@ -14,16 +14,19 @@ import {
   Upload,
   FileImage,
   Trash2,
-  AlertCircle
+  AlertCircle,
+  FileText
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../Shared/context/AuthContext';
+import { useToast } from '../Shared/context/ToastContext';
 import { Button } from '../Shared/Button';
 import { Card } from '../Shared/Card';
 
 export default function JobSeekerVerificationPage() {
   const navigate = useNavigate();
   const { user, submitSeekerVerification } = useAuth();
+  const { error: showToastError } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [formData, setFormData] = useState({
@@ -56,23 +59,23 @@ export default function JobSeekerVerificationPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.linkedin || !formData.github) {
-      alert('LinkedIn and GitHub are required for professional verification.');
+    if (!formData.linkedin || !formData.portfolio) {
+      showToastError('LinkedIn and Portfolio URL are required for professional verification.');
       return;
     }
 
     if (!formData.latestExperience.proofImage) {
-      alert('Official proof of your ' + (formData.latestExperience.isFresher ? 'Educational Qualification' : 'Latest Experience') + ' is MANDATORY. Please upload a document or image to continue.');
+      showToastError('Official proof of your ' + (formData.latestExperience.isFresher ? 'Educational Qualification' : 'Latest Experience') + ' is MANDATORY. Please upload a document or image to continue.');
       return;
     }
 
     if (!formData.certification.proofImage) {
-      alert('Official proof of your Top Professional Certification is MANDATORY. Please upload a relevant document or certificate image.');
+      showToastError('Official proof of your Top Professional Certification is MANDATORY. Please upload a relevant document or certificate image.');
       return;
     }
 
     if (formData.certification.credentialUrl && !formData.certification.credentialUrl.startsWith('http')) {
-       alert('Please provide a valid Credential URL (starting with http:// or https://).');
+       showToastError('Please provide a valid Credential URL (starting with http:// or https://).');
        return;
     }
 
@@ -84,7 +87,7 @@ export default function JobSeekerVerificationPage() {
       });
       navigate('/jobseeker/waiting');
     } catch (err: any) {
-      alert('Failed to submit verification: ' + err.message);
+      showToastError('Failed to submit verification: ' + err.message);
     } finally {
       setIsSubmitting(false);
     }
@@ -167,14 +170,15 @@ export default function JobSeekerVerificationPage() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2 text-slate-600 dark:text-slate-200">
                   <Globe size={14} /> Portfolio / Personal Website
                 </label>
                 <input
+                  required
                   type="url"
                   value={formData.portfolio}
                   onChange={(e) => setFormData({ ...formData, portfolio: e.target.value })}
-                  placeholder="https://yourwork.com (Optional)"
+                  placeholder="https://yourwork.com"
                   className="w-full px-4 py-3 bg-white dark:bg-slate-950 border border-emerald-500/30 dark:border-emerald-500/20 rounded-xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white"
                 />
               </div>
@@ -195,14 +199,13 @@ export default function JobSeekerVerificationPage() {
               </div>
               <div className="space-y-2">
                 <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2 text-slate-600 dark:text-slate-200">
-                  <Github size={14} /> GitHub Profile URL
+                  <Github size={14} /> GitHub Profile URL (Optional)
                 </label>
                 <input
-                  required
                   type="url"
                   value={formData.github}
                   onChange={(e) => setFormData({ ...formData, github: e.target.value })}
-                  placeholder="https://github.com/..."
+                  placeholder="https://github.com/... (Optional)"
                   className="w-full px-4 py-3 bg-white dark:bg-slate-950 border border-emerald-500/30 dark:border-emerald-500/20 rounded-xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white"
                 />
               </div>
@@ -360,7 +363,7 @@ export default function JobSeekerVerificationPage() {
                       if (file) {
                         // 400KB Limit Check
                         if (file.size > 400 * 1024) {
-                          alert(`File too large: ${Math.round(file.size / 1024)}KB. Maximum allowed is 400KB.`);
+                          showToastError(`File too large: ${Math.round(file.size / 1024)}KB. Maximum allowed is 400KB.`);
                           e.target.value = '';
                           return;
                         }
@@ -382,12 +385,24 @@ export default function JobSeekerVerificationPage() {
                     }`}
                   >
                     {formData.latestExperience.proofImage ? (
-                      <div className="flex flex-col items-center gap-2">
-                        <div className="w-10 h-10 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center">
-                           <FileImage size={24} />
-                        </div>
-                        <span className="text-xs font-black uppercase tracking-widest">
-                           {formData.latestExperience.isFresher ? 'Academic Proof Uploaded Successfully' : 'Experience Proof Uploaded Successfully'}
+                      <div className="flex flex-col items-center gap-3">
+                        {formData.latestExperience.proofImage.startsWith('data:image/') ? (
+                          <img 
+                            src={formData.latestExperience.proofImage} 
+                            alt="Experience Proof" 
+                            className="max-w-[240px] max-h-[140px] object-contain rounded-2xl border border-emerald-200 dark:border-emerald-800/30 shadow-md bg-white dark:bg-slate-900 p-1"
+                          />
+                        ) : (
+                          <div className="flex items-center gap-3 p-3 bg-emerald-100/50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800/30 rounded-xl text-emerald-700 dark:text-emerald-400">
+                            <FileText size={32} />
+                            <div className="text-left">
+                              <p className="text-xs font-bold uppercase tracking-wider">Document Uploaded</p>
+                              <p className="text-[10px] opacity-75">PDF / Word Document</p>
+                            </div>
+                          </div>
+                        )}
+                        <span className="text-xs font-black uppercase tracking-widest text-emerald-700 dark:text-emerald-400 mt-1">
+                           {formData.latestExperience.isFresher ? 'Academic Proof Loaded' : 'Experience Proof Loaded'}
                         </span>
                       </div>
                     ) : (
@@ -396,7 +411,7 @@ export default function JobSeekerVerificationPage() {
                            <Upload size={24} />
                         </div>
                         <span className="text-xs font-black uppercase tracking-widest text-slate-700 dark:text-slate-200">
-                          {formData.latestExperience.isFresher ? 'Mandatory Educational Proof' : 'Mandatory Experience Proof'}
+                           {formData.latestExperience.isFresher ? 'Mandatory Educational Proof' : 'Mandatory Experience Proof'}
                         </span>
                         <span className="text-[10px] font-bold text-slate-400 text-center max-w-xs">
                           {formData.latestExperience.isFresher 
@@ -415,13 +430,18 @@ export default function JobSeekerVerificationPage() {
 
               {/* Certifications Grouped */}
               <div className="space-y-6 bg-slate-50/50 dark:bg-slate-800/50 p-6 sm:p-8 rounded-3xl border border-slate-100 dark:border-slate-800 md:col-span-2">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
-                    <Award size={16} className="text-rose-600" /> Top Professional Certification
-                  </label>
-                  <div className="px-3 py-1 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 rounded-lg flex items-center gap-2">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
+                      <Award size={16} className="text-rose-600" /> Top Professional Certification
+                    </label>
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium mt-0.5 ml-7">
+                      Any professional or online certificate (Coursera, Udemy, LinkedIn Learning, etc.) is accepted.
+                    </p>
+                  </div>
+                  <div className="px-3 py-1 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 rounded-lg flex items-center gap-2 w-fit">
                     <AlertCircle size={12} className="text-amber-600 dark:text-amber-500" />
-                    <span className="text-[10px] font-bold text-amber-600 dark:text-amber-500 uppercase tracking-tight">Proof of Certification is Mandatory for Verification</span>
+                    <span className="text-[10px] font-bold text-amber-600 dark:text-amber-500 uppercase tracking-tight">Proof is Mandatory</span>
                   </div>
                   {formData.certification.proofImage && (
                     <button 
@@ -532,7 +552,7 @@ export default function JobSeekerVerificationPage() {
                       if (file) {
                         // 400KB Limit Check
                         if (file.size > 400 * 1024) {
-                          alert(`File too large: ${Math.round(file.size / 1024)}KB. Maximum allowed is 400KB.`);
+                          showToastError(`File too large: ${Math.round(file.size / 1024)}KB. Maximum allowed is 400KB.`);
                           e.target.value = '';
                           return;
                         }
@@ -554,11 +574,23 @@ export default function JobSeekerVerificationPage() {
                     }`}
                   >
                     {formData.certification.proofImage ? (
-                      <div className="flex flex-col items-center gap-2">
-                        <div className="w-10 h-10 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center">
-                           <FileImage size={24} />
-                        </div>
-                        <span className="text-xs font-black uppercase tracking-widest">Certification Badge Uploaded Successfully</span>
+                      <div className="flex flex-col items-center gap-3">
+                        {formData.certification.proofImage.startsWith('data:image/') ? (
+                          <img 
+                            src={formData.certification.proofImage} 
+                            alt="Certification Proof" 
+                            className="max-w-[240px] max-h-[140px] object-contain rounded-2xl border border-emerald-200 dark:border-emerald-800/30 shadow-md bg-white dark:bg-slate-900 p-1"
+                          />
+                        ) : (
+                          <div className="flex items-center gap-3 p-3 bg-emerald-100/50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800/30 rounded-xl text-emerald-700 dark:text-emerald-400">
+                            <FileText size={32} />
+                            <div className="text-left">
+                              <p className="text-xs font-bold uppercase tracking-wider">Document Uploaded</p>
+                              <p className="text-[10px] opacity-75">PDF / Word Document</p>
+                            </div>
+                          </div>
+                        )}
+                        <span className="text-xs font-black uppercase tracking-widest text-emerald-700 dark:text-emerald-400 mt-1">Certification Badge Loaded</span>
                       </div>
                     ) : (
                       <div className="flex flex-col items-center gap-2">

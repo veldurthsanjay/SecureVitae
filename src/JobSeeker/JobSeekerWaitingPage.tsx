@@ -11,7 +11,7 @@ export default function JobSeekerWaitingPage() {
   const { user } = useAuth();
   
   // Persist timer across refreshes
-  const [timeLeft, setTimeLeft] = useState(600);
+  const [timeLeft, setTimeLeft] = useState(300);
 
   useEffect(() => {
     if (user?.verificationStatus === 'approved') {
@@ -25,9 +25,9 @@ export default function JobSeekerWaitingPage() {
     let targetTime = expiry ? parseInt(expiry, 10) : 0;
     let now = Math.floor(Date.now() / 1000);
 
-    // Start from 10:00 when entering fresh or expired
-    if (!targetTime || targetTime <= now) {
-      targetTime = now + 600;
+    // Start from 5:00 when entering fresh or expired, or if old timer exceeds 300s
+    if (!targetTime || targetTime <= now || (targetTime - now) > 300) {
+      targetTime = now + 300;
       localStorage.setItem('seekerVerificationExpiry', targetTime.toString());
     }
 
@@ -36,9 +36,9 @@ export default function JobSeekerWaitingPage() {
       let remaining = targetTime - currentNow;
 
       if (remaining <= 0) {
-        targetTime = currentNow + 600;
+        targetTime = currentNow + 300;
         localStorage.setItem('seekerVerificationExpiry', targetTime.toString());
-        remaining = 600;
+        remaining = 300;
       }
       setTimeLeft(remaining);
     };
@@ -69,23 +69,24 @@ export default function JobSeekerWaitingPage() {
         <Card className="relative p-6 sm:p-8 lg:p-12 text-center shadow-xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl transition-colors duration-200">
           <div className="flex flex-col lg:flex-row gap-8 items-start mb-8 sm:mb-10 text-center lg:text-left">
             <div className="flex-1 w-full flex flex-col items-center lg:items-start">
-              <button
-                onClick={() => navigate('/job-seeker/dashboard')}
-                className="mb-6 p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:border-emerald-200 dark:hover:border-emerald-800/50 transition-all shadow-sm group w-fit"
-                title="Back to Dashboard"
-              >
-                <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
-                <span className="text-[10px] font-black uppercase tracking-widest ml-2">Dashboard</span>
-              </button>
+              <div className="flex items-center gap-4 mb-4 justify-center lg:justify-start w-full sm:w-auto">
+                <button
+                  onClick={() => navigate('/job-seeker/dashboard')}
+                  className="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:border-emerald-200 dark:hover:border-emerald-800/50 transition-all shadow-sm group shrink-0"
+                  title="Back to Dashboard"
+                >
+                  <ArrowLeft size={18} className="group-hover:-translate-x-1 transition-transform" />
+                </button>
+                <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2 tracking-tight">
+                  {user.verificationStatus === 'rejected' ? 'Verification Update' : 'Building Your Shield'}
+                  <ShieldCheck className="text-emerald-600 dark:text-emerald-400 animate-pulse shrink-0" size={24} />
+                </h1>
+              </div>
 
-              <h1 className="text-2xl sm:text-4xl font-bold text-slate-900 dark:text-white mb-3 sm:mb-4 flex items-center justify-center lg:justify-start gap-3">
-                {user.verificationStatus === 'rejected' ? 'Verification Update' : 'Building Your Shield'}
-                <ShieldCheck className="text-emerald-600 dark:text-emerald-400 animate-pulse" size={32} />
-              </h1>
-              <p className="text-slate-500 dark:text-slate-400 text-base sm:text-lg">
+              <p className="text-slate-500 dark:text-slate-400 text-sm sm:text-base leading-relaxed text-center lg:text-left pl-0 lg:pl-12">
                 {user.verificationStatus === 'rejected'
                   ? 'We were unable to approve your candidate profile at this time.'
-                  : 'We are currently validating your professional networks and academic details. This high-trust verification typically takes about 10 minutes.'}
+                  : 'We are currently validating your professional networks and academic details. This high-trust verification typically takes about 5 minutes.'}
               </p>
             </div>
 
@@ -100,13 +101,15 @@ export default function JobSeekerWaitingPage() {
                 <div className="h-1 w-full bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden mb-3">
                   <motion.div
                     initial={{ width: "0%" }}
-                    animate={{ width: `${(timeLeft / 600) * 100}%` }}
+                    animate={{ width: `${(timeLeft / 300) * 100}%` }}
                     className="h-full bg-emerald-500"
                   />
                 </div>
-                <p className="text-[10px] leading-relaxed text-emerald-600 dark:text-emerald-400 font-bold px-3 mt-1 flex items-center justify-center gap-1">
-                  <Sparkles size={12} className="text-emerald-500" />
-                  Your profile is being safely merged.
+                <p className="text-[10px] leading-relaxed text-emerald-600 dark:text-emerald-400 font-bold px-3 mt-1 flex flex-col items-center justify-center gap-1 text-center">
+                  <span className="flex items-center gap-1"><Sparkles size={12} className="text-emerald-500" /> Your credentials are being verified.</span>
+                  <span className="text-[9px] text-slate-400 dark:text-slate-500 font-semibold block mt-1">
+                    You can safely return to the dashboard. Once verified, you will be notified to apply for jobs.
+                  </span>
                 </p>
               </div>
             ) : null}
@@ -155,22 +158,20 @@ export default function JobSeekerWaitingPage() {
                 <p className="font-bold text-slate-800 dark:text-slate-200">{details.fullName}</p>
               </div>
               <div className="space-y-1">
-                <p className="text-slate-400 dark:text-slate-500 font-medium">Headline</p>
-                <p className="font-bold text-slate-800 dark:text-slate-200 truncate">{details.headline}</p>
-              </div>
-              <div className="space-y-1">
                 <p className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-2"><Linkedin size={14}/> LinkedIn</p>
                 <p className="font-bold text-slate-800 dark:text-slate-200 truncate">
                   <a href={details.linkedin} target="_blank" rel="noopener noreferrer" className="hover:text-emerald-500 flex items-center gap-1">View Profile <ExternalLink size={12}/></a>
                 </p>
               </div>
 
-              <div className="space-y-1">
-                <p className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-2"><Github size={14}/> GitHub</p>
-                <p className="font-bold text-slate-800 dark:text-slate-200 truncate">
-                  <a href={details.github} target="_blank" rel="noopener noreferrer" className="hover:text-emerald-500 flex items-center gap-1">Open Repo <ExternalLink size={12}/></a>
-                </p>
-              </div>
+              {details.github && (
+                <div className="space-y-1">
+                  <p className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-2"><Github size={14}/> GitHub</p>
+                  <p className="font-bold text-slate-800 dark:text-slate-200 truncate">
+                    <a href={details.github} target="_blank" rel="noopener noreferrer" className="hover:text-emerald-500 flex items-center gap-1">Open Repo <ExternalLink size={12}/></a>
+                  </p>
+                </div>
+              )}
 
               {details.portfolio && (
                 <div className="space-y-1">
@@ -181,19 +182,24 @@ export default function JobSeekerWaitingPage() {
                 </div>
               )}
               
-              <div className="space-y-1">
-                <p className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-2"><Briefcase size={14}/> Latest Role</p>
-                <p className="font-bold text-slate-800 dark:text-slate-200">{details.latestExperience?.title || 'Fresher'}</p>
-                {details.latestExperience?.company && (
-                  <p className="text-xs text-slate-500">{details.latestExperience.company}</p>
-                )}
-              </div>
-
-              {details.education && details.education.degree && (
+              {details.latestExperience?.isFresher ? (
                 <div className="space-y-1">
-                  <p className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-2"><GraduationCap size={14}/> Education</p>
-                  <p className="font-bold text-slate-800 dark:text-slate-200">{details.education.degree}</p>
-                  <p className="text-xs text-slate-500">{details.education.school} ({details.education.year})</p>
+                  <p className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-2"><GraduationCap size={14}/> Education (Fresher)</p>
+                  <p className="font-bold text-slate-800 dark:text-slate-200">{details.latestExperience?.title}</p>
+                  <p className="text-xs text-slate-500">{details.latestExperience?.company} (Graduation: {details.latestExperience?.duration || 'N/A'})</p>
+                </div>
+              ) : (
+                <div className="space-y-1">
+                  <p className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-2"><Briefcase size={14}/> Latest Experience</p>
+                  <p className="font-bold text-slate-800 dark:text-slate-200">{details.latestExperience?.title || 'Fresher'}</p>
+                  {details.latestExperience?.company && (
+                    <p className="text-xs text-slate-500">
+                      {details.latestExperience.company} • {details.latestExperience.employmentType}
+                      <span className="block text-[10px] text-slate-400 mt-0.5">
+                        {details.latestExperience.startDate} – {details.latestExperience.isCurrentlyWorking ? 'Present' : details.latestExperience.endDate}
+                      </span>
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -201,7 +207,18 @@ export default function JobSeekerWaitingPage() {
                 <div className="space-y-1">
                   <p className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-2"><Award size={14}/> Top Certification</p>
                   <p className="font-bold text-slate-800 dark:text-slate-200">{details.certification.title}</p>
-                  <p className="text-xs text-slate-500">{details.certification.issuer}</p>
+                  <p className="text-xs text-slate-500">
+                    Issued by: {details.certification.issuer}
+                    <span className="block text-[10px] text-slate-400 mt-0.5">
+                      Date: {details.certification.issueDate} – {details.certification.doesNotExpire ? 'Does not expire' : details.certification.expirationDate}
+                    </span>
+                    {details.certification.credentialId && (
+                      <span className="block text-[10px] text-slate-400">ID: {details.certification.credentialId}</span>
+                    )}
+                    {details.certification.credentialUrl && (
+                      <a href={details.certification.credentialUrl} target="_blank" rel="noopener noreferrer" className="text-[10px] text-emerald-600 font-bold hover:underline flex items-center gap-0.5 mt-0.5">Verify Link <ExternalLink size={10}/></a>
+                    )}
+                  </p>
                 </div>
               )}
             </div>

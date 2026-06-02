@@ -4,6 +4,7 @@ import { Button } from '../../Shared/Button';
 import { Badge } from '../../Shared/Badge';
 import { Building2, User as UserIcon, ShieldAlert, Shield, Search, Filter, MoreVertical, Ban, Trash2 } from 'lucide-react';
 import type { User } from '../../Shared/context/AuthContext';
+import { useToast } from '../../Shared/context/ToastContext';
 import { motion } from 'motion/react';
 
 interface AdminUserDirectoryProps {
@@ -13,6 +14,7 @@ interface AdminUserDirectoryProps {
 }
 
 export function AdminUserDirectory({ users, adminBlockUser, adminDeleteUser }: AdminUserDirectoryProps) {
+  const { success: showToastSuccess, error: showToastError } = useToast();
   const [filterMode, setFilterMode] = useState<'all' | 'hr' | 'jobseeker'>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -138,7 +140,14 @@ export function AdminUserDirectory({ users, adminBlockUser, adminDeleteUser }: A
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => adminBlockUser(u.id, !u.blocked)}
+                          onClick={async () => {
+                            try {
+                              await adminBlockUser(u.id, !u.blocked);
+                              showToastSuccess(u.blocked ? 'User account reinstated successfully!' : 'User account suspended successfully!');
+                            } catch (e) {
+                              showToastError('Failed to update suspension status.');
+                            }
+                          }}
                           className={u.blocked ? 'text-amber-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20' : 'text-slate-400 hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-900/20'}
                         >
                           <Ban size={16} />
@@ -150,8 +159,9 @@ export function AdminUserDirectory({ users, adminBlockUser, adminDeleteUser }: A
                             if (confirm(`Permanently delete user ${u.email}? This action cannot be undone.`)) {
                               try {
                                 await adminDeleteUser(u);
+                                showToastSuccess('User account permanently deleted.');
                               } catch(e) {
-                                alert('Failed to delete user');
+                                showToastError('Failed to delete user.');
                               }
                             }
                           }}

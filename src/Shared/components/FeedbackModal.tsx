@@ -4,6 +4,7 @@ import { Star, Send, X, Sparkles, Heart, MessageSquare, ThumbsUp } from 'lucide-
 import { Button } from '../Button';
 import { cn } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 
 interface FeedbackModalProps {
   isOpen: boolean;
@@ -19,6 +20,7 @@ const FEEDBACK_TAGS = {
 
 export function FeedbackModal({ isOpen, onClose, type, userName }: FeedbackModalProps) {
   const { addReview, user } = useAuth();
+  const { error: showToastError } = useToast();
   const [rating, setRating] = useState(0);
   const [hoverRating, setHoverRating] = useState(0);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
@@ -57,7 +59,7 @@ export function FeedbackModal({ isOpen, onClose, type, userName }: FeedbackModal
         }, 500);
       }, 2500);
     } catch (err) {
-      alert('Failed to submit feedback. Please try again.');
+      showToastError('Failed to submit feedback. Please try again.');
     }
   };
 

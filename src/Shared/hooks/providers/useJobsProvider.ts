@@ -31,7 +31,10 @@ const cleanData = (data: any) => {
   return clean;
 };
 
+import { useToast } from '../../context/ToastContext';
+
 export function useJobsProvider(user: User | null) {
+  const { success: showToastSuccess } = useToast();
   const [jobs, setJobs] = useState<Job[]>([]);
 
   useEffect(() => {
@@ -66,7 +69,7 @@ export function useJobsProvider(user: User | null) {
   }, [user?.id, user?.role]);
 
   const addJob = async (jobData: any) => {
-    if (user && user.role === 'hr' && user.verificationStatus === 'approved') {
+    if (user && user.role === 'hr') {
       try {
         const normalizedJobData = {
           ...jobData,
@@ -77,24 +80,55 @@ export function useJobsProvider(user: User | null) {
             : jobData.salaryMin ? `${jobData.salaryCurrency === 'INR (₹)' ? '₹' : jobData.salaryCurrency} ${jobData.salaryMin}+` : 'Negotiable'),
         };
 
+        const isApproved = user.verificationStatus === 'approved';
+
         const newJob = {
           ...normalizedJobData,
           companyId: user.id,
           companyName: normalizedJobData.companyName || user.companyDetails?.companyName || 'Unknown Company',
           postedAt: Timestamp.now(),
-          status: 'open',
+          status: isApproved ? 'open' : 'draft',
           applicantsCount: 0,
-          isVerified: true,
+          isVerified: isApproved,
         };
         await addDoc(collection(db, 'users', user.id, 'jobs'), cleanData(newJob));
+
+        if (newJob.status === 'open') {
+          try {
+            const usersQuery = query(collection(db, 'users'), where('role', '==', 'jobseeker'));
+            const usersSnap = await getDocs(usersQuery);
+            const jobSkills = newJob.skills || [];
+            
+            usersSnap.docs.forEach(async (candidateDoc) => {
+              const candidateData = candidateDoc.data();
+              const candidateSkills = candidateData.resume?.skills || [];
+              
+              const isMatch = jobSkills.length === 0 || jobSkills.some((skill: string) => 
+                candidateSkills.some((cSkill: string) => cSkill.toLowerCase().includes(skill.toLowerCase()))
+              );
+              
+              if (isMatch) {
+                await addDoc(collection(db, 'users', candidateDoc.id, 'notifications'), {
+                  title: 'New Matching Job Posted!',
+                  message: `${newJob.companyName} is hiring for ${newJob.title}. Matches your profile!`,
+                  type: 'application',
+                  read: false,
+                  timestamp: Timestamp.now(),
+                  link: '/jobs'
+                });
+              }
+            });
+          } catch (notifErr) {
+            console.error('Failed to send job alerts to candidates:', notifErr);
+          }
+        }
       } catch (error) {
         console.error('Error detail in addJob:', error);
         throw error;
       }
     } else {
-      console.warn('addJob skipped: user not approved or not HR', {
-        role: user?.role,
-        status: user?.verificationStatus
+      console.warn('addJob skipped: user not HR', {
+        role: user?.role
       });
     }
   };
@@ -152,7 +186,7 @@ export function useJobsProvider(user: User | null) {
           reason,
           timestamp: Timestamp.now()
         });
-        alert('Job reported successfully. Our team will review it.');
+        showToastSuccess('Job reported successfully. Our team will review it.');
       } catch (error) {
         console.error('Error reporting job:', error);
       }

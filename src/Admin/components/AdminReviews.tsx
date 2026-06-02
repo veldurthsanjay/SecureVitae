@@ -3,6 +3,7 @@ import { MessageSquare, Star, Trash2, User, Building2, Search, Filter } from 'lu
 import { Card } from '../../Shared/Card';
 import { Button } from '../../Shared/Button';
 import { cn } from '../../Shared/lib/utils';
+import { useToast } from '../../Shared/context/ToastContext';
 import { motion, AnimatePresence } from 'motion/react';
 
 interface AdminReviewsProps {
@@ -11,6 +12,7 @@ interface AdminReviewsProps {
 }
 
 export function AdminReviews({ reviews, deleteReview }: AdminReviewsProps) {
+  const { success: showToastSuccess, error: showToastError } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState<string>('all');
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
@@ -21,8 +23,9 @@ export function AdminReviews({ reviews, deleteReview }: AdminReviewsProps) {
     setIsDeleting(id);
     try {
       await deleteReview(id);
+      showToastSuccess("Review deleted successfully.");
     } catch (err) {
-      alert("Failed to delete review.");
+      showToastError("Failed to delete review.");
     } finally {
       setIsDeleting(null);
     }

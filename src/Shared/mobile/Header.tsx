@@ -14,9 +14,11 @@ interface HeaderProps {
 }
 
 export function Header({ onAdd, onOpenMessages, onOpenNotifications, activeTab, setActiveTab }: HeaderProps) {
-  const { user } = useAuth();
+  const { user, notifications } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+
+  const unreadNotificationsCount = notifications ? notifications.filter(n => !n.read).length : 0;
 
   return (
     <header className="h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 flex items-center justify-between sticky top-0 z-30 shadow-sm transition-colors duration-200">
@@ -58,7 +60,11 @@ export function Header({ onAdd, onOpenMessages, onOpenNotifications, activeTab, 
           className="p-2 text-slate-400 dark:text-slate-500 hover:text-emerald-600 transition-colors relative"
         >
           <Bell size={20} />
-          <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-white dark:border-slate-900"></span>
+          {unreadNotificationsCount > 0 && (
+            <span className="absolute top-1 right-1 min-w-[14px] h-3.5 bg-red-500 rounded-full text-[8px] font-bold text-white flex items-center justify-center px-0.5 border border-white dark:border-slate-900">
+              {unreadNotificationsCount}
+            </span>
+          )}
         </button>
         
       </div>

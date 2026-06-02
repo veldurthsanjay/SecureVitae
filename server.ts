@@ -2,9 +2,15 @@ import express from "express";
 import { createServer as createViteServer } from "vite";
 import { WebSocketServer, WebSocket } from "ws";
 import { createServer } from "http";
+import dotenv from "dotenv";
+
+// Load environment variables from .env.local
+dotenv.config({ path: ".env.local" });
 
 async function startServer() {
   const app = express();
+  app.use(express.json()); // Enable JSON parsing for body payloads
+  
   const server = createServer(app);
   const wss = new WebSocketServer({ server });
   const PORT = 3000;
@@ -85,6 +91,43 @@ async function startServer() {
     res.json({ status: "ok" });
   });
 
+  app.post("/api/send-email", async (req, res) => {
+    const { to, subject, html } = req.body;
+    const apiKey = process.env.VITE_RESEND_API_KEY;
+
+    if (!apiKey) {
+      console.error("[Resend] API key not found in process.env");
+      return res.status(500).json({ error: "Resend API key not configured on server" });
+    }
+
+    try {
+      const response = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from: "SecureVitae <noreply@securevitae.in>",
+          to: [to],
+          subject: subject,
+          html: html,
+        }),
+      });
+
+      const responseData = await response.json();
+      if (!response.ok) {
+        console.error("[Resend] Error response from API:", responseData);
+        return res.status(response.status).json(responseData);
+      }
+
+      res.json({ success: true, data: responseData });
+    } catch (err: any) {
+      console.error("[Resend] System exception:", err);
+      res.status(500).json({ error: err.message || "Failed to send email" });
+    }
+  });
+
   // Vite middleware for development
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
@@ -95,6 +138,7 @@ async function startServer() {
   } else {
     app.use(express.static("dist"));
   }
+
 
   server.listen(PORT, "localhost", () => {
     console.log(`Server running on http://localhost:${PORT}`);

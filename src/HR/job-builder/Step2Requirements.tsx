@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'motion/react';
 import { Trash2, GraduationCap, Sparkles, Check, Clock, Users, Globe, Calendar } from 'lucide-react';
 import { cn } from '../../Shared/lib/utils';
 import { StepProps } from './types';
@@ -28,7 +29,13 @@ export const Step2Requirements: React.FC<StepProps> = ({ formData, handleInputCh
         <div className="relative">
           <div className="flex flex-wrap gap-2 p-3 bg-white dark:bg-slate-900 border-2 border-slate-100 dark:border-slate-800 rounded-2xl min-h-[80px] shadow-inner focus-within:border-emerald-500 transition-all">
             {formData.requiredSkills.map((skill, i) => (
-              <span key={i} className="px-2.5 py-1 bg-emerald-50 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 text-[11px] font-bold rounded-lg flex items-center gap-1.5 border border-emerald-100 dark:border-emerald-800/50 animate-in zoom-in-95 duration-200">
+              <motion.span 
+                key={i} 
+                initial={{ scale: 0.9, opacity: 0 }} 
+                animate={{ scale: 1, opacity: 1 }} 
+                whileHover={{ scale: 1.05 }}
+                className="px-2.5 py-1 bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950/40 dark:to-teal-950/40 text-emerald-700 dark:text-emerald-400 text-[11px] font-bold rounded-lg flex items-center gap-1.5 border border-emerald-100 dark:border-emerald-800/50 shadow-sm"
+              >
                 {skill}
                 <button 
                   onClick={() => handleInputChange('requiredSkills', formData.requiredSkills.filter((_, idx) => idx !== i))}
@@ -36,7 +43,7 @@ export const Step2Requirements: React.FC<StepProps> = ({ formData, handleInputCh
                 >
                   <Trash2 size={10} />
                 </button>
-              </span>
+              </motion.span>
             ))}
             <input
               value={skillInput}
@@ -61,7 +68,11 @@ export const Step2Requirements: React.FC<StepProps> = ({ formData, handleInputCh
           </div>
 
           {showSkillSugs && filteredSkills.length > 0 && (
-            <div className="absolute left-0 right-0 top-full mt-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl z-50 overflow-hidden max-h-[240px] overflow-y-auto">
+            <motion.div
+              initial={{ opacity: 0, y: -8, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              className="absolute left-0 right-0 top-full mt-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl z-50 overflow-hidden max-h-[240px] overflow-y-auto"
+            >
               {filteredSkills.map(skill => (
                 <button
                   key={skill}
@@ -75,7 +86,7 @@ export const Step2Requirements: React.FC<StepProps> = ({ formData, handleInputCh
                   {skill}
                 </button>
               ))}
-            </div>
+            </motion.div>
           )}
         </div>
       </div>
@@ -88,7 +99,7 @@ export const Step2Requirements: React.FC<StepProps> = ({ formData, handleInputCh
         
         <div className="flex flex-wrap gap-2 p-3 bg-white dark:bg-slate-900 border-2 border-slate-100 dark:border-slate-800 rounded-2xl min-h-[60px] shadow-inner transition-all">
           {formData.education.map((edu, i) => (
-            <span key={i} className="px-2.5 py-1 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-bold rounded-lg flex items-center gap-1.5 border border-slate-200 dark:border-slate-700 animate-in zoom-in-95 duration-200">
+            <span key={i} className="px-2.5 py-1 bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950/40 dark:to-teal-950/40 text-emerald-700 dark:text-emerald-400 text-[11px] font-bold rounded-lg flex items-center gap-1.5 border border-emerald-100 dark:border-emerald-800/50 shadow-sm animate-in zoom-in-95 duration-200">
               {edu}
               <button 
                 onClick={() => handleInputChange('education', formData.education.filter((_, idx) => idx !== i))}
@@ -165,32 +176,35 @@ export const Step2Requirements: React.FC<StepProps> = ({ formData, handleInputCh
           Target Graduation Batches (Optional)
         </label>
         
-        <div className="flex flex-wrap gap-2.5 p-4 bg-white dark:bg-slate-900 border-2 border-slate-100 dark:border-slate-800 rounded-2xl shadow-inner transition-all">
-          {['2023', '2024', '2025', '2026', '2027', '2028'].map(year => {
-            const isSelected = (formData.targetGraduationYears || []).includes(year);
-            return (
-              <button
-                key={year}
-                type="button"
-                onClick={() => {
-                  const currentYears = formData.targetGraduationYears || [];
-                  const newYears = isSelected
-                    ? currentYears.filter(y => y !== year)
-                    : [...currentYears, year];
-                  handleInputChange('targetGraduationYears', newYears);
-                }}
-                className={cn(
-                  "px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 border shadow-sm",
-                  isSelected
-                    ? "bg-emerald-500 border-emerald-500 text-white hover:bg-emerald-600 shadow-emerald-500/20"
-                    : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-emerald-300 dark:hover:border-emerald-700 hover:bg-emerald-50/30"
-                )}
+        <div className="flex flex-wrap gap-2 p-3 bg-white dark:bg-slate-900 border-2 border-slate-100 dark:border-slate-800 rounded-2xl min-h-[60px] shadow-inner transition-all">
+          {(formData.targetGraduationYears || []).map((year, i) => (
+            <span key={i} className="px-2.5 py-1 bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950/40 dark:to-teal-950/40 text-emerald-700 dark:text-emerald-400 text-[11px] font-bold rounded-lg flex items-center gap-1.5 border border-emerald-100 dark:border-emerald-800/50 shadow-sm animate-in zoom-in-95 duration-200">
+              {year} Batch
+              <button 
+                onClick={() => handleInputChange('targetGraduationYears', formData.targetGraduationYears.filter((_, idx) => idx !== i))}
+                className="hover:text-red-500 transition-colors"
               >
-                {year} Batch
-                {isSelected && <Check size={12} />}
+                <Trash2 size={10} />
               </button>
-            );
-          })}
+            </span>
+          ))}
+
+          <select
+            onChange={e => {
+              const val = e.target.value;
+              const currentYears = formData.targetGraduationYears || [];
+              if (val && !currentYears.includes(val)) {
+                handleInputChange('targetGraduationYears', [...currentYears, val]);
+              }
+              e.target.value = '';
+            }}
+            className="bg-transparent outline-none text-sm flex-1 min-w-[200px] dark:text-slate-200 cursor-pointer font-bold text-slate-400"
+          >
+            <option value="" className="dark:bg-slate-900">+ Add Target Graduation Batch...</option>
+            {['2023', '2024', '2025', '2026', '2027', '2028', '2029'].map(year => (
+              <option key={year} value={year} className="dark:bg-slate-900">{year} Batch</option>
+            ))}
+          </select>
         </div>
         <p className="text-[10px] md:text-xs text-slate-400 dark:text-slate-500 font-medium leading-relaxed">
           Specify target graduation batches to filter applicants. If no batch is selected, the job will be open to all graduation years.

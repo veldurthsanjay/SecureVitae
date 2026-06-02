@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { collection, collectionGroup, onSnapshot, query, where, addDoc, updateDoc, doc } from 'firebase/firestore';
+import { collection, collectionGroup, onSnapshot, query, where, addDoc, updateDoc, doc, Timestamp } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import type { Interview } from '../../context/AuthContext';
 
@@ -62,12 +62,23 @@ export function useInterviewsProvider(user: any) {
           ...interviewData,
           status: 'scheduled'
         }));
+
+        // TRIGGER: Add real-time notification for the candidate
+        await addDoc(collection(db, 'users', interviewData.candidateId, 'notifications'), {
+          title: 'Interview Scheduled',
+          message: `An interview of round "${interviewData.type}" has been scheduled on ${new Date(interviewData.date).toLocaleDateString()} at ${interviewData.time}.`,
+          type: 'interview',
+          read: false,
+          timestamp: Timestamp.now(),
+          link: '/applications'
+        });
       } catch (error) {
         console.error('Error scheduling interview:', error);
         throw error;
       }
     }
   };
+
 
   const updateInterviewStatus = async (interviewId: string, updates: Partial<Interview>) => {
     if (user && user.role === 'hr') {

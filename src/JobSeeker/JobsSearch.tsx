@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { Search, Filter, Briefcase, MapPin, CheckCircle, Eye, PartyPopper, ShieldCheck, Bookmark, X, Brain, Sparkles, ChevronDown, Info, ArrowRight } from 'lucide-react';
 import { useAuth } from '../Shared/context/AuthContext';
+import { useToast } from '../Shared/context/ToastContext';
 import { Card } from '../Shared/Card';
 import { Button } from '../Shared/Button';
 import { Badge } from '../Shared/Badge';
@@ -264,6 +265,7 @@ function ExperienceSelector({ value, onChange, icon }: ExperienceSelectorProps) 
 
 export function JobsSearch() {
   const { jobs, user, applicants, toggleSaveJob } = useAuth();
+  const { warning: showToastWarning } = useToast();
   const [selectedJob, setSelectedJob] = useState<any>(null);
   const [applyingJob, setApplyingJob] = useState<any>(null);
   const [successJob, setSuccessJob] = useState<string>('');
@@ -384,18 +386,7 @@ export function JobsSearch() {
   const navigate = useNavigate();
 
   const handleApplyClick = (job: any) => {
-    if (!user) { alert('Please login to apply for jobs'); return; }
-    
-    if (user.verificationStatus === 'none') {
-      navigate('/jobseeker/verify');
-      return;
-    }
-    
-    if (user.verificationStatus === 'pending' || user.verificationStatus === 'rejected') {
-      navigate('/jobseeker/waiting');
-      return;
-    }
-
+    if (!user) { showToastWarning('Please login to apply for jobs'); return; }
     setApplyingJob(job);
   };
 
@@ -677,11 +668,7 @@ export function JobsSearch() {
                       className="w-full py-4 rounded-2xl font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-500/20 transition-all"
                       onClick={(e) => { 
                         e.stopPropagation(); 
-                        if (user?.verificationStatus === 'approved') {
-                          handleApplyClick(job);
-                        } else {
-                          navigate('/jobseeker/verify');
-                        }
+                        handleApplyClick(job);
                       }}
                     >
                       Apply Now

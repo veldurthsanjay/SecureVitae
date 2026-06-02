@@ -4,6 +4,7 @@ import { Button } from '../../Shared/Button';
 import { Badge } from '../../Shared/Badge';
 import { Briefcase, Users, Search, X, MapPin, Building2, Calendar } from 'lucide-react';
 import type { Job } from '../../Shared/context/AuthContext';
+import { useToast } from '../../Shared/context/ToastContext';
 import { motion } from 'motion/react';
 
 interface AdminJobRegistryProps {
@@ -12,6 +13,7 @@ interface AdminJobRegistryProps {
 }
 
 export function AdminJobRegistry({ jobs, deleteJob }: AdminJobRegistryProps) {
+  const { success: showToastSuccess, error: showToastError } = useToast();
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'open' | 'closed'>('all');
 
@@ -117,7 +119,8 @@ export function AdminJobRegistry({ jobs, deleteJob }: AdminJobRegistryProps) {
                       if (confirm(`Delete job "${job.title}"? This will officially permanently delete the job and all its linked applicant data.`)) {
                         try {
                           await deleteJob(job.id);
-                        } catch (e: any) { alert('Failed to delete job: ' + e.message); }
+                          showToastSuccess('Job terminated successfully.');
+                        } catch (e: any) { showToastError('Failed to delete job: ' + e.message); }
                       }
                     }}
                     className="h-8 px-3 text-xs uppercase font-bold text-red-600 bg-red-50 dark:text-red-400 dark:bg-red-900/20 hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors"
