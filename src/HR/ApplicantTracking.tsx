@@ -39,7 +39,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../Shared/context/AuthContext';
 import { useRealtime, RealtimeApplication } from '../Shared/context/RealtimeContext';
 import { db } from '../Shared/lib/firebase';
-import { doc, updateDoc } from 'firebase/firestore';
+import { doc, updateDoc, onSnapshot } from 'firebase/firestore';
+import type { User } from '../Shared/context/AuthContext';
 import { Card } from '../Shared/Card';
 import { Badge } from '../Shared/Badge';
 import { Button } from '../Shared/Button';
@@ -66,6 +67,28 @@ export function ApplicantTracking() {
   const [selectedJobId, setSelectedJobId] = useState<string>('');
   const [showJobDropdown, setShowJobDropdown] = useState(false);
   const selectedApplicant = applications.find(a => a.id === selectedApplicantId) || null;
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
+
+  useEffect(() => {
+    if (!selectedApplicant?.userId) {
+      setSelectedUser(null);
+      return;
+    }
+
+    const userRef = doc(db, 'users', selectedApplicant.userId);
+    const unsubscribe = onSnapshot(userRef, (docSnap) => {
+      if (docSnap.exists()) {
+        setSelectedUser({ ...docSnap.data(), id: docSnap.id } as User);
+      } else {
+        setSelectedUser(null);
+      }
+    }, (error) => {
+      console.error('Error listening to applicant user document:', error);
+      setSelectedUser(null);
+    });
+
+    return () => unsubscribe();
+  }, [selectedApplicant?.userId]);
 
   const handleSelectApplicant = (id: string) => {
     setSelectedApplicantId(id);
@@ -177,12 +200,36 @@ export function ApplicantTracking() {
 
     try {
       if (url && url.startsWith('data:')) {
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = filename;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+        try {
+          const parts = url.split(',');
+          const mimeMatch = parts[0].match(/:(.*?);/);
+          const mimeType = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
+          const b64Data = parts[1];
+          const byteCharacters = atob(b64Data);
+          const byteNumbers = new Array(byteCharacters.length);
+          for (let i = 0; i < byteCharacters.length; i++) {
+            byteNumbers[i] = byteCharacters.charCodeAt(i);
+          }
+          const byteArray = new Uint8Array(byteNumbers);
+          const blob = new Blob([byteArray], { type: mimeType });
+          const blobUrl = window.URL.createObjectURL(blob);
+          
+          const link = document.createElement('a');
+          link.href = blobUrl;
+          link.download = filename;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          window.URL.revokeObjectURL(blobUrl);
+        } catch (downloadErr) {
+          console.error("Base64 blob download failed, falling back to direct data URL", downloadErr);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = filename;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+        }
       } else if (url) {
         const response = await fetch(url);
         const blob = await response.blob();
@@ -265,6 +312,65 @@ export function ApplicantTracking() {
   const suggestedCandidates = (activeJob && allUsers)
     ? getCandidateMatches(activeJob, allUsers).filter(m => !applications.some(a => a.userId === m.user.id && a.jobId === activeJob.id))
     : [];
+
+  // Helper to format years of experience safely
+  const formatYearsOfExp = (val: string | null | undefined): string => {
+    if (!val) return 'Not provided';
+    const clean = val.trim();
+    if (clean === 'One year Present') return '1 Year';
+    if (clean.toLowerCase().includes('present')) {
+      const match = clean.match(/(\d+)\s*years?/i);
+      if (match) return `${match[1]} Years`;
+      const matchOne = clean.match(/one\s*year/i);
+      if (matchOne) return '1 Year';
+      return '1 Year';
+    }
+    return clean;
+  };
+
+  // Helper to format CTC safely with currency symbol and LPA suffix
+  const formatCTC = (val: string | number | undefined | null): string => {
+    if (val === undefined || val === null || val === '' || String(val).toUpperCase() === 'N/A') return 'Not Specified';
+    const num = Number(val);
+    if (isNaN(num) || num <= 0) return String(val);
+    if (num >= 50000) {
+      const lpa = num / 100000;
+      return `₹${Number(lpa.toFixed(1))} LPA`;
+    }
+    return `₹${num} LPA`;
+  };
+
+  // Safe Profile Values with Fallbacks
+  const nameValue = selectedUser?.name || selectedApplicant?.name || '';
+  const emailValue = selectedUser?.email || selectedApplicant?.email || '';
+  const phoneValue = selectedUser?.phone || selectedApplicant?.phone || 'N/A';
+  const locationValue = selectedUser?.location || selectedApplicant?.location || 'Not Specified';
+  const titleValue = selectedUser?.headline || selectedApplicant?.currentTitle || 'Professional';
+  const linkedinValue = selectedUser?.linkedin || selectedUser?.linkedinUrl || selectedApplicant?.linkedinUrl || '';
+  const portfolioValue = selectedUser?.portfolio || selectedUser?.portfolioUrl || selectedApplicant?.portfolioUrl || '';
+  const noticePeriodValue = selectedUser?.noticePeriod || selectedApplicant?.noticePeriod || 'Immediate';
+  
+  // Current CTC parsing
+  const rawCurrentSalary = selectedUser?.currentSalary !== undefined ? selectedUser.currentSalary : selectedApplicant?.currentSalary;
+  const currentSalaryValue = formatCTC(rawCurrentSalary);
+
+  // Expected CTC parsing
+  const rawExpectedSalary = selectedUser?.expectedSalary !== undefined ? selectedUser.expectedSalary : selectedApplicant?.expectedSalary;
+  const expectedSalaryValue = formatCTC(rawExpectedSalary);
+
+  const workModeValue = selectedUser?.workModePreference || selectedUser?.preferredWorkMode || selectedApplicant?.workModePreference || 'Remote';
+  const languagesValue = selectedUser?.languageProficiency || selectedApplicant?.languageProficiency || 'Not Specified';
+
+  // Resume and professional history fallbacks
+  const resumeFileNameValue = selectedUser?.resume?.resumeFileName || selectedApplicant?.resumeFileName || '';
+  const resumeUrlValue = selectedUser?.resume?.resumeUrl || selectedUser?.resume?.resumeBase64 || selectedApplicant?.resumeUrl || selectedApplicant?.resume?.resumeBase64 || '';
+  const skillsValue = selectedUser?.resume?.skills || selectedApplicant?.skills || [];
+  const experienceValue = selectedUser?.resume?.experience || selectedApplicant?.experience || [];
+  const educationValue = selectedUser?.resume?.education || selectedApplicant?.education || [];
+  const projectsValue = selectedUser?.resume?.projects || selectedApplicant?.projects || [];
+  const certificationsValue = selectedUser?.resume?.certifications || selectedApplicant?.certifications || [];
+  
+  const yearsOfExpValue = formatYearsOfExp(selectedApplicant?.yearsOfExperience || selectedUser?.resume?.experience?.[0]?.period || selectedUser?.seekerVerificationDetails?.latestExperience?.duration);
 
   return (
     <div className="space-y-6">
@@ -505,15 +611,15 @@ export function ApplicantTracking() {
               {/* Mobile handle */}
               <div className="md:hidden w-12 h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full mx-auto mt-4 mb-2" onClick={() => setSelectedApplicantId(null)} />
 
-              <div className="p-4 sm:p-6 md:p-8">
-                <div className="flex justify-between items-start mb-6 md:mb-10">
-                  <div className="flex flex-col md:flex-row gap-4 md:gap-6">
+               <div className="p-4 sm:p-6 md:p-8">
+                 <div className="flex justify-between items-start mb-6 md:mb-10">
+                   <div className="flex flex-col md:flex-row gap-4 md:gap-6">
                     <div className="w-16 h-16 md:w-20 md:h-20 rounded-xl md:rounded-2xl bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 text-2xl md:text-3xl font-bold">
-                      {selectedApplicant.name?.[0] || '?'}
+                      {nameValue?.[0] || '?'}
                     </div>
                     <div>
                       <div className="flex items-center gap-3">
-                        <h2 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white flex-shrink-0">{selectedApplicant.name}</h2>
+                        <h2 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white flex-shrink-0">{nameValue}</h2>
                         {(selectedApplicant.status === 'applied' || selectedApplicant.status === 'viewed') && (
                           <Badge icon={null} className="bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border-emerald-100 dark:border-emerald-800 text-[10px] md:text-xs whitespace-nowrap">
                             {selectedApplicant.matchScore}% Match
@@ -521,23 +627,22 @@ export function ApplicantTracking() {
                         )}
                       </div>
                       <div className="flex flex-wrap items-center gap-3 mt-1">
-                        <p className="text-slate-500 dark:text-slate-400 font-medium text-sm md:text-base">{selectedApplicant.email}</p>
+                        <p className="text-slate-500 dark:text-slate-400 font-medium text-sm md:text-base">{emailValue}</p>
                         <Badge className="bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 border-emerald-100 dark:border-emerald-800/50 px-2 py-0.5 text-[10px] flex items-center gap-1.5 whitespace-nowrap">
-                          {/* <BadgeCheck size={14} className="text-emerald-500" /> */}
                           Verified Candidate
                         </Badge>
                       </div>
-                      {selectedApplicant.currentTitle && (
+                      {titleValue && (
                         <p className="text-emerald-600 dark:text-emerald-400 font-bold text-sm mt-1 flex items-center gap-1.5">
                           <Briefcase size={14} />
-                          {selectedApplicant.currentTitle}
+                          {titleValue}
                         </p>
                       )}
 
                       <div className="flex items-center gap-4 mt-4">
                         <div className="flex flex-wrap gap-4 md:gap-6">
-                          {selectedApplicant.linkedinUrl && (
-                            <a href={selectedApplicant.linkedinUrl.startsWith('http') ? selectedApplicant.linkedinUrl : `https://${selectedApplicant.linkedinUrl}`}
+                          {linkedinValue && (
+                            <a href={linkedinValue.startsWith('http') ? linkedinValue : `https://${linkedinValue}`}
                               target="_blank" rel="noreferrer"
                               className="text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors flex items-center gap-1.5 font-medium text-sm"
                               title="LinkedIn Profile">
@@ -545,8 +650,8 @@ export function ApplicantTracking() {
                               <span>LinkedIn</span>
                             </a>
                           )}
-                          {selectedApplicant.portfolioUrl && (
-                            <a href={selectedApplicant.portfolioUrl.startsWith('http') ? selectedApplicant.portfolioUrl : `https://${selectedApplicant.portfolioUrl}`}
+                          {portfolioValue && (
+                            <a href={portfolioValue.startsWith('http') ? portfolioValue : `https://${portfolioValue}`}
                               target="_blank" rel="noreferrer"
                               className="text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors flex items-center gap-1.5 font-medium text-sm"
                               title="Portfolio / GitHub">
@@ -554,7 +659,7 @@ export function ApplicantTracking() {
                               <span>Portfolio</span>
                             </a>
                           )}
-                          <a href={`mailto:${selectedApplicant.email}`} className="text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors flex items-center gap-1.5 font-medium text-sm">
+                          <a href={`mailto:${emailValue}`} className="text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors flex items-center gap-1.5 font-medium text-sm">
                             <Mail size={18} />
                             <span>Email</span>
                           </a>
@@ -674,31 +779,31 @@ export function ApplicantTracking() {
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4 mb-8 md:mb-10">
                   <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800/50">
                     <p className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-1">Total Exp</p>
-                    <p className="font-bold text-slate-900 dark:text-white text-xs md:text-sm">{selectedApplicant.yearsOfExperience || 'Not provided'}</p>
+                    <p className="font-bold text-slate-900 dark:text-white text-xs md:text-sm">{yearsOfExpValue}</p>
                   </div>
                   <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800/50">
                     <p className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-1">Notice Period</p>
-                    <p className="font-bold text-slate-900 dark:text-white text-xs md:text-sm">{selectedApplicant.noticePeriod || 'Immediate'}</p>
+                    <p className="font-bold text-slate-900 dark:text-white text-xs md:text-sm">{noticePeriodValue}</p>
                   </div>
                   <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800/50">
                     <p className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-1">Current CTC</p>
                     <p className="font-bold text-slate-900 dark:text-white text-xs md:text-sm">
-                      {selectedApplicant.currentSalary ? (Math.round(Number(selectedApplicant.currentSalary)) || selectedApplicant.currentSalary) : 'N/A'}
+                      {currentSalaryValue}
                     </p>
                   </div>
                   <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800/50">
                     <p className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-1">Expected CTC</p>
                     <p className="font-bold text-emerald-600 dark:text-emerald-400 text-xs md:text-sm">
-                      {selectedApplicant.expectedSalary ? (Math.round(Number(selectedApplicant.expectedSalary)) || selectedApplicant.expectedSalary) : 'N/A'}
+                      {expectedSalaryValue}
                     </p>
                   </div>
                   <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800/50">
                     <p className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-1">Work Mode</p>
-                    <p className="font-bold text-indigo-600 dark:text-indigo-400 text-xs md:text-sm">{selectedApplicant.workModePreference || 'Remote'}</p>
+                    <p className="font-bold text-indigo-600 dark:text-indigo-400 text-xs md:text-sm">{workModeValue}</p>
                   </div>
                   <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800/50">
                     <p className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-1">Languages</p>
-                    <p className="font-bold text-slate-900 dark:text-white text-xs md:text-sm">{selectedApplicant.languageProficiency || 'Not Specified'}</p>
+                    <p className="font-bold text-slate-900 dark:text-white text-xs md:text-sm">{languagesValue}</p>
                   </div>
                   <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800/50">
                     <p className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-1">Applied Date</p>
@@ -713,7 +818,7 @@ export function ApplicantTracking() {
                   </div>
                   <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800/50">
                     <p className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-1">Location</p>
-                    <p className="font-bold text-slate-900 dark:text-white text-xs md:text-sm">{selectedApplicant.location || 'Not Specified'}</p>
+                    <p className="font-bold text-slate-900 dark:text-white text-xs md:text-sm">{locationValue}</p>
                   </div>
                 </div>
 
@@ -725,8 +830,8 @@ export function ApplicantTracking() {
                       Skills & Expertise
                     </h3>
                     <div className="flex flex-wrap gap-2">
-                      {selectedApplicant.skills && selectedApplicant.skills.length > 0 ? (
-                        selectedApplicant.skills.map((skill: string, i: number) => (
+                      {skillsValue && skillsValue.length > 0 ? (
+                        skillsValue.map((skill: string, i: number) => (
                           <span key={i} className="px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold rounded-xl">
                             {skill}
                           </span>
@@ -737,14 +842,14 @@ export function ApplicantTracking() {
                     </div>
                   </section>
 
-                  {selectedApplicant.experience && selectedApplicant.experience.length > 0 && typeof selectedApplicant.experience !== 'string' && (
+                  {experienceValue && experienceValue.length > 0 && typeof experienceValue !== 'string' && (
                     <section>
                       <h3 className="text-base md:text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
                         <TrendingUp size={20} className="text-emerald-600" />
                         Employment History
                       </h3>
                       <div className="space-y-4">
-                        {selectedApplicant.experience.map((exp: any, i: number) => (
+                        {experienceValue.map((exp: any, i: number) => (
                           <div key={i} className="relative pl-6 pb-2 border-l-2 border-slate-100 dark:border-slate-800 last:border-0 last:pb-0">
                             <div className="absolute left-[-9px] top-0 w-4 h-4 rounded-full bg-white dark:bg-slate-900 border-2 border-emerald-500" />
                             <div className="flex flex-col md:flex-row md:justify-between items-start mb-1 gap-1">
@@ -784,32 +889,43 @@ export function ApplicantTracking() {
                     </section>
                   )}
 
-                  {selectedApplicant.education && selectedApplicant.education.length > 0 && (
+                  {educationValue && educationValue.length > 0 && (
                     <section>
                       <h3 className="text-base md:text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
                         <GraduationCap size={20} className="text-emerald-600" />
                         Education
                       </h3>
                       <div className="space-y-4">
-                        {selectedApplicant.education.map((edu: any, i: number) => (
-                          <div key={i} className="p-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 rounded-2xl">
-                            <h4 className="text-sm font-bold text-slate-900 dark:text-white">{edu.degree}</h4>
-                            <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400">{edu.school}</p>
-                            <p className="text-[10px] text-slate-400 mt-1">Class of {edu.year}</p>
+                        {educationValue.map((edu: any, i: number) => (
+                          <div key={i} className="relative pl-6 pb-2 border-l-2 border-slate-100 dark:border-slate-800 last:border-0 last:pb-0">
+                            <div className="absolute left-[-9px] top-0 w-4 h-4 rounded-full bg-white dark:bg-slate-900 border-2 border-emerald-500" />
+                            <div className="flex flex-col md:flex-row md:justify-between items-start mb-1 gap-1">
+                              <div>
+                                <h4 className="text-sm font-bold text-slate-900 dark:text-white">{edu.degree}</h4>
+                                <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400">{edu.school}</p>
+                              </div>
+                              <span className="text-[10px] font-bold text-slate-400 uppercase bg-slate-50 dark:bg-slate-800/50 px-2 py-1 rounded-lg text-right mt-1 md:mt-0 whitespace-nowrap">
+                                {edu.startDate && edu.completionDate
+                                  ? `${edu.startDate} - ${edu.completionDate}`
+                                  : edu.year
+                                  ? `Class of ${edu.year}`
+                                  : ''}
+                              </span>
+                            </div>
                           </div>
                         ))}
                       </div>
                     </section>
                   )}
 
-                  {selectedApplicant.projects && selectedApplicant.projects.length > 0 && typeof selectedApplicant.projects !== 'string' && (
+                  {projectsValue && projectsValue.length > 0 && typeof projectsValue !== 'string' && (
                     <section>
                       <h3 className="text-base md:text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
                         <Zap size={20} className="text-emerald-600" />
                         Key Projects
                       </h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {selectedApplicant.projects.map((proj: any, i: number) => (
+                        {projectsValue.map((proj: any, i: number) => (
                           <div key={i} className="p-5 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl shadow-sm">
                             <div className="flex justify-between items-start mb-2">
                               <h4 className="font-bold text-slate-800 dark:text-white text-sm">{proj.title}</h4>
@@ -835,14 +951,14 @@ export function ApplicantTracking() {
                     </section>
                   )}
 
-                  {selectedApplicant.certifications && selectedApplicant.certifications.length > 0 && typeof selectedApplicant.certifications !== 'string' && (
+                  {certificationsValue && certificationsValue.length > 0 && typeof certificationsValue !== 'string' && (
                     <section>
                       <h3 className="text-base md:text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
                         <Award size={20} className="text-emerald-600" />
                         Certifications
                       </h3>
                       <div className="space-y-3">
-                        {selectedApplicant.certifications.map((cert: any, i: number) => (
+                        {certificationsValue.map((cert: any, i: number) => (
                           <div key={i} className="flex items-center gap-4 p-4 bg-emerald-50/30 dark:bg-emerald-900/10 border border-emerald-100/50 dark:border-emerald-900/20 rounded-2xl">
                             <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 flex items-center justify-center text-emerald-600 shadow-sm">
                               <Award size={20} />
@@ -865,27 +981,27 @@ export function ApplicantTracking() {
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-700">
                         <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Resume File</p>
-                        {selectedApplicant.resumeFileName || selectedApplicant.resumeUrl ? (
+                        {resumeFileNameValue || resumeUrlValue ? (
                           <button
-                            onClick={(e) => handleDownloadResume(e, selectedApplicant)}
+                            onClick={(e) => handleDownloadResume(e, { ...selectedApplicant, resumeFileName: resumeFileNameValue, resumeUrl: resumeUrlValue })}
                             className="text-sm font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-2 cursor-pointer"
                           >
                             <Download size={14} />
-                            {selectedApplicant.resumeFileName || 'Download Resume'}
+                            {resumeFileNameValue || 'Download Resume'}
                           </button>
                         ) : (
                           <p className="text-sm font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2 opacity-60">
                             <FileText size={14} className="text-slate-400" />
-                            {selectedApplicant.resumeFileName || 'No resume link provided'}
+                            No resume link provided
                           </p>
                         )}
                       </div>
                       <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-700">
                         <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Phone</p>
-                        {selectedApplicant.phone ? (
-                          <a href={`tel:${selectedApplicant.phone}`} className="text-sm font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-2 transition-colors">
+                        {phoneValue && phoneValue !== 'N/A' ? (
+                          <a href={`tel:${phoneValue}`} className="text-sm font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-2 transition-colors">
                             <Phone size={14} />
-                            {selectedApplicant.phone}
+                            {phoneValue}
                           </a>
                         ) : (
                           <p className="text-sm font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2 opacity-60">
@@ -898,7 +1014,7 @@ export function ApplicantTracking() {
                         <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Location</p>
                         <p className="text-sm font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2">
                           <MapPin size={14} className="text-emerald-600" />
-                          {selectedApplicant.location || 'Remote'}
+                          {locationValue}
                         </p>
                       </div>
                     </div>

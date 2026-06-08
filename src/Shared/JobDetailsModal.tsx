@@ -8,6 +8,7 @@ import { ContentRenderer } from './ContentRenderer';
 import { useAuth } from './context/AuthContext';
 import { InterviewPrepModal } from './InterviewPrepModal';
 import { AIResumeMatcher } from './AIResumeMatcher';
+import { CompanyLogo } from './components/CompanyLogo';
 
 interface JobDetailsModalProps {
   job: any;
@@ -101,13 +102,13 @@ export function JobDetailsModal({
               <div className="p-4 sm:p-6 md:p-8 w-full">
                 <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 md:w-16 md:h-16 bg-white dark:bg-slate-800 rounded-xl flex items-center justify-center shadow-sm border border-slate-100 dark:border-slate-700 shrink-0 overflow-hidden">
-                    {displayCompanyLogo ? (
-                      <img src={displayCompanyLogo} alt="Logo" className="w-full h-full object-contain p-2" />
-                    ) : (
-                      <Building2 className="text-emerald-600" size={28} />
-                    )}
-                  </div>
+                  <CompanyLogo
+                    companyId={job.companyId}
+                    fallbackLogo={job.companyLogo}
+                    className="w-12 h-12 md:w-16 md:h-16 bg-white dark:bg-slate-800 rounded-xl flex items-center justify-center shadow-sm border border-slate-100 dark:border-slate-700 shrink-0 overflow-hidden"
+                    imageClassName="w-full h-full object-contain p-2"
+                    fallbackIcon={<Building2 className="text-emerald-600" size={28} />}
+                  />
                   <div>
                     <h2 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white">{job.title}</h2>
                     <p className="text-emerald-600 dark:text-emerald-400 font-bold mt-0.5">{displayCompanyName}</p>

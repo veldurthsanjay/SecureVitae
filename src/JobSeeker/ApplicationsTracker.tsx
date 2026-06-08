@@ -10,6 +10,7 @@ import { Badge } from '../Shared/Badge';
 import { cn } from '../Shared/lib/utils';
 import { useAuth } from '../Shared/context/AuthContext';
 import { Button } from '../Shared/Button';
+import { CompanyLogo } from '../Shared/components/CompanyLogo';
 
 // Status pipeline steps (rejected/offer are terminal states shown separately)
 const PIPELINE_STEPS = [
@@ -170,18 +171,18 @@ export function ApplicationsTracker() {
                         {/* Header */}
                         <div className="flex flex-col sm:flex-row items-start justify-between gap-4 mb-6">
                           <div className="flex items-start gap-4 flex-1 min-w-0">
-                            <div className={cn(
-                              "w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0 border overflow-hidden bg-white dark:bg-slate-900",
-                              isOffer ? "border-amber-200 dark:border-amber-800 shadow-md" :
-                                isRejected ? "border-red-100 dark:border-red-800" :
-                                  "border-slate-100 dark:border-slate-700 shadow-sm"
-                            )}>
-                              {job?.companyLogo ? (
-                                <img src={job.companyLogo} alt="Logo" className="w-full h-full object-contain p-2" />
-                              ) : (
-                                <Briefcase size={22} className={cn(isOffer ? "text-amber-600" : isRejected ? "text-red-400" : "text-emerald-600")} />
+                            <CompanyLogo
+                              companyId={job?.companyId || app?.hrId}
+                              fallbackLogo={job?.companyLogo || app?.companyLogo}
+                              className={cn(
+                                "w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0 border overflow-hidden bg-white dark:bg-slate-900",
+                                isOffer ? "border-amber-200 dark:border-amber-800 shadow-md" :
+                                  isRejected ? "border-red-100 dark:border-red-800" :
+                                    "border-slate-100 dark:border-slate-700 shadow-sm"
                               )}
-                            </div>
+                              imageClassName="w-full h-full object-contain p-2"
+                              fallbackIcon={<Briefcase size={22} className={cn(isOffer ? "text-amber-600" : isRejected ? "text-red-400" : "text-emerald-600")} />}
+                            />
                             <div className="min-w-0 flex-1">
                               <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white truncate">
                                 {job?.title || app.jobTitle || 'Position'}

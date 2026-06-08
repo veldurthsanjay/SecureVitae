@@ -260,8 +260,9 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
       });
 
       const response = await openai.chat.completions.create({
-        model: "google/gemini-2.0-flash-001",
-        messages: [{ role: "user", content: prompt }]
+        model: "google/gemini-2.5-flash",
+        messages: [{ role: "user", content: prompt }],
+        max_tokens: 1500
       });
 
       const content = response.choices[0].message.content || "";
@@ -320,8 +321,9 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
       Return ONLY a raw JSON array of objects, where each object has keys: type (string: "Yes/No", "Multiple Choice", "Short Answer"), text (string), options (array of strings, optional), isKnockout (boolean). Do not include markdown formatting like \`\`\`json.`;
 
       const response = await openai.chat.completions.create({
-        model: "google/gemini-2.0-flash-001",
-        messages: [{ role: "user", content: questionsPrompt }]
+        model: "google/gemini-2.5-flash",
+        messages: [{ role: "user", content: questionsPrompt }],
+        max_tokens: 1000
       });
 
       const content = response.choices[0].message.content || "";

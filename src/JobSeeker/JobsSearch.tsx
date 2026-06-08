@@ -12,6 +12,7 @@ import { JobDetailsModal } from '../Shared/JobDetailsModal';
 import { JobApplicationModal } from '../Shared/JobApplicationModal';
 import { extractFeatures, calculateCosineSimilarity } from '../Shared/lib/mlEngine';
 import { JobsFilter } from './components/JobsFilter';
+import { CompanyLogo } from '../Shared/components/CompanyLogo';
 import { LOCATIONS, ROLES } from '../Shared/data/searchData';
 
 // --- Helper Component: TagInput with Autocomplete ---
@@ -602,13 +603,13 @@ export function JobsSearch() {
 
                 <div className="flex justify-between items-start mb-8">
                   <div className="flex items-center gap-4">
-                    <div className="w-14 h-14 bg-slate-900 dark:bg-slate-800/80 rounded-2xl flex items-center justify-center shadow-inner group-hover:bg-slate-800 transition-colors shrink-0 overflow-hidden border border-slate-800 dark:border-slate-700">
-                      {job.companyLogo ? (
-                        <img src={job.companyLogo} alt="Logo" className="w-full h-full object-contain p-2" />
-                      ) : (
-                        <Briefcase className="text-emerald-500" size={28} />
-                      )}
-                    </div>
+                    <CompanyLogo
+                      companyId={job.companyId}
+                      fallbackLogo={job.companyLogo}
+                      className="w-14 h-14 bg-slate-900 dark:bg-slate-800/80 rounded-2xl flex items-center justify-center shadow-inner group-hover:bg-slate-800 transition-colors shrink-0 overflow-hidden border border-slate-800 dark:border-slate-700"
+                      imageClassName="w-full h-full object-contain p-2"
+                      fallbackIcon={<Briefcase className="text-emerald-500" size={28} />}
+                    />
                     <div className="flex flex-col gap-2 py-1 justify-center h-14">
                       <Badge 
                         icon={<CheckCircle size={12} className="shrink-0" />} 

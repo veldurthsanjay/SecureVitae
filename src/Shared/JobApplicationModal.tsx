@@ -3,11 +3,13 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   X, CheckCircle2, CheckCircle, ShieldX, Sparkles, FileText, MapPin, Zap, Briefcase,
   ChevronDown, Check, HelpCircle, TriangleAlert, Building2, ShieldCheck, Brain,
-  Globe, GraduationCap, Plus, Clock, Calendar, User, ChevronRight, UploadCloud, ArrowRight
+  Globe, GraduationCap, Plus, Clock, Calendar, User, ChevronRight, UploadCloud, ArrowRight,
+  Mail
 } from 'lucide-react';
 import { Badge } from './Badge';
 import { Button } from './Button';
 import { FeedbackModal } from './components/FeedbackModal';
+import { CompanyLogo } from './components/CompanyLogo';
 import { COMMON_SKILLS } from '../HR/job-builder/constants';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
@@ -712,7 +714,7 @@ function useApplyEngine(job: Job, user: any, applyForJob: any, updateProfile: an
         });
         const prompt = `Draft a very short (100 words), enthusiastic cover letter for ${name || 'the candidate'} applying as ${job.title} at ${job.companyName}. Mention their skills: ${skills.join(', ')}. Return only the letter directly.`;
         const response = await openai.chat.completions.create({
-          model: "google/gemini-2.0-flash-001",
+          model: "google/gemini-2.5-flash",
           messages: [{ role: "user", content: prompt }]
         });
         setCoverLetterText(response.choices[0].message.content || '');
@@ -809,7 +811,7 @@ function useApplyEngine(job: Job, user: any, applyForJob: any, updateProfile: an
           payload.preferredWorkMode = workModePreference;
         }
         if (!useProfileResume && customResumeName) {
-          payload.resume = { ...user?.resume, resumeFileName: customResumeName };
+          payload.resume = { ...user?.resume, resumeFileName: customResumeName, resumeBase64: customResumeBase64 };
           payload.hasResume = true;
         }
 
@@ -1041,17 +1043,28 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
   }, [user, navigate, onClose]);
 
   const engine = useApplyEngine(job, user, applyForJob, updateProfile, showToastError);
+  const hasProfileResume = !!user?.resume?.resumeFileName;
 
   // Ref for direct file upload on entry step
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Multi-step controller
-  const [step, setStep] = useState<'entry' | 'resume-upload' | 'flow' | 'eligibility-review'>('entry');
+  const [step, setStep] = useState<'entry' | 'resume-upload' | 'flow' | 'eligibility-review' | 'screening-pop'>('entry');
+
+  // Prevent background body from scrolling while modal is open
+  useEffect(() => {
+    const originalStyle = window.getComputedStyle(document.body).overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = originalStyle;
+    };
+  }, []);
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
     screening: true, // Default to first section (screening) open
   });
   const [isAiParsing, setIsAiParsing] = useState(false);
   const [showMatchBreakdown, setShowMatchBreakdown] = useState(false);
+  const [showMatchTooltip, setShowMatchTooltip] = useState(false);
 
   const toggleSection = (section: string) => {
     setOpenSections(prev => ({
@@ -1078,10 +1091,14 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
       }
       if (q.isKnockout && !(engine.answers[i] || '').trim()) {
         engine.setError(`Please answer the mandatory screening question: "${q.text}"`);
-        openSection('screening');
-        setTimeout(() => {
-          document.getElementById('accordion-screening')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }, 100);
+        if (step === 'flow') {
+          openSection('screening');
+          setTimeout(() => {
+            document.getElementById('accordion-screening')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 100);
+        } else {
+          setStep('screening-pop');
+        }
         return;
       }
     }
@@ -1089,59 +1106,73 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
     // 2. Check mandatory fields (Notice Period and CTCs)
     if (engine.isNoticeMissing) {
       engine.setError("Please select your Notice Period.");
-      openSection('salary');
-      setTimeout(() => {
-        document.getElementById('accordion-salary')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 100);
+      if (step === 'flow') {
+        openSection('salary');
+        setTimeout(() => {
+          document.getElementById('accordion-salary')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 100);
+      } else {
+        setStep('screening-pop');
+      }
       return;
     }
     if (engine.isSalaryMissing) {
       engine.setError("Please fill in your Current CTC and Expected CTC.");
-      openSection('salary');
-      setTimeout(() => {
-        document.getElementById('accordion-salary')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 100);
+      if (step === 'flow') {
+        openSection('salary');
+        setTimeout(() => {
+          document.getElementById('accordion-salary')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 100);
+      } else {
+        setStep('screening-pop');
+      }
       return;
     }
 
-    // 3. If there are mismatches, show eligibility review screen
-    if (engine.ineligibilityMismatches && engine.ineligibilityMismatches.length > 0) {
-      setStep('eligibility-review');
-    } else {
-      // 4. Otherwise, submit immediately
-      engine.handleApply();
-    }
+    // 3. Apply directly
+    engine.handleApply();
   };
 
   // Resume Upload Processing states
   const [parsingStep, setParsingStep] = useState<number>(0); // 0: Idle, 1: Parsing, 2: Extracting, 3: Syncing, 4: Done
 
-  // Scroll visibility for Header and Footer
+  // Context-aware button actions & styling based on profile readiness (No emoji stickers as requested)
+  const screeningQuestions = job.questions || [];
+  let buttonAction = onApplyClick;
+  let buttonColorClass = 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 shadow-xl shadow-emerald-600/15 dark:shadow-none text-white border-none relative overflow-hidden group/btn';
+
+  if (engine.completionRate < 60) {
+    buttonAction = () => setStep('flow');
+    buttonColorClass = 'bg-slate-900 text-white dark:bg-slate-950 border border-slate-800 shadow-sm';
+  }
+
+  // Scroll visibility for Footer
   const lastScrollY = useRef(0);
-  const [showHeaderFooter, setShowHeaderFooter] = useState(true);
+  const [showFooter, setShowFooter] = useState(true);
 
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const currentScrollY = e.currentTarget.scrollTop;
     const scrollHeight = e.currentTarget.scrollHeight;
     const clientHeight = e.currentTarget.clientHeight;
 
-    const isAtBottom = currentScrollY + clientHeight >= scrollHeight - 10;
     const isAtTop = currentScrollY <= 10;
+    const isAtBottom = currentScrollY + clientHeight >= scrollHeight - 10;
 
+    // Footer visibility: show when at top, bottom, or scrolling up
     if (isAtTop || isAtBottom) {
-      setShowHeaderFooter(true);
+      setShowFooter(true);
     } else if (Math.abs(currentScrollY - lastScrollY.current) > 10) {
       if (currentScrollY > lastScrollY.current) {
-        setShowHeaderFooter(false);
+        setShowFooter(false);
       } else {
-        setShowHeaderFooter(true);
+        setShowFooter(true);
       }
     }
     lastScrollY.current = currentScrollY;
   };
 
   useEffect(() => {
-    setShowHeaderFooter(true);
+    setShowFooter(true);
   }, [step]);
 
   // Global Verification Page redirect if not approved
@@ -1151,7 +1182,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
 
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={onClose} />
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="fixed inset-0 bg-slate-950/95 backdrop-blur-2xl" onClick={onClose} />
         <motion.div initial={{ scale: 0.95, opacity: 0, y: 20 }} animate={{ scale: 1, opacity: 1, y: 0 }} className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl p-8 sm:p-10 text-center border border-slate-200 dark:border-slate-800" onClick={e => e.stopPropagation()}>
           {isNone ? (
             <>
@@ -1221,7 +1252,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
   if (engine.knockedOut) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" />
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="fixed inset-0 bg-slate-950/95 backdrop-blur-2xl" />
         <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="relative w-full max-w-sm bg-white dark:bg-slate-900 rounded-3xl shadow-2xl p-8 text-center border border-slate-100 dark:border-slate-800" onClick={e => e.stopPropagation()}>
           <div className="w-16 h-16 rounded-2xl bg-red-50 dark:bg-red-900/20 flex items-center justify-center mx-auto mb-5">
             <ShieldX size={32} className="text-red-500" />
@@ -1239,7 +1270,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
   if (engine.success) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" />
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="fixed inset-0 bg-slate-950/95 backdrop-blur-2xl" />
         <motion.div initial={{ scale: 0.95, opacity: 0, y: 20 }} animate={{ scale: 1, opacity: 1, y: 0 }} className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-2xl p-8 text-center overflow-hidden border border-slate-100 dark:border-slate-850" onClick={e => e.stopPropagation()}>
           <div className="absolute top-0 left-0 w-full h-full pointer-events-none opacity-20 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-emerald-500 via-transparent to-transparent" />
 
@@ -1283,7 +1314,6 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
     }
 
     // Instantly transition to the flow screen
-    setStep('flow');
     setIsAiParsing(true);
     engine.setUseProfileResume(false);
     engine.setCustomResumeFile(file);
@@ -1404,7 +1434,7 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
             }
 
             const response = await openai.chat.completions.create({
-              model: "google/gemini-2.0-flash-001",
+              model: "google/gemini-2.5-flash",
               messages: [{ role: "user", content: contentPayload }] as any
             });
 
@@ -1451,10 +1481,12 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
     setStep('flow');
   };
 
+  const isMinimalStep = step === 'entry' || step === 'screening-pop';
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6">
       {/* Backdrop */}
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" />
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} className="fixed inset-0 bg-slate-950/95 backdrop-blur-2xl" />
 
       {/* Main modal container */}
       <motion.div
@@ -1462,109 +1494,467 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
         animate={{ scale: 1, opacity: 1, y: 0 }}
         exit={{ scale: 0.95, opacity: 0, y: 20 }}
         transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-        className="relative w-full max-w-5xl bg-slate-50 dark:bg-slate-950 rounded-3xl shadow-2xl overflow-hidden flex flex-col h-[90vh] border border-slate-200/50 dark:border-slate-800/50"
+        className={isMinimalStep
+          ? "relative w-full max-w-5xl bg-transparent rounded-3xl shadow-none overflow-visible flex flex-col h-auto border-none"
+          : "relative w-full max-w-5xl bg-slate-50 dark:bg-slate-950 rounded-3xl shadow-2xl overflow-hidden flex flex-col h-[95vh] sm:h-[90vh] border border-slate-200/50 dark:border-slate-800/50"
+        }
         onClick={e => e.stopPropagation()}
       >
-        {/* Dynamic header ribbon */}
-        <AnimatePresence initial={false}>
-          {showHeaderFooter && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.2, ease: 'easeInOut' }}
-              className="relative bg-white dark:bg-slate-900 border-b border-slate-250 dark:border-slate-800 shrink-0 overflow-hidden"
-            >
-              <div className="p-6">
-                <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-500 to-indigo-500" />
-                <button onClick={onClose} className="absolute top-5 right-5 p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors text-slate-500 dark:text-slate-400">
-                  <X size={16} />
-                </button>
-                <div className="flex items-center gap-1.5 mb-1.5">
-                  <Badge className="bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border-indigo-200 dark:border-indigo-500/20 px-2 py-0.5 mt-2">
-                    <Zap size={11} className="mr-1 inline" fill="currentColor" /> Smart Apply Flow
-                  </Badge>
-                </div>
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pr-6">
-                  <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white leading-tight tracking-tight">{job.title}</h2>
-                  <div className="flex items-center gap-3 text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400">
-                    <span className="flex items-center gap-1 text-slate-700 dark:text-slate-300"><Building2 size={14} /> {job.companyName}</span>
-                    {(job.location || job.city) && <span className="flex items-center gap-1"><MapPin size={14} /> {job.location || job.city}</span>}
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {/* Floating close button */}
+        {!isMinimalStep && (
+          <button
+            onClick={onClose}
+            className="absolute top-5 right-5 z-30 p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors text-slate-500 dark:text-slate-400 cursor-pointer bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm border border-slate-200/60 dark:border-slate-850 shadow-sm"
+          >
+            <X size={16} />
+          </button>
+        )}
 
         {/* Dynamic Body content based on step */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 custom-scrollbar" onScroll={handleScroll}>
+        <div className={`flex-1 overflow-y-auto ${step === 'flow' ? 'custom-scrollbar' : 'no-scrollbar'} p-3 sm:px-6 sm:py-4 pt-1 sm:pt-2`} onScroll={handleScroll}>
           <AnimatePresence mode="wait">
 
             {/* STEP 1: Entry Experience */}
+            {/* STEP 1: Entry Experience */}
+            {/* STEP 1: Entry Experience */}
             {step === 'entry' && (
+              (hasProfileResume || !!engine.customResumeFile) ? (
+                <motion.div
+                  key="instant-apply-screen"
+                  initial={{ opacity: 0, y: 15 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -15 }}
+                  transition={{ duration: 0.2 }}
+                  className="min-h-full flex flex-col items-center pt-10 sm:pt-16 pb-4 w-full"
+                >
+                  <div className="bg-gradient-to-br from-emerald-50/40 via-white to-teal-50/20 dark:from-emerald-950/10 dark:via-slate-900/60 dark:to-teal-950/10 border border-slate-200/60 dark:border-slate-800/80 rounded-[2rem] p-4 pb-10 sm:p-6 sm:pb-16 shadow-2xl w-full max-w-sm text-center relative overflow-hidden group mt-4 sm:mt-6 mb-auto z-10">
+                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-500" />
+                    
+                    {/* Floating close button directly on the card */}
+                    <button
+                      onClick={onClose}
+                      className="absolute top-4 right-4 p-1.5 hover:bg-white hover:text-slate-950 dark:hover:bg-white dark:hover:text-slate-950 rounded-full transition-colors text-slate-400 hover:text-slate-600 cursor-pointer bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm border border-slate-200/60 dark:border-slate-855 shadow-sm z-20"
+                    >
+                      <X size={12} />
+                    </button>
+                    
+                    {/* Centered Job Header inside Card */}
+                    <div className="mb-5 border-b border-slate-100 dark:border-slate-800/80 pb-3 mt-1 flex items-center gap-3">
+                      <CompanyLogo
+                        companyId={job.companyId}
+                        className="w-10 h-10 bg-slate-50 dark:bg-slate-800/50 rounded-xl flex items-center justify-center border border-slate-100 dark:border-slate-750 shrink-0 overflow-hidden"
+                        imageClassName="w-full h-full object-contain p-1.5"
+                        fallbackIcon={<Building2 className="text-emerald-600" size={20} />}
+                      />
+                      <div className="min-w-0 text-left">
+                        <h2 className="text-sm font-black text-slate-900 dark:text-white leading-tight truncate">{job.title}</h2>
+                        <p className="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mt-0.5 truncate">
+                          {job.companyName} • {job.location || job.city}
+                        </p>
+                      </div>
+                    </div>
+                    
+                    {isAiParsing ? (
+                      <div className="flex flex-col items-center justify-center py-12">
+                        <div className="w-12 h-12 rounded-full border-4 border-emerald-500/20 border-t-emerald-600 animate-spin mb-4" />
+                        <h4 className="text-xs font-black text-slate-850 dark:text-white uppercase tracking-wider">AI Refining Profile</h4>
+                        <p className="text-[10px] font-semibold text-slate-405 dark:text-slate-500 mt-1 max-w-[200px] leading-relaxed">
+                          Please wait while we parse your details and match requirements.
+                        </p>
+                      </div>
+                    ) : (
+                      <>
+                        {/* Rotating Match score progress gauge */}
+                        <div className="relative w-20 h-20 mx-auto mb-4 flex items-center justify-center">
+                          <motion.div
+                            animate={{ rotate: 360 }}
+                            transition={{ repeat: Infinity, duration: 15, ease: "linear" }}
+                            className="absolute inset-0 rounded-full border border-dashed border-emerald-200/60 dark:border-emerald-800/30"
+                          />
+                          
+                          <svg className="w-18 h-18 transform -rotate-90">
+                            <circle cx="36" cy="36" r="30" strokeWidth="4.5" className="stroke-slate-100 dark:stroke-slate-800/60" fill="transparent" />
+                            <motion.circle
+                              cx="36"
+                              cy="36"
+                              r="30"
+                              strokeWidth="4.5"
+                              className="stroke-emerald-500 dark:stroke-emerald-400"
+                              initial={{ strokeDashoffset: 2 * Math.PI * 30 }}
+                              animate={{ strokeDashoffset: 2 * Math.PI * 30 * (1 - engine.matchScore / 100) }}
+                              transition={{ duration: 1.2, ease: "easeOut" }}
+                              strokeDasharray={2 * Math.PI * 30}
+                              fill="transparent"
+                              strokeLinecap="round"
+                            />
+                          </svg>
+                          
+                          <div className="absolute flex flex-col items-center justify-center">
+                            <span className="text-base font-black text-slate-900 dark:text-white leading-none">{engine.matchScore}%</span>
+                            <span className="text-[7.5px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-widest mt-0.5">Match</span>
+                          </div>
+
+                          {/* Info Tooltip Icon */}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShowMatchTooltip(!showMatchTooltip);
+                            }}
+                            className="absolute -top-1.5 -right-1.5 p-1 rounded-full bg-white dark:bg-slate-900 shadow-md border border-slate-200 dark:border-slate-800 text-slate-400 hover:text-emerald-500 transition-colors cursor-pointer z-10"
+                            aria-label="Match score explanation"
+                          >
+                            <HelpCircle size={10} />
+                          </button>
+
+                          {/* Animated Tooltip Popover */}
+                          <AnimatePresence>
+                            {showMatchTooltip && (
+                              <motion.div
+                                initial={{ opacity: 0, scale: 0.95, y: -5 }}
+                                animate={{ opacity: 1, scale: 1, y: 0 }}
+                                exit={{ opacity: 0, scale: 0.95, y: -5 }}
+                                transition={{ duration: 0.15 }}
+                                className="absolute left-1/2 -translate-x-1/2 bottom-full mb-3 w-56 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl rounded-2xl p-3.5 z-30 text-left cursor-default pointer-events-auto"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <div className="flex items-center justify-between mb-1.5 pb-1 border-b border-slate-100 dark:border-slate-800">
+                                  <h4 className="text-[9px] font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-1">
+                                    <Brain size={11} className="text-emerald-500" /> Match Score Criteria
+                                  </h4>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setShowMatchTooltip(false);
+                                    }}
+                                    className="p-0.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors cursor-pointer"
+                                  >
+                                    <X size={9} />
+                                  </button>
+                                </div>
+                                <div className="space-y-1.5 text-[8.5px] font-semibold text-slate-500 dark:text-slate-400 leading-normal">
+                                  <div className="flex justify-between items-center">
+                                    <span>Skills Match (40%)</span>
+                                    <span className="font-extrabold text-emerald-600 dark:text-emerald-400">Keywords</span>
+                                  </div>
+                                  <div className="flex justify-between items-center">
+                                    <span>Experience (30%)</span>
+                                    <span className="font-extrabold text-emerald-600 dark:text-emerald-400">Years Fit</span>
+                                  </div>
+                                  <div className="flex justify-between items-center">
+                                    <span>Career Title (20%)</span>
+                                    <span className="font-extrabold text-emerald-600 dark:text-emerald-400">Headline</span>
+                                  </div>
+                                  <div className="flex justify-between items-center">
+                                    <span>Screening (10%)</span>
+                                    <span className="font-extrabold text-emerald-600 dark:text-emerald-400">Answers</span>
+                                  </div>
+                                </div>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+                        </div>
+
+                        <div className="mb-4">
+                          <span className="text-[8px] font-black text-emerald-700 dark:text-emerald-400 uppercase tracking-widest bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-0.5 rounded-full border border-emerald-100/30 dark:border-emerald-900/10">
+                            Verified Profile
+                          </span>
+                          <h3 className="text-base font-black text-slate-900 dark:text-white mt-2 mb-0.5">{user?.name || engine.name}</h3>
+                          {user?.email && (
+                            <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 flex items-center gap-1 justify-center mt-0.5">
+                              <Mail size={10} className="text-slate-400" /> {user.email}
+                            </p>
+                          )}
+                        </div>
+
+                        {/* Saved Resume capsule */}
+                        <div className="w-full p-2.5 bg-white/70 dark:bg-slate-950/70 rounded-xl border border-slate-200/50 dark:border-slate-800/70 flex items-center justify-between shadow-sm mb-4 transition-all hover:border-slate-350 dark:hover:border-slate-700">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <div className="p-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 text-emerald-500 shrink-0">
+                              <FileText size={14} />
+                            </div>
+                            <div className="text-left min-w-0">
+                              <p className="text-[11px] font-bold text-slate-800 dark:text-slate-200 truncate max-w-[150px] sm:max-w-[170px]">
+                                {engine.customResumeFile ? engine.customResumeName : (user?.resume?.resumeFileName || 'Saved Resume.pdf')}
+                              </p>
+                            </div>
+                          </div>
+                          <span className="bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-405 border border-emerald-100/50 dark:border-emerald-900/20 font-black text-[8px] px-1.5 py-0.5 rounded-md shrink-0 uppercase tracking-wider">
+                            Active
+                          </span>
+                        </div>
+
+                        {/* Primary context-aware CTA */}
+                        <div className="w-full space-y-4">
+                          <input
+                            type="file"
+                            ref={fileInputRef}
+                            accept=".pdf,.doc,.docx"
+                            className="hidden"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) handleFileDrop(file);
+                            }}
+                            onClick={(e) => {
+                              (e.target as HTMLInputElement).value = '';
+                            }}
+                          />
+
+                          <motion.button
+                            whileHover={{ scale: 1.01, y: -0.5 }}
+                            whileTap={{ scale: 0.99 }}
+                            onClick={buttonAction}
+                            disabled={engine.isApplying}
+                            className={`w-full flex items-center justify-center px-6 py-3.5 rounded-2xl transition-all cursor-pointer font-black text-sm tracking-wide ${buttonColorClass}`}
+                          >
+                            {engine.isApplying 
+                              ? 'Submitting...' 
+                              : (engine.completionRate >= 60 ? 'Instant Apply' : 'Complete Application')}
+                          </motion.button>
+
+                          {/* Escape hatches */}
+                          <div className="flex items-center justify-center gap-3 text-[10px] font-bold text-slate-500 dark:text-slate-400 pt-0.5">
+                            <button
+                              type="button"
+                              onClick={() => fileInputRef.current?.click()}
+                              className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors flex items-center gap-1 bg-transparent border-none cursor-pointer"
+                            >
+                              <UploadCloud size={12} /> Upload new resume
+                            </button>
+                            <span className="text-slate-200 dark:text-slate-800 font-normal">|</span>
+                            <button
+                              type="button"
+                              onClick={() => setStep('flow')}
+                              className="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors bg-transparent border-none cursor-pointer"
+                            >
+                              Review manually
+                            </button>
+                          </div>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </motion.div>
+              ) : (
+                // FIRST TIME CANDIDATE FLOW (Stunning Interactive Dropzone Card)
+                <motion.div
+                  key="entry-screen"
+                  initial={{ opacity: 0, y: 15 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -15 }}
+                  transition={{ duration: 0.2 }}
+                  className="min-h-full flex flex-col items-center pt-10 sm:pt-16 pb-4 w-full"
+                >
+                  <div className="w-full max-w-sm mt-4 sm:mt-6 mb-auto bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/80 rounded-[2rem] p-6 shadow-2xl relative group z-10">
+                    {/* Floating close button directly on the card */}
+                    <button
+                      onClick={onClose}
+                      className="absolute top-4 right-4 p-1.5 hover:bg-white hover:text-slate-950 dark:hover:bg-white dark:hover:text-slate-950 rounded-full transition-colors text-slate-400 hover:text-slate-600 cursor-pointer bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm border border-slate-200/60 dark:border-slate-855 shadow-sm z-20"
+                    >
+                      <X size={12} />
+                    </button>
+                    {/* Centered Job Header for First-time Candidate */}
+                    <div className="text-center mb-4 flex flex-col items-center">
+                      <CompanyLogo
+                        companyId={job.companyId}
+                        className="w-12 h-12 bg-slate-50 dark:bg-slate-800/50 rounded-xl flex items-center justify-center border border-slate-100 dark:border-slate-750 shrink-0 overflow-hidden mb-2"
+                        imageClassName="w-full h-full object-contain p-1.5"
+                        fallbackIcon={<Building2 className="text-emerald-600" size={24} />}
+                      />
+                      <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-tight">{job.title}</h2>
+                      <p className="text-[10px] sm:text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mt-0.5">
+                        {job.companyName} • {job.location || job.city}
+                      </p>
+                    </div>
+                    <div
+                      onClick={() => fileInputRef.current?.click()}
+                      className="w-full p-4 sm:p-6 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-[2rem] bg-white dark:bg-slate-900/60 hover:border-emerald-500 dark:hover:border-emerald-500 hover:bg-slate-50/50 dark:hover:bg-slate-900/90 transition-all duration-300 text-center cursor-pointer group mb-4 flex flex-col items-center justify-center shadow-md"
+                    >
+                      <div className="w-10 h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-3 border border-emerald-100/50 dark:border-emerald-900/30 group-hover:scale-110 transition-transform duration-300">
+                        <UploadCloud size={18} className="group-hover:translate-y-[-2px] transition-transform duration-300" />
+                      </div>
+                      <span className="text-xs font-black text-slate-800 dark:text-white uppercase tracking-wider block">AI Auto-Fill</span>
+                      <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-500 mt-1 max-w-[200px] leading-relaxed">
+                        Upload your resume to automatically parse and fill all required details.
+                      </span>
+                      <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mt-2 bg-slate-50 dark:bg-slate-950/40 px-2 py-0.5 rounded border border-slate-100 dark:border-slate-900">
+                        PDF, DOCX (Max 1MB)
+                      </span>
+                    </div>
+
+                    <input
+                      type="file"
+                      ref={fileInputRef}
+                      accept=".pdf,.doc,.docx"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleFileDrop(file);
+                      }}
+                      onClick={(e) => {
+                        (e.target as HTMLInputElement).value = '';
+                      }}
+                    />
+
+                    <div className="flex justify-center">
+                      <button
+                        type="button"
+                        onClick={handleSkipToManual}
+                        className="text-xs font-bold text-slate-500 hover:text-slate-850 dark:text-slate-400 dark:hover:text-white transition-colors flex items-center gap-1 cursor-pointer bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 px-5 py-2.5 rounded-full border border-slate-200 dark:border-slate-800 shadow-sm"
+                      >
+                        Fill details manually <ArrowRight size={12} />
+                      </button>
+                    </div>
+                  </div>
+                </motion.div>
+              )
+            )}
+
+            {step === 'screening-pop' && (
               <motion.div
-                key="entry-screen"
+                key="screening-pop-screen"
                 initial={{ opacity: 0, y: 15 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -15 }}
-                transition={{ duration: 0.2 }}
-                className="min-h-full flex flex-col justify-center items-center text-center max-w-lg mx-auto py-6"
+                className="min-h-full flex flex-col items-center pt-10 sm:pt-16 pb-4 w-full"
               >
-                <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-4 shadow-lg shadow-emerald-500/10 border border-emerald-100 dark:border-emerald-900/30">
-                  <Brain size={24} className="animate-pulse" />
-                </div>
-
-                <h3 className="text-xl font-black text-slate-900 dark:text-white mb-1.5">Smart Apply with AI Auto-Fill</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mb-6 leading-relaxed font-medium">
-                  Auto-fill your details with your resume using our AI parser to match the recruiter's requirements instantly.
-                </p>
-
-                <div className="w-full space-y-4">
-                  <input
-                    type="file"
-                    ref={fileInputRef}
-                    accept=".pdf,.doc,.docx"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) handleFileDrop(file);
-                    }}
-                    onClick={(e) => {
-                      (e.target as HTMLInputElement).value = '';
-                    }}
-                  />
-                  <motion.button
-                    whileHover={{ scale: 1.03, y: -1 }}
-                    whileTap={{ scale: 0.97 }}
-                    onClick={() => fileInputRef.current?.click()}
-                    className="relative w-full p-[2px] overflow-hidden rounded-full flex items-center justify-center shadow-2xl transition-all duration-300 group cursor-pointer"
+                <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/85 rounded-[2rem] p-4 pt-3 pb-4 sm:p-6 sm:pt-4 sm:pb-5 shadow-2xl w-full max-w-3xl text-left relative overflow-hidden group mt-4 sm:mt-6 mb-auto z-10">
+                  <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-500" />
+                  
+                  {/* Floating close button directly on the card */}
+                  <button
+                    onClick={onClose}
+                    className="absolute top-4 right-4 p-1.5 hover:bg-white hover:text-slate-950 dark:hover:bg-white dark:hover:text-slate-950 rounded-full transition-colors text-slate-400 hover:text-slate-600 cursor-pointer bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm border border-slate-200/60 dark:border-slate-855 shadow-sm z-20"
                   >
-                    {/* Rotating Conic Gradient Border */}
-                    <motion.div
-                      animate={{ rotate: 360 }}
-                      transition={{ repeat: Infinity, duration: 4, ease: "linear" }}
-                      className="absolute inset-[-150%] bg-[conic-gradient(from_0deg,#10b981,#34d399,#2dd4bf,#84cc16,#10b981)] rounded-full filter blur-[1px]"
-                    />
-                    {/* Inner Button Content */}
-                    <div className="relative z-10 w-full flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-full bg-slate-900 text-white dark:bg-slate-950 border border-slate-800/80">
-                      <Sparkles size={15} className="text-emerald-400 animate-pulse" />
-                      <div className="flex flex-col items-start text-left">
-                        <span className="font-black text-xs uppercase tracking-wider leading-none">AI Auto-Fill</span>
-                        <span className="text-[9px] font-medium text-slate-400 tracking-wide mt-0.5">Upload Resume & Fill All Fields</span>
-                      </div>
-                    </div>
-                  </motion.button>
-
-                  <div className="flex justify-center pt-2">
-                    <button
-                      type="button"
-                      onClick={handleSkipToManual}
-                      className="text-xs font-bold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white transition-colors flex items-center gap-1 cursor-pointer bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 px-4 py-2 rounded-full border border-slate-250 dark:border-slate-800 shadow-sm"
-                    >
-                      Or fill details manually <ArrowRight size={12} />
-                    </button>
+                    <X size={12} />
+                  </button>
+                  
+                  <div className="mb-3 pb-1.5 border-b border-slate-100 dark:border-slate-800/80">
+                    <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                      <Brain size={16} className="text-emerald-500" /> Screening Question
+                    </h3>
                   </div>
+
+                  {engine.error && !engine.error.includes("Please answer the mandatory screening question") && (
+                    <div className="mb-3.5 p-2.5 bg-red-50 dark:bg-red-950/30 border border-red-100 dark:border-red-900/30 rounded-xl flex items-start gap-2 text-red-650 dark:text-red-400 text-[10px] font-semibold">
+                      <TriangleAlert size={12} className="shrink-0 mt-0.5" />
+                      <span>{engine.error}</span>
+                    </div>
+                  )}
+
+                  <div className="space-y-3 max-h-[300px] sm:max-h-[380px] overflow-y-auto pr-1 custom-scrollbar mb-4">
+                    {/* Notice Period */}
+                    {engine.isNoticeMissing && (
+                      <div className="space-y-1 p-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl">
+                        <label className="block text-[8px] font-black uppercase text-slate-500 tracking-wider">Notice Period</label>
+                        <select 
+                          className="w-full px-2 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-lg text-xs outline-none cursor-pointer" 
+                          value={engine.noticePeriod} 
+                          onChange={e => engine.setNoticePeriod(e.target.value)}
+                        >
+                          <option value="">Select Notice Period</option>
+                          <option>Immediate</option>
+                          <option>15 Days</option>
+                          <option>30 Days</option>
+                          <option>60 Days</option>
+                          <option>90 Days</option>
+                        </select>
+                      </div>
+                    )}
+
+                    {/* CTC Details */}
+                    {engine.isSalaryMissing && (
+                      <div className="space-y-2 p-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl">
+                        <label className="block text-[8px] font-black uppercase text-slate-500 tracking-wider">Salary CTC (LPA)</label>
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <label className="block text-[7.5px] font-bold uppercase text-slate-400 mb-0.5">Current CTC</label>
+                            <div className="relative flex items-center">
+                              <span className="absolute left-2 text-xs text-slate-400 font-semibold">₹</span>
+                              <input className="w-full pl-5 pr-7 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-md text-xs outline-none" type="number" value={engine.currentCTC} onChange={e => engine.setCurrentCTC(e.target.value)} placeholder="e.g. 8" />
+                              <span className="absolute right-2 text-[8px] text-slate-400 font-bold">LPA</span>
+                            </div>
+                          </div>
+                          <div>
+                            <label className="block text-[7.5px] font-bold uppercase text-slate-400 mb-0.5">Expected CTC</label>
+                            <div className="relative flex items-center">
+                              <span className="absolute left-2 text-xs text-slate-400 font-semibold">₹</span>
+                              <input className="w-full pl-5 pr-7 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-md text-xs outline-none" type="number" value={engine.expectedSalary} onChange={e => engine.setExpectedSalary(e.target.value)} placeholder="e.g. 12" />
+                              <span className="absolute right-2 text-[8px] text-slate-400 font-bold">LPA</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Screening Questions (only rendering unanswered/required questions) */}
+                    {job.questions && job.questions.map((q, idx) => {
+                      const isQuestionPending = !(engine.answers[idx] || '').trim();
+                      if (!isQuestionPending) return null;
+
+                      return (
+                        <div key={idx} className="space-y-1.5 p-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-[11px] font-bold text-slate-800 dark:text-slate-300">{q.text}</span>
+                            {q.isKnockout && <Badge className="bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-400 border-none text-[7.5px] uppercase tracking-wider font-extrabold px-1.5 py-0.5 rounded-md">Required</Badge>}
+                          </div>
+
+                          {q.type === 'Yes/No' && (
+                            <div className="flex gap-2 pt-0.5">
+                              {['Yes', 'No'].map(opt => (
+                                <button
+                                  type="button"
+                                  key={opt} onClick={() => engine.setAnswers(prev => ({ ...prev, [idx]: opt }))}
+                                  className={`flex-1 py-1.5 rounded-lg font-bold text-[11px] transition-all border cursor-pointer ${engine.answers[idx] === opt
+                                    ? 'border-emerald-500 bg-emerald-50/20 text-emerald-600 dark:text-emerald-400'
+                                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-500 hover:border-slate-350'
+                                    }`}
+                                >
+                                  {opt}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                          {q.type === 'Multiple Choice' && (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-0.5">
+                              {q.options?.map(opt => (
+                                <button
+                                  type="button"
+                                  key={opt} onClick={() => engine.setAnswers(prev => ({ ...prev, [idx]: opt }))}
+                                  className={`p-2 text-left rounded-lg font-semibold text-[11px] transition-all border cursor-pointer ${engine.answers[idx] === opt
+                                    ? 'border-emerald-500 bg-emerald-50/20 text-emerald-600 dark:text-emerald-400'
+                                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-500 hover:border-slate-350'
+                                    }`}
+                                >
+                                  {opt}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                          {q.type === 'Short Answer' && (
+                            <textarea
+                              className="w-full p-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-lg text-xs outline-none"
+                              value={engine.answers[idx] || ''}
+                              onChange={e => engine.setAnswers(prev => ({ ...prev, [idx]: e.target.value }))}
+                              placeholder="Type response..."
+                              rows={2}
+                            />
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <motion.button
+                    whileHover={{ scale: 1.01, y: -0.5 }}
+                    whileTap={{ scale: 0.99 }}
+                    onClick={onApplyClick}
+                    disabled={engine.isApplying}
+                    className="w-full mt-4 flex items-center justify-center px-6 py-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 shadow-xl shadow-emerald-600/15 dark:shadow-none text-white border-none rounded-2xl cursor-pointer font-black text-sm tracking-wide"
+                  >
+                    {engine.isApplying ? 'Submitting...' : 'Submit Application'}
+                  </motion.button>
                 </div>
               </motion.div>
             )}
@@ -1578,6 +1968,16 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
                 exit={{ opacity: 0 }}
                 className="space-y-4"
               >
+                {/* Centered Job Header in the middle of Flow screen */}
+                <div className="text-center py-5 border border-slate-200/60 dark:border-slate-800/80 bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-sm mb-4">
+                  <span className="text-[9px] font-black text-emerald-600 dark:text-emerald-455 uppercase tracking-widest bg-emerald-50 dark:bg-emerald-950/45 px-2.5 py-1 rounded-full border border-emerald-100/50 dark:border-emerald-900/20">
+                    Applying For
+                  </span>
+                  <h2 className="text-lg font-black text-slate-900 dark:text-white mt-2.5 leading-tight">{job.title}</h2>
+                  <p className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mt-1">
+                    {job.companyName} • {job.location || job.city}
+                  </p>
+                </div>
                 {/* 3a. Compact Header Bar – Readiness + Match + Action Row */}
                 <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/80 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between shadow-sm relative overflow-hidden gap-4">
                   <div className="flex items-center gap-3 min-w-0">
@@ -2375,7 +2775,7 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
                   <button
                     onClick={engine.handleApply}
                     disabled={engine.isApplying}
-                    className="flex-1 py-3.5 border-2 border-slate-250 dark:border-slate-800 text-slate-700 dark:text-slate-350 hover:bg-slate-100 dark:hover:bg-slate-900 font-bold uppercase tracking-widest text-xs rounded-2xl transition-all flex items-center justify-center gap-2"
+                    className="flex-1 py-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 shadow-xl shadow-emerald-600/15 text-white font-black text-sm tracking-wide rounded-2xl transition-all flex items-center justify-center gap-2 border-none cursor-pointer"
                   >
                     {engine.isApplying ? 'Applying...' : 'Apply Anyway'}
                   </button>
@@ -2393,7 +2793,7 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
                       }
 
                     }}
-                    className="flex-1 py-3.5 bg-gradient-to-r from-amber-600 to-orange-500 hover:from-amber-700 hover:to-orange-600 text-white font-bold uppercase tracking-widest text-xs rounded-2xl shadow-xl shadow-orange-500/10 transition-all border-none"
+                    className="flex-1 py-3.5 bg-gradient-to-r from-amber-600 to-orange-500 hover:from-amber-700 hover:to-orange-600 text-white font-black text-sm tracking-wide rounded-2xl shadow-xl shadow-orange-500/10 transition-all border-none cursor-pointer"
                   >
                     Modify Details
                   </button>
@@ -2406,7 +2806,7 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
 
         {/* Footer Ribbon with Apply actions */}
         <AnimatePresence initial={false}>
-          {step === 'flow' && showHeaderFooter && (
+          {step === 'flow' && showFooter && (
             <motion.div
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
@@ -2429,8 +2829,8 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
                     onClick={onApplyClick}
                     disabled={engine.completionRate < 60 || engine.isApplying}
                     loading={engine.isApplying}
-                    className={`w-full sm:w-auto rounded-2xl px-14 py-4 text-sm font-black uppercase tracking-wider shadow-lg transition-all ${engine.completionRate >= 60
-                      ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-600/10'
+                    className={`w-full sm:w-auto rounded-2xl px-14 py-3.5 text-sm font-black tracking-wide shadow-lg transition-all border-none ${engine.completionRate >= 60
+                      ? 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 shadow-xl shadow-emerald-600/15 text-white'
                       : 'bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-600 shadow-none'
                       }`}
                   >

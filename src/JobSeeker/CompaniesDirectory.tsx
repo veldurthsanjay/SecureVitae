@@ -5,6 +5,7 @@ import { Card } from '../Shared/Card';
 import { Badge } from '../Shared/Badge';
 import { Button } from '../Shared/Button';
 import { useAuth } from '../Shared/context/AuthContext';
+import { CompanyLogo } from '../Shared/components/CompanyLogo';
 
 export function CompaniesDirectory() {
   const { jobs } = useAuth();
@@ -18,6 +19,8 @@ export function CompaniesDirectory() {
       location: string;
       openJobs: number;
       website?: string;
+      companyId?: string;
+      fallbackLogo?: string;
     }>();
 
     jobs.forEach(job => {
@@ -29,10 +32,14 @@ export function CompaniesDirectory() {
           location: job.location || job.city || 'India',
           openJobs: 0,
           website: job.companyWebsite,
+          companyId: job.companyId,
+          fallbackLogo: job.companyLogo,
         });
       }
       const entry = map.get(companyName)!;
       entry.openJobs += 1;
+      if (job.companyId) entry.companyId = job.companyId;
+      if (job.companyLogo) entry.fallbackLogo = job.companyLogo;
       // Update industry/location to the latest available
       if (job.industry) entry.industry = job.industry;
       if (job.location || job.city) entry.location = job.location || job.city;
@@ -100,9 +107,13 @@ export function CompaniesDirectory() {
             >
               <Card className="p-6 md:p-8 border-indigo-100 dark:border-slate-800 bg-white dark:bg-slate-900 hover:shadow-xl transition-all duration-300 rounded-2xl group cursor-pointer">
                 <div className="flex justify-between items-start mb-8">
-                  <div className="w-16 h-16 bg-slate-50 dark:bg-slate-800 rounded-2xl flex items-center justify-center group-hover:bg-emerald-50 dark:group-hover:bg-emerald-900/20 transition-colors">
-                    <Building2 size={32} className="text-slate-400 group-hover:text-emerald-600 transition-colors" />
-                  </div>
+                  <CompanyLogo
+                    companyId={company.companyId}
+                    fallbackLogo={company.fallbackLogo}
+                    className="w-16 h-16 bg-slate-50 dark:bg-slate-800 rounded-2xl flex items-center justify-center group-hover:bg-emerald-50 dark:group-hover:bg-emerald-900/20 transition-colors overflow-hidden"
+                    imageClassName="w-full h-full object-contain p-2"
+                    fallbackIcon={<Building2 size={32} className="text-slate-400 group-hover:text-emerald-600 transition-colors" />}
+                  />
                   <Badge className="bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border-emerald-100 dark:border-emerald-900/40 text-[10px] font-bold uppercase tracking-wider py-1 px-3 flex items-center gap-1">
                     <Shield size={10} /> Verified
                   </Badge>

@@ -87,8 +87,9 @@ export function AIResumeMatcher({ user, job }: AIResumeMatcherProps) {
       Return ONLY raw JSON. No markdown.`;
 
       const response = await openai.chat.completions.create({
-        model: 'google/gemini-2.0-flash-001',
+        model: 'google/gemini-2.5-flash',
         messages: [{ role: 'user', content: prompt }],
+        max_tokens: 1000,
       });
 
       const content = (response.choices[0].message.content || '').trim()

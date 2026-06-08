@@ -55,7 +55,17 @@ export function useJobsProvider(user: User | null) {
       jobsUnsubscribe = onSnapshot(
         jobsRef,
         (snapshot) => {
-          setJobs(snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id }) as Job));
+          setJobs(snapshot.docs.map(doc => {
+            const data = doc.data();
+            const pathParts = doc.ref.path.split('/');
+            // path is like users/{userId}/jobs/{jobId}
+            const extractedCompanyId = pathParts.length >= 2 ? pathParts[1] : undefined;
+            return {
+              ...data,
+              id: doc.id,
+              companyId: data.companyId || extractedCompanyId
+            } as Job;
+          }));
         },
         (error) => {
           console.error('CRITICAL Jobs listener error:', error.code, error.message);

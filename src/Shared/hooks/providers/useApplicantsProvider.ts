@@ -278,12 +278,19 @@ export function useApplicantsProvider(user: any, jobs: Job[]) {
               dangerouslyAllowBrowser: true,
             });
             const response = await openai.chat.completions.create({
-              model: "google/gemini-2.0-flash-001",
-              messages: [{ role: "user", content: prompt }]
+              model: "google/gemini-2.5-flash",
+              messages: [{ role: "user", content: prompt }],
+              response_format: { type: "json_object" },
+              max_tokens: 1000
             });
             
             const content = response.choices[0].message.content || "";
-            const cleanContent = content.trim().replace(/^```(?:json)?/, '').replace(/```$/, '');
+            const startIdx = content.indexOf('{');
+            const endIdx = content.lastIndexOf('}');
+            if (startIdx === -1 || endIdx === -1) {
+              throw new Error("Could not find JSON object in AI response");
+            }
+            const cleanContent = content.substring(startIdx, endIdx + 1);
             const result = JSON.parse(cleanContent);
             
             matchScore = result.matchScore;
