@@ -113,7 +113,7 @@ const getHtmlTemplate = (title: string, greeting: string, contentHtml: string, a
       <body>
         <div class="container">
           <div class="header">
-            <a href="https://securevitae.in" class="logo">Secure<span>Vitae</span></a>
+            <a href="https://securevitae.in" class="logo" style="font-size: 22px; font-weight: 800; letter-spacing: -0.02em; color: #ffffff; text-decoration: none; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">Secure<span style="color: #10b981;">Vitae</span></a>
           </div>
           <div class="content">
             <div class="greeting">Hello ${greeting},</div>
@@ -125,7 +125,7 @@ const getHtmlTemplate = (title: string, greeting: string, contentHtml: string, a
             ` : ''}
           </div>
           <div class="footer">
-            <p>This is an automated system notification from SecureVitae.</p>
+            <p>This is an automated system notification from Secure<span style="color: #10b981; font-weight: 600;">Vitae</span>.</p>
             <p>For help, contact <a href="mailto:support@securevitae.in">support@securevitae.in</a></p>
           </div>
         </div>
@@ -183,7 +183,7 @@ export const sendAdminOtpEmail = async (to_email: string, otp: string): Promise<
   const html = getHtmlTemplate(
     'Admin Login Verification',
     'Admin',
-    `You are attempting to log into the SecureVitae Admin Control Center. Please enter the following 6-digit verification code to complete the process.<br>
+    `You are attempting to log into the Secure<span style="color: #10b981; font-weight: 600;">Vitae</span> Admin Control Center. Please enter the following 6-digit verification code to complete the process.<br>
      <div style="text-align: center;"><span class="otp-code">${otp}</span></div>
      This verification code expires in 5 minutes. If you did not make this request, please change your password immediately.`
   );
@@ -200,7 +200,7 @@ export const sendWelcomeEmail = async (to_email: string, to_name: string): Promi
     'Welcome to SecureVitae',
     to_name || 'there',
     `Your account has been successfully created, and you are now part of a secure, trusted, and verified career network.<br><br>
-     SecureVitae protects your credentials using advanced security systems and offers AI-powered job matching and portfolio audits.<br><br>
+     Secure<span style="color: #10b981; font-weight: 600;">Vitae</span> protects your credentials using advanced security systems and offers AI-powered job matching and portfolio audits.<br><br>
      Get started today by completing your profile and uploading your verified documents.`,
     { text: 'Go to Dashboard', url: 'https://securevitae.in/login' }
   );
@@ -277,8 +277,8 @@ export const sendAccountStatusEmail = async (
 ): Promise<void> => {
   const subject = isBlocked ? 'Security Notice: Account Access Suspended' : 'Good News: Account Re-activated';
   const content = isBlocked
-    ? `Your SecureVitae account has been suspended by an administrator. This is usually due to a security audit or profile verification review. Please reply to this email or write to support if you believe this is in error.`
-    : `Your SecureVitae account access has been fully restored. You can now log in normally and resume using the platform.`;
+    ? `Your Secure<span style="color: #10b981; font-weight: 600;">Vitae</span> account has been suspended by an administrator. This is usually due to a security audit or profile verification review. Please reply to this email or write to support if you believe this is in error.`
+    : `Your Secure<span style="color: #10b981; font-weight: 600;">Vitae</span> account access has been fully restored. You can now log in normally and resume using the platform.`;
 
   const html = getHtmlTemplate(
     isBlocked ? 'Account Suspended' : 'Account Restored',
