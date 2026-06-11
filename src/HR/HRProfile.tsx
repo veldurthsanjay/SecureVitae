@@ -24,6 +24,7 @@ import { Card } from '../Shared/Card';
 import { Badge } from '../Shared/Badge';
 import { SignOutCard } from '../Shared/components/SignOutCard';
 import { cn } from '../Shared/lib/utils';
+import { uploadFile } from '../Shared/lib/cloudinaryService';
 
 const compressAndResizeImage = (file: File, maxWidth: number, maxHeight: number): Promise<string> => {
   return new Promise((resolve, reject) => {
@@ -85,6 +86,7 @@ export function HRProfile() {
     try {
       // Compress to max 200x200 for logo
       const base64 = await compressAndResizeImage(file, 200, 200);
+      const url = await uploadFile(base64);
       
       await updateProfile({
         companyDetails: {
@@ -94,7 +96,7 @@ export function HRProfile() {
             officialEmail: '',
             hrRole: '',
           }),
-          logoImage: base64
+          logoImage: url
         }
       });
     } catch (err: any) {
@@ -112,6 +114,7 @@ export function HRProfile() {
     try {
       // Compress to max 1200x400 for cover
       const base64 = await compressAndResizeImage(file, 1200, 400);
+      const url = await uploadFile(base64);
       
       await updateProfile({
         companyDetails: {
@@ -121,7 +124,7 @@ export function HRProfile() {
             officialEmail: '',
             hrRole: '',
           }),
-          coverImage: base64
+          coverImage: url
         }
       });
     } catch (err: any) {

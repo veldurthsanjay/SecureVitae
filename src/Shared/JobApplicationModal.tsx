@@ -14,6 +14,7 @@ import { COMMON_SKILLS } from '../HR/job-builder/constants';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import { useToast } from './context/ToastContext';
+import { uploadFile } from './lib/cloudinaryService';
 
 interface ScreeningQuestion {
   type: 'Yes/No' | 'Multiple Choice' | 'Short Answer';
@@ -764,14 +765,10 @@ function useApplyEngine(job: Job, user: any, applyForJob: any, updateProfile: an
       let customResumeBase64 = '';
       if (!useProfileResume && customResumeFile) {
         try {
-          customResumeBase64 = await new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.readAsDataURL(customResumeFile);
-            reader.onload = () => resolve(reader.result as string);
-            reader.onerror = error => reject(error);
-          });
-        } catch (e) {
-          console.error("Failed to read resume file", e);
+          customResumeBase64 = await uploadFile(customResumeFile);
+        } catch (e: any) {
+          console.error("Failed to upload resume file", e);
+          throw new Error("Failed to upload resume: " + e.message);
         }
       }
 

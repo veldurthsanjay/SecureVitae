@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { X, Save, Lock, FileText, Plus, Trash2, Upload, ChevronDown, Info } from 'lucide-react';
 import { Button } from '../../Shared/Button';
 import { useToast } from '../../Shared/context/ToastContext';
+import { uploadFile } from '../../Shared/lib/cloudinaryService';
 import { UserProfile } from './types';
 import { COMMON_SKILLS } from '../../HR/job-builder/constants';
 
@@ -18,6 +19,8 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
   const [showSuccess, setShowSuccess] = useState(false);
   const [resumeError, setResumeError] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isUploadingResume, setIsUploadingResume] = useState(false);
+  const [uploadingCerts, setUploadingCerts] = useState<Record<number, boolean>>({});
 
   // Initial counts to lock existing verified data
   const initialExpCount = useRef(user?.resume?.experience?.length || 0);
@@ -178,20 +181,21 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
         setResumeError('Resume file must be under 5MB.');
         return;
       }
-      if (!['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'].includes(file.type)) {
-        setResumeError('Only PDF or Word (.doc/.docx) files are accepted.');
-        return;
-      }
 
       setResumeError('');
-      const reader = new FileReader();
-      reader.onload = () => {
+      setIsUploadingResume(true);
+      try {
+        const url = await uploadFile(file);
         updateResume({
           resumeFileName: file.name,
-          resumeBase64: reader.result as string
+          resumeUrl: url,
+          resumeBase64: url
         });
-      };
-      reader.readAsDataURL(file);
+      } catch (err: any) {
+        setResumeError('Upload failed: ' + err.message);
+      } finally {
+        setIsUploadingResume(false);
+      }
     }
   };
 
@@ -400,7 +404,12 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
                     accept=".pdf,.doc,.docx"
                     onChange={handleFileChange}
                   />
-                  {formData.resume?.resumeFileName ? (
+                  {isUploadingResume ? (
+                    <div className="flex flex-col items-center justify-center gap-2">
+                      <div className="w-6 h-6 border-3 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
+                      <p className="text-xs text-slate-500">Uploading resume to Cloudinary...</p>
+                    </div>
+                  ) : formData.resume?.resumeFileName ? (
                     <div className="flex items-center justify-center gap-3">
                       <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center">
                         <FileText size={20} className="text-emerald-600" />
@@ -770,28 +779,41 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
                         type="file" 
                         id={`cert-file-${idx}`} 
                         className="hidden" 
-                        disabled={isExistingAndVerified}
+                        disabled={isExistingAndVerified || uploadingCerts[idx]}
                         accept=".pdf,.doc,.docx" 
-                        onChange={(e) => {
+                        onChange={async (e) => {
                           const file = e.target.files?.[0];
                           if (file) {
-                            const reader = new FileReader();
-                            reader.onload = () => {
+                            if (file.size > 5 * 1024 * 1024) {
+                              showToastError('Certification file must be under 5MB.');
+                              return;
+                            }
+                            setUploadingCerts(prev => ({ ...prev, [idx]: true }));
+                            try {
+                              const url = await uploadFile(file);
                               const newCerts = [...(formData.resume?.certifications || [])];
                               newCerts[idx].fileName = file.name;
-                              newCerts[idx].fileBase64 = reader.result as string;
+                              newCerts[idx].fileBase64 = url;
+                              newCerts[idx].fileUrl = url;
                               updateResume({ certifications: newCerts });
-                            };
-                            reader.readAsDataURL(file);
+                            } catch (err: any) {
+                              showToastError('Failed to upload certification: ' + err.message);
+                            } finally {
+                              setUploadingCerts(prev => ({ ...prev, [idx]: false }));
+                            }
                           }
                         }}
                       />
                       <label 
                         htmlFor={`cert-file-${idx}`}
-                        className={`flex items-center gap-2 px-3 py-2 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 rounded-xl text-[10px] font-bold border border-slate-200 dark:border-slate-700 ${isExistingAndVerified ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:bg-slate-200'} transition-all uppercase tracking-wider`}
+                        className={`flex items-center gap-2 px-3 py-2 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 rounded-xl text-[10px] font-bold border border-slate-200 dark:border-slate-700 ${isExistingAndVerified || uploadingCerts[idx] ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:bg-slate-200'} transition-all uppercase tracking-wider`}
                       >
-                        <Upload size={12} />
-                        {cert.fileName ? cert.fileName : "Upload Proof (PDF/DOC)"}
+                        {uploadingCerts[idx] ? (
+                          <div className="w-3 h-3 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
+                        ) : (
+                          <Upload size={12} />
+                        )}
+                        {uploadingCerts[idx] ? "Uploading..." : (cert.fileName ? cert.fileName : "Upload Proof (PDF/DOC)")}
                       </label>
                     </div>
                   </div>

@@ -6,6 +6,7 @@ import { cn } from '../../Shared/lib/utils';
 import { StepProps } from './types';
 import { companyTypes } from './constants';
 import { useToast } from '../../Shared/context/ToastContext';
+import { uploadFile } from '../../Shared/lib/cloudinaryService';
 
 export const Step4Description: React.FC<StepProps> = ({ 
   formData, 
@@ -14,6 +15,7 @@ export const Step4Description: React.FC<StepProps> = ({
   generateWithAI 
 }) => {
   const { error: showToastError } = useToast();
+  const [isUploadingLogo, setIsUploadingLogo] = React.useState(false);
   return (
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 bg-emerald-50/50 dark:bg-emerald-900/10 border border-emerald-100 dark:border-emerald-800 rounded-xl">
@@ -81,7 +83,12 @@ export const Step4Description: React.FC<StepProps> = ({
                   formData.companyLogo ? "border-emerald-500 bg-emerald-50/5" : "border-slate-200 dark:border-slate-700 hover:border-emerald-400"
                 )}
               >
-                {formData.companyLogo ? (
+                {isUploadingLogo ? (
+                  <div className="flex flex-col items-center justify-center p-2 gap-1 w-full h-full">
+                    <div className="w-5 h-5 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
+                    <span className="text-[7px] text-slate-400 font-bold uppercase">Uploading...</span>
+                  </div>
+                ) : formData.companyLogo ? (
                   <div className="relative w-full h-full">
                     <img src={formData.companyLogo} alt="Logo" className="w-full h-full object-contain p-2 animate-in zoom-in-95 duration-200" />
                     <button
@@ -99,16 +106,23 @@ export const Step4Description: React.FC<StepProps> = ({
                       type="file"
                       accept="image/*"
                       className="hidden"
-                      onChange={e => {
+                      disabled={isUploadingLogo}
+                      onChange={async e => {
                         const file = e.target.files?.[0];
                         if (file) {
-                          if (file.size > 500 * 1024) {
-                            showToastError('Logo must be < 500KB');
+                          if (file.size > 5 * 1024 * 1024) {
+                            showToastError('Logo must be < 5MB');
                             return;
                           }
-                          const reader = new FileReader();
-                          reader.onloadend = () => handleInputChange('companyLogo', reader.result as string);
-                          reader.readAsDataURL(file);
+                          setIsUploadingLogo(true);
+                          try {
+                            const url = await uploadFile(file);
+                            handleInputChange('companyLogo', url);
+                          } catch (err: any) {
+                            showToastError('Failed to upload logo: ' + err.message);
+                          } finally {
+                            setIsUploadingLogo(false);
+                          }
                         }
                       }}
                     />

@@ -22,12 +22,15 @@ import { useAuth } from '../Shared/context/AuthContext';
 import { useToast } from '../Shared/context/ToastContext';
 import { Button } from '../Shared/Button';
 import { Card } from '../Shared/Card';
+import { uploadFile, isImageFile } from '../Shared/lib/cloudinaryService';
 
 export default function JobSeekerVerificationPage() {
   const navigate = useNavigate();
   const { user, submitSeekerVerification } = useAuth();
   const { error: showToastError } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isUploadingExperience, setIsUploadingExperience] = useState(false);
+  const [isUploadingCertification, setIsUploadingCertification] = useState(false);
 
   const [formData, setFormData] = useState({
     fullName: user?.name || '',
@@ -358,21 +361,26 @@ export default function JobSeekerVerificationPage() {
                     id="experience-proof" 
                     className="hidden" 
                     accept=".pdf,.doc,.docx,image/*" 
-                    onChange={(e) => {
+                    disabled={isUploadingExperience}
+                    onChange={async (e) => {
                       const file = e.target.files?.[0];
                       if (file) {
-                        // 400KB Limit Check
-                        if (file.size > 400 * 1024) {
-                          showToastError(`File too large: ${Math.round(file.size / 1024)}KB. Maximum allowed is 400KB.`);
+                        // 5MB Limit Check
+                        if (file.size > 5 * 1024 * 1024) {
+                          showToastError(`File too large: ${Math.round(file.size / (1024 * 1024))}MB. Maximum allowed is 5MB.`);
                           e.target.value = '';
                           return;
                         }
                         
-                        const reader = new FileReader();
-                        reader.onload = () => {
-                          setFormData({ ...formData, latestExperience: { ...formData.latestExperience, proofImage: reader.result as string } });
-                        };
-                        reader.readAsDataURL(file);
+                        setIsUploadingExperience(true);
+                        try {
+                          const url = await uploadFile(file);
+                          setFormData({ ...formData, latestExperience: { ...formData.latestExperience, proofImage: url } });
+                        } catch (err: any) {
+                          showToastError('Failed to upload proof file: ' + err.message);
+                        } finally {
+                          setIsUploadingExperience(false);
+                        }
                       }
                     }}
                   />
@@ -384,9 +392,14 @@ export default function JobSeekerVerificationPage() {
                         : 'border-slate-200 dark:border-slate-800 hover:border-amber-400 dark:hover:border-amber-900/40 text-slate-400 bg-white/50 dark:bg-slate-900/50'
                     }`}
                   >
-                    {formData.latestExperience.proofImage ? (
+                    {isUploadingExperience ? (
+                      <div className="flex flex-col items-center gap-2">
+                        <div className="w-8 h-8 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
+                        <span className="text-xs font-black uppercase tracking-widest text-slate-500">Uploading to Secure Storage...</span>
+                      </div>
+                    ) : formData.latestExperience.proofImage ? (
                       <div className="flex flex-col items-center gap-3">
-                        {formData.latestExperience.proofImage.startsWith('data:image/') ? (
+                        {isImageFile(formData.latestExperience.proofImage) ? (
                           <img 
                             src={formData.latestExperience.proofImage} 
                             alt="Experience Proof" 
@@ -415,8 +428,8 @@ export default function JobSeekerVerificationPage() {
                         </span>
                         <span className="text-[10px] font-bold text-slate-400 text-center max-w-xs">
                           {formData.latestExperience.isFresher 
-                            ? 'Degree, Marksheet, or College ID · Max 400KB' 
-                            : 'ID, Contract, or Certificate · Max 400KB'}
+                            ? 'Degree, Marksheet, or College ID · Max 5MB' 
+                            : 'ID, Contract, or Certificate · Max 5MB'}
                         </span>
                       </div>
                     )}
@@ -547,21 +560,26 @@ export default function JobSeekerVerificationPage() {
                     id="cert-proof" 
                     className="hidden" 
                     accept=".pdf,.doc,.docx,image/*" 
-                    onChange={(e) => {
+                    disabled={isUploadingCertification}
+                    onChange={async (e) => {
                       const file = e.target.files?.[0];
                       if (file) {
-                        // 400KB Limit Check
-                        if (file.size > 400 * 1024) {
-                          showToastError(`File too large: ${Math.round(file.size / 1024)}KB. Maximum allowed is 400KB.`);
+                        // 5MB Limit Check
+                        if (file.size > 5 * 1024 * 1024) {
+                          showToastError(`File too large: ${Math.round(file.size / (1024 * 1024))}MB. Maximum allowed is 5MB.`);
                           e.target.value = '';
                           return;
                         }
 
-                        const reader = new FileReader();
-                        reader.onload = () => {
-                          setFormData({ ...formData, certification: { ...formData.certification, proofImage: reader.result as string } });
-                        };
-                        reader.readAsDataURL(file);
+                        setIsUploadingCertification(true);
+                        try {
+                          const url = await uploadFile(file);
+                          setFormData({ ...formData, certification: { ...formData.certification, proofImage: url } });
+                        } catch (err: any) {
+                          showToastError('Failed to upload certification proof: ' + err.message);
+                        } finally {
+                          setIsUploadingCertification(false);
+                        }
                       }
                     }}
                   />
@@ -573,9 +591,14 @@ export default function JobSeekerVerificationPage() {
                         : 'border-slate-200 dark:border-slate-800 hover:border-amber-400 dark:hover:border-amber-900/40 text-slate-400 bg-white/50 dark:bg-slate-900/50'
                     }`}
                   >
-                    {formData.certification.proofImage ? (
+                    {isUploadingCertification ? (
+                      <div className="flex flex-col items-center gap-2">
+                        <div className="w-8 h-8 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
+                        <span className="text-xs font-black uppercase tracking-widest text-slate-500">Uploading to Secure Storage...</span>
+                      </div>
+                    ) : formData.certification.proofImage ? (
                       <div className="flex flex-col items-center gap-3">
-                        {formData.certification.proofImage.startsWith('data:image/') ? (
+                        {isImageFile(formData.certification.proofImage) ? (
                           <img 
                             src={formData.certification.proofImage} 
                             alt="Certification Proof" 
@@ -598,7 +621,7 @@ export default function JobSeekerVerificationPage() {
                            <Upload size={24} />
                         </div>
                         <span className="text-xs font-black uppercase tracking-widest text-slate-700 dark:text-slate-200">Mandatory Certification Proof</span>
-                        <span className="text-[10px] font-bold text-slate-400">PDF, DOC, or Image · Max 400KB</span>
+                        <span className="text-[10px] font-bold text-slate-400">PDF, DOC, or Image · Max 5MB</span>
                       </div>
                     )}
                   </label>
@@ -613,7 +636,7 @@ export default function JobSeekerVerificationPage() {
               <Button
                 type="submit"
                 loading={isSubmitting}
-                disabled={isSubmitting}
+                disabled={isSubmitting || isUploadingExperience || isUploadingCertification}
                 className="w-full sm:w-auto px-10 py-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold uppercase tracking-widest shadow-lg shadow-emerald-500/10 flex items-center justify-center gap-3 transition-all text-sm"
               >
                 Submit Professional Verification
