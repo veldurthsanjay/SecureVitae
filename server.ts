@@ -24,7 +24,7 @@ async function startServer() {
   
   const server = createServer(app);
   const wss = new WebSocketServer({ server });
-  const PORT = 3000;
+  const PORT = parseInt(process.env.PORT || "3000", 10);
 
   // In-memory state for real-time tracking
   // In a production app, this would be backed by a database
@@ -151,7 +151,7 @@ async function startServer() {
   }
 
 
-  server.listen(PORT, "localhost", () => {
+  server.listen(PORT, "0.0.0.0", () => {
     console.log(`Server running on http://localhost:${PORT}`);
     console.log(`WebSocket server attached to the same port.`);
   });
