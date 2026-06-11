@@ -722,6 +722,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = async () => {
     try {
+      sessionStorage.removeItem('admin_otp_verified');
       await signOut(auth);
     } catch (error) {
       console.error('Error logging out:', error);

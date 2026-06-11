@@ -6,7 +6,7 @@
  */
 
 /**
- * Reusable HTML wrapper to style all emails professionally with SecureVitae branding.
+ * Reusable HTML wrapper to style all emails professionally with SecureVitae premium dark branding.
  */
 const getHtmlTemplate = (title: string, greeting: string, contentHtml: string, actionButton?: { text: string; url: string }) => {
   return `
@@ -19,8 +19,8 @@ const getHtmlTemplate = (title: string, greeting: string, contentHtml: string, a
         <style>
           body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-            background-color: #f9fafb;
-            color: #374151;
+            background-color: #0f172a; /* slate-900 */
+            color: #f1f5f9; /* slate-100 */
             margin: 0;
             padding: 0;
             -webkit-font-smoothing: antialiased;
@@ -28,43 +28,43 @@ const getHtmlTemplate = (title: string, greeting: string, contentHtml: string, a
           .container {
             max-width: 560px;
             margin: 40px auto;
-            background-color: #ffffff;
-            border: 1px solid #e5e7eb;
-            border-radius: 12px;
+            background-color: #1e293b; /* slate-800 */
+            border: 1px solid #334155; /* slate-700 */
+            border-radius: 16px;
             overflow: hidden;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.025);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -4px rgba(0, 0, 0, 0.3);
           }
           .header {
-            background-color: #ffffff;
+            background-color: #1e293b;
             padding: 32px 32px 24px 32px;
             text-align: left;
-            border-bottom: 1px solid #f3f4f6;
+            border-bottom: 1px solid #334155;
           }
           .logo {
-            font-size: 20px;
-            font-weight: 700;
+            font-size: 22px;
+            font-weight: 800;
             letter-spacing: -0.02em;
-            color: #111827;
+            color: #ffffff;
             text-decoration: none;
           }
           .logo span {
-            color: #10b981; /* accent color */
+            color: #10b981; /* emerald accent */
           }
           .content {
             padding: 32px;
             line-height: 1.6;
-            color: #4b5563;
+            color: #cbd5e1; /* slate-300 */
           }
           .greeting {
             font-size: 16px;
-            font-weight: 600;
-            color: #111827;
+            font-weight: 700;
+            color: #ffffff;
             margin-bottom: 16px;
           }
           .text {
             font-size: 15px;
             margin-bottom: 24px;
-            color: #374151;
+            color: #cbd5e1;
           }
           .button-wrapper {
             text-align: left;
@@ -72,39 +72,41 @@ const getHtmlTemplate = (title: string, greeting: string, contentHtml: string, a
           }
           .button {
             display: inline-block;
-            background-color: #111827;
+            background-color: #10b981; /* emerald-500 */
             color: #ffffff !important;
-            font-weight: 600;
+            font-weight: 700;
             font-size: 14px;
             padding: 12px 24px;
-            border-radius: 8px;
+            border-radius: 10px;
             text-decoration: none;
-            transition: background-color 0.15s ease;
+            box-shadow: 0 4px 6px -1px rgba(16, 185, 129, 0.2);
+            transition: all 0.15s ease;
           }
           .footer {
-            background-color: #fafafa;
+            background-color: #0f172a; /* darker footer */
             padding: 24px 32px;
             text-align: left;
             font-size: 12px;
-            color: #9ca3af;
-            border-top: 1px solid #f3f4f6;
+            color: #64748b; /* slate-500 */
+            border-top: 1px solid #334155;
           }
           .footer a {
-            color: #4b5563;
+            color: #10b981;
             text-decoration: underline;
           }
           .otp-code {
             display: inline-block;
-            background-color: #f3f4f6;
-            border: 1px solid #e5e7eb;
-            letter-spacing: 0.1em;
-            font-weight: 700;
-            font-size: 24px;
-            color: #111827;
-            padding: 12px 28px;
-            border-radius: 8px;
-            margin: 16px 0;
+            background-color: #0f172a;
+            border: 1px solid #334155;
+            letter-spacing: 0.15em;
+            font-weight: 800;
+            font-size: 28px;
+            color: #10b981;
+            padding: 14px 32px;
+            border-radius: 12px;
+            margin: 20px 0;
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.06);
           }
         </style>
       </head>
@@ -132,12 +134,24 @@ const getHtmlTemplate = (title: string, greeting: string, contentHtml: string, a
   `;
 };
 
+const getApiBase = (): string => {
+  const envUrl = (import.meta as any).env?.VITE_API_BASE_URL;
+  if (envUrl) return envUrl;
+  
+  // Local development fallback proxy for vite -> express port mapping
+  if (window.location.hostname === 'localhost' && window.location.port !== '3000') {
+    return 'http://localhost:3000';
+  }
+  return '';
+};
+
 /**
  * Generic helper to post email request to backend server.
  */
 const sendEmail = async (to: string, subject: string, html: string): Promise<void> => {
   try {
-    const response = await fetch('/api/send-email', {
+    const apiBase = getApiBase();
+    const response = await fetch(`${apiBase}/api/send-email`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -145,12 +159,18 @@ const sendEmail = async (to: string, subject: string, html: string): Promise<voi
       body: JSON.stringify({ to, subject, html }),
     });
 
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.error || `HTTP error ${response.status}`);
+    // Handle HTML/non-JSON fallbacks gracefully (such as static SPA index.html redirects on 404 routes)
+    const contentType = response.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      throw new Error('API server returned a non-JSON response (received static HTML page instead of API route). Verify your backend server deployment.');
+    }
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.success) {
+      throw new Error(data.error || `HTTP error ${response.status}`);
     }
   } catch (err) {
-    console.error('[EmailService] Failed to send email via Resend API:', err);
+    console.error('[EmailService] Failed to send email:', err);
     throw err;
   }
 };

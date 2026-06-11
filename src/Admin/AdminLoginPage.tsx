@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, useSearchParams, Navigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { Lock, KeyRound, ArrowLeft, Mail, RefreshCw, CheckCircle2 } from 'lucide-react';
@@ -28,13 +28,39 @@ export default function AdminLoginPage() {
   const otpRef = useRef('');
   const otpExpiryRef = useRef(0);
   const cooldownTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const autoSentRef = useRef(false);
 
-  const { login } = useAuth();
+  const { user, login } = useAuth();
   const { success: showSuccess, error: showError, info: showInfo } = useToast();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
   const secretKey = searchParams.get('key');
+
+  // Auto-send OTP on mount if user is already signed in to Firebase but not OTP-verified yet
+  useEffect(() => {
+    if (user && user.role === 'admin') {
+      if (sessionStorage.getItem('admin_otp_verified') === 'true') {
+        navigate('/admin/dashboard', { replace: true });
+      } else if (!otpRef.current && !autoSentRef.current && step === 'password') {
+        autoSentRef.current = true;
+        setIsSending(true);
+        sendOtp()
+          .then(() => {
+            setStep('otp');
+            showSuccess('You are signed in. OTP sent to your admin email.');
+          })
+          .catch((err) => {
+            const detail = err?.text || err?.message || JSON.stringify(err);
+            showError(`OTP email failed: ${detail}`);
+            autoSentRef.current = false;
+          })
+          .finally(() => {
+            setIsSending(false);
+          });
+      }
+    }
+  }, [user, step]);
 
   if (secretKey !== 'sv') {
     return <Navigate to="/" replace />;
@@ -102,6 +128,7 @@ export default function AdminLoginPage() {
     // Verify OTP
     if (otpInput === otpRef.current) {
       showSuccess('Admin authenticated successfully. Access granted.');
+      sessionStorage.setItem('admin_otp_verified', 'true');
       navigate('/admin/dashboard');
     } else {
       showError('Invalid OTP. Please check your email and try again.');

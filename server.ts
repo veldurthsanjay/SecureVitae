@@ -11,6 +11,17 @@ async function startServer() {
   const app = express();
   app.use(express.json()); // Enable JSON parsing for body payloads
   
+  // Custom CORS middleware to support local development ports and preview deployments
+  app.use((req, res, next) => {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS, PUT, PATCH, DELETE");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    if (req.method === "OPTIONS") {
+      return res.sendStatus(200);
+    }
+    next();
+  });
+  
   const server = createServer(app);
   const wss = new WebSocketServer({ server });
   const PORT = 3000;

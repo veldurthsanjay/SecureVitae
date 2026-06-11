@@ -33,6 +33,12 @@ function ProtectedRoute({ children, role }: { children: React.ReactNode; role?: 
   if (isOffline) return <>{children}</>; // Stay on current page if offline
 
   if (!user) return <Navigate to="/login" />;
+
+  // Admin OTP check: Block access to admin routes if OTP is not verified
+  if (user.role === 'admin' && sessionStorage.getItem('admin_otp_verified') !== 'true') {
+    return <Navigate to="/admin-login?key=sv" replace />;
+  }
+
   if (!user.isEmailVerified && user.role !== 'admin') return <Navigate to="/verify-email" />;
 
   // If user has no role, they MUST go to the LandingPage to pick one
@@ -79,7 +85,12 @@ function PublicRoute({ children }: { children: React.ReactNode }) {
     if (user.isEmailVerified || user.role === 'admin') {
       if (user.role === 'hr') return <Navigate to="/hr/dashboard" />;
       if (user.role === 'jobseeker') return <Navigate to="/job-seeker/dashboard" />;
-      if (user.role === 'admin') return <Navigate to="/admin/dashboard" />;
+      if (user.role === 'admin') {
+        // Only redirect admin to dashboard if OTP is verified
+        if (sessionStorage.getItem('admin_otp_verified') === 'true') {
+          return <Navigate to="/admin/dashboard" replace />;
+        }
+      }
     }
   }
 

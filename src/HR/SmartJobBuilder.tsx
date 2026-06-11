@@ -266,7 +266,12 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
       });
 
       const content = response.choices[0].message.content || "";
-      const cleanContent = content.trim().replace(/^```(?:json)?/, '').replace(/```$/, '');
+      const startIdx = content.indexOf('{');
+      const endIdx = content.lastIndexOf('}');
+      if (startIdx === -1 || endIdx === -1) {
+        throw new Error("Could not find valid JSON object in AI response");
+      }
+      const cleanContent = content.substring(startIdx, endIdx + 1);
       const data = JSON.parse(cleanContent);
 
       setFormData(prev => ({
@@ -327,7 +332,12 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
       });
 
       const content = response.choices[0].message.content || "";
-      const cleanContent = content.trim().replace(/^```(?:json)?/, '').replace(/```$/, '');
+      const startIdx = content.indexOf('[');
+      const endIdx = content.lastIndexOf(']');
+      if (startIdx === -1 || endIdx === -1) {
+        throw new Error("Could not find valid JSON array in AI response");
+      }
+      const cleanContent = content.substring(startIdx, endIdx + 1);
       const questions = JSON.parse(cleanContent);
 
       setFormData(prev => ({
