@@ -198,8 +198,9 @@ export function InterviewDetailsModal({ interview, applicant, onClose }: Props) 
           </div>
 
           {/* Right Split - Content Area */}
-          <div className="w-full md:w-[60%] flex flex-col min-h-0 overflow-y-auto custom-scrollbar">
-            <div className="p-5 sm:p-8 flex-1 min-h-0">
+          <div className="w-full md:w-[60%] flex flex-col min-h-0">
+            {/* Scrollable content */}
+            <div className="p-5 sm:p-8 flex-1 overflow-y-auto custom-scrollbar">
               {interview.status === 'completed' ? (
                 <>
                   <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Evaluation Matrix</h3>
@@ -240,7 +241,7 @@ export function InterviewDetailsModal({ interview, applicant, onClose }: Props) 
                       />
                     </div>
 
-                    <div className="pt-2 pb-6">
+                    <div className="pt-2 pb-4">
                       <label className="font-bold text-slate-700 dark:text-slate-300 text-sm block mb-3">Final Recommendation</label>
                       <div className="grid grid-cols-2 gap-3">
                         {(['offer', 'reject'] as const).map((opt) => (
@@ -322,8 +323,9 @@ export function InterviewDetailsModal({ interview, applicant, onClose }: Props) 
               )}
             </div>
 
+            {/* Pinned footer — always at the very bottom */}
             {interview.status === 'completed' && (
-              <div className="p-4 md:p-6 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-3 shrink-0">
+              <div className="p-4 md:p-5 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-3 shrink-0">
                 <Button variant="outline" onClick={onClose} className="font-bold border-slate-200 h-10 px-5 rounded-xl text-sm">
                   Cancel
                 </Button>
