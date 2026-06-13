@@ -797,6 +797,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const updatedResume = { ...userData.resume };
             const vFields = ['name', 'headline', 'linkedin', 'github', 'portfolio'];
 
+            if (v.education) {
+              updatedResume.education = [
+                {
+                  degree: v.education.degree,
+                  school: v.education.school,
+                  year: v.education.year,
+                  completionDate: v.education.year
+                },
+                ...(updatedResume.education || []).filter(e => e.degree !== v.education?.degree)
+              ];
+              vFields.push('education');
+            }
+
             if (v.latestExperience) {
               if (v.latestExperience.isFresher) {
                 updatedResume.education = [
@@ -807,11 +820,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                   },
                   ...(updatedResume.education || [])
                 ];
+                updatedResume.experience = [
+                  {
+                    title: 'Fresher',
+                    company: 'Not Applicable',
+                    period: '0 yrs',
+                    description: 'Available to start immediately'
+                  }
+                ];
                 vFields.push('education');
+                vFields.push('experience');
               } else {
-                // Map to experience (assuming resume has experience array or similar structure)
-                // For now sticking to the existing education-centric model if that's all that's there, 
-                // but ideally it should follow the profile model
+                updatedResume.experience = [
+                  {
+                    title: v.latestExperience.title,
+                    company: v.latestExperience.company,
+                    period: v.latestExperience.duration,
+                    startDate: v.latestExperience.startDate || '',
+                    endDate: v.latestExperience.endDate || (v.latestExperience.isCurrentlyWorking ? 'Present' : ''),
+                    description: 'Verified professional role'
+                  },
+                  ...(updatedResume.experience || []).filter(exp => exp.title !== v.latestExperience?.title)
+                ];
                 vFields.push('experience');
               }
             }

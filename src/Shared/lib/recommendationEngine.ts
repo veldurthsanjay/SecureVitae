@@ -14,9 +14,9 @@ export const getUserLatestGraduationYear = (user: User): string | null => {
 
   const extractYear = (str: string | undefined | null): number | null => {
     if (!str) return null;
-    const match = str.match(/\b(19\d{2}|20\d{2})\b/);
-    if (match) {
-      return parseInt(match[1]);
+    const matches = str.match(/\b(19\d{2}|20\d{2})\b/g);
+    if (matches && matches.length > 0) {
+      return Math.max(...matches.map(m => parseInt(m)));
     }
     return null;
   };

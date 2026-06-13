@@ -231,16 +231,21 @@ export function ApplicantTracking() {
           document.body.removeChild(link);
         }
       } else if (url) {
-        const response = await fetch(url);
-        const blob = await response.blob();
-        const blobUrl = window.URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = blobUrl;
-        link.download = filename;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        window.URL.revokeObjectURL(blobUrl);
+        try {
+          const response = await fetch(url);
+          const blob = await response.blob();
+          const blobUrl = window.URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = blobUrl;
+          link.download = filename;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          window.URL.revokeObjectURL(blobUrl);
+        } catch (fetchErr) {
+          console.warn("Direct fetch download failed, opening URL in new tab:", fetchErr);
+          window.open(url, '_blank');
+        }
       } else {
         // Fallback: Generate a clean PDF resume from profile data
         const doc = new jsPDF();
@@ -982,13 +987,35 @@ export function ApplicantTracking() {
                       <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-700">
                         <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Resume File</p>
                         {resumeFileNameValue || resumeUrlValue ? (
-                          <button
-                            onClick={(e) => handleDownloadResume(e, { ...selectedApplicant, resumeFileName: resumeFileNameValue, resumeUrl: resumeUrlValue })}
-                            className="text-sm font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-2 cursor-pointer"
-                          >
-                            <Download size={14} />
-                            {resumeFileNameValue || 'Download Resume'}
-                          </button>
+                          <div className="flex flex-wrap items-center gap-3 mt-1">
+                            <button
+                              onClick={(e) => handleDownloadResume(e, { ...selectedApplicant, resumeFileName: resumeFileNameValue, resumeUrl: resumeUrlValue })}
+                              className="text-xs font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1.5 cursor-pointer bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 py-1.5 rounded-xl transition-all hover:shadow-sm"
+                              title="Download Resume File"
+                            >
+                              <Download size={13} />
+                              Download
+                            </button>
+                            <button
+                              onClick={(e) => {
+                                e.preventDefault();
+                                const url = resumeUrlValue;
+                                if (url) {
+                                  if (url.startsWith('data:')) {
+                                    const win = window.open();
+                                    win?.document.write(`<iframe src="${url}" frameborder="0" style="border:0; top:0px; left:0px; bottom:0px; right:0px; width:100%; height:100%;" allowfullscreen></iframe>`);
+                                  } else {
+                                    window.open(url, '_blank');
+                                  }
+                                }
+                              }}
+                              className="text-xs font-bold text-indigo-600 hover:text-indigo-700 flex items-center gap-1.5 cursor-pointer bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 py-1.5 rounded-xl transition-all hover:shadow-sm"
+                              title="View Resume in New Tab"
+                            >
+                              <Eye size={13} />
+                              View
+                            </button>
+                          </div>
                         ) : (
                           <p className="text-sm font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2 opacity-60">
                             <FileText size={14} className="text-slate-400" />

@@ -68,7 +68,15 @@ export const uploadFile = async (file: File | string): Promise<string> => {
 export const isImageFile = (urlOrBase64: string): boolean => {
   if (!urlOrBase64) return false;
   if (urlOrBase64.startsWith('data:image/')) return true;
-  if (urlOrBase64.includes('/image/upload/')) return true;
-  const extension = urlOrBase64.split('.').pop()?.toLowerCase() || '';
+  if (urlOrBase64.startsWith('data:')) return false;
+
+  const cleanUrl = urlOrBase64.split('?')[0];
+  const extension = cleanUrl.split('.').pop()?.toLowerCase() || '';
+  if (['pdf', 'doc', 'docx'].includes(extension)) return false;
+
+  if (urlOrBase64.includes('/image/upload/')) {
+    const lower = urlOrBase64.toLowerCase();
+    return !lower.includes('.pdf') && !lower.includes('.doc') && !lower.includes('.docx');
+  }
   return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(extension);
 };

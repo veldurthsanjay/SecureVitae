@@ -137,8 +137,15 @@ export function ProfileSidebar({ setIsEditing, totalApps, profileStrength, userS
             </div>
             <button
               onClick={() => {
-                const win = window.open();
-                win?.document.write(`<iframe src="${user.resume?.resumeBase64}" frameborder="0" style="border:0; top:0px; left:0px; bottom:0px; right:0px; width:100%; height:100%;" allowfullscreen></iframe>`);
+                const resumeUrl = user.resume?.resumeUrl || user.resume?.resumeBase64;
+                if (resumeUrl) {
+                  if (resumeUrl.startsWith('data:')) {
+                    const win = window.open();
+                    win?.document.write(`<iframe src="${resumeUrl}" frameborder="0" style="border:0; top:0px; left:0px; bottom:0px; right:0px; width:100%; height:100%;" allowfullscreen></iframe>`);
+                  } else {
+                    window.open(resumeUrl, '_blank');
+                  }
+                }
               }}
               className="p-2 bg-white dark:bg-slate-800 rounded-lg shadow-sm text-emerald-600 hover:bg-emerald-50 transition-colors"
               title="View Resume"
