@@ -611,7 +611,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       return newUser;
     } catch (error: any) {
-      if (error.code === 'auth/popup-closed-by-user' || error.code === 'auth/popup-blocked') {
+      // COOP/Brave: popup was blocked, closed, or window.closed was blocked by the browser.
+      // Fall back to redirect flow which works in all browsers without popup requirements.
+      const popupErrors = [
+        'auth/popup-closed-by-user',
+        'auth/popup-blocked',
+        'auth/cancelled-popup-request',
+        'auth/internal-error'
+      ];
+      if (popupErrors.includes(error.code) || error.message?.includes('window.closed')) {
+        console.info('[Auth] Popup blocked by browser security policy. Falling back to redirect sign-in.');
         const provider = new GoogleAuthProvider();
         provider.setCustomParameters({ prompt: 'select_account' });
         await signInWithRedirect(auth, provider);
