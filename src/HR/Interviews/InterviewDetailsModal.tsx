@@ -120,9 +120,9 @@ export function InterviewDetailsModal({ interview, applicant, onClose }: Props) 
           <X size={20} className="text-slate-500 dark:text-slate-400" />
         </button>
 
-        <div className="flex flex-col md:flex-row h-full overflow-y-auto md:overflow-hidden custom-scrollbar">
+        <div className="flex flex-col md:flex-row h-full min-h-0">
           {/* Left Split - Candidate Overview */}
-          <div className="w-full md:w-[40%] bg-slate-50 dark:bg-slate-900 border-b md:border-b-0 md:border-r border-slate-100 dark:border-slate-800 flex flex-col shrink-0">
+          <div className="w-full md:w-[40%] bg-slate-50 dark:bg-slate-900 border-b md:border-b-0 md:border-r border-slate-100 dark:border-slate-800 flex flex-col shrink-0 overflow-y-auto custom-scrollbar">
             <div className="p-5 sm:p-8">
               <div className="flex items-center sm:items-start gap-4 mb-6">
                 <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-xl sm:rounded-2xl bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center font-bold text-xl sm:text-2xl text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
@@ -198,8 +198,8 @@ export function InterviewDetailsModal({ interview, applicant, onClose }: Props) 
           </div>
 
           {/* Right Split - Content Area */}
-          <div className="w-full md:w-[60%] flex flex-col">
-            <div className="p-5 sm:p-8 flex-1">
+          <div className="w-full md:w-[60%] flex flex-col min-h-0 overflow-y-auto custom-scrollbar">
+            <div className="p-5 sm:p-8 flex-1 min-h-0">
               {interview.status === 'completed' ? (
                 <>
                   <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Evaluation Matrix</h3>
@@ -266,7 +266,7 @@ export function InterviewDetailsModal({ interview, applicant, onClose }: Props) 
                   </div>
                 </>
               ) : (
-                <div className="h-full flex flex-col items-center justify-center p-8 text-center">
+                <div className="flex flex-col items-center justify-center py-8 px-4 sm:px-8 text-center">
                   <div className="w-20 h-20 bg-blue-50 dark:bg-blue-900/20 rounded-3xl flex items-center justify-center text-blue-600 dark:text-blue-400 mb-6 shadow-xl shadow-blue-500/5">
                     <Monitor size={40} />
                   </div>
@@ -322,7 +322,7 @@ export function InterviewDetailsModal({ interview, applicant, onClose }: Props) 
               )}
             </div>
 
-            <div className="p-4 md:p-6 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-3 sticky bottom-0">
+            <div className="p-4 md:p-6 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-3 shrink-0">
               <Button variant="outline" onClick={onClose} className="font-bold border-slate-200 h-11 px-6 rounded-xl">
                 {interview.status === 'completed' ? 'Cancel' : 'Close'}
               </Button>
