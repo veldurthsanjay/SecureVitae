@@ -31,7 +31,12 @@ service cloud.firestore {
       }
       
       match /interviews/{docId} {
-        allow read, write: if isOwner(userId) || (signedIn() && resource.data.userId == request.auth.uid) || getRole() == 'admin';
+        // Owner (job seeker) can read their own interview docs (mirrors written by HR)
+        // HR can create mirrors in a candidate's subcollection and manage their own
+        // Admin has full access
+        allow read: if isOwner(userId) || (signedIn() && (resource.data.hrId == request.auth.uid || resource.data.candidateId == request.auth.uid)) || getRole() == 'admin';
+        allow create: if signedIn() && (isOwner(userId) || getRole() == 'hr' || getRole() == 'admin');
+        allow update, delete: if isOwner(userId) || (signedIn() && resource.data.hrId == request.auth.uid) || getRole() == 'admin';
       }
       
       match /messages/{docId} {
@@ -66,7 +71,7 @@ service cloud.firestore {
     }
 
     match /{path=**}/interviews/{docId} {
-      allow read: if signedIn() && (resource.data.userId == request.auth.uid || resource.data.hrId == request.auth.uid);
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || resource.data.candidateId == request.auth.uid || resource.data.hrId == request.auth.uid);
     }
     
     match /{path=**}/messages/{docId} {

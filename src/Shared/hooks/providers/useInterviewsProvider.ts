@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { collection, collectionGroup, onSnapshot, query, where, addDoc, updateDoc, doc, Timestamp } from 'firebase/firestore';
+import { collection, collectionGroup, onSnapshot, query, where, addDoc, updateDoc, doc, Timestamp, writeBatch } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import type { Interview } from '../../context/AuthContext';
 
@@ -26,25 +26,25 @@ export function useInterviewsProvider(user: any) {
     if (user.role === 'admin' || user.role === 'hr' || user.role === 'jobseeker') {
       let interviewsRef;
       if (user.role === 'admin') {
+        // Admin sees all interviews via collection group
         interviewsRef = collectionGroup(db, 'interviews');
       } else if (user.role === 'hr') {
+        // HR sees their own scheduled interviews
         interviewsRef = collection(db, 'users', user.id, 'interviews');
       } else {
-        interviewsRef = query(collectionGroup(db, 'interviews'), where('candidateId', '==', user.id));
+        // Job seeker: query their own subcollection directly — no collection group index needed
+        interviewsRef = collection(db, 'users', user.id, 'interviews');
       }
 
       interviewsUnsubscribe = onSnapshot(
         interviewsRef,
         (snapshot) => {
-          setInterviews(snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id }) as Interview));
+          setInterviews(snapshot.docs.map(d => ({ ...d.data(), id: d.id }) as Interview));
         },
         (error) => {
           const ignored = ['permission-denied', 'unimplemented'];
           if (!ignored.includes(error.code)) {
             console.error('Interviews listener error:', error);
-            if (error.message?.includes('requires a')) {
-              console.warn('ACTION REQUIRED: Create Firestore Collection Group Index for "interviews". Check the error message link above.');
-            }
           }
         }
       );
@@ -58,10 +58,24 @@ export function useInterviewsProvider(user: any) {
   const scheduleInterview = async (interviewData: Omit<Interview, 'id'>) => {
     if (user) {
       try {
-        await addDoc(collection(db, 'users', user.id, 'interviews'), cleanData({
+        const interviewPayload = cleanData({
           ...interviewData,
+          userId: interviewData.candidateId,
+          hrId: user.id,
           status: 'scheduled'
-        }));
+        });
+
+        // Use a batch write to atomically write to BOTH the HR's and candidate's subcollections.
+        // This lets the job seeker read from their own path (no collection-group index needed).
+        const batch = writeBatch(db);
+
+        const hrInterviewRef = doc(collection(db, 'users', user.id, 'interviews'));
+        batch.set(hrInterviewRef, interviewPayload);
+
+        const candidateInterviewRef = doc(collection(db, 'users', interviewData.candidateId, 'interviews'));
+        batch.set(candidateInterviewRef, { ...interviewPayload, mirroredFrom: user.id });
+
+        await batch.commit();
 
         // TRIGGER: Add real-time notification for the candidate
         await addDoc(collection(db, 'users', interviewData.candidateId, 'notifications'), {
