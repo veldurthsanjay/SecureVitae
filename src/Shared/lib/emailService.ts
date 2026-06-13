@@ -326,3 +326,56 @@ export const sendInterviewEmail = async (
     console.error('Failed to send interview email:', error);
   }
 };
+
+/**
+ * Sends a job offer letter email to the candidate.
+ */
+export const sendOfferEmail = async (
+  to_email: string,
+  to_name: string,
+  jobTitle: string,
+  companyName: string
+): Promise<void> => {
+  const subject = `🎉 Congratulations! You've received an offer for ${jobTitle} at ${companyName}`;
+  const html = getHtmlTemplate(
+    'Job Offer Letter',
+    to_name || 'Candidate',
+    `We are thrilled to inform you that after a thorough review of your profile and interview performance, the hiring team at <strong>${companyName}</strong> has decided to extend a job offer for the position of <strong>${jobTitle}</strong>.<br><br>
+     This is a fantastic achievement and reflects your skills, dedication, and potential. Please log in to your SecureVitae dashboard to review the full offer details and next steps.<br><br>
+     Congratulations once again — we look forward to seeing you thrive in this new role! 🚀`,
+    { text: 'View Offer Details', url: 'https://securevitae.in/login' }
+  );
+
+  try {
+    await sendEmail(to_email, subject, html);
+  } catch (error) {
+    console.error('Failed to send offer email:', error);
+  }
+};
+
+/**
+ * Sends a respectful rejection email to the candidate.
+ */
+export const sendRejectionEmail = async (
+  to_email: string,
+  to_name: string,
+  jobTitle: string,
+  companyName: string
+): Promise<void> => {
+  const subject = `Update on your application for ${jobTitle} at ${companyName}`;
+  const html = getHtmlTemplate(
+    'Application Update',
+    to_name || 'Candidate',
+    `Thank you for taking the time to apply for the <strong>${jobTitle}</strong> position at <strong>${companyName}</strong> and for your participation throughout the hiring process.<br><br>
+     After careful consideration, the hiring team has decided to move forward with another candidate whose experience more closely aligns with the current requirements of the role.<br><br>
+     This was a competitive process, and this decision is in no way a reflection of your capabilities or potential. We encourage you to keep applying and to explore other opportunities on SecureVitae — your profile remains active and visible to top recruiters.<br><br>
+     We sincerely wish you all the best in your career journey.`,
+    { text: 'Explore More Jobs', url: 'https://securevitae.in/login' }
+  );
+
+  try {
+    await sendEmail(to_email, subject, html);
+  } catch (error) {
+    console.error('Failed to send rejection email:', error);
+  }
+};

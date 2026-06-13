@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { collection, onSnapshot, getDoc, doc, updateDoc, Timestamp, addDoc, query, where, getDocs } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import type { Applicant, Job } from '../../context/AuthContext';
-import { sendJobApplicationEmail } from '../../lib/emailService';
+import { sendJobApplicationEmail, sendOfferEmail, sendRejectionEmail } from '../../lib/emailService';
 
 const cleanData = (data: any) => {
   const clean: any = {};
@@ -62,7 +62,7 @@ export function useApplicantsProvider(user: any, jobs: Job[]) {
           lastUpdated: Timestamp.now() 
         }));
 
-        // 2. Fetch the applicant to get the HR ID and Job ID
+        // 2. Fetch the applicant to get candidate info and job details
         const applicantSnap = await getDoc(applicantRef);
         if (applicantSnap.exists()) {
           const applicantData = applicantSnap.data() as Applicant;
@@ -72,6 +72,7 @@ export function useApplicantsProvider(user: any, jobs: Job[]) {
             const jobTitle = jobData?.title || 'your applied position';
             const companyName = jobData?.companyName || 'the hiring organization';
 
+            // 3. In-app notification
             await addDoc(collection(db, 'users', applicantData.userId, 'notifications'), {
               title: 'Application Status Updated',
               message: `Your application for ${jobTitle} at ${companyName} has been updated to: ${status.toUpperCase()}.`,
@@ -80,6 +81,23 @@ export function useApplicantsProvider(user: any, jobs: Job[]) {
               timestamp: Timestamp.now(),
               link: '/applications'
             });
+
+            // 4. Send email for offer and rejection — the two most important milestones
+            if (status === 'offer' && applicantData.email) {
+              sendOfferEmail(
+                applicantData.email,
+                applicantData.name || 'Candidate',
+                jobTitle,
+                companyName
+              ).catch(err => console.error('[Email] Offer email failed:', err));
+            } else if (status === 'rejected' && applicantData.email) {
+              sendRejectionEmail(
+                applicantData.email,
+                applicantData.name || 'Candidate',
+                jobTitle,
+                companyName
+              ).catch(err => console.error('[Email] Rejection email failed:', err));
+            }
           }
         }
 
