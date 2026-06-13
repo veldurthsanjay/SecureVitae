@@ -300,8 +300,8 @@ export function InterviewDetailsModal({ interview, applicant, onClose }: Props) 
                     
                     {interview.meetingLink && (
                       <a href={interview.meetingLink.startsWith('http') ? interview.meetingLink : `https://${interview.meetingLink}`} target="_blank" rel="noopener noreferrer" className="block">
-                        <Button className="w-full bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white font-black h-14 rounded-2xl shadow-xl shadow-emerald-900/10 text-sm uppercase tracking-widest gap-3 border-none transition-all duration-300">
-                          <Video size={20} /> Join Meeting Now
+                        <Button className="w-full bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white font-bold h-10 rounded-xl shadow-md shadow-emerald-900/10 text-xs uppercase tracking-widest gap-2 border-none transition-all duration-300">
+                          <Video size={15} /> Join Meeting Now
                         </Button>
                       </a>
                     )}
@@ -313,26 +313,26 @@ export function InterviewDetailsModal({ interview, applicant, onClose }: Props) 
                           onClose();
                         }
                       }}
-                      className="w-full bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white font-black h-14 rounded-2xl shadow-xl shadow-amber-900/10 text-sm uppercase tracking-widest gap-3 border-none transition-all duration-300"
+                      className="w-full bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white font-bold h-10 rounded-xl shadow-md shadow-amber-900/10 text-xs uppercase tracking-widest gap-2 border-none transition-all duration-300"
                     >
-                      <Check size={20} /> Mark as Completed
+                      <Check size={15} /> Mark as Completed
                     </Button>
                   </div>
                 </div>
               )}
             </div>
 
-            <div className="p-4 md:p-6 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-3 shrink-0">
-              <Button variant="outline" onClick={onClose} className="font-bold border-slate-200 h-11 px-6 rounded-xl">
-                {interview.status === 'completed' ? 'Cancel' : 'Close'}
-              </Button>
-              {interview.status === 'completed' && (
-                <Button onClick={handleSave} disabled={isSaving} className="font-black shadow-lg shadow-emerald-500/20 h-11 px-8 gap-2 bg-emerald-600 hover:bg-emerald-700 text-white border-0 rounded-xl uppercase tracking-widest text-[10px]">
-                  <Save size={18} />
+            {interview.status === 'completed' && (
+              <div className="p-4 md:p-6 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-3 shrink-0">
+                <Button variant="outline" onClick={onClose} className="font-bold border-slate-200 h-10 px-5 rounded-xl text-sm">
+                  Cancel
+                </Button>
+                <Button onClick={handleSave} disabled={isSaving} className="font-black shadow-lg shadow-emerald-500/20 h-10 px-6 gap-2 bg-emerald-600 hover:bg-emerald-700 text-white border-0 rounded-xl uppercase tracking-widest text-[10px]">
+                  <Save size={15} />
                   {isSaving ? 'Saving...' : 'Save Evaluation'}
                 </Button>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         </div>
       </motion.div>
