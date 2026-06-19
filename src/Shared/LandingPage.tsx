@@ -423,7 +423,7 @@ export default function LandingPage() {
             </div>
 
             {/* For Recruiters */}
-            <div className="space-y-6">
+            <div className="space-y-5">
               <div className="flex items-center gap-3 border-b border-slate-100 dark:border-slate-800/80 pb-3">
                 <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-100/50 dark:border-emerald-900/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
                   <Building2 size={18} />
@@ -433,26 +433,76 @@ export default function LandingPage() {
                 </h3>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-                {[
-                  { icon: Sparkles, text: "AI Filtering Engine" },
-                  { icon: Wand2, text: "Smart AI Job Builder" },
-                  { icon: Shield, text: "Verified Companies" },
-                  { icon: CheckCircle, text: "Verified Recruiters" },
-                  { icon: Sparkles, text: "Top #1 AI-Powered Match" }
-                ].map((item, i) => (
-                  <motion.div
-                    key={i}
-                    initial={{ opacity: 0, y: 15 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.5, delay: i * 0.03 }}
-                    className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm hover:border-emerald-500/30 hover:shadow-md transition-all group flex flex-col items-center justify-center text-center min-h-[90px]"
-                  >
-                    <item.icon size={20} className="text-emerald-500 mb-2 group-hover:scale-110 transition-transform" />
-                    <h4 className="font-bold text-sm text-slate-800 dark:text-slate-100 leading-snug">{item.text}</h4>
-                  </motion.div>
-                ))}
+              {/* Recruiter Decision-Point Comparison — mirrors the seeker card */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+                {/* Left: Visual comparison mockup */}
+                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm p-4">
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">What you see at shortlist</p>
+                  <div className="space-y-2.5">
+                    {/* Unverified candidate row */}
+                    <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-7 h-7 rounded-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center font-bold text-slate-500 text-[9px]">AS</div>
+                        <div>
+                          <div className="font-bold text-[10px] text-slate-600 dark:text-slate-400">Amit S.</div>
+                          <div className="text-[8.5px] text-slate-400">Software Engineer · 3 yrs</div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="bg-slate-100 dark:bg-slate-800 text-slate-500 text-[7px] px-1.5 py-0.5 rounded font-bold uppercase">Unverified</span>
+                        <ShieldAlert size={13} className="text-slate-400" />
+                      </div>
+                    </div>
+
+                    {/* Verified candidate row — highlighted */}
+                    <div className="flex items-center justify-between p-2.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border-2 border-emerald-500 shadow-sm shadow-emerald-500/10">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-7 h-7 rounded-full bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-500/40 flex items-center justify-center font-bold text-emerald-600 text-[9px]">NS</div>
+                        <div>
+                          <div className="font-bold text-[10px] text-slate-800 dark:text-slate-100 flex items-center gap-1">
+                            Neha S. <ShieldCheck size={9} className="text-emerald-500" />
+                          </div>
+                          <div className="text-[8.5px] text-slate-500">Product Designer · 2 yrs at Google</div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[7px] px-1.5 py-0.5 rounded font-black uppercase border border-emerald-500/20 flex items-center gap-0.5">
+                          <ShieldCheck size={7} /> Verified
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="pt-1 text-[9px] text-slate-400 dark:text-slate-500 text-center">
+                      Verified candidates are highlighted at every decision point — search, shortlist, and interview.
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right: Benefit tiles */}
+                <div className="grid grid-cols-2 gap-2.5">
+                  {[
+                    { icon: ShieldCheck, text: "Know who's real before the first call", sub: "Every credential verified" },
+                    { icon: UserCheck, text: "Skip the background check", sub: "Already done on signup" },
+                    { icon: Sparkles, text: "AI ranks best fit to top", sub: "Match score per candidate" },
+                    { icon: Wand2, text: "Post a job in 30 seconds", sub: "AI writes the JD for you" },
+                    { icon: Lock, text: "Only verified companies", sub: "No fraudulent job boards" },
+                  ].map((item, i) => (
+                    <motion.div
+                      key={i}
+                      initial={{ opacity: 0, y: 15 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true }}
+                      transition={{ duration: 0.5, delay: i * 0.05 }}
+                      className={`p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm hover:border-emerald-500/30 hover:shadow-md transition-all group flex flex-col gap-1 ${
+                        i === 4 ? 'col-span-2' : ''
+                      }`}
+                    >
+                      <item.icon size={16} className="text-emerald-500 group-hover:scale-110 transition-transform" />
+                      <h4 className="font-bold text-xs text-slate-800 dark:text-slate-100 leading-snug">{item.text}</h4>
+                      <p className="text-[10px] text-slate-400 dark:text-slate-500">{item.sub}</p>
+                    </motion.div>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
