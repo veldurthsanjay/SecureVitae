@@ -96,11 +96,47 @@ export default function JobSeekerWaitingPage() {
                 </h1>
               </div>
 
-              <p className="text-slate-500 dark:text-slate-400 text-sm sm:text-base leading-relaxed text-center lg:text-left pl-0 lg:pl-12">
+              <p className="text-slate-500 dark:text-slate-400 text-sm sm:text-base leading-relaxed text-center lg:text-left pl-0 lg:pl-12 mb-6">
                 {user.verificationStatus === 'rejected'
                   ? 'We were unable to approve your candidate profile at this time.'
                   : 'We are currently validating your professional networks and academic details. This high-trust verification typically takes about 5 minutes.'}
               </p>
+
+              {/* While verification is pending — stacked vertically to fill empty column space */}
+              {(!user.verificationStatus || user.verificationStatus === 'pending') && (
+                <div className="w-full pl-0 lg:pl-12 mt-2">
+                  <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-3 text-center lg:text-left">While verification is pending…</p>
+                  <div className="flex flex-col gap-3 w-full">
+                    <div className="flex items-start gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/20 border border-slate-100 dark:border-slate-800/60 text-left backdrop-blur-sm">
+                      <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 flex items-center justify-center shrink-0">
+                        <Eye size={14} className="text-emerald-600 dark:text-emerald-400" />
+                      </div>
+                      <div>
+                        <p className="text-xs font-bold text-slate-800 dark:text-slate-100">You can browse jobs</p>
+                        <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 leading-relaxed">Explore all active listings freely — no restrictions.</p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/20 border border-slate-100 dark:border-slate-800/60 text-left backdrop-blur-sm">
+                      <div className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-950/30 flex items-center justify-center shrink-0">
+                        <Send size={14} className="text-amber-600 dark:text-amber-400" />
+                      </div>
+                      <div>
+                        <p className="text-xs font-bold text-slate-800 dark:text-slate-100">Applying is locked</p>
+                        <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 leading-relaxed">You can apply to jobs only after your profile is verified.</p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/20 border border-slate-100 dark:border-slate-800/60 text-left backdrop-blur-sm">
+                      <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800/50 flex items-center justify-center shrink-0">
+                        <Search size={14} className="text-slate-500 dark:text-slate-400" />
+                      </div>
+                      <div>
+                        <p className="text-xs font-bold text-slate-800 dark:text-slate-100">Hidden from recruiters</p>
+                        <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 leading-relaxed">Your profile won't appear in recruiter search until verified.</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             {!user.verificationStatus || user.verificationStatus === 'pending' ? (
@@ -301,41 +337,7 @@ export default function JobSeekerWaitingPage() {
             </div>
           </div>
 
-          {/* What happens while pending — removes ambiguity */}
-          {(!user.verificationStatus || user.verificationStatus === 'pending') && (
-            <div className="mb-8 sm:mb-10 bg-slate-50 dark:bg-slate-800/30 border border-slate-100 dark:border-slate-800 rounded-2xl p-5 sm:p-6">
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">While verification is pending…</p>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="flex items-start gap-3 p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
-                  <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 flex items-center justify-center shrink-0">
-                    <Eye size={14} className="text-emerald-600 dark:text-emerald-400" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-bold text-slate-800 dark:text-slate-100">You can browse jobs</p>
-                    <p className="text-[10px] text-slate-400 mt-0.5 leading-relaxed">Explore all active listings freely — no restrictions.</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3 p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
-                  <div className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-950/30 flex items-center justify-center shrink-0">
-                    <Send size={14} className="text-amber-600 dark:text-amber-400" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-bold text-slate-800 dark:text-slate-100">Applying is locked</p>
-                    <p className="text-[10px] text-slate-400 mt-0.5 leading-relaxed">You can apply to jobs only after your profile is verified.</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3 p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
-                  <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0">
-                    <Search size={14} className="text-slate-500" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-bold text-slate-800 dark:text-slate-100">Hidden from recruiters</p>
-                    <p className="text-[10px] text-slate-400 mt-0.5 leading-relaxed">Your profile won't appear in recruiter search until verified.</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
+
 
           <div className="flex flex-col sm:flex-row gap-4">
             {user.verificationStatus === 'rejected' ? (
