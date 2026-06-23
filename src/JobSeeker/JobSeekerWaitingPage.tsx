@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { ShieldCheck, Clock, ArrowLeft, CheckCircle, RefreshCcw, Sparkles, Linkedin, Github, Globe, AlertCircle, Briefcase, GraduationCap, Award, User, ExternalLink } from 'lucide-react';
+import { ShieldCheck, Clock, ArrowLeft, CheckCircle, RefreshCcw, Sparkles, Linkedin, Github, Globe, AlertCircle, Briefcase, GraduationCap, Award, User, ExternalLink, Search, Send, Eye } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../Shared/context/AuthContext';
 import { Button } from '../Shared/Button';
@@ -223,6 +223,42 @@ export default function JobSeekerWaitingPage() {
               )}
             </div>
           </div>
+
+          {/* What happens while pending — removes ambiguity */}
+          {(!user.verificationStatus || user.verificationStatus === 'pending') && (
+            <div className="mb-8 sm:mb-10 bg-slate-50 dark:bg-slate-800/30 border border-slate-100 dark:border-slate-800 rounded-2xl p-5 sm:p-6">
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">While verification is pending…</p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="flex items-start gap-3 p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
+                  <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 flex items-center justify-center shrink-0">
+                    <Eye size={14} className="text-emerald-600 dark:text-emerald-400" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-slate-800 dark:text-slate-100">You can browse jobs</p>
+                    <p className="text-[10px] text-slate-400 mt-0.5 leading-relaxed">Explore all active listings freely — no restrictions.</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3 p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
+                  <div className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-950/30 flex items-center justify-center shrink-0">
+                    <Send size={14} className="text-amber-600 dark:text-amber-400" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-slate-800 dark:text-slate-100">Applying is locked</p>
+                    <p className="text-[10px] text-slate-400 mt-0.5 leading-relaxed">You can apply to jobs only after your profile is verified.</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3 p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
+                  <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0">
+                    <Search size={14} className="text-slate-500" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-slate-800 dark:text-slate-100">Hidden from recruiters</p>
+                    <p className="text-[10px] text-slate-400 mt-0.5 leading-relaxed">Your profile won't appear in recruiter search until verified.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="flex flex-col sm:flex-row gap-4">
             {user.verificationStatus === 'rejected' ? (

@@ -123,8 +123,16 @@ export default function App() {
                 </PublicRoute>
               } />
 
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/signup" element={<SignupPage />} />
+              <Route path="/login" element={
+                <PublicRoute>
+                  <LoginPage />
+                </PublicRoute>
+              } />
+              <Route path="/signup" element={
+                <PublicRoute>
+                  <SignupPage />
+                </PublicRoute>
+              } />
               <Route path="/verify-email" element={<EmailVerificationPage />} />
               <Route path="/admin-login" element={<AdminLoginPage />} />
               <Route path="/privacy" element={<PrivacyPolicy />} />

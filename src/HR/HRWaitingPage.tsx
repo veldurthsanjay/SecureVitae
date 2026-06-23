@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Clock, CheckCircle2, AlertCircle, LogOut } from 'lucide-react';
+import { ArrowLeft, Clock, CheckCircle2, AlertCircle, LogOut, Eye, Send, Search } from 'lucide-react';
 import { useAuth } from '../Shared/context/AuthContext';
 import { Card } from '../Shared/Card';
 import { Button } from '../Shared/Button';
@@ -176,6 +176,42 @@ export default function HRWaitingPage() {
               </div>
             </div>
           </div>
+
+          {/* What happens while pending — removes ambiguity for recruiters */}
+          {(!user.verificationStatus || user.verificationStatus === 'pending') && (
+            <div className="mb-8 sm:mb-10 bg-slate-50 dark:bg-slate-800/30 border border-slate-100 dark:border-slate-800 rounded-2xl p-5 sm:p-6">
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">While verification is pending…</p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="flex items-start gap-3 p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
+                  <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 flex items-center justify-center shrink-0">
+                    <Eye size={14} className="text-emerald-600 dark:text-emerald-400" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-slate-800 dark:text-slate-100">You can explore the platform</p>
+                    <p className="text-[10px] text-slate-400 mt-0.5 leading-relaxed">Browse candidates and features freely.</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3 p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
+                  <div className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-950/30 flex items-center justify-center shrink-0">
+                    <Send size={14} className="text-amber-600 dark:text-amber-400" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-slate-800 dark:text-slate-100">Posting jobs is locked</p>
+                    <p className="text-[10px] text-slate-400 mt-0.5 leading-relaxed">You can publish jobs only after your company is verified.</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3 p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
+                  <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0">
+                    <Search size={14} className="text-slate-500" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-slate-800 dark:text-slate-100">Company not yet listed</p>
+                    <p className="text-[10px] text-slate-400 mt-0.5 leading-relaxed">Your company won't appear in the candidate directory until approved.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="flex flex-col sm:flex-row gap-4">
             {user.verificationStatus === 'rejected' ? (
