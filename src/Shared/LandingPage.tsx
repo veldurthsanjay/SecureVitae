@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Shield, CheckCircle, Users, Lock, ArrowRight, UserCheck, Sparkles, Heart, Building2, Globe2, FileCheck, ShieldCheck, ShieldAlert, CheckCircle2, Wand2, MousePointer2 } from 'lucide-react';
+import { Shield, CheckCircle, Users, Lock, ArrowRight, UserCheck, Sparkles, Heart, Building2, Globe2, FileCheck, ShieldCheck, ShieldAlert, CheckCircle2, Wand2, MousePointer2, Sun, Moon } from 'lucide-react';
 import { useAuth } from './context/AuthContext';
+import { useTheme } from './context/ThemeContext';
 import { Button } from './Button';
 import { cn } from './lib/utils';
 
@@ -240,6 +241,7 @@ export default function LandingPage() {
   const [testimonialTab, setTestimonialTab] = useState<'seeker' | 'hr'>('seeker');
   const navigate = useNavigate();
   const { user, setRole } = useAuth();
+  const { theme, toggleTheme } = useTheme();
 
   const handleRoleSelection = async (role: 'hr' | 'jobseeker') => {
     if (user) {
@@ -278,12 +280,12 @@ export default function LandingPage() {
     <div className="min-h-screen bg-white dark:bg-slate-950 flex flex-col items-center justify-start pt-2 md:pt-2 p-3 sm:p-4 lg:p-6 transition-colors duration-200">
 
       <div className="w-full max-w-5xl mx-auto">
-        {/* Top Branding Section - Aligned Top-Left */}
+        {/* Top Branding Section - Flex Layout with Theme Toggle */}
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, ease: "easeOut" }}
-          className="w-full flex justify-start mb-3 md:mb-4"
+          className="w-full flex justify-between items-center mb-3 md:mb-4"
         >
           <div className="flex items-center gap-3 md:gap-4 p-0">
             <div className="w-10 h-10 md:w-14 md:h-14 flex items-center justify-center p-0 rounded-lg md:rounded-xl overflow-hidden transition-transform duration-300 group-hover:scale-105">
@@ -297,6 +299,14 @@ export default function LandingPage() {
               SecureVitae
             </span>
           </div>
+
+          <button
+            onClick={toggleTheme}
+            className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors shadow-sm"
+            title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          >
+            {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
         </motion.div>
 
         <div className="md:hidden flex flex-col items-center space-y-8 sm:space-y-10">
