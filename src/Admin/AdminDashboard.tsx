@@ -23,6 +23,7 @@ export default function AdminDashboard() {
     interviews, 
     messages, 
     updateVerificationStatus, 
+    saveAiVerificationReport,
     logout,
     adminBlockUser,
     adminDeleteUser,
@@ -148,6 +149,7 @@ export default function AdminDashboard() {
               pendingHRs={pendingHRs} 
               pendingJobSeekers={pendingJobSeekers}
               updateVerificationStatus={updateVerificationStatus} 
+              saveAiVerificationReport={saveAiVerificationReport}
             />
           )}
           {activeTab === 'users' && (

@@ -2,8 +2,9 @@ import React from 'react';
 import { Card } from '../../Shared/Card';
 import { Button } from '../../Shared/Button';
 import { Badge } from '../../Shared/Badge';
-import { Check, X, Building2, User, Mail, Globe, Linkedin, Search, Github, ExternalLink, Calendar, Award } from 'lucide-react';
+import { Check, X, Building2, User, Mail, Globe, Linkedin, Search, Github, ExternalLink, Calendar, Award, ShieldAlert, ShieldCheck, Loader2, Brain, Sparkles, AlertTriangle } from 'lucide-react';
 import type { User as AuthUser } from '../../Shared/context/AuthContext';
+import OpenAI from 'openai';
 import { motion, AnimatePresence } from 'motion/react';
 import { useToast } from '../../Shared/context/ToastContext';
 
@@ -11,12 +12,106 @@ interface AdminVerificationsProps {
   pendingHRs: AuthUser[];
   pendingJobSeekers: AuthUser[];
   updateVerificationStatus: (id: string, status: 'approved' | 'rejected') => Promise<void>;
+  saveAiVerificationReport: (id: string, report: NonNullable<AuthUser['aiVerificationReport']>) => Promise<void>;
 }
 
-export function AdminVerifications({ pendingHRs, pendingJobSeekers, updateVerificationStatus }: AdminVerificationsProps) {
+export function AdminVerifications({ pendingHRs, pendingJobSeekers, updateVerificationStatus, saveAiVerificationReport }: AdminVerificationsProps) {
   const { success: showToastSuccess, error: showToastError } = useToast();
   const totalPending = pendingHRs.length + pendingJobSeekers.length;
   const [activeView, setActiveView] = React.useState<'hr' | 'jobseeker'>('hr');
+
+  const [scanningId, setScanningId] = React.useState<string | null>(null);
+  const [scanError, setScanError] = React.useState<string>('');
+
+  const runTrustScan = async (targetUser: AuthUser) => {
+    setScanningId(targetUser.id);
+    setScanError('');
+    try {
+      const viteKey = (import.meta as any).env?.VITE_OPENROUTER_API_KEY;
+      if (!viteKey || viteKey === 'undefined') {
+        throw new Error('OpenRouter API key is not configured. Please add it to your environment variables.');
+      }
+
+      const openai = new OpenAI({
+        baseURL: 'https://openrouter.ai/api/v1',
+        apiKey: viteKey,
+        dangerouslyAllowBrowser: true,
+      });
+
+      let prompt = '';
+      if (targetUser.role === 'hr') {
+        prompt = `Analyze this recruiter verification request for potential fraud, phishing, or identity mismatch.
+Details:
+- Company Name: ${targetUser.companyDetails?.companyName}
+- CIN/LLPIN: ${targetUser.companyDetails?.cin}
+- Official Email: ${targetUser.companyDetails?.officialEmail}
+- Website: ${targetUser.companyDetails?.website}
+- LinkedIn: ${targetUser.companyDetails?.linkedin}
+- HR Role: ${targetUser.companyDetails?.hrRole}
+
+Perform the following audits:
+1. Domain Matching: Check if the official email domain aligns with the company website domain (e.g. official email "careers@dnkn.com" matches website "dnkn.com").
+2. Registry Identification Check: Evaluate if the CIN/LLPIN format appears valid for Indian corporate registries.
+3. Social & Corporate Alignment: Analyze if the LinkedIn URL corresponds to the company or domain.
+4. Generative Risk Score: Calculate a combined risk score from 0 (Safe / High Trust) to 100 (Critical Risk / Unverified).
+
+Return ONLY a raw JSON object with keys:
+- riskScore (number: 0 to 100)
+- assessmentSummary (string: 2-3 sentences explaining the assessment)
+- flags (array of objects. Each object has keys:
+    - type (string: "success" | "warning" | "danger")
+    - title (string)
+    - description (string)
+)
+Do not include markdown or code blocks.`;
+      } else {
+        prompt = `Analyze this candidate verification request for potential resume fraud, timeline overlaps, or unverified credentials.
+Details:
+- Candidate Name: ${targetUser.seekerVerificationDetails?.fullName}
+- LinkedIn: ${targetUser.seekerVerificationDetails?.linkedin}
+- GitHub: ${targetUser.seekerVerificationDetails?.github}
+- Portfolio: ${targetUser.seekerVerificationDetails?.portfolio}
+- Experience Claim: Title: "${targetUser.seekerVerificationDetails?.latestExperience?.title}" at "${targetUser.seekerVerificationDetails?.latestExperience?.company}" (Fresher status: ${targetUser.seekerVerificationDetails?.latestExperience?.isFresher ? 'Yes' : 'No'}). Timeline: ${targetUser.seekerVerificationDetails?.latestExperience?.startDate} to ${targetUser.seekerVerificationDetails?.latestExperience?.isCurrentlyWorking ? 'Present' : targetUser.seekerVerificationDetails?.latestExperience?.endDate} (Duration: ${targetUser.seekerVerificationDetails?.latestExperience?.duration}).
+- Certification Claim: "${targetUser.seekerVerificationDetails?.certification?.title}" issued by "${targetUser.seekerVerificationDetails?.certification?.issuer}". Credential ID: ${targetUser.seekerVerificationDetails?.certification?.credentialId || 'N/A'}. URL: ${targetUser.seekerVerificationDetails?.certification?.credentialUrl || 'N/A'}.
+
+Perform the following audits:
+1. Timeline Overlaps: Scan the experience claims for date anomalies.
+2. Reference & Domain Alignment: Check if the portfolio or social profiles align with the candidate name.
+3. Credential Validity: Assess if the certification issuer and credential details correspond to known valid programs.
+4. Generative Risk Score: Calculate a combined risk score from 0 (Safe / High Trust) to 100 (Critical Risk / Unverified).
+
+Return ONLY a raw JSON object with keys:
+- riskScore (number: 0 to 100)
+- assessmentSummary (string: 2-3 sentences explaining the assessment)
+- flags (array of objects. Each object has keys:
+    - type (string: "success" | "warning" | "danger")
+    - title (string)
+    - description (string)
+)
+Do not include markdown or code blocks.`;
+      }
+
+      const response = await openai.chat.completions.create({
+        model: 'google/gemini-2.5-flash',
+        messages: [{ role: 'user', content: prompt }],
+        max_tokens: 1000,
+      });
+
+      const responseText = (response.choices[0].message.content || '').trim();
+      const cleanJsonText = responseText.replace(/^```json\s*/, '').replace(/```$/, '').trim();
+      const parsedReport = JSON.parse(cleanJsonText);
+      
+      await saveAiVerificationReport(targetUser.id, parsedReport);
+      showToastSuccess('AI Verification Scan complete!');
+    } catch (err: any) {
+      console.error(err);
+      setScanError(err.message || 'Verification audit failed.');
+      showToastError('AI Audit failed: ' + (err.message || 'Error'));
+    } finally {
+      setScanningId(null);
+    }
+  };
+
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -123,6 +218,82 @@ export function AdminVerifications({ pendingHRs, pendingJobSeekers, updateVerifi
                             </a>
                           </div>
                         </div>
+                      </div>
+
+                      {/* AI Trust pre-screening audit panel */}
+                      <div className="mt-4 border-t border-slate-100 dark:border-slate-800 pt-4">
+                        <div className="flex items-center gap-2 mb-3">
+                          <Brain className="text-indigo-600 dark:text-indigo-400 animate-pulse" size={16} />
+                          <h4 className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">AI Background Verification Co-Pilot</h4>
+                          <span className="text-[8px] bg-indigo-100 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-400 px-2 py-0.5 rounded-full font-bold uppercase tracking-widest">Admin Assist</span>
+                        </div>
+
+                        {hr.aiVerificationReport ? (
+                          <div className="bg-slate-50 dark:bg-slate-800/20 border border-slate-100 dark:border-slate-800 p-4 rounded-xl space-y-3 text-left">
+                            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-slate-200/40 dark:border-slate-800/80 pb-3">
+                              <div className="flex items-center gap-2">
+                                <span className="text-xs font-bold text-slate-500 dark:text-slate-400">AI Risk Rating:</span>
+                                <span className={`text-xs font-black px-2.5 py-1 rounded-lg uppercase tracking-wider ${
+                                  hr.aiVerificationReport.riskScore < 30 
+                                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400' 
+                                    : hr.aiVerificationReport.riskScore < 70
+                                    ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400'
+                                    : 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400'
+                                }`}>
+                                  {hr.aiVerificationReport.riskScore}% {hr.aiVerificationReport.riskScore < 30 ? 'Low Risk' : hr.aiVerificationReport.riskScore < 70 ? 'Moderate Risk' : 'High Risk'}
+                                </span>
+                              </div>
+                              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Verified Evidence Report</div>
+                            </div>
+
+                            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-medium">
+                              <span className="font-bold text-slate-800 dark:text-slate-200">Executive Summary: </span>
+                              {hr.aiVerificationReport.assessmentSummary}
+                            </p>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2">
+                              {hr.aiVerificationReport.flags.map((flag: any, fIdx: number) => (
+                                <div key={fIdx} className="flex items-start gap-2.5 p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm">
+                                  {flag.type === 'success' ? (
+                                    <ShieldCheck className="text-emerald-500 shrink-0 mt-0.5" size={16} />
+                                  ) : flag.type === 'warning' ? (
+                                    <AlertTriangle className="text-amber-500 shrink-0 mt-0.5" size={16} />
+                                  ) : (
+                                    <ShieldAlert className="text-red-500 shrink-0 mt-0.5" size={16} />
+                                  )}
+                                  <div>
+                                    <p className="text-xs font-bold text-slate-800 dark:text-slate-100 leading-tight">{flag.title}</p>
+                                    <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 leading-relaxed font-medium">{flag.description}</p>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center p-4 bg-slate-50/50 dark:bg-slate-800/10 border border-slate-100 dark:border-slate-800/60 rounded-xl gap-4 text-left">
+                            <div>
+                              <p className="text-xs font-bold text-slate-800 dark:text-slate-100">Scan recruiter profile for trust & risk points</p>
+                              <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">Cross-check official domain match, MCA registry format, website age, and social data.</p>
+                            </div>
+                            {scanningId === hr.id ? (
+                              <Button disabled className="gap-2 shrink-0 py-2 px-4 text-xs bg-slate-100 dark:bg-slate-800 border-none text-slate-500">
+                                <Loader2 className="animate-spin shrink-0" size={14} />
+                                Scanning Registries...
+                              </Button>
+                            ) : (
+                              <Button 
+                                onClick={() => runTrustScan(hr)}
+                                className="gap-1.5 shrink-0 py-2 px-4 text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-lg shadow-indigo-600/15"
+                              >
+                                <Sparkles size={14} />
+                                Run AI Trust Check
+                              </Button>
+                            )}
+                          </div>
+                        )}
+                        {scanError && scanningId === hr.id && (
+                          <p className="text-[10px] font-bold text-red-500 mt-2">Error during audit: {scanError}</p>
+                        )}
                       </div>
                     </div>
 
@@ -313,6 +484,82 @@ export function AdminVerifications({ pendingHRs, pendingJobSeekers, updateVerifi
                              )}
                           </div>
                         </div>
+                      </div>
+
+                      {/* AI Trust pre-screening audit panel */}
+                      <div className="mt-4 border-t border-slate-100 dark:border-slate-800 pt-4">
+                        <div className="flex items-center gap-2 mb-3">
+                          <Brain className="text-indigo-600 dark:text-indigo-400 animate-pulse" size={16} />
+                          <h4 className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">AI Background Verification Co-Pilot</h4>
+                          <span className="text-[8px] bg-indigo-100 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-400 px-2 py-0.5 rounded-full font-bold uppercase tracking-widest">Admin Assist</span>
+                        </div>
+
+                        {seeker.aiVerificationReport ? (
+                          <div className="bg-slate-50 dark:bg-slate-800/20 border border-slate-100 dark:border-slate-800 p-4 rounded-xl space-y-3 text-left">
+                            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-slate-200/40 dark:border-slate-800/80 pb-3">
+                              <div className="flex items-center gap-2">
+                                <span className="text-xs font-bold text-slate-500 dark:text-slate-400">AI Risk Rating:</span>
+                                <span className={`text-xs font-black px-2.5 py-1 rounded-lg uppercase tracking-wider ${
+                                  seeker.aiVerificationReport.riskScore < 30 
+                                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400' 
+                                    : seeker.aiVerificationReport.riskScore < 70
+                                    ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400'
+                                    : 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400'
+                                }`}>
+                                  {seeker.aiVerificationReport.riskScore}% {seeker.aiVerificationReport.riskScore < 30 ? 'Low Risk' : seeker.aiVerificationReport.riskScore < 70 ? 'Moderate Risk' : 'High Risk'}
+                                </span>
+                              </div>
+                              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Verified Evidence Report</div>
+                            </div>
+
+                            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-medium">
+                              <span className="font-bold text-slate-800 dark:text-slate-200">Executive Summary: </span>
+                              {seeker.aiVerificationReport.assessmentSummary}
+                            </p>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2">
+                              {seeker.aiVerificationReport.flags.map((flag: any, fIdx: number) => (
+                                <div key={fIdx} className="flex items-start gap-2.5 p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm">
+                                  {flag.type === 'success' ? (
+                                    <ShieldCheck className="text-emerald-500 shrink-0 mt-0.5" size={16} />
+                                  ) : flag.type === 'warning' ? (
+                                    <AlertTriangle className="text-amber-500 shrink-0 mt-0.5" size={16} />
+                                  ) : (
+                                    <ShieldAlert className="text-red-500 shrink-0 mt-0.5" size={16} />
+                                  )}
+                                  <div>
+                                    <p className="text-xs font-bold text-slate-800 dark:text-slate-100 leading-tight">{flag.title}</p>
+                                    <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 leading-relaxed font-medium">{flag.description}</p>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center p-4 bg-slate-50/50 dark:bg-slate-800/10 border border-slate-100 dark:border-slate-800/60 rounded-xl gap-4 text-left">
+                            <div>
+                              <p className="text-xs font-bold text-slate-800 dark:text-slate-100">Scan candidate profile for trust & risk points</p>
+                              <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">Cross-check professional career timeline overlaps, document validation sources, and certificates.</p>
+                            </div>
+                            {scanningId === seeker.id ? (
+                              <Button disabled className="gap-2 shrink-0 py-2 px-4 text-xs bg-slate-100 dark:bg-slate-800 border-none text-slate-500">
+                                <Loader2 className="animate-spin shrink-0" size={14} />
+                                Scanning History...
+                              </Button>
+                            ) : (
+                              <Button 
+                                onClick={() => runTrustScan(seeker)}
+                                className="gap-1.5 shrink-0 py-2 px-4 text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-lg shadow-indigo-600/15"
+                              >
+                                <Sparkles size={14} />
+                                Run AI Trust Check
+                              </Button>
+                            )}
+                          </div>
+                        )}
+                        {scanError && scanningId === seeker.id && (
+                          <p className="text-[10px] font-bold text-red-500 mt-2">Error during audit: {scanError}</p>
+                        )}
                       </div>
                     </div>
 

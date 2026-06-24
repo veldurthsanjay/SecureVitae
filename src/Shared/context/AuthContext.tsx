@@ -261,6 +261,15 @@ export interface User {
   blocked?: boolean;
   hasSeenVerificationCelebration?: boolean;
   welcomeEmailSent?: boolean;
+  aiVerificationReport?: {
+    riskScore: number;
+    assessmentSummary: string;
+    flags: {
+      type: 'success' | 'warning' | 'danger';
+      title: string;
+      description: string;
+    }[];
+  };
 }
 
 interface AuthContextType {
@@ -274,6 +283,7 @@ interface AuthContextType {
   submitVerification: (details: NonNullable<User['companyDetails']>) => Promise<void>;
   submitSeekerVerification: (details: NonNullable<User['seekerVerificationDetails']>) => Promise<void>;
   updateVerificationStatus: (userId: string, status: VerificationStatus) => Promise<void>;
+  saveAiVerificationReport: (userId: string, report: NonNullable<User['aiVerificationReport']>) => Promise<void>;
   updateProfile: (data: Partial<User>) => Promise<void>;
   sendVerificationEmail: () => Promise<void>;
   checkEmailVerification: () => Promise<boolean>;
@@ -766,6 +776,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const saveAiVerificationReport = async (userId: string, report: NonNullable<User['aiVerificationReport']>) => {
+    try {
+      await updateDoc(doc(db, 'users', userId), {
+        aiVerificationReport: report
+      });
+    } catch (error) {
+      console.error('Error saving AI verification report:', error);
+      throw error;
+    }
+  };
+
   const updateVerificationStatus = async (userId: string, status: VerificationStatus) => {
     try {
       const updateData: any = { verificationStatus: status };
@@ -1056,7 +1077,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return (
     <AuthContext.Provider value={{
       user, login, loginWithGoogle, logout, signup, setRole, submitVerification, submitSeekerVerification,
-      updateVerificationStatus, updateProfile, sendVerificationEmail, checkEmailVerification, allUsers, jobs, applicants, interviews, messages,
+      updateVerificationStatus, saveAiVerificationReport, updateProfile, sendVerificationEmail, checkEmailVerification, allUsers, jobs, applicants, interviews, messages,
       addJob, updateJobStatus, updateApplicantStatus, addApplicantNote, editApplicantNote, deleteApplicantNote, rateApplicant,
       scheduleInterview, updateInterviewStatus, sendMessage, deleteJob, reportJob, applyForJob, toggleSaveJob,
       adminBlockUser, adminDeleteUser, addPasswordToAccount, markVerificationCelebrationSeen, sendAssignment, submitAssignment,
