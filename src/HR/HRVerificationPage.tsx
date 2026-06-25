@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { ShieldCheck, Building, Mail, UserCheck, Globe, Linkedin, ArrowLeft, Info, AlertTriangle, Check } from 'lucide-react';
+import { ShieldCheck, Building, Mail, UserCheck, Globe, Linkedin, ArrowLeft, Info, AlertTriangle, Check, User } from 'lucide-react';
 import { useAuth } from '../Shared/context/AuthContext';
 import { useToast } from '../Shared/context/ToastContext';
 import { Button } from '../Shared/Button';
@@ -13,6 +13,7 @@ export default function HRVerificationPage() {
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
+    fullName: user?.name || '',
     companyName: user?.companyDetails?.companyName || '',
     cin: user?.companyDetails?.cin || '',
     officialEmail: user?.companyDetails?.officialEmail || '',
@@ -45,7 +46,15 @@ export default function HRVerificationPage() {
     }
 
     try {
-      await submitVerification(formData);
+      await submitVerification({
+        companyName: formData.companyName,
+        cin: formData.cin,
+        officialEmail: formData.officialEmail,
+        workEmail: formData.workEmail,
+        website: formData.website,
+        linkedin: formData.linkedin,
+        hrRole: formData.hrRole
+      }, formData.fullName);
       navigate('/hr/waiting');
     } catch (err) {
       showToast('Failed to submit verification: ' + err.message);
@@ -124,6 +133,23 @@ export default function HRVerificationPage() {
           <form onSubmit={handleSubmit} className="space-y-6">
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+
+              {/* Full Name */}
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                  Your Full Name
+                </label>
+                <div className="relative">
+                  <User className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" size={18} />
+                  <input
+                    required
+                    value={formData.fullName}
+                    onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 text-slate-900 dark:text-white"
+                    placeholder="e.g. John Doe"
+                  />
+                </div>
+              </div>
 
               {/* Company Name */}
               <div className="space-y-2">

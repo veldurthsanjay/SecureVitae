@@ -280,7 +280,7 @@ interface AuthContextType {
   logout: () => Promise<void>;
   signup: (email: string, password: string, role?: UserRole) => Promise<User | null>;
   setRole: (role: UserRole) => Promise<void>;
-  submitVerification: (details: NonNullable<User['companyDetails']>) => Promise<void>;
+  submitVerification: (details: NonNullable<User['companyDetails']>, fullName?: string) => Promise<void>;
   submitSeekerVerification: (details: NonNullable<User['seekerVerificationDetails']>) => Promise<void>;
   updateVerificationStatus: (userId: string, status: VerificationStatus) => Promise<void>;
   saveAiVerificationReport: (userId: string, report: NonNullable<User['aiVerificationReport']>) => Promise<void>;
@@ -748,16 +748,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const submitVerification = async (details: NonNullable<User['companyDetails']>) => {
+  const submitVerification = async (details: NonNullable<User['companyDetails']>, fullName?: string) => {
     if (user) {
       try {
-        await updateDoc(doc(db, 'users', user.id), {
+        const updateData: any = {
           ...cleanData({
             companyDetails: details,
             verificationStatus: 'pending'
           }),
           aiVerificationReport: null // Explicitly clear any existing AI report from previous submission
-        });
+        };
+        if (fullName) {
+          updateData.name = fullName;
+        }
+        await updateDoc(doc(db, 'users', user.id), updateData);
       } catch (error) {
         console.error('Error submitting verification:', error);
         throw error;

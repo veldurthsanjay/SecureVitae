@@ -261,6 +261,12 @@ export default function HRWaitingPage() {
               </h3>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8 text-sm sm:text-base text-left">
+              {user.name && (
+                <div className="space-y-1">
+                  <p className="text-slate-400 dark:text-slate-500 font-medium">Your Name</p>
+                  <p className="font-bold text-slate-800 dark:text-slate-200">{user.name}</p>
+                </div>
+              )}
               <div className="space-y-1">
                 <p className="text-slate-400 dark:text-slate-500 font-medium">Company Name</p>
                 <p className="font-bold text-slate-800 dark:text-slate-200">{user.companyDetails.companyName}</p>
