@@ -102,6 +102,53 @@ async function startServer() {
     res.json({ status: "ok" });
   });
 
+  app.get("/api/cin-search", async (req, res) => {
+    const { query: searchQuery } = req.query;
+
+    if (!searchQuery) {
+      return res.status(400).json({ error: "Missing query parameter" });
+    }
+
+    try {
+      console.log(`[CIN Search] Fetching results for: ${searchQuery}`);
+      const ddgUrl = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(searchQuery as string)}`;
+      
+      const response = await fetch(ddgUrl, {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+          "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+          "Accept-Language": "en-US,en;q=0.5"
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(`DuckDuckGo returned status ${response.status}`);
+      }
+
+      const html = await response.text();
+      const snippetRegex = /<a class="result__snippet"[^>]*>([\s\S]*?)<\/a>/g;
+      let snippets: string[] = [];
+      let match;
+
+      while ((match = snippetRegex.exec(html)) !== null && snippets.length < 5) {
+        const cleanSnippet = match[1]
+          .replace(/<[^>]*>/g, "")
+          .replace(/&quot;/g, '"')
+          .replace(/&amp;/g, '&')
+          .replace(/&lt;/g, '<')
+          .replace(/&gt;/g, '>')
+          .trim();
+        snippets.push(cleanSnippet);
+      }
+
+      console.log(`[CIN Search] Extracted ${snippets.length} snippets.`);
+      res.json({ success: true, snippets });
+    } catch (err: any) {
+      console.error("[CIN Search] Error:", err);
+      res.status(500).json({ error: err.message || "Failed to search registry" });
+    }
+  });
+
   app.post("/api/send-email", async (req, res) => {
     const { to, subject, html } = req.body;
     const apiKey = process.env.VITE_RESEND_API_KEY;

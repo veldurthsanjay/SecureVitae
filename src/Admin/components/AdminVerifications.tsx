@@ -38,6 +38,30 @@ export function AdminVerifications({ pendingHRs, pendingJobSeekers, updateVerifi
         dangerouslyAllowBrowser: true,
       });
 
+      // 1. Fetch live search snippets from server registry search
+      let searchSnippets: string[] = [];
+      const queryVal = targetUser.role === 'hr' 
+        ? (targetUser.companyDetails?.cin || targetUser.companyDetails?.companyName || '')
+        : (targetUser.seekerVerificationDetails?.latestExperience?.company || targetUser.seekerVerificationDetails?.fullName || '');
+      
+      if (queryVal) {
+        try {
+          const apiBaseUrl = (import.meta as any).env?.VITE_API_BASE_URL || 
+                             (window.location.hostname === 'localhost' ? 'http://localhost:3000' : '');
+          
+          const searchRes = await fetch(`${apiBaseUrl}/api/cin-search?query=${encodeURIComponent(queryVal)}`);
+          if (searchRes.ok) {
+            const data = await searchRes.json();
+            if (data.success && Array.isArray(data.snippets)) {
+              searchSnippets = data.snippets;
+            }
+          }
+        } catch (searchErr) {
+          console.error('Failed to retrieve live search snippets:', searchErr);
+        }
+      }
+
+      // 2. Build prompting incorporating the live search results
       let prompt = '';
       if (targetUser.role === 'hr') {
         prompt = `Analyze this recruiter verification request for potential fraud, phishing, or identity mismatch.
@@ -49,9 +73,12 @@ Details:
 - LinkedIn: ${targetUser.companyDetails?.linkedin}
 - HR Role: ${targetUser.companyDetails?.hrRole}
 
+Live Search Registry Snippets for this company/CIN:
+${searchSnippets.length > 0 ? searchSnippets.map((s, idx) => `[Result ${idx + 1}]: ${s}`).join('\n') : 'No live search snippets available.'}
+
 Perform the following audits:
 1. Domain Matching: Check if the official email domain aligns with the company website domain (e.g. official email "careers@dnkn.com" matches website "dnkn.com").
-2. Registry Identification Check: Evaluate if the CIN/LLPIN format appears valid for Indian corporate registries.
+2. Registry Identification Check: Evaluate if the CIN/LLPIN format appears valid. Cross-reference it with the live search snippets. Verify if the company registry status is Active, Closed, Suspended, or Struck Off/Freezed in the search results and flag a danger status if inactive.
 3. Social & Corporate Alignment: Analyze if the LinkedIn URL corresponds to the company or domain.
 4. Generative Risk Score: Calculate a combined risk score from 0 (Safe / High Trust) to 100 (Critical Risk / Unverified).
 
@@ -74,9 +101,12 @@ Details:
 - Experience Claim: Title: "${targetUser.seekerVerificationDetails?.latestExperience?.title}" at "${targetUser.seekerVerificationDetails?.latestExperience?.company}" (Fresher status: ${targetUser.seekerVerificationDetails?.latestExperience?.isFresher ? 'Yes' : 'No'}). Timeline: ${targetUser.seekerVerificationDetails?.latestExperience?.startDate} to ${targetUser.seekerVerificationDetails?.latestExperience?.isCurrentlyWorking ? 'Present' : targetUser.seekerVerificationDetails?.latestExperience?.endDate} (Duration: ${targetUser.seekerVerificationDetails?.latestExperience?.duration}).
 - Certification Claim: "${targetUser.seekerVerificationDetails?.certification?.title}" issued by "${targetUser.seekerVerificationDetails?.certification?.issuer}". Credential ID: ${targetUser.seekerVerificationDetails?.certification?.credentialId || 'N/A'}. URL: ${targetUser.seekerVerificationDetails?.certification?.credentialUrl || 'N/A'}.
 
+Live Search Registry Snippets for the candidate's latest company:
+${searchSnippets.length > 0 ? searchSnippets.map((s, idx) => `[Result ${idx + 1}]: ${s}`).join('\n') : 'No live search snippets available.'}
+
 Perform the following audits:
 1. Timeline Overlaps: Scan the experience claims for date anomalies.
-2. Reference & Domain Alignment: Check if the portfolio or social profiles align with the candidate name.
+2. Reference & Domain Alignment: Check if the latest company and references align with the live search snippets.
 3. Credential Validity: Assess if the certification issuer and credential details correspond to known valid programs.
 4. Generative Risk Score: Calculate a combined risk score from 0 (Safe / High Trust) to 100 (Critical Risk / Unverified).
 
