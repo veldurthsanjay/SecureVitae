@@ -2,7 +2,7 @@ import React from 'react';
 import { Card } from '../../Shared/Card';
 import { Button } from '../../Shared/Button';
 import { Badge } from '../../Shared/Badge';
-import { Check, X, Building2, User, Mail, Globe, Linkedin, Search, Github, ExternalLink, Calendar, Award, ShieldAlert, ShieldCheck, Loader2, Brain, Sparkles, AlertTriangle } from 'lucide-react';
+import { Check, X, Building2, User, Mail, Globe, Linkedin, Search, Github, ExternalLink, Calendar, Award, ShieldAlert, ShieldCheck, Loader2, Brain, Sparkles, AlertTriangle, ChevronDown } from 'lucide-react';
 import type { User as AuthUser } from '../../Shared/context/AuthContext';
 import OpenAI from 'openai';
 import { motion, AnimatePresence } from 'motion/react';
@@ -220,7 +220,7 @@ Do not include markdown or code blocks.`;
                           <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider">Name & Role</p>
                           <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300 font-semibold text-sm">
                             <User size={14} className="text-slate-400" />
-                            <span className="truncate">
+                            <span className="break-all">
                               {hr.name ? `${hr.name} (${hr.companyDetails?.hrRole || 'Recruiter'})` : (hr.companyDetails?.hrRole || 'Recruiter')}
                             </span>
                           </div>
@@ -229,14 +229,14 @@ Do not include markdown or code blocks.`;
                           <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider">Email</p>
                           <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300 font-semibold text-sm">
                             <Mail size={14} className="text-slate-400" />
-                            <span className="truncate">{hr.companyDetails?.officialEmail}</span>
+                            <span className="break-all">{hr.companyDetails?.officialEmail}</span>
                           </div>
                         </div>
                         <div className="space-y-1">
                           <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider">Website</p>
                           <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300 font-semibold text-sm">
                             <Globe size={14} className="text-slate-400" />
-                            <a href={hr.companyDetails?.website} target="_blank" rel="noopener noreferrer" className="hover:text-indigo-600 transition-colors truncate">
+                            <a href={hr.companyDetails?.website} target="_blank" rel="noopener noreferrer" className="hover:text-indigo-600 transition-colors break-all">
                               {hr.companyDetails?.website || 'N/A'}
                             </a>
                           </div>
@@ -245,7 +245,7 @@ Do not include markdown or code blocks.`;
                           <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider">LinkedIn</p>
                           <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300 font-semibold text-sm">
                             <Linkedin size={14} className="text-slate-400" />
-                            <a href={hr.companyDetails?.linkedin} target="_blank" rel="noopener noreferrer" className="hover:text-indigo-600 transition-colors truncate">
+                            <a href={hr.companyDetails?.linkedin} target="_blank" rel="noopener noreferrer" className="hover:text-indigo-600 transition-colors break-all">
                               {hr.companyDetails?.linkedin}
                             </a>
                           </div>
@@ -278,12 +278,8 @@ Do not include markdown or code blocks.`;
                               <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Verified Evidence Report</div>
                             </div>
 
-                            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-medium">
-                              <span className="font-bold text-slate-800 dark:text-slate-200">Executive Summary: </span>
-                              {hr.aiVerificationReport.assessmentSummary}
-                            </p>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2">
+                            {/* Render checklist flags first for instant scan readability */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                               {hr.aiVerificationReport.flags.map((flag: any, fIdx: number) => (
                                 <div key={fIdx} className="flex items-start gap-2.5 p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm">
                                   {flag.type === 'success' ? (
@@ -300,6 +296,17 @@ Do not include markdown or code blocks.`;
                                 </div>
                               ))}
                             </div>
+
+                            {/* Collapsible Executive Summary to reduce clutter */}
+                            <details className="group mt-2 border-t border-slate-200/40 dark:border-slate-800/80 pt-3">
+                              <summary className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest cursor-pointer hover:text-indigo-600 transition-colors flex items-center gap-1 outline-none select-none">
+                                <span>View Detailed Executive Summary</span>
+                                <ChevronDown size={12} className="group-open:rotate-180 transition-transform text-slate-400" />
+                              </summary>
+                              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-medium mt-2.5 p-3.5 bg-white dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800/60 rounded-xl">
+                                {hr.aiVerificationReport.assessmentSummary}
+                              </p>
+                            </details>
                           </div>
                         ) : (
                           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center p-4 bg-slate-50/50 dark:bg-slate-800/10 border border-slate-100 dark:border-slate-800/60 rounded-xl gap-4 text-left">
@@ -544,12 +551,8 @@ Do not include markdown or code blocks.`;
                               <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Verified Evidence Report</div>
                             </div>
 
-                            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-medium">
-                              <span className="font-bold text-slate-800 dark:text-slate-200">Executive Summary: </span>
-                              {seeker.aiVerificationReport.assessmentSummary}
-                            </p>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2">
+                            {/* Render checklist flags first for instant scan readability */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                               {seeker.aiVerificationReport.flags.map((flag: any, fIdx: number) => (
                                 <div key={fIdx} className="flex items-start gap-2.5 p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm">
                                   {flag.type === 'success' ? (
@@ -566,6 +569,17 @@ Do not include markdown or code blocks.`;
                                 </div>
                               ))}
                             </div>
+
+                            {/* Collapsible Executive Summary to reduce clutter */}
+                            <details className="group mt-2 border-t border-slate-200/40 dark:border-slate-800/80 pt-3">
+                              <summary className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest cursor-pointer hover:text-indigo-600 transition-colors flex items-center gap-1 outline-none select-none">
+                                <span>View Detailed Executive Summary</span>
+                                <ChevronDown size={12} className="group-open:rotate-180 transition-transform text-slate-400" />
+                              </summary>
+                              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-medium mt-2.5 p-3.5 bg-white dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800/60 rounded-xl">
+                                {seeker.aiVerificationReport.assessmentSummary}
+                              </p>
+                            </details>
                           </div>
                         ) : (
                           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center p-4 bg-slate-50/50 dark:bg-slate-800/10 border border-slate-100 dark:border-slate-800/60 rounded-xl gap-4 text-left">
