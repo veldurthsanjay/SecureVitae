@@ -751,10 +751,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const submitVerification = async (details: NonNullable<User['companyDetails']>) => {
     if (user) {
       try {
-        await updateDoc(doc(db, 'users', user.id), cleanData({
-          companyDetails: details,
-          verificationStatus: 'pending'
-        }));
+        await updateDoc(doc(db, 'users', user.id), {
+          ...cleanData({
+            companyDetails: details,
+            verificationStatus: 'pending'
+          }),
+          aiVerificationReport: null // Explicitly clear any existing AI report from previous submission
+        });
       } catch (error) {
         console.error('Error submitting verification:', error);
         throw error;
@@ -765,10 +768,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const submitSeekerVerification = async (details: NonNullable<User['seekerVerificationDetails']>) => {
     if (user) {
       try {
-        await updateDoc(doc(db, 'users', user.id), cleanData({
-          seekerVerificationDetails: details,
-          verificationStatus: 'pending'
-        }));
+        await updateDoc(doc(db, 'users', user.id), {
+          ...cleanData({
+            seekerVerificationDetails: details,
+            verificationStatus: 'pending'
+          }),
+          aiVerificationReport: null // Explicitly clear any existing AI report from previous submission
+        });
       } catch (error) {
         console.error('Error submitting seeker verification:', error);
         throw error;
