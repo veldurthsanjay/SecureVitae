@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, useSearchParams, Navigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { Lock, KeyRound, ArrowLeft, Mail, RefreshCw, CheckCircle2, ShieldAlert } from 'lucide-react';
+import { Lock, KeyRound, ArrowLeft, Mail, RefreshCw, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { useAuth } from '../Shared/context/AuthContext';
 import { useToast } from '../Shared/context/ToastContext';
 import { Button } from '../Shared/Button';
@@ -233,7 +233,7 @@ export default function AdminLoginPage() {
                 className="space-y-6 text-center"
               >
                 <div className="bg-rose-500/10 border border-rose-500/20 rounded-2xl p-6 flex flex-col items-center gap-3">
-                  <ShieldAlert size={48} className="text-rose-500 animate-pulse" />
+                  <AlertTriangle size={48} className="text-rose-500 animate-pulse" />
                   <div>
                     <h3 className="text-rose-500 font-bold text-lg">Security Lockout Active</h3>
                     <p className="text-slate-400 text-xs mt-2 leading-relaxed">
