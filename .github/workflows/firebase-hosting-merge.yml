@@ -18,6 +18,7 @@ jobs:
           VITE_API_BASE_URL: 'https://securevitae.onrender.com'
           VITE_CLOUDINARY_CLOUD_NAME: '${{ secrets.VITE_CLOUDINARY_CLOUD_NAME }}'
           VITE_CLOUDINARY_UPLOAD_PRESET: '${{ secrets.VITE_CLOUDINARY_UPLOAD_PRESET }}'
+          VITE_ADMIN_PATH_SECRET: '${{ secrets.VITE_ADMIN_PATH_SECRET }}'
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: '${{ secrets.GITHUB_TOKEN }}'
