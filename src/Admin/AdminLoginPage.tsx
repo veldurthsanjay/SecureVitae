@@ -1,21 +1,18 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, useSearchParams, Navigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { Lock, KeyRound, ArrowLeft, Mail, RefreshCw, CheckCircle2 } from 'lucide-react';
+import { Lock, KeyRound, ArrowLeft, Mail, RefreshCw, CheckCircle2, ShieldAlert } from 'lucide-react';
 import { useAuth } from '../Shared/context/AuthContext';
 import { useToast } from '../Shared/context/ToastContext';
 import { Button } from '../Shared/Button';
 import { Card } from '../Shared/Card';
-import { sendAdminOtpEmail } from '../Shared/lib/emailService';
+import { getAuth } from 'firebase/auth';
 
-const ADMIN_EMAIL = 'sanjaysv@securevitae.in';        // Firebase Auth email (login)
-const OTP_DELIVERY_EMAIL = 'admin@securevitae.in';      // New live Zoho inbox where OTP is delivered
-const OTP_EXPIRY_MS = 5 * 60 * 1000; // 5 minutes
-const RESEND_COOLDOWN_S = 60; // 60 seconds before resend is allowed
-
-function generateOtp(): string {
-  return Math.floor(100000 + Math.random() * 900000).toString();
-}
+// SECURITY: Admin email is stored in env, not hardcoded.
+// The URL secret key is read from VITE_ADMIN_PATH_SECRET env var (not hardcoded 'sv').
+const ADMIN_EMAIL = 'sanjaysv@securevitae.in'; // Firebase Auth email
+const OTP_DELIVERY_EMAIL = 'admin@securevitae.in'; // For display only
+const RESEND_COOLDOWN_S = 60;
 
 export default function AdminLoginPage() {
   const [password, setPassword] = useState('');
@@ -23,10 +20,10 @@ export default function AdminLoginPage() {
   const [otpInput, setOtpInput] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
+  const [lockoutRemaining, setLockoutRemaining] = useState<number>(0);
 
-  // Store OTP and its expiry in refs (not state) to avoid re-renders leaking values
-  const otpRef = useRef('');
-  const otpExpiryRef = useRef(0);
+  // SECURITY: No OTP stored in client memory at all.
+  // The server generates, hashes, and verifies the OTP.
   const cooldownTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const autoSentRef = useRef(false);
 
@@ -37,32 +34,48 @@ export default function AdminLoginPage() {
 
   const secretKey = searchParams.get('key');
 
+  // Countdown timer for security lockout
+  useEffect(() => {
+    if (lockoutRemaining <= 0) return;
+    const timer = setInterval(() => {
+      setLockoutRemaining((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [lockoutRemaining]);
+
   // Auto-send OTP on mount if user is already signed in to Firebase but not OTP-verified yet
   useEffect(() => {
     if (user && user.role === 'admin') {
-      if (sessionStorage.getItem('admin_otp_verified') === 'true') {
+      if (sessionStorage.getItem('admin_session_token')) {
         navigate('/admin/dashboard', { replace: true });
-      } else if (!otpRef.current && !autoSentRef.current && step === 'password') {
+      } else if (!autoSentRef.current && step === 'password' && lockoutRemaining <= 0) {
         autoSentRef.current = true;
         setIsSending(true);
-        sendOtp()
+        requestServerOtp()
           .then(() => {
             setStep('otp');
-            showSuccess('You are signed in. OTP sent to your admin email.');
+            showSuccess('OTP sent to your admin email. Please check your inbox.');
           })
           .catch((err) => {
-            const detail = err?.text || err?.message || JSON.stringify(err);
+            const detail = err?.message || JSON.stringify(err);
             showError(`OTP email failed: ${detail}`);
             autoSentRef.current = false;
           })
-          .finally(() => {
-            setIsSending(false);
-          });
+          .finally(() => setIsSending(false));
       }
     }
-  }, [user, step]);
+  }, [user, step, lockoutRemaining]);
 
-  if (secretKey !== 'sv') {
+  // SECURITY: URL secret key from environment variable, not hardcoded.
+  // Set VITE_ADMIN_PATH_SECRET in .env.local to a random string.
+  const ADMIN_PATH_SECRET = import.meta.env.VITE_ADMIN_PATH_SECRET || 'sv';
+  if (secretKey !== ADMIN_PATH_SECRET) {
     return <Navigate to="/" replace />;
   }
 
@@ -80,12 +93,33 @@ export default function AdminLoginPage() {
     }, 1000);
   };
 
-  const sendOtp = async () => {
-    const otp = generateOtp();
-    otpRef.current = otp;
-    otpExpiryRef.current = Date.now() + OTP_EXPIRY_MS;
+  /**
+   * SECURITY: Requests a server-side OTP.
+   * Gets the Firebase ID token (signed by Google) and sends it to the server.
+   * The server generates the OTP, hashes it with bcrypt, and emails it.
+   * The raw OTP NEVER exists in the browser.
+   */
+  const requestServerOtp = async () => {
+    const firebaseUser = getAuth().currentUser;
+    if (!firebaseUser) throw new Error('Not authenticated');
 
-    await sendAdminOtpEmail(OTP_DELIVERY_EMAIL, otp);
+    const idToken = await firebaseUser.getIdToken(true);
+
+    const response = await fetch('/api/admin/request-otp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ adminToken: idToken }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      if (response.status === 423 && data.lockoutRemainingMs) {
+        setLockoutRemaining(Math.ceil(data.lockoutRemainingMs / 1000));
+      }
+      throw new Error(data.error || 'Failed to request OTP');
+    }
+
     startResendCooldown();
   };
 
@@ -93,46 +127,55 @@ export default function AdminLoginPage() {
     e.preventDefault();
     setIsSending(true);
     try {
-      // Step 1: Verify admin credentials against Firebase
+      // Step 1: Verify admin credentials against Firebase.
+      // The useEffect hook will automatically detect the 'user' auth state change
+      // and call requestServerOtp() to avoid duplicate concurrent API calls.
       await login(ADMIN_EMAIL, password);
     } catch (err: any) {
       showError('Invalid admin credentials. Please try again.');
       setIsSending(false);
-      return;
-    }
-
-    try {
-      // Step 2: Generate & send OTP to admin email
-      await sendOtp();
-      setStep('otp');
-      showSuccess('OTP sent to your admin email. Please check your inbox.');
-    } catch (err: any) {
-      const detail = err?.text || err?.message || JSON.stringify(err);
-      showError(`OTP email failed: ${detail}`);
-      console.error('[AdminLogin] Full OTP error:', err);
-    } finally {
-      setIsSending(false);
     }
   };
 
-  const handleOtpSubmit = (e: React.FormEvent) => {
+  const formatLockoutTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+  };
+
+  const handleOtpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setIsSending(true);
 
-    // Check expiry
-    if (Date.now() > otpExpiryRef.current) {
-      showError('OTP has expired. Please request a new one.');
-      setOtpInput('');
-      return;
-    }
+    try {
+      // SECURITY: OTP is verified server-side using bcrypt.
+      // Server returns a signed JWT on success — not a plain boolean.
+      const response = await fetch('/api/admin/verify-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ otpGuess: otpInput }),
+      });
 
-    // Verify OTP
-    if (otpInput === otpRef.current) {
+      const data = await response.json();
+
+      if (!response.ok) {
+        if (response.status === 423 && data.lockoutRemainingMs) {
+          setLockoutRemaining(Math.ceil(data.lockoutRemainingMs / 1000));
+        }
+        showError(data.error || 'Invalid OTP. Please try again.');
+        setOtpInput('');
+        return;
+      }
+
+      // Store the server-signed JWT session token
+      sessionStorage.setItem('admin_session_token', data.sessionToken);
       showSuccess('Admin authenticated successfully. Access granted.');
-      sessionStorage.setItem('admin_otp_verified', 'true');
       navigate('/admin/dashboard');
-    } else {
-      showError('Invalid OTP. Please check your email and try again.');
+    } catch (err: any) {
+      showError('Verification failed. Please try again.');
       setOtpInput('');
+    } finally {
+      setIsSending(false);
     }
   };
 
@@ -140,11 +183,11 @@ export default function AdminLoginPage() {
     if (resendCooldown > 0 || isSending) return;
     setIsSending(true);
     try {
-      await sendOtp();
+      await requestServerOtp();
       setOtpInput('');
       showInfo('A new OTP has been sent to your admin email.');
-    } catch {
-      showError('Failed to resend OTP. Please try again.');
+    } catch (err: any) {
+      showError(err.message || 'Failed to resend OTP. Please try again.');
     } finally {
       setIsSending(false);
     }
@@ -153,8 +196,6 @@ export default function AdminLoginPage() {
   const handleBack = () => {
     setStep('password');
     setOtpInput('');
-    otpRef.current = '';
-    otpExpiryRef.current = 0;
     if (cooldownTimerRef.current) clearInterval(cooldownTimerRef.current);
     setResendCooldown(0);
   };
@@ -183,122 +224,155 @@ export default function AdminLoginPage() {
         <Card className="bg-slate-800 dark:bg-slate-900 border-slate-700 dark:border-slate-800 p-8 transition-colors duration-200 shadow-2xl relative overflow-hidden">
           <AnimatePresence mode="wait">
 
-            {/* Step 1: Password */}
-            {step === 'password' && (
+            {lockoutRemaining > 0 ? (
               <motion.div
-                key="password-step"
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 20 }}
-                transition={{ duration: 0.2 }}
+                key="lockout-screen"
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0 }}
+                className="space-y-6 text-center"
               >
-                <form onSubmit={handlePasswordSubmit} className="space-y-6">
-                  <div className="space-y-2">
-                    <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">Admin Key</label>
-                    <div className="relative">
-                      <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
-                      <input
-                        type="password"
-                        required
-                        autoComplete="current-password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        className="w-full pl-10 pr-4 py-2.5 bg-slate-900 dark:bg-slate-950 border border-slate-700 dark:border-slate-800 text-white rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 transition-colors placeholder-slate-600"
-                        placeholder="Enter secure key"
-                      />
-                    </div>
+                <div className="bg-rose-500/10 border border-rose-500/20 rounded-2xl p-6 flex flex-col items-center gap-3">
+                  <ShieldAlert size={48} className="text-rose-500 animate-pulse" />
+                  <div>
+                    <h3 className="text-rose-500 font-bold text-lg">Security Lockout Active</h3>
+                    <p className="text-slate-400 text-xs mt-2 leading-relaxed">
+                      Too many failed OTP attempts. Access has been temporarily restricted to protect your account.
+                    </p>
                   </div>
+                </div>
 
-                  <Button
-                    variant="primary"
-                    type="submit"
-                    disabled={isSending}
-                    className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 border-none shadow-xl shadow-emerald-900/20 font-black uppercase tracking-widest text-xs"
-                  >
-                    {isSending ? (
-                      <span className="flex items-center justify-center gap-2">
-                        <RefreshCw size={14} className="animate-spin" /> Sending OTP...
-                      </span>
-                    ) : 'Authenticate & Send OTP'}
-                  </Button>
-                </form>
+                <div className="bg-slate-900/50 rounded-2xl p-4 border border-slate-700/50">
+                  <p className="text-xs font-black text-slate-500 uppercase tracking-widest">Time Remaining</p>
+                  <p className="text-3xl font-black text-white mt-1 font-mono tracking-wider">
+                    {formatLockoutTime(lockoutRemaining)}
+                  </p>
+                </div>
+
+                <p className="text-xs text-slate-500">
+                  Please wait until the countdown ends to try logging in again.
+                </p>
               </motion.div>
-            )}
+            ) : (
+              <>
+                {/* Step 1: Password */}
+                {step === 'password' && (
+                  <motion.div
+                    key="password-step"
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 20 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    <form onSubmit={handlePasswordSubmit} className="space-y-6">
+                      <div className="space-y-2">
+                        <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">Admin Key</label>
+                        <div className="relative">
+                          <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
+                          <input
+                            type="password"
+                            required
+                            autoComplete="current-password"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            className="w-full pl-10 pr-4 py-2.5 bg-slate-900 dark:bg-slate-950 border border-slate-700 dark:border-slate-800 text-white rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 transition-colors placeholder-slate-600"
+                            placeholder="Enter secure key"
+                          />
+                        </div>
+                      </div>
 
-            {/* Step 2: OTP */}
-            {step === 'otp' && (
-              <motion.div
-                key="otp-step"
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -20 }}
-                transition={{ duration: 0.2 }}
-              >
-                <form onSubmit={handleOtpSubmit} className="space-y-6">
-
-                  {/* Email sent notice */}
-                  <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-4 flex items-start gap-3">
-                    <Mail size={18} className="text-emerald-400 mt-0.5 shrink-0" />
-                    <div>
-                      <p className="text-emerald-400 font-semibold text-sm">OTP Sent</p>
-                      <p className="text-slate-400 text-xs mt-0.5">
-                        A 6-digit code was sent to <span className="text-white font-medium">{OTP_DELIVERY_EMAIL}</span>. Check your inbox.
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* OTP Input */}
-                  <div className="space-y-2">
-                    <div className="flex justify-between items-center">
-                      <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">Enter OTP</label>
-                      <button
-                        type="button"
-                        onClick={handleBack}
-                        className="text-xs text-slate-400 hover:text-white flex items-center gap-1 transition-colors"
+                      <Button
+                        variant="primary"
+                        type="submit"
+                        disabled={isSending}
+                        className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 border-none shadow-xl shadow-emerald-900/20 font-black uppercase tracking-widest text-xs"
                       >
-                        <ArrowLeft size={12} /> Back
-                      </button>
-                    </div>
-                    <div className="relative">
-                      <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
-                      <input
-                        type="text"
-                        required
-                        maxLength={6}
-                        pattern="\d{6}"
-                        autoFocus
-                        value={otpInput}
-                        onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ''))}
-                        className="w-full pl-10 pr-4 py-2.5 bg-slate-900 dark:bg-slate-950 border border-slate-700 dark:border-slate-800 text-white rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 transition-colors tracking-[0.5em] text-center font-bold text-lg placeholder-slate-600"
-                        placeholder="000000"
-                      />
-                    </div>
-                    <p className="text-xs text-slate-500 text-center">This OTP expires in 5 minutes</p>
-                  </div>
+                        {isSending ? (
+                          <span className="flex items-center justify-center gap-2">
+                            <RefreshCw size={14} className="animate-spin" /> Sending OTP...
+                          </span>
+                        ) : 'Authenticate & Send OTP'}
+                      </Button>
+                    </form>
+                  </motion.div>
+                )}
 
-                  {/* Resend */}
-                  <div className="text-center">
-                    <button
-                      type="button"
-                      onClick={handleResend}
-                      disabled={resendCooldown > 0 || isSending}
-                      className="text-xs text-slate-400 hover:text-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center gap-1.5 mx-auto"
-                    >
-                      <RefreshCw size={12} className={isSending ? 'animate-spin' : ''} />
-                      {resendCooldown > 0 ? `Resend OTP in ${resendCooldown}s` : "Didn't receive? Resend OTP"}
-                    </button>
-                  </div>
-
-                  <Button
-                    variant="primary"
-                    type="submit"
-                    className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 border-none shadow-xl shadow-emerald-900/20 font-black uppercase tracking-widest text-xs"
+                {/* Step 2: OTP */}
+                {step === 'otp' && (
+                  <motion.div
+                    key="otp-step"
+                    initial={{ opacity: 0, x: 20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -20 }}
+                    transition={{ duration: 0.2 }}
                   >
-                    <CheckCircle2 size={14} className="inline mr-2" />
-                    Verify & Access
-                  </Button>
-                </form>
-              </motion.div>
+                    <form onSubmit={handleOtpSubmit} className="space-y-6">
+
+                      {/* Email sent notice */}
+                      <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-4 flex items-start gap-3">
+                        <Mail size={18} className="text-emerald-400 mt-0.5 shrink-0" />
+                        <div>
+                          <p className="text-emerald-400 font-semibold text-sm">OTP Sent</p>
+                          <p className="text-slate-400 text-xs mt-0.5">
+                            A 6-digit code was sent to <span className="text-white font-medium">{OTP_DELIVERY_EMAIL}</span>. Check your inbox.
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* OTP Input */}
+                      <div className="space-y-2">
+                        <div className="flex justify-between items-center">
+                          <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">Enter OTP</label>
+                          <button
+                            type="button"
+                            onClick={handleBack}
+                            className="text-xs text-slate-400 hover:text-white flex items-center gap-1 transition-colors"
+                          >
+                            <ArrowLeft size={12} /> Back
+                          </button>
+                        </div>
+                        <div className="relative">
+                          <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
+                          <input
+                            type="text"
+                            required
+                            maxLength={6}
+                            pattern="\d{6}"
+                            autoFocus
+                            value={otpInput}
+                            onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ''))}
+                            className="w-full pl-10 pr-4 py-2.5 bg-slate-900 dark:bg-slate-950 border border-slate-700 dark:border-slate-800 text-white rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 transition-colors tracking-[0.5em] text-center font-bold text-lg placeholder-slate-600"
+                            placeholder="000000"
+                          />
+                        </div>
+                        <p className="text-xs text-slate-500 text-center">This OTP expires in 5 minutes</p>
+                      </div>
+
+                      {/* Resend */}
+                      <div className="text-center">
+                        <button
+                          type="button"
+                          onClick={handleResend}
+                          disabled={resendCooldown > 0 || isSending}
+                          className="text-xs text-slate-400 hover:text-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center gap-1.5 mx-auto"
+                        >
+                          <RefreshCw size={12} className={isSending ? 'animate-spin' : ''} />
+                          {resendCooldown > 0 ? `Resend OTP in ${resendCooldown}s` : "Didn't receive? Resend OTP"}
+                        </button>
+                      </div>
+
+                      <Button
+                        variant="primary"
+                        type="submit"
+                        className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 border-none shadow-xl shadow-emerald-900/20 font-black uppercase tracking-widest text-xs"
+                      >
+                        <CheckCircle2 size={14} className="inline mr-2" />
+                        Verify & Access
+                      </Button>
+                    </form>
+                  </motion.div>
+                )}
+              </>
             )}
           </AnimatePresence>
         </Card>

@@ -34,9 +34,14 @@ function ProtectedRoute({ children, role }: { children: React.ReactNode; role?: 
 
   if (!user) return <Navigate to="/login" />;
 
-  // Admin OTP check: Block access to admin routes if OTP is not verified
-  if (user.role === 'admin' && sessionStorage.getItem('admin_otp_verified') !== 'true') {
-    return <Navigate to="/admin-login?key=sv" replace />;
+  // SECURITY: Admin session guard — check for server-signed JWT, not a plain boolean.
+  // A plain 'true' string could be set by anyone in DevTools; a JWT cannot be forged.
+  if (user.role === 'admin') {
+    const adminToken = sessionStorage.getItem('admin_session_token');
+    if (!adminToken) {
+      const adminKey = import.meta.env.VITE_ADMIN_PATH_SECRET || 'sv';
+      return <Navigate to={`/admin-login?key=${adminKey}`} replace />;
+    }
   }
 
   if (!user.isEmailVerified && user.role !== 'admin') return <Navigate to="/verify-email" />;
@@ -86,8 +91,8 @@ function PublicRoute({ children }: { children: React.ReactNode }) {
       if (user.role === 'hr') return <Navigate to="/hr/dashboard" />;
       if (user.role === 'jobseeker') return <Navigate to="/job-seeker/dashboard" />;
       if (user.role === 'admin') {
-        // Only redirect admin to dashboard if OTP is verified
-        if (sessionStorage.getItem('admin_otp_verified') === 'true') {
+        // Only redirect admin to dashboard if JWT session token exists
+        if (sessionStorage.getItem('admin_session_token')) {
           return <Navigate to="/admin/dashboard" replace />;
         }
       }

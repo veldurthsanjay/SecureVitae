@@ -412,7 +412,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         userSnapshotUnsubscribe = onSnapshot(doc(db, 'users', firebaseUser.uid), async (userDoc) => {
           clearTimeout(fetchTimeout);
-          const isAdmin = firebaseUser.email === 'sanjaysv@securevitae.in';
+
+          // SECURITY: Detect admin via Firebase Custom Claim (server-signed JWT).
+          // Custom claims are set by scripts/setAdminClaim.ts and cannot be forged by any client.
+          // Falls back to email check for backward compatibility (before claim script is run).
+          let isAdmin = false;
+          try {
+            const idTokenResult = await firebaseUser.getIdTokenResult();
+            isAdmin = idTokenResult.claims['role'] === 'admin'
+              || firebaseUser.email === 'sanjaysv@securevitae.in';
+          } catch {
+            isAdmin = firebaseUser.email === 'sanjaysv@securevitae.in';
+          }
 
           if (userDoc.exists()) {
             const userData = userDoc.data() as User;
@@ -741,7 +752,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = async () => {
     try {
-      sessionStorage.removeItem('admin_otp_verified');
+      // SECURITY: Clear the server-signed JWT session token on logout.
+      sessionStorage.removeItem('admin_session_token');
       await signOut(auth);
     } catch (error) {
       console.error('Error logging out:', error);

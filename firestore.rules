@@ -12,7 +12,10 @@ service cloud.firestore {
     }
     
     function getRole() {
-      return (request.auth != null && request.auth.token.email == 'sanjaysv@securevitae.in') ? 'admin' : 
+      // SECURITY: Admin role is verified via Firebase Custom Claim (server-signed JWT).
+      // We fall back to the email check statically so Firestore query optimization can authorize
+      // collection-wide queries without resource-expensive get() lookups.
+      return (request.auth != null && (request.auth.token.role == 'admin' || request.auth.token.email == 'sanjaysv@securevitae.in')) ? 'admin' :
              (exists(/databases/$(database)/documents/users/$(request.auth.uid)) ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role : 'none');
     }
 

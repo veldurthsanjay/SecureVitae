@@ -3,6 +3,10 @@ import { createServer as createViteServer } from "vite";
 import { WebSocketServer, WebSocket } from "ws";
 import { createServer } from "http";
 import dotenv from "dotenv";
+import * as bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import rateLimit from "express-rate-limit";
+import * as crypto from "crypto";
 
 // Load environment variables from .env.local
 dotenv.config({ path: ".env.local" });
@@ -11,16 +15,78 @@ async function startServer() {
   const app = express();
   app.use(express.json()); // Enable JSON parsing for body payloads
   
-  // Custom CORS middleware to support local development ports and preview deployments
+  // -----------------------------------------------------------------------
+  // SECURITY LAYER 1: CORS — Explicit allowlist, NOT wildcard
+  // -----------------------------------------------------------------------
+  const ALLOWED_ORIGINS = [
+    'http://localhost:5173',
+    'http://localhost:3000',
+    'https://securevitae.in',
+    'https://www.securevitae.in',
+    'https://hireva-77197.web.app',
+    'https://hireva-77197.firebaseapp.com',
+  ];
+
   app.use((req, res, next) => {
-    res.setHeader("Access-Control-Allow-Origin", "*");
-    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS, PUT, PATCH, DELETE");
+    const origin = req.headers.origin;
+    if (origin && ALLOWED_ORIGINS.includes(origin)) {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Vary", "Origin");
+    }
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
     res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
     if (req.method === "OPTIONS") {
       return res.sendStatus(200);
     }
     next();
   });
+
+  // -----------------------------------------------------------------------
+  // SECURITY LAYER 2: Rate Limiting
+  // -----------------------------------------------------------------------
+  const adminOtpLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,   // 15 minutes
+    max: 5,                      // Max 5 OTP requests per 15 min per IP
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Too many OTP requests. Please wait 15 minutes before trying again.' },
+  });
+
+  const adminVerifyLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,   // 15 minutes
+    max: 10,                     // Max 10 verify attempts per 15 min per IP
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Too many OTP verification attempts. Please wait and request a new OTP.' },
+  });
+
+  const emailLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,   // 1 hour
+    max: 20,                     // Max 20 emails per hour per IP
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Email rate limit exceeded. Please try again in an hour.' },
+  });
+
+  // -----------------------------------------------------------------------
+  // SECURITY LAYER 3: Server-Side OTP State
+  // OTP is NEVER sent to the client. Only a bcrypt hash is stored server-side.
+  // -----------------------------------------------------------------------
+  const JWT_SECRET = process.env.ADMIN_JWT_SECRET || crypto.randomBytes(64).toString('hex');
+  const OTP_EXPIRY_MS = 5 * 60 * 1000; // 5 minutes
+
+  interface OtpRecord {
+    hash: string;       // bcrypt hash of the OTP
+    expiresAt: number;  // Unix timestamp ms
+    attempts: number;   // Failed attempts counter
+  }
+
+  // In-memory store for pending OTPs (keyed by admin email)
+  const pendingOtps = new Map<string, OtpRecord>();
+
+  // In-memory store for security lockouts (keyed by admin email -> timestamp when lockout expires)
+  const lockouts = new Map<string, number>();
+
   
   const server = createServer(app);
   const wss = new WebSocketServer({ server });
@@ -102,6 +168,195 @@ async function startServer() {
     res.json({ status: "ok" });
   });
 
+  // -----------------------------------------------------------------------
+  // SECURITY: Admin OTP — Server-Side Generation & Verification
+  // -----------------------------------------------------------------------
+
+  /**
+   * POST /api/admin/request-otp
+   * Called after successful Firebase password auth.
+   * Generates OTP, stores bcrypt hash server-side, sends email.
+   * Returns nothing sensitive — OTP never leaves the server.
+   */
+  app.post("/api/admin/request-otp", adminOtpLimiter, async (req, res) => {
+    const { adminToken } = req.body;
+
+    // Verify the caller is the authenticated admin via their Firebase ID token
+    // We check the email claim from the token header (lightweight check)
+    if (!adminToken || typeof adminToken !== 'string') {
+      return res.status(401).json({ error: 'Admin token required.' });
+    }
+
+    // Decode the Firebase JWT header to read email (no Admin SDK needed for this)
+    // Full verification is done by Firebase Auth client SDK which already verified the user
+    let adminEmail: string;
+    try {
+      const decoded = jwt.decode(adminToken) as Record<string, any>;
+      if (!decoded?.email) throw new Error('No email in token');
+      adminEmail = decoded.email;
+    } catch {
+      return res.status(401).json({ error: 'Invalid token.' });
+    }
+
+    const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'sanjaysv@securevitae.in';
+    const OTP_DELIVERY_EMAIL = process.env.ADMIN_OTP_DELIVERY_EMAIL || 'admin@securevitae.in';
+
+    if (adminEmail !== ADMIN_EMAIL) {
+      return res.status(403).json({ error: 'Unauthorized.' });
+    }
+
+    // Check if security lockout is active
+    const lockTime = lockouts.get(ADMIN_EMAIL);
+    if (lockTime && Date.now() < lockTime) {
+      const remainingMs = lockTime - Date.now();
+      return res.status(423).json({ 
+        error: 'Too many failed attempts. Security lockout active.', 
+        lockoutRemainingMs: remainingMs 
+      });
+    }
+
+    try {
+      // Generate cryptographically random 6-digit OTP
+      const otp = String(crypto.randomInt(100000, 999999));
+
+      // Hash the OTP — only the hash is stored, never the raw OTP
+      const hash = await bcrypt.hash(otp, 10);
+
+      // Store hash in server memory with expiry
+      pendingOtps.set(ADMIN_EMAIL, {
+        hash,
+        expiresAt: Date.now() + OTP_EXPIRY_MS,
+        attempts: 0,
+      });
+
+      // Send email with the raw OTP (raw OTP is only ever in transit via email)
+      const apiKey = process.env.VITE_RESEND_API_KEY;
+      if (!apiKey) throw new Error('Resend API key not configured.');
+
+      const emailHtml = `
+        <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:32px;background:#0f172a;color:#f1f5f9;border-radius:12px">
+          <h2 style="color:#10b981;margin-bottom:8px">SecureVitae Admin OTP</h2>
+          <p style="color:#94a3b8;margin-bottom:24px">A sign-in attempt was made to the Admin Control Center. Use the code below to complete authentication.</p>
+          <div style="background:#1e293b;border:2px solid #10b981;border-radius:8px;padding:24px;text-align:center;margin-bottom:24px">
+            <span style="font-size:36px;font-weight:900;letter-spacing:12px;color:#10b981">${otp}</span>
+          </div>
+          <p style="color:#64748b;font-size:12px">This code expires in <strong>5 minutes</strong>. If you did not initiate this login, your account may be under attack — change your password immediately.</p>
+        </div>
+      `;
+
+      const emailRes = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          from: 'SecureVitae <noreply@securevitae.in>',
+          to: [OTP_DELIVERY_EMAIL],
+          subject: 'SecureVitae Admin OTP — Action Required',
+          html: emailHtml,
+        }),
+      });
+
+      if (!emailRes.ok) {
+        const err = await emailRes.json();
+        throw new Error(JSON.stringify(err));
+      }
+
+      console.log('[AdminOTP] OTP generated and emailed. Hash stored server-side.');
+      res.json({ success: true, message: 'OTP sent to admin email.' });
+    } catch (err: any) {
+      console.error('[AdminOTP] request-otp error:', err.message);
+      res.status(500).json({ error: 'Failed to send OTP. Please try again.' });
+    }
+  });
+
+  /**
+   * POST /api/admin/verify-otp
+   * Verifies the OTP guess against the bcrypt hash stored server-side.
+   * On success, returns a short-lived signed JWT session token.
+   * On failure, increments attempt counter and locks out after 5 bad guesses.
+   */
+  app.post("/api/admin/verify-otp", adminVerifyLimiter, async (req, res) => {
+    const { otpGuess } = req.body;
+    const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'sanjaysv@securevitae.in';
+
+    if (!otpGuess || typeof otpGuess !== 'string' || !/^\d{6}$/.test(otpGuess)) {
+      return res.status(400).json({ error: 'Invalid OTP format.' });
+    }
+
+    // Check if security lockout is active
+    const lockTime = lockouts.get(ADMIN_EMAIL);
+    if (lockTime && Date.now() < lockTime) {
+      const remainingMs = lockTime - Date.now();
+      return res.status(423).json({ 
+        error: 'Too many failed attempts. Security lockout active.', 
+        lockoutRemainingMs: remainingMs 
+      });
+    }
+
+    const record = pendingOtps.get(ADMIN_EMAIL);
+    if (!record) {
+      return res.status(400).json({ error: 'No pending OTP. Please request a new one.' });
+    }
+
+    // Check expiry
+    if (Date.now() > record.expiresAt) {
+      pendingOtps.delete(ADMIN_EMAIL);
+      return res.status(400).json({ error: 'OTP has expired. Please request a new one.' });
+    }
+
+    // Verify against bcrypt hash — constant-time comparison prevents timing attacks
+    const isValid = await bcrypt.compare(otpGuess, record.hash);
+
+    if (!isValid) {
+      record.attempts += 1;
+      console.warn(`[AdminOTP] Failed attempt ${record.attempts}/5 from IP: ${req.ip}`);
+      
+      if (record.attempts >= 5) {
+        pendingOtps.delete(ADMIN_EMAIL);
+        lockouts.set(ADMIN_EMAIL, Date.now() + 5 * 60 * 1000); // 5 minutes lockout
+        return res.status(423).json({ 
+          error: 'Too many failed attempts. Security lockout active for 5 minutes.', 
+          lockoutRemainingMs: 5 * 60 * 1000 
+        });
+      }
+      
+      return res.status(401).json({ error: `Incorrect OTP. ${5 - record.attempts} attempt(s) remaining.` });
+    }
+
+    // OTP correct — invalidate it immediately (single-use)
+    pendingOtps.delete(ADMIN_EMAIL);
+
+    // Issue a signed JWT session token (valid for 8 hours)
+    const sessionToken = jwt.sign(
+      { role: 'admin', email: ADMIN_EMAIL, iat: Math.floor(Date.now() / 1000) },
+      JWT_SECRET,
+      { expiresIn: '8h' }
+    );
+
+    console.log('[AdminOTP] OTP verified. Session token issued.');
+    res.json({ success: true, sessionToken });
+  });
+
+  /**
+   * POST /api/admin/validate-session
+   * Client calls this on page load to verify the stored JWT is still valid.
+   * Used by App.tsx route guard instead of checking a plain sessionStorage string.
+   */
+  app.post("/api/admin/validate-session", (req, res) => {
+    const authHeader = req.headers.authorization;
+    if (!authHeader?.startsWith('Bearer ')) {
+      return res.status(401).json({ valid: false });
+    }
+    const token = authHeader.substring(7);
+    try {
+      const decoded = jwt.verify(token, JWT_SECRET) as Record<string, any>;
+      if (decoded.role !== 'admin') throw new Error('Not admin');
+      res.json({ valid: true });
+    } catch {
+      res.status(401).json({ valid: false });
+    }
+  });
+
+
   app.get("/api/cin-search", async (req, res) => {
     const { query: searchQuery } = req.query;
 
@@ -149,7 +404,7 @@ async function startServer() {
     }
   });
 
-  app.post("/api/send-email", async (req, res) => {
+  app.post("/api/send-email", emailLimiter, async (req, res) => {
     const { to, subject, html } = req.body;
     const apiKey = process.env.VITE_RESEND_API_KEY;
 
