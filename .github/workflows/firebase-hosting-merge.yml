@@ -25,3 +25,4 @@ jobs:
           firebaseServiceAccount: '${{ secrets.FIREBASE_SERVICE_ACCOUNT_HIREVA_77197 }}'
           channelId: live
           projectId: hireva-77197
+          firebaseToolsVersion: '15.19.0'
