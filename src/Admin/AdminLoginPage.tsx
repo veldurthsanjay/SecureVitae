@@ -14,6 +14,17 @@ const ADMIN_EMAIL = 'sanjaysv@securevitae.in'; // Firebase Auth email
 const OTP_DELIVERY_EMAIL = 'admin@securevitae.in'; // For display only
 const RESEND_COOLDOWN_S = 60;
 
+const getApiBase = (): string => {
+  const envUrl = (import.meta as any).env?.VITE_API_BASE_URL;
+  if (envUrl) return envUrl;
+  
+  // Local development fallback proxy for vite -> express port mapping
+  if (window.location.hostname === 'localhost' && window.location.port !== '3000') {
+    return 'http://localhost:3000';
+  }
+  return 'https://securevitae.onrender.com';
+};
+
 export default function AdminLoginPage() {
   const [password, setPassword] = useState('');
   const [step, setStep] = useState<'password' | 'otp'>('password');
@@ -104,8 +115,9 @@ export default function AdminLoginPage() {
     if (!firebaseUser) throw new Error('Not authenticated');
 
     const idToken = await firebaseUser.getIdToken(true);
+    const apiBase = getApiBase();
 
-    const response = await fetch('/api/admin/request-otp', {
+    const response = await fetch(`${apiBase}/api/admin/request-otp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ adminToken: idToken }),
@@ -148,9 +160,10 @@ export default function AdminLoginPage() {
     setIsSending(true);
 
     try {
+      const apiBase = getApiBase();
       // SECURITY: OTP is verified server-side using bcrypt.
       // Server returns a signed JWT on success — not a plain boolean.
-      const response = await fetch('/api/admin/verify-otp', {
+      const response = await fetch(`${apiBase}/api/admin/verify-otp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ otpGuess: otpInput }),
@@ -265,6 +278,14 @@ export default function AdminLoginPage() {
                     transition={{ duration: 0.2 }}
                   >
                     <form onSubmit={handlePasswordSubmit} className="space-y-6">
+                      {/* Hidden username field to satisfy browser accessibility and autofill parsing requirements */}
+                      <input 
+                        type="text" 
+                        name="username" 
+                        autoComplete="username" 
+                        defaultValue="admin" 
+                        style={{ display: 'none' }} 
+                      />
                       <div className="space-y-2">
                         <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">Admin Key</label>
                         <div className="relative">
