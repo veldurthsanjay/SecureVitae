@@ -348,7 +348,7 @@ export default function LandingPage() {
               </h1>
 
               <p className="text-lg text-slate-500 dark:text-slate-400 mb-8 leading-relaxed max-w-lg font-medium">
-                Find jobs with verified skill matches, or source DigiLocker-authenticated candidates. Zero fake postings, zero credential noise.
+                Find jobs where your skills are verified, or hire background-checked candidates instantly. No fake postings, no screening noise.
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-lg w-full">
@@ -471,19 +471,19 @@ export default function LandingPage() {
                         </span>
                       </div>
                     </div>
- 
+
                     <div className="pt-1 text-[9px] text-slate-400 dark:text-slate-500 text-center">
-                      Credentials are authenticated via DigiLocker, academic records, and corporate domains—no manual uploads.
+                      Verified candidates are highlighted at every decision point — search, shortlist, and interview.
                     </div>
                   </div>
                 </div>
- 
+
                 {/* Right: Benefit tiles */}
                 <div className="grid grid-cols-2 gap-2.5">
                   {[
-                    { icon: ShieldCheck, text: "Know who's real before the call", sub: "DigiLocker & domain matching" },
-                    { icon: UserCheck, text: "Pre-verified BGC Candidates", sub: "Background checks already processed" },
-                    { icon: Sparkles, text: "Direct Matchmaking", sub: "Highlight verified skill fits instantly" },
+                    { icon: ShieldCheck, text: "Know who's real before the first call", sub: "Every credential verified" },
+                    { icon: UserCheck, text: "Skip the background check", sub: "Already done" },
+                    { icon: Sparkles, text: "AI ranks best fit to top", sub: "Match score per candidate" },
                     { icon: Wand2, text: "Post a job in 30 seconds", sub: "AI writes the JD for you" },
                     { icon: Lock, text: "Only verified companies", sub: "No fraudulent job boards" },
                   ].map((item, i) => (
@@ -493,9 +493,8 @@ export default function LandingPage() {
                       whileInView={{ opacity: 1, y: 0 }}
                       viewport={{ once: true }}
                       transition={{ duration: 0.5, delay: i * 0.05 }}
-                      className={`p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm hover:border-emerald-500/30 hover:shadow-md transition-all group flex flex-col gap-1 ${
-                        i === 4 ? 'col-span-2' : ''
-                      }`}
+                      className={`p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm hover:border-emerald-500/30 hover:shadow-md transition-all group flex flex-col gap-1 ${i === 4 ? 'col-span-2' : ''
+                        }`}
                     >
                       <item.icon size={16} className="text-emerald-500 group-hover:scale-110 transition-transform" />
                       <h4 className="font-bold text-xs text-slate-800 dark:text-slate-100 leading-snug">{item.text}</h4>
