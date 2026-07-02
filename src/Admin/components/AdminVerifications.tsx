@@ -66,8 +66,14 @@ export function AdminVerifications({ pendingHRs, pendingJobSeekers, updateVerifi
 
       // 2. Build prompting incorporating the live search results
       let prompt = '';
+      const messages: any[] = [];
+
       if (targetUser.role === 'hr') {
         prompt = `Analyze this recruiter verification request for potential fraud, phishing, or identity mismatch.
+We have attached two images to this request (if available):
+1. The first image is the candidate-provided recruiter company logo.
+2. The second image is the official brand logo/favicon pulled from their domain.
+
 Details:
 - Company Name: ${targetUser.companyDetails?.companyName}
 - CIN/LLPIN: ${targetUser.companyDetails?.cin}
@@ -75,7 +81,6 @@ Details:
 - Website: ${targetUser.companyDetails?.website}
 - LinkedIn: ${targetUser.companyDetails?.linkedin}
 - HR Role: ${targetUser.companyDetails?.hrRole}
-- Company Logo: ${targetUser.companyDetails?.logoImage ? 'Provided (URL: ' + targetUser.companyDetails.logoImage + ')' : 'Not Provided'}
 
 Live Search Registry Snippets for this company/CIN:
 ${searchSnippets.length > 0 ? searchSnippets.map((s, idx) => `[Result ${idx + 1}]: ${s}`).join('\n') : 'No live search snippets available.'}
@@ -84,7 +89,7 @@ Perform the following audits:
 1. Domain Matching: Check if the official email domain aligns with the company website domain (e.g. official email "careers@dnkn.com" matches website "dnkn.com").
 2. Registry Identification Check: Evaluate if the CIN/LLPIN format appears valid. Cross-reference it with the live search snippets. Verify if the company registry status is Active, Closed, Suspended, or Struck Off/Freezed in the search results and flag a danger status if inactive.
 3. Social & Corporate Alignment: Analyze if the LinkedIn URL corresponds to the company or domain.
-4. Brand Identity Audit: Assess the company logo status. A missing/unprovided logo reduces recruitment trust and should flag a warning/risk point.
+4. Brand Identity Audit: Visually analyze the uploaded company logo (first image) and the official domain favicon (second image). Verify if they are visually consistent and represent the same company. If the uploaded logo is an emoji (like a smiley face), a placeholder, a generic shape, or completely matches a different company/brand, flag a WARNING or DANGER status immediately and explain the mismatch.
 5. Generative Risk Score: Calculate a combined risk score from 0 (Safe / High Trust) to 100 (Critical Risk / Unverified).
 
 Return ONLY a raw JSON object with keys:
@@ -96,6 +101,30 @@ Return ONLY a raw JSON object with keys:
     - description (string)
 )
 Do not include markdown or code blocks.`;
+
+        const contentArray: any[] = [{ type: 'text', text: prompt }];
+
+        if (targetUser.companyDetails?.logoImage) {
+          contentArray.push({
+            type: 'image_url',
+            image_url: {
+              url: targetUser.companyDetails.logoImage
+            }
+          });
+        }
+
+        if (targetUser.companyDetails?.website) {
+          const domain = targetUser.companyDetails.website.replace(/https?:\/\/(www\.)?/, '').split('/')[0];
+          contentArray.push({
+            type: 'image_url',
+            image_url: {
+              url: `https://www.google.com/s2/favicons?sz=128&domain=${domain}`
+            }
+          });
+        }
+
+        messages.push({ role: 'user', content: contentArray });
+
       } else {
         prompt = `Analyze this candidate verification request for potential resume fraud, timeline overlaps, or unverified credentials.
 Details:
@@ -124,11 +153,13 @@ Return ONLY a raw JSON object with keys:
     - description (string)
 )
 Do not include markdown or code blocks.`;
+
+        messages.push({ role: 'user', content: prompt });
       }
 
       const response = await openai.chat.completions.create({
         model: 'google/gemini-2.5-flash',
-        messages: [{ role: 'user', content: prompt }],
+        messages: messages,
         max_tokens: 1000,
       });
 
