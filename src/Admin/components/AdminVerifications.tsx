@@ -20,12 +20,15 @@ export function AdminVerifications({ pendingHRs, pendingJobSeekers, updateVerifi
   const totalPending = pendingHRs.length + pendingJobSeekers.length;
   const [activeView, setActiveView] = React.useState<'hr' | 'jobseeker'>('hr');
 
-  const [scanningId, setScanningId] = React.useState<string | null>(null);
-  const [scanError, setScanError] = React.useState<string>('');
+  const [scanningIds, setScanningIds] = React.useState<Record<string, boolean>>({});
+  const [scanErrors, setScanErrors] = React.useState<Record<string, string>>({});
+  const attemptedIdsRef = React.useRef<Set<string>>(new Set());
 
   const runTrustScan = async (targetUser: AuthUser) => {
-    setScanningId(targetUser.id);
-    setScanError('');
+    if (scanningIds[targetUser.id]) return;
+
+    setScanningIds((prev) => ({ ...prev, [targetUser.id]: true }));
+    setScanErrors((prev) => ({ ...prev, [targetUser.id]: '' }));
     try {
       const viteKey = (import.meta as any).env?.VITE_OPENROUTER_API_KEY;
       if (!viteKey || viteKey === 'undefined') {
@@ -132,15 +135,32 @@ Do not include markdown or code blocks.`;
       const parsedReport = JSON.parse(cleanJsonText);
       
       await saveAiVerificationReport(targetUser.id, parsedReport);
-      showToastSuccess('AI Verification Scan complete!');
+      showToastSuccess(`AI Audit complete for ${targetUser.name || 'user'}!`);
     } catch (err: any) {
       console.error(err);
-      setScanError(err.message || 'Verification audit failed.');
-      showToastError('AI Audit failed: ' + (err.message || 'Error'));
+      setScanErrors((prev) => ({ ...prev, [targetUser.id]: err.message || 'Verification audit failed.' }));
+      showToastError(`AI Audit failed for ${targetUser.name || 'user'}: ${err.message || 'Error'}`);
     } finally {
-      setScanningId(null);
+      setScanningIds((prev) => ({ ...prev, [targetUser.id]: false }));
     }
   };
+
+  // Auto-trigger parallel trust scans on mount or change
+  React.useEffect(() => {
+    pendingHRs.forEach((hr) => {
+      if (!hr.aiVerificationReport && !attemptedIdsRef.current.has(hr.id)) {
+        attemptedIdsRef.current.add(hr.id);
+        runTrustScan(hr);
+      }
+    });
+
+    pendingJobSeekers.forEach((seeker) => {
+      if (!seeker.aiVerificationReport && !attemptedIdsRef.current.has(seeker.id)) {
+        attemptedIdsRef.current.add(seeker.id);
+        runTrustScan(seeker);
+      }
+    });
+  }, [pendingHRs, pendingJobSeekers]);
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -236,18 +256,36 @@ Do not include markdown or code blocks.`;
                           <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider">Website</p>
                           <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300 font-semibold text-sm">
                             <Globe size={14} className="text-slate-400" />
-                            <a href={hr.companyDetails?.website} target="_blank" rel="noopener noreferrer" className="hover:text-indigo-600 transition-colors truncate">
-                              {hr.companyDetails?.website || 'N/A'}
-                            </a>
+                            {hr.companyDetails?.website ? (
+                              <a 
+                                href={hr.companyDetails.website.startsWith('http') ? hr.companyDetails.website : `https://${hr.companyDetails.website}`} 
+                                target="_blank" 
+                                rel="noopener noreferrer" 
+                                className="hover:text-indigo-600 transition-colors break-all"
+                              >
+                                {hr.companyDetails.website}
+                              </a>
+                            ) : (
+                              <span>N/A</span>
+                            )}
                           </div>
                         </div>
                         <div className="space-y-1">
                           <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider">LinkedIn</p>
                           <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300 font-semibold text-sm">
                             <Linkedin size={14} className="text-slate-400" />
-                            <a href={hr.companyDetails?.linkedin} target="_blank" rel="noopener noreferrer" className="hover:text-indigo-600 transition-colors truncate">
-                              {hr.companyDetails?.linkedin}
-                            </a>
+                            {hr.companyDetails?.linkedin ? (
+                              <a 
+                                href={hr.companyDetails.linkedin.startsWith('http') ? hr.companyDetails.linkedin : `https://${hr.companyDetails.linkedin}`} 
+                                target="_blank" 
+                                rel="noopener noreferrer" 
+                                className="hover:text-indigo-600 transition-colors break-all"
+                              >
+                                {hr.companyDetails.linkedin}
+                              </a>
+                            ) : (
+                              <span>N/A</span>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -307,7 +345,7 @@ Do not include markdown or code blocks.`;
                               <p className="text-xs font-bold text-slate-800 dark:text-slate-100">Scan recruiter profile for trust & risk points</p>
                               <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">Cross-check official domain match, MCA registry format, website age, and social data.</p>
                             </div>
-                            {scanningId === hr.id ? (
+                            {scanningIds[hr.id] ? (
                               <Button disabled className="gap-2 shrink-0 py-2 px-4 text-xs bg-slate-100 dark:bg-slate-800 border-none text-slate-500">
                                 <Loader2 className="animate-spin shrink-0" size={14} />
                                 Scanning Registries...
@@ -323,8 +361,8 @@ Do not include markdown or code blocks.`;
                             )}
                           </div>
                         )}
-                        {scanError && scanningId === hr.id && (
-                          <p className="text-[10px] font-bold text-red-500 mt-2">Error during audit: {scanError}</p>
+                        {scanErrors[hr.id] && (
+                          <p className="text-[10px] font-bold text-red-500 mt-2">Error during audit: {scanErrors[hr.id]}</p>
                         )}
                       </div>
                     </div>
@@ -573,7 +611,7 @@ Do not include markdown or code blocks.`;
                               <p className="text-xs font-bold text-slate-800 dark:text-slate-100">Scan candidate profile for trust & risk points</p>
                               <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">Cross-check professional career timeline overlaps, document validation sources, and certificates.</p>
                             </div>
-                            {scanningId === seeker.id ? (
+                            {scanningIds[seeker.id] ? (
                               <Button disabled className="gap-2 shrink-0 py-2 px-4 text-xs bg-slate-100 dark:bg-slate-800 border-none text-slate-500">
                                 <Loader2 className="animate-spin shrink-0" size={14} />
                                 Scanning History...
@@ -589,8 +627,8 @@ Do not include markdown or code blocks.`;
                             )}
                           </div>
                         )}
-                        {scanError && scanningId === seeker.id && (
-                          <p className="text-[10px] font-bold text-red-500 mt-2">Error during audit: {scanError}</p>
+                        {scanErrors[seeker.id] && (
+                          <p className="text-[10px] font-bold text-red-500 mt-2">Error during audit: {scanErrors[seeker.id]}</p>
                         )}
                       </div>
                     </div>
