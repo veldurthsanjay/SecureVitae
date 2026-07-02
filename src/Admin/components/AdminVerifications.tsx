@@ -240,7 +240,7 @@ Do not include markdown or code blocks.`;
                           <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider">Name & Role</p>
                           <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300 font-semibold text-sm">
                             <User size={14} className="text-slate-400" />
-                            <span className="truncate">
+                            <span className="break-words">
                               {hr.name ? `${hr.name} (${hr.companyDetails?.hrRole || 'Recruiter'})` : (hr.companyDetails?.hrRole || 'Recruiter')}
                             </span>
                           </div>
@@ -249,7 +249,7 @@ Do not include markdown or code blocks.`;
                           <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider">Email</p>
                           <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300 font-semibold text-sm">
                             <Mail size={14} className="text-slate-400" />
-                            <span className="truncate">{hr.companyDetails?.officialEmail}</span>
+                            <span className="break-all">{hr.companyDetails?.officialEmail}</span>
                           </div>
                         </div>
                         <div className="space-y-1">

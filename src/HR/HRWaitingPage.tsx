@@ -34,10 +34,9 @@ export default function HRWaitingPage() {
       let remaining = targetTime - currentNow;
 
       if (remaining <= 0) {
-        // Reset to 4:45 (285 seconds) on subsequent runs
-        targetTime = currentNow + 285;
+        targetTime = currentNow + 300;
         localStorage.setItem('hrVerificationExpiry', targetTime.toString());
-        remaining = 285;
+        remaining = 300;
       }
       setTimeLeft(remaining);
     };
@@ -57,7 +56,10 @@ export default function HRWaitingPage() {
   if (!user?.companyDetails) return null;
 
   // Calculate verification percentage and progress ring parameters
-  const percent = Math.min(95, Math.floor(((300 - timeLeft) / 300) * 100));
+  let percent = Math.min(99, Math.floor(((300 - timeLeft) / 300) * 100));
+  if (user?.aiVerificationReport) {
+    percent = 100;
+  }
   const radius = 38;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (percent / 100) * circumference;
@@ -170,7 +172,9 @@ export default function HRWaitingPage() {
                   {/* Absolute Centered Shield & Percentage */}
                   <div className="absolute flex flex-col items-center justify-center">
                     <ShieldCheck size={26} className="text-emerald-500 dark:text-emerald-400 animate-pulse" />
-                    <span className="text-[11px] font-black text-slate-800 dark:text-slate-100 tracking-tighter mt-1">{percent}%</span>
+                    <span className="text-[10px] font-black text-slate-800 dark:text-slate-100 tracking-tighter mt-1">
+                      {percent === 100 ? 'Audit Done' : `${percent}%`}
+                    </span>
                   </div>
                 </div>
 
