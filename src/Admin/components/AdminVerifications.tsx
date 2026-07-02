@@ -75,6 +75,7 @@ Details:
 - Website: ${targetUser.companyDetails?.website}
 - LinkedIn: ${targetUser.companyDetails?.linkedin}
 - HR Role: ${targetUser.companyDetails?.hrRole}
+- Company Logo: ${targetUser.companyDetails?.logoImage ? 'Provided (URL: ' + targetUser.companyDetails.logoImage + ')' : 'Not Provided'}
 
 Live Search Registry Snippets for this company/CIN:
 ${searchSnippets.length > 0 ? searchSnippets.map((s, idx) => `[Result ${idx + 1}]: ${s}`).join('\n') : 'No live search snippets available.'}
@@ -83,7 +84,8 @@ Perform the following audits:
 1. Domain Matching: Check if the official email domain aligns with the company website domain (e.g. official email "careers@dnkn.com" matches website "dnkn.com").
 2. Registry Identification Check: Evaluate if the CIN/LLPIN format appears valid. Cross-reference it with the live search snippets. Verify if the company registry status is Active, Closed, Suspended, or Struck Off/Freezed in the search results and flag a danger status if inactive.
 3. Social & Corporate Alignment: Analyze if the LinkedIn URL corresponds to the company or domain.
-4. Generative Risk Score: Calculate a combined risk score from 0 (Safe / High Trust) to 100 (Critical Risk / Unverified).
+4. Brand Identity Audit: Assess the company logo status. A missing/unprovided logo reduces recruitment trust and should flag a warning/risk point.
+5. Generative Risk Score: Calculate a combined risk score from 0 (Safe / High Trust) to 100 (Critical Risk / Unverified).
 
 Return ONLY a raw JSON object with keys:
 - riskScore (number: 0 to 100)
@@ -219,8 +221,12 @@ Do not include markdown or code blocks.`;
                   <div className="flex flex-col xl:flex-row justify-between gap-6">
                     <div className="space-y-6 flex-1">
                       <div className="flex items-start gap-4">
-                        <div className="w-14 h-14 bg-indigo-50 dark:bg-indigo-900/20 rounded-2xl flex items-center justify-center shrink-0 border border-indigo-100 dark:border-indigo-800">
-                          <Building2 className="text-indigo-600 dark:text-indigo-400" size={28} />
+                        <div className="w-14 h-14 bg-indigo-50 dark:bg-indigo-900/20 rounded-2xl flex items-center justify-center shrink-0 border border-indigo-100 dark:border-indigo-800 overflow-hidden shadow-inner">
+                          {hr.companyDetails?.logoImage ? (
+                            <img src={hr.companyDetails.logoImage} alt="Company Logo" className="w-full h-full object-cover" />
+                          ) : (
+                            <Building2 className="text-indigo-600 dark:text-indigo-400" size={28} />
+                          )}
                         </div>
                         <div>
                           <h3 className="text-xl font-bold text-slate-900 dark:text-white leading-tight">{hr.companyDetails?.companyName}</h3>
