@@ -264,6 +264,8 @@ export interface User {
   aiVerificationReport?: {
     riskScore: number;
     assessmentSummary: string;
+    logoAnalysis?: string;
+    faviconAnalysis?: string;
     flags: {
       type: 'success' | 'warning' | 'danger';
       title: string;

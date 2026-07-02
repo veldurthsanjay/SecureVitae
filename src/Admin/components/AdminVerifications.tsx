@@ -89,12 +89,14 @@ Perform the following audits:
 1. Domain Matching: Check if the official email domain aligns with the company website domain (e.g. official email "careers@dnkn.com" matches website "dnkn.com").
 2. Registry Identification Check: Evaluate if the CIN/LLPIN format appears valid. Cross-reference it with the live search snippets. Verify if the company registry status is Active, Closed, Suspended, or Struck Off/Freezed in the search results and flag a danger status if inactive.
 3. Social & Corporate Alignment: Analyze if the LinkedIn URL corresponds to the company or domain.
-4. Brand Identity Audit: Visually analyze the uploaded company logo (first image) and the official domain favicon (second image). Verify if they are visually consistent and represent the same company. If the uploaded logo is an emoji (like a smiley face), a placeholder, a generic shape, or completely matches a different company/brand, flag a WARNING or DANGER status immediately and explain the mismatch.
+4. Brand Identity Audit: Visually inspect and describe the uploaded company logo (first image) and the official favicon (second image). Determine if they represent the same professional company brand. If the uploaded logo is a simple emoji (like a green smiley face), a placeholder, a generic shape, or completely different from the official favicon, you MUST flag a WARNING or DANGER flag detailing this brand mismatch and increase the riskScore.
 5. Generative Risk Score: Calculate a combined risk score from 0 (Safe / High Trust) to 100 (Critical Risk / Unverified).
 
 Return ONLY a raw JSON object with keys:
 - riskScore (number: 0 to 100)
 - assessmentSummary (string: 2-3 sentences explaining the assessment)
+- logoAnalysis (string: Describe exactly what you see in the first image, e.g. "A green smiley face emoji" or "No image received")
+- faviconAnalysis (string: Describe exactly what you see in the second image, e.g. "Health & Glow corporate icon" or "No image received")
 - flags (array of objects. Each object has keys:
     - type (string: "success" | "warning" | "danger")
     - title (string)
@@ -402,6 +404,22 @@ Do not include markdown or code blocks.`;
                               <span className="font-bold text-slate-800 dark:text-slate-200">Executive Summary: </span>
                               {hr.aiVerificationReport.assessmentSummary}
                             </p>
+
+                             {/* Visual audit descriptions */}
+                             {(hr.aiVerificationReport.logoAnalysis || hr.aiVerificationReport.faviconAnalysis) && (
+                               <div className="bg-white/40 dark:bg-slate-900/30 p-3 rounded-xl border border-slate-100 dark:border-slate-800/80 text-[10px] space-y-1 font-mono text-slate-500 dark:text-slate-400 leading-relaxed">
+                                 {hr.aiVerificationReport.logoAnalysis && (
+                                   <p>
+                                     <span className="font-bold uppercase text-slate-400 dark:text-slate-500">AI Logo Scan:</span> {hr.aiVerificationReport.logoAnalysis}
+                                   </p>
+                                 )}
+                                 {hr.aiVerificationReport.faviconAnalysis && (
+                                   <p>
+                                     <span className="font-bold uppercase text-slate-400 dark:text-slate-500">AI Favicon Scan:</span> {hr.aiVerificationReport.faviconAnalysis}
+                                   </p>
+                                 )}
+                                </div>
+                              )}
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2">
                               {hr.aiVerificationReport.flags.map((flag: any, fIdx: number) => (
