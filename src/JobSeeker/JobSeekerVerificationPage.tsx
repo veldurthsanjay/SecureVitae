@@ -84,13 +84,6 @@ export default function JobSeekerVerificationPage() {
 
     setIsSubmitting(true);
     try {
-      if (user?.verificationStatus === 'rejected') {
-        localStorage.setItem('isResubmitted', 'true');
-        localStorage.removeItem('seekerVerificationExpiry');
-      } else {
-        localStorage.setItem('isResubmitted', 'false');
-      }
-
       await submitSeekerVerification({
         ...formData,
         submittedAt: new Date()

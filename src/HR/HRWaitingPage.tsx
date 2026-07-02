@@ -23,11 +23,9 @@ export default function HRWaitingPage() {
     let targetTime = expiry ? parseInt(expiry, 10) : 0;
     let now = Math.floor(Date.now() / 1000);
 
-    const isResubmitted = localStorage.getItem('isResubmitted') === 'true';
-    const totalDuration = isResubmitted ? 119 : 300; // 1:59 or 5:00
-
-    if (!targetTime || targetTime <= now || (targetTime - now) > totalDuration) {
-      targetTime = now + totalDuration;
+    // Start from 5:00 when entering fresh or expired, or if old timer exceeds 300s
+    if (!targetTime || targetTime <= now || (targetTime - now) > 300) {
+      targetTime = now + 300;
       localStorage.setItem('hrVerificationExpiry', targetTime.toString());
     }
 
@@ -35,14 +33,9 @@ export default function HRWaitingPage() {
       const currentNow = Math.floor(Date.now() / 1000);
       let remaining = targetTime - currentNow;
 
-      if (remaining <= 0) {
-        if (isResubmitted) {
-          remaining = 0; // Freeze at 0:00 for resubmission
-        } else {
-          targetTime = currentNow + 300;
-          localStorage.setItem('hrVerificationExpiry', targetTime.toString());
-          remaining = 300;
-        }
+      // Freeze at 15 seconds remaining (95% progress) to prevent resetting to 0%
+      if (remaining <= 15) {
+        remaining = 15;
       }
       setTimeLeft(remaining);
     };
@@ -62,11 +55,7 @@ export default function HRWaitingPage() {
   if (!user?.companyDetails) return null;
 
   // Calculate verification percentage and progress ring parameters
-  const isResubmitted = localStorage.getItem('isResubmitted') === 'true';
-  const totalDuration = isResubmitted ? 119 : 300;
-  const maxPercent = isResubmitted ? 95 : 99;
-
-  let percent = Math.min(maxPercent, Math.floor(((totalDuration - timeLeft) / totalDuration) * 100));
+  let percent = Math.min(99, Math.floor(((300 - timeLeft) / 300) * 100));
   if (user?.aiVerificationReport) {
     percent = 100;
   }
