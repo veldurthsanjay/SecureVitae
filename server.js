@@ -1,0 +1,335 @@
+// server.ts
+import express from "express";
+import { WebSocketServer, WebSocket } from "ws";
+import { createServer } from "http";
+import dotenv from "dotenv";
+import * as bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import rateLimit from "express-rate-limit";
+import * as crypto from "crypto";
+dotenv.config({ path: ".env.local" });
+async function startServer() {
+  const app = express();
+  app.use(express.json());
+  const ALLOWED_ORIGINS = [
+    "http://localhost:5173",
+    "http://localhost:3000",
+    "https://securevitae.in",
+    "https://www.securevitae.in",
+    "https://hireva-77197.web.app",
+    "https://hireva-77197.firebaseapp.com"
+  ];
+  app.use((req, res, next) => {
+    const origin = req.headers.origin;
+    if (origin && ALLOWED_ORIGINS.includes(origin)) {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Vary", "Origin");
+    }
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    if (req.method === "OPTIONS") {
+      return res.sendStatus(200);
+    }
+    next();
+  });
+  const adminOtpLimiter = rateLimit({
+    windowMs: 15 * 60 * 1e3,
+    // 15 minutes
+    max: 5,
+    // Max 5 OTP requests per 15 min per IP
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: "Too many OTP requests. Please wait 15 minutes before trying again." }
+  });
+  const adminVerifyLimiter = rateLimit({
+    windowMs: 15 * 60 * 1e3,
+    // 15 minutes
+    max: 10,
+    // Max 10 verify attempts per 15 min per IP
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: "Too many OTP verification attempts. Please wait and request a new OTP." }
+  });
+  const emailLimiter = rateLimit({
+    windowMs: 60 * 60 * 1e3,
+    // 1 hour
+    max: 20,
+    // Max 20 emails per hour per IP
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: "Email rate limit exceeded. Please try again in an hour." }
+  });
+  const JWT_SECRET = process.env.ADMIN_JWT_SECRET || crypto.randomBytes(64).toString("hex");
+  const OTP_EXPIRY_MS = 5 * 60 * 1e3;
+  const pendingOtps = /* @__PURE__ */ new Map();
+  const lockouts = /* @__PURE__ */ new Map();
+  const server = createServer(app);
+  const wss = new WebSocketServer({ server });
+  const PORT = parseInt(process.env.PORT || "3000", 10);
+  let applications = [];
+  wss.on("connection", (ws) => {
+    ws.send(JSON.stringify({ type: "INIT", data: applications }));
+    ws.on("message", (message) => {
+      try {
+        const payload = JSON.parse(message.toString());
+        switch (payload.type) {
+          case "APPLY":
+            const newApp = {
+              ...payload.data,
+              id: Math.random().toString(36).substr(2, 9),
+              status: "applied",
+              progress: 0,
+              appliedAt: (/* @__PURE__ */ new Date()).toISOString()
+            };
+            applications.push(newApp);
+            broadcast({ type: "APP_CREATED", data: newApp });
+            break;
+          case "UPDATE_STATUS":
+            const { id, status, progress } = payload.data;
+            const appIndex = applications.findIndex((a) => a.id === id);
+            if (appIndex !== -1) {
+              applications[appIndex] = {
+                ...applications[appIndex],
+                status,
+                progress: progress !== void 0 ? progress : applications[appIndex].progress
+              };
+              broadcast({ type: "APP_UPDATED", data: applications[appIndex] });
+            }
+            break;
+          case "DELETE_JOB":
+            const { jobId } = payload.data;
+            applications = applications.filter((a) => a.jobId !== jobId);
+            broadcast({ type: "JOB_DELETED", data: { jobId } });
+            break;
+          case "SYNC_STATE":
+            if (Array.isArray(payload.data)) {
+              applications = payload.data;
+              broadcast({ type: "INIT", data: applications });
+            }
+            break;
+        }
+      } catch (err) {
+        console.error("Error processing message:", err);
+      }
+    });
+    ws.on("close", () => {
+    });
+  });
+  function broadcast(data) {
+    const message = JSON.stringify(data);
+    wss.clients.forEach((client) => {
+      if (client.readyState === WebSocket.OPEN) {
+        client.send(message);
+      }
+    });
+  }
+  app.get("/api/health", (req, res) => {
+    res.json({ status: "ok" });
+  });
+  app.post("/api/admin/request-otp", adminOtpLimiter, async (req, res) => {
+    const { adminToken } = req.body;
+    if (!adminToken || typeof adminToken !== "string") {
+      return res.status(401).json({ error: "Admin token required." });
+    }
+    let adminEmail;
+    try {
+      const decoded = jwt.decode(adminToken);
+      if (!decoded?.email) throw new Error("No email in token");
+      adminEmail = decoded.email;
+    } catch {
+      return res.status(401).json({ error: "Invalid token." });
+    }
+    const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "sanjaysv@securevitae.in";
+    const OTP_DELIVERY_EMAIL = process.env.ADMIN_OTP_DELIVERY_EMAIL || "admin@securevitae.in";
+    if (adminEmail !== ADMIN_EMAIL) {
+      return res.status(403).json({ error: "Unauthorized." });
+    }
+    const lockTime = lockouts.get(ADMIN_EMAIL);
+    if (lockTime && Date.now() < lockTime) {
+      const remainingMs = lockTime - Date.now();
+      return res.status(423).json({
+        error: "Too many failed attempts. Security lockout active.",
+        lockoutRemainingMs: remainingMs
+      });
+    }
+    try {
+      const otp = String(crypto.randomInt(1e5, 999999));
+      const hash2 = await bcrypt.hash(otp, 10);
+      pendingOtps.set(ADMIN_EMAIL, {
+        hash: hash2,
+        expiresAt: Date.now() + OTP_EXPIRY_MS,
+        attempts: 0
+      });
+      const apiKey = process.env.VITE_RESEND_API_KEY;
+      if (!apiKey) throw new Error("Resend API key not configured.");
+      const emailHtml = `
+        <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:32px;background:#0f172a;color:#f1f5f9;border-radius:12px">
+          <h2 style="color:#10b981;margin-bottom:8px">SecureVitae Admin OTP</h2>
+          <p style="color:#94a3b8;margin-bottom:24px">A sign-in attempt was made to the Admin Control Center. Use the code below to complete authentication.</p>
+          <div style="background:#1e293b;border:2px solid #10b981;border-radius:8px;padding:24px;text-align:center;margin-bottom:24px">
+            <span style="font-size:36px;font-weight:900;letter-spacing:12px;color:#10b981">${otp}</span>
+          </div>
+          <p style="color:#64748b;font-size:12px">This code expires in <strong>5 minutes</strong>. If you did not initiate this login, your account may be under attack \u2014 change your password immediately.</p>
+        </div>
+      `;
+      const emailRes = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          from: "SecureVitae <noreply@securevitae.in>",
+          to: [OTP_DELIVERY_EMAIL],
+          subject: "SecureVitae Admin OTP \u2014 Action Required",
+          html: emailHtml
+        })
+      });
+      if (!emailRes.ok) {
+        const err = await emailRes.json();
+        throw new Error(JSON.stringify(err));
+      }
+      console.log("[AdminOTP] OTP generated and emailed. Hash stored server-side.");
+      res.json({ success: true, message: "OTP sent to admin email." });
+    } catch (err) {
+      console.error("[AdminOTP] request-otp error:", err.message);
+      res.status(500).json({ error: "Failed to send OTP. Please try again." });
+    }
+  });
+  app.post("/api/admin/verify-otp", adminVerifyLimiter, async (req, res) => {
+    const { otpGuess } = req.body;
+    const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "sanjaysv@securevitae.in";
+    if (!otpGuess || typeof otpGuess !== "string" || !/^\d{6}$/.test(otpGuess)) {
+      return res.status(400).json({ error: "Invalid OTP format." });
+    }
+    const lockTime = lockouts.get(ADMIN_EMAIL);
+    if (lockTime && Date.now() < lockTime) {
+      const remainingMs = lockTime - Date.now();
+      return res.status(423).json({
+        error: "Too many failed attempts. Security lockout active.",
+        lockoutRemainingMs: remainingMs
+      });
+    }
+    const record = pendingOtps.get(ADMIN_EMAIL);
+    if (!record) {
+      return res.status(400).json({ error: "No pending OTP. Please request a new one." });
+    }
+    if (Date.now() > record.expiresAt) {
+      pendingOtps.delete(ADMIN_EMAIL);
+      return res.status(400).json({ error: "OTP has expired. Please request a new one." });
+    }
+    const isValid = await bcrypt.compare(otpGuess, record.hash);
+    if (!isValid) {
+      record.attempts += 1;
+      console.warn(`[AdminOTP] Failed attempt ${record.attempts}/5 from IP: ${req.ip}`);
+      if (record.attempts >= 5) {
+        pendingOtps.delete(ADMIN_EMAIL);
+        lockouts.set(ADMIN_EMAIL, Date.now() + 5 * 60 * 1e3);
+        return res.status(423).json({
+          error: "Too many failed attempts. Security lockout active for 5 minutes.",
+          lockoutRemainingMs: 5 * 60 * 1e3
+        });
+      }
+      return res.status(401).json({ error: `Incorrect OTP. ${5 - record.attempts} attempt(s) remaining.` });
+    }
+    pendingOtps.delete(ADMIN_EMAIL);
+    const sessionToken = jwt.sign(
+      { role: "admin", email: ADMIN_EMAIL, iat: Math.floor(Date.now() / 1e3) },
+      JWT_SECRET,
+      { expiresIn: "8h" }
+    );
+    console.log("[AdminOTP] OTP verified. Session token issued.");
+    res.json({ success: true, sessionToken });
+  });
+  app.post("/api/admin/validate-session", (req, res) => {
+    const authHeader = req.headers.authorization;
+    if (!authHeader?.startsWith("Bearer ")) {
+      return res.status(401).json({ valid: false });
+    }
+    const token = authHeader.substring(7);
+    try {
+      const decoded = jwt.verify(token, JWT_SECRET);
+      if (decoded.role !== "admin") throw new Error("Not admin");
+      res.json({ valid: true });
+    } catch {
+      res.status(401).json({ valid: false });
+    }
+  });
+  app.get("/api/cin-search", async (req, res) => {
+    const { query: searchQuery } = req.query;
+    if (!searchQuery) {
+      return res.status(400).json({ error: "Missing query parameter" });
+    }
+    try {
+      console.log(`[CIN Search] Fetching results for: ${searchQuery}`);
+      const ddgUrl = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(searchQuery)}`;
+      const response = await fetch(ddgUrl, {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+          "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+          "Accept-Language": "en-US,en;q=0.5"
+        }
+      });
+      if (!response.ok) {
+        throw new Error(`DuckDuckGo returned status ${response.status}`);
+      }
+      const html = await response.text();
+      const snippetRegex = /<a class="result__snippet"[^>]*>([\s\S]*?)<\/a>/g;
+      let snippets = [];
+      let match;
+      while ((match = snippetRegex.exec(html)) !== null && snippets.length < 5) {
+        const cleanSnippet = match[1].replace(/<[^>]*>/g, "").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim();
+        snippets.push(cleanSnippet);
+      }
+      console.log(`[CIN Search] Extracted ${snippets.length} snippets.`);
+      res.json({ success: true, snippets });
+    } catch (err) {
+      console.error("[CIN Search] Error:", err);
+      res.status(500).json({ error: err.message || "Failed to search registry" });
+    }
+  });
+  app.post("/api/send-email", emailLimiter, async (req, res) => {
+    const { to, subject, html } = req.body;
+    const apiKey = process.env.VITE_RESEND_API_KEY;
+    if (!apiKey) {
+      console.error("[Resend] API key not found in process.env");
+      return res.status(500).json({ error: "Resend API key not configured on server" });
+    }
+    try {
+      const response = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${apiKey}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          from: "SecureVitae <noreply@securevitae.in>",
+          to: [to],
+          subject,
+          html
+        })
+      });
+      const responseData = await response.json();
+      if (!response.ok) {
+        console.error("[Resend] Error response from API:", responseData);
+        return res.status(response.status).json(responseData);
+      }
+      res.json({ success: true, data: responseData });
+    } catch (err) {
+      console.error("[Resend] System exception:", err);
+      res.status(500).json({ error: err.message || "Failed to send email" });
+    }
+  });
+  if (process.env.NODE_ENV !== "production") {
+    const { createServer: createViteServer } = await import("vite");
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: "spa"
+    });
+    app.use(vite.middlewares);
+  } else {
+    app.use(express.static("dist"));
+  }
+  server.listen(PORT, "0.0.0.0", () => {
+    console.log(`Server running on http://localhost:${PORT}`);
+    console.log(`WebSocket server attached to the same port.`);
+  });
+}
+startServer();
