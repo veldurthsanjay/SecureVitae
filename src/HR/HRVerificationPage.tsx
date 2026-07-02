@@ -46,6 +46,13 @@ export default function HRVerificationPage() {
     }
 
     try {
+      if (user?.verificationStatus === 'rejected') {
+        localStorage.setItem('isResubmitted', 'true');
+        localStorage.removeItem('hrVerificationExpiry');
+      } else {
+        localStorage.setItem('isResubmitted', 'false');
+      }
+
       await submitVerification({
         companyName: formData.companyName,
         cin: formData.cin,
