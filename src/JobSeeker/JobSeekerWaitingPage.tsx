@@ -35,9 +35,10 @@ export default function JobSeekerWaitingPage() {
       const currentNow = Math.floor(Date.now() / 1000);
       let remaining = targetTime - currentNow;
 
-      // Freeze at 15 seconds remaining (95% progress) to prevent resetting to 0%
-      if (remaining <= 15) {
-        remaining = 15;
+      if (remaining <= 0) {
+        targetTime = currentNow + 300;
+        localStorage.setItem('seekerVerificationExpiry', targetTime.toString());
+        remaining = 300;
       }
       setTimeLeft(remaining);
     };

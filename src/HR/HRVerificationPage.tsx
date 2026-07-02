@@ -1,11 +1,55 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { ShieldCheck, Building, Mail, UserCheck, Globe, Linkedin, ArrowLeft, Info, AlertTriangle, Check, User } from 'lucide-react';
+import { ShieldCheck, Building, Mail, UserCheck, Globe, Linkedin, ArrowLeft, Info, AlertTriangle, Check, User, Loader2 } from 'lucide-react';
 import { useAuth } from '../Shared/context/AuthContext';
 import { useToast } from '../Shared/context/ToastContext';
 import { Button } from '../Shared/Button';
 import { Card } from '../Shared/Card';
+import { uploadFile } from '../Shared/lib/cloudinaryService';
+
+const compressAndResizeImage = (file: File, maxWidth: number, maxHeight: number): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = (event) => {
+      const img = new Image();
+      img.src = event.target?.result as string;
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let width = img.width;
+        let height = img.height;
+
+        if (width > height) {
+          if (width > maxWidth) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          }
+        } else {
+          if (height > maxHeight) {
+            width = Math.round((width * maxHeight) / height);
+            height = maxHeight;
+          }
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('Canvas context not available'));
+          return;
+        }
+
+        ctx.drawImage(img, 0, 0, width, height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+        resolve(dataUrl);
+      };
+      img.onerror = (err) => reject(err);
+    };
+    reader.onerror = (err) => reject(err);
+  });
+};
 
 export default function HRVerificationPage() {
   const { submitVerification, logout, user } = useAuth();
@@ -22,6 +66,26 @@ export default function HRVerificationPage() {
     linkedin: user?.companyDetails?.linkedin || '',
     hrRole: user?.companyDetails?.hrRole || 'Human Resource'
   });
+
+  const [logoImage, setLogoImage] = useState(user?.companyDetails?.logoImage || '');
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingLogo(true);
+    try {
+      const base64 = await compressAndResizeImage(file, 200, 200);
+      const url = await uploadFile(base64);
+      setLogoImage(url);
+      globalToast('Logo uploaded successfully!', 'success');
+    } catch (err: any) {
+      globalToast('Failed to upload logo: ' + err.message, 'error');
+    } finally {
+      setUploadingLogo(false);
+    }
+  };
 
   const showToast = (text: string, type: 'error' | 'success' = 'error') => {
     globalToast(text, type);
@@ -53,7 +117,8 @@ export default function HRVerificationPage() {
         workEmail: formData.workEmail,
         website: formData.website,
         linkedin: formData.linkedin,
-        hrRole: formData.hrRole
+        hrRole: formData.hrRole,
+        logoImage: logoImage
       }, formData.fullName);
       navigate('/hr/waiting');
     } catch (err) {
@@ -131,6 +196,53 @@ export default function HRVerificationPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-6">
+
+            {/* Company Logo Upload */}
+            <div className="space-y-2 border-b border-slate-100 dark:border-slate-800/80 pb-6">
+              <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                Company Logo
+              </label>
+              <div className="flex items-center gap-6">
+                <div className="relative w-20 h-20 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/80 flex items-center justify-center overflow-hidden group shrink-0 shadow-inner">
+                  {logoImage ? (
+                    <img src={logoImage} alt="Logo Preview" className="w-full h-full object-cover" />
+                  ) : (
+                    <Building className="text-slate-400 dark:text-slate-500" size={28} />
+                  )}
+                  {uploadingLogo && (
+                    <div className="absolute inset-0 bg-slate-900/60 flex items-center justify-center">
+                      <Loader2 className="animate-spin text-white" size={20} />
+                    </div>
+                  )}
+                </div>
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label className="relative cursor-pointer py-2 px-4 bg-emerald-50 hover:bg-emerald-100/80 dark:bg-emerald-950/40 dark:hover:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 rounded-xl text-xs font-bold transition-all border border-emerald-100 dark:border-emerald-900/30">
+                      <span>{logoImage ? 'Change Logo' : 'Upload Logo'}</span>
+                      <input 
+                        type="file" 
+                        accept="image/*" 
+                        onChange={handleLogoUpload} 
+                        className="hidden" 
+                        disabled={uploadingLogo}
+                      />
+                    </label>
+                    {logoImage && (
+                      <button
+                        type="button"
+                        onClick={() => setLogoImage('')}
+                        className="py-2 px-4 text-xs font-bold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-xl border border-transparent hover:border-red-100 dark:hover:border-red-900/20 transition-all"
+                      >
+                        Remove Logo
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-[10px] text-slate-400 dark:text-slate-500 leading-normal">
+                    JPG or PNG formats. High quality square format works best. Logo will display on all your job listings.
+                  </p>
+                </div>
+              </div>
+            </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
 
