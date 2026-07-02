@@ -382,7 +382,20 @@ Do not include markdown or code blocks.`;
                                   {hr.aiVerificationReport.riskScore}% {hr.aiVerificationReport.riskScore < 30 ? 'Low Risk' : hr.aiVerificationReport.riskScore < 70 ? 'Moderate Risk' : 'High Risk'}
                                 </span>
                               </div>
-                              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Verified Evidence Report</div>
+                              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                                {scanningIds[hr.id] ? (
+                                  <span className="flex items-center gap-1"><Loader2 className="animate-spin text-slate-400" size={10} /> Re-scanning...</span>
+                                ) : (
+                                  <button 
+                                    onClick={() => runTrustScan(hr)} 
+                                    className="text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300 font-bold uppercase transition-all"
+                                  >
+                                    Re-run AI Check
+                                  </button>
+                                )}
+                                <span>|</span>
+                                <span>Verified Evidence Report</span>
+                              </div>
                             </div>
 
                             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-medium">
@@ -648,7 +661,20 @@ Do not include markdown or code blocks.`;
                                   {seeker.aiVerificationReport.riskScore}% {seeker.aiVerificationReport.riskScore < 30 ? 'Low Risk' : seeker.aiVerificationReport.riskScore < 70 ? 'Moderate Risk' : 'High Risk'}
                                 </span>
                               </div>
-                              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Verified Evidence Report</div>
+                              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                                {scanningIds[seeker.id] ? (
+                                  <span className="flex items-center gap-1"><Loader2 className="animate-spin text-slate-400" size={10} /> Re-scanning...</span>
+                                ) : (
+                                  <button 
+                                    onClick={() => runTrustScan(seeker)} 
+                                    className="text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300 font-bold uppercase transition-all"
+                                  >
+                                    Re-run AI Check
+                                  </button>
+                                )}
+                                <span>|</span>
+                                <span>Verified Evidence Report</span>
+                              </div>
                             </div>
 
                             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-medium">
