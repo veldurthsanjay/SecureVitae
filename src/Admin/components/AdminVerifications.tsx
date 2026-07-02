@@ -241,7 +241,7 @@ Do not include markdown or code blocks.`;
                         </div>
                       </div>
                       
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 bg-slate-50 dark:bg-slate-800/30 p-5 rounded-2xl border border-slate-100 dark:border-slate-800">
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 bg-slate-50 dark:bg-slate-800/30 p-5 rounded-2xl border border-slate-100 dark:border-slate-800">
                         <div className="space-y-1">
                           <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider">Name & Role</p>
                           <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300 font-semibold text-sm">
@@ -292,6 +292,38 @@ Do not include markdown or code blocks.`;
                             ) : (
                               <span>N/A</span>
                             )}
+                          </div>
+                        </div>
+                        <div className="space-y-1">
+                          <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider">Logo Cross-Check</p>
+                          <div className="flex items-center gap-3 mt-1">
+                            <div className="text-center">
+                              <p className="text-[7px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-widest leading-none mb-1">Uploaded</p>
+                              <div className="w-9 h-9 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 overflow-hidden flex items-center justify-center shadow-sm">
+                                {hr.companyDetails?.logoImage ? (
+                                  <img src={hr.companyDetails.logoImage} alt="Uploaded" className="w-full h-full object-cover" />
+                                ) : (
+                                  <span className="text-[8px] text-slate-400 dark:text-slate-500 font-bold">N/A</span>
+                                )}
+                              </div>
+                            </div>
+                            <div className="text-center">
+                              <p className="text-[7px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-widest leading-none mb-1">Official</p>
+                              <div className="w-9 h-9 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 overflow-hidden flex items-center justify-center shadow-sm">
+                                {hr.companyDetails?.website ? (
+                                  <img 
+                                    src={`https://www.google.com/s2/favicons?sz=128&domain=${hr.companyDetails.website.replace(/https?:\/\/(www\.)?/, '').split('/')[0]}`} 
+                                    alt="Official Logo" 
+                                    className="w-6 h-6 object-contain"
+                                    onError={(e) => {
+                                      (e.target as HTMLElement).style.display = 'none';
+                                    }}
+                                  />
+                                ) : (
+                                  <span className="text-[8px] text-slate-400 dark:text-slate-500 font-bold">N/A</span>
+                                )}
+                              </div>
+                            </div>
                           </div>
                         </div>
                       </div>
