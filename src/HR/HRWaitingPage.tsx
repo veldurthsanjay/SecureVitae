@@ -281,7 +281,20 @@ export default function HRWaitingPage() {
               </div>
               <div className="space-y-1">
                 <p className="text-slate-400 dark:text-slate-500 font-medium">Website</p>
-                <p className="font-bold text-slate-800 dark:text-slate-200 truncate">{user.companyDetails.website}</p>
+                <p className="font-bold text-slate-800 dark:text-slate-200 break-all">
+                  {user.companyDetails.website ? (
+                    <a 
+                      href={user.companyDetails.website.startsWith('http') ? user.companyDetails.website : `https://${user.companyDetails.website}`} 
+                      target="_blank" 
+                      rel="noopener noreferrer" 
+                      className="text-emerald-600 dark:text-emerald-400 hover:underline"
+                    >
+                      {user.companyDetails.website}
+                    </a>
+                  ) : (
+                    '—'
+                  )}
+                </p>
               </div>
               <div className="space-y-1">
                 <p className="text-slate-400 dark:text-slate-500 font-medium">Work Email</p>
@@ -289,7 +302,20 @@ export default function HRWaitingPage() {
               </div>
               <div className="space-y-1">
                 <p className="text-slate-400 dark:text-slate-500 font-medium">LinkedIn</p>
-                <p className="font-bold text-slate-800 dark:text-slate-200 truncate">{user.companyDetails.linkedin}</p>
+                <p className="font-bold text-slate-800 dark:text-slate-200 break-all">
+                  {user.companyDetails.linkedin ? (
+                    <a 
+                      href={user.companyDetails.linkedin.startsWith('http') ? user.companyDetails.linkedin : `https://${user.companyDetails.linkedin}`} 
+                      target="_blank" 
+                      rel="noopener noreferrer" 
+                      className="text-emerald-600 dark:text-emerald-400 hover:underline"
+                    >
+                      {user.companyDetails.linkedin}
+                    </a>
+                  ) : (
+                    '—'
+                  )}
+                </p>
               </div>
               <div className="space-y-1">
                 <p className="text-slate-400 dark:text-slate-500 font-medium">Your Role</p>
