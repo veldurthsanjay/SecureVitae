@@ -34,9 +34,7 @@ export default function HRWaitingPage() {
       let remaining = targetTime - currentNow;
 
       if (remaining <= 0) {
-        targetTime = currentNow + 300;
-        localStorage.setItem('hrVerificationExpiry', targetTime.toString());
-        remaining = 300;
+        remaining = 0;
       }
       setTimeLeft(remaining);
     };
@@ -56,9 +54,9 @@ export default function HRWaitingPage() {
   if (!user?.companyDetails) return null;
 
   // Calculate verification percentage and progress ring parameters
-  let percent = Math.min(99, Math.floor(((300 - timeLeft) / 300) * 100));
+  let percent = Math.min(95, Math.floor(((300 - timeLeft) / 300) * 100));
   if (user?.aiVerificationReport) {
-    percent = 100;
+    percent = 95;
   }
   const radius = 38;
   const circumference = 2 * Math.PI * radius;
@@ -173,14 +171,14 @@ export default function HRWaitingPage() {
                   <div className="absolute flex flex-col items-center justify-center">
                     <ShieldCheck size={26} className="text-emerald-500 dark:text-emerald-400 animate-pulse" />
                     <span className="text-[10px] font-black text-slate-800 dark:text-slate-100 tracking-tighter mt-1">
-                      {percent === 100 ? 'Audit Done' : `${percent}%`}
+                      {user?.aiVerificationReport ? 'Audit Done' : `${percent}%`}
                     </span>
                   </div>
                 </div>
 
                 <div className="text-center mb-4">
                   <div className="text-xs font-mono font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">
-                    Estimate: {formatTime(timeLeft)}
+                    {timeLeft === 0 || user?.aiVerificationReport ? 'Awaiting Human Review' : `Estimate: ${formatTime(timeLeft)}`}
                   </div>
                 </div>
 
