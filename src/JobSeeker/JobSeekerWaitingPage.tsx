@@ -176,15 +176,15 @@ export default function JobSeekerWaitingPage() {
                   {/* Absolute Centered Shield & Percentage */}
                   <div className="absolute flex flex-col items-center justify-center">
                     <ShieldCheck size={26} className="text-emerald-500 dark:text-emerald-400 animate-pulse" />
-                    <span className="text-[10px] font-black text-slate-800 dark:text-slate-100 tracking-tighter mt-1">
-                      {percent === 100 ? 'Audit Done' : `${percent}%`}
+                    <span className="text-[11px] font-black text-slate-800 dark:text-slate-100 tracking-tighter mt-1">
+                      {percent}%
                     </span>
                   </div>
                 </div>
 
                 <div className="text-center mb-4">
                   <div className="text-xs font-mono font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">
-                    Estimate: {formatTime(timeLeft)}
+                    {percent === 100 ? 'Awaiting Admin Approval' : `Estimate: ${formatTime(timeLeft)}`}
                   </div>
                 </div>
 
