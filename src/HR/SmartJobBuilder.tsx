@@ -174,7 +174,6 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
       if (!formData.shiftTiming?.trim()) return showToast('Please select a Shift Timing.');
       if (!formData.interviewType?.trim()) return showToast('Please select an Interview Type.');
     } else if (currentStep === 4) {
-      if (!formData.companyLogo?.trim()) return showToast('Please upload a Company Logo.');
       if (!formData.companyType?.trim()) return showToast('Please select the Company Type.');
       if (!formData.responsibilities?.trim()) return showToast('Please enter Job Responsibilities.');
       if (!formData.requirements?.trim()) return showToast('Please enter Job Requirements.');
