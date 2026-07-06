@@ -637,9 +637,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           'mailinator.com', 'yopmail.com', 'tempmail.com', '10minutemail.com', 
           'dispostable.com', 'sharklasers.com', 'guerrillamail.com', 'getairmail.com', 
           'burnermail.io', 'trashmail.com', 'temp-mail.org', 'maildrop.cc', 
-          'tempmailo.com', 'temp-mail.io', 'crazymailing.com', 'generator.email'
+          'tempmailo.com', 'temp-mail.io', 'crazymailing.com', 'generator.email',
+          'psnator.com', 'boun.cr', 'dralias.com', 'emailnator.com', 'tempmail.dev',
+          'mailnull.com', 'moakt.com'
         ];
-        if (domain && disposableDomains.includes(domain)) {
+        if (domain && (disposableDomains.includes(domain) || domain.includes('nator'))) {
           await firebaseUser.delete().catch(() => {});
           await signOut(auth);
           throw new Error('Temporary, fake, or disposable email addresses are not allowed. Please use a permanent email account.');
