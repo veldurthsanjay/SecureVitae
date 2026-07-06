@@ -94,6 +94,11 @@ export default function HRVerificationPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    if (!logoImage) {
+      showToast('Please upload a Company Logo.');
+      return;
+    }
+
     const officialDomain = formData.officialEmail.split('@')[1]?.toLowerCase();
     const workDomain = formData.workEmail.split('@')[1]?.toLowerCase();
     

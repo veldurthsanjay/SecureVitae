@@ -96,6 +96,7 @@ export function useJobsProvider(user: User | null) {
           ...normalizedJobData,
           companyId: user.id,
           companyName: normalizedJobData.companyName || user.companyDetails?.companyName || 'Unknown Company',
+          companyLogo: user.companyDetails?.logoImage || '',
           postedAt: Timestamp.now(),
           status: isApproved ? 'open' : 'draft',
           applicantsCount: 0,
