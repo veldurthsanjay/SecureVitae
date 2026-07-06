@@ -15,8 +15,10 @@ import {
   Save,
   Lock,
   Sun,
-  Moon
+  Moon,
+  Info
 } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useAuth } from '../Shared/context/AuthContext';
 import { useToast } from '../Shared/context/ToastContext';
 import { useTheme } from '../Shared/context/ThemeContext';
@@ -234,17 +236,26 @@ export function HRProfile() {
             </div>
 
             {/* Modal Content - Independently Scrollable */}
-            <div className="flex-1 overflow-y-auto p-6 md:p-10 space-y-8 custom-scrollbar">
-              {user.verificationStatus === 'approved' && (
-                <div className="p-4 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 rounded-2xl flex items-start gap-3 text-left">
-                  <Lock className="text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" size={18} />
+            <div className="flex-1 overflow-y-auto p-6 md:p-10 space-y-10 custom-scrollbar">
+              {user?.verifiedFields && user.verifiedFields.length > 0 && (
+                <motion.div 
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="p-4 bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/30 rounded-2xl flex items-start gap-3 text-left"
+                >
+                  <div className="p-2 bg-white dark:bg-slate-900 rounded-xl text-emerald-600 dark:text-emerald-400 shadow-sm shrink-0">
+                    <Info size={18} />
+                  </div>
                   <div>
-                    <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider mb-1">Verified Fields Locked</h4>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed font-medium">
-                      For security and integrity reasons, your verified company and contact information cannot be modified. If you need to update any locked details, please contact our support team at <a href="mailto:support@securevitae.in" className="text-emerald-600 dark:text-emerald-400 font-bold hover:underline">support@securevitae.in</a>.
+                    <h4 className="text-sm font-bold text-emerald-900 dark:text-emerald-100 flex items-center gap-2">
+                      Verified Information is Protected
+                    </h4>
+                    <p className="text-xs text-emerald-700 dark:text-emerald-300 mt-1 leading-relaxed">
+                      Fields marked with a <Lock size={10} className="inline mb-0.5" /> are locked to maintain your verified corporate credibility. 
+                      If you need to update these details, please contact <a href="mailto:support@securevitae.in" className="font-bold underline hover:text-emerald-600 transition-colors">support@securevitae.in</a>.
                     </p>
                   </div>
-                </div>
+                </motion.div>
               )}
 
               {/* Personal Information */}
