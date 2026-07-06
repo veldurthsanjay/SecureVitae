@@ -779,7 +779,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         
         // Trigger automated email alert to admin asynchronously
         const detailsSnippet = `Company: ${details.companyName}, CIN: ${details.cin}, Website: ${details.website || 'N/A'}`;
-        sendAdminNewVerificationAlertEmail('sanjaysv@securevitae.in', fullName || user.name || user.email, user.email, 'hr', detailsSnippet).catch(() => {});
+        sendAdminNewVerificationAlertEmail('admin@securevitae.in', fullName || user.name || user.email, user.email, 'hr', detailsSnippet).catch(() => {});
       } catch (error) {
         console.error('Error submitting verification:', error);
         throw error;
@@ -800,7 +800,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         // Trigger automated email alert to admin asynchronously
         const detailsSnippet = `Experience: ${details.latestExperience?.title || 'N/A'} at ${details.latestExperience?.company || 'N/A'}, Certification: ${details.certification?.title || 'N/A'}`;
-        sendAdminNewVerificationAlertEmail('sanjaysv@securevitae.in', details.fullName || user.name || user.email, user.email, 'jobseeker', detailsSnippet).catch(() => {});
+        sendAdminNewVerificationAlertEmail('admin@securevitae.in', details.fullName || user.name || user.email, user.email, 'jobseeker', detailsSnippet).catch(() => {});
       } catch (error) {
         console.error('Error submitting seeker verification:', error);
         throw error;
