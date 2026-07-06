@@ -38,16 +38,34 @@ export type UserRole = 'jobseeker' | 'hr' | 'admin' | null;
 export type VerificationStatus = 'none' | 'pending' | 'approved' | 'rejected';
 
 export const checkIsEmailDisposable = async (email: string): Promise<boolean> => {
+  try {
+    const apiBase = getApiBase();
+    const res = await fetch(`${apiBase}/api/check-disposable`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ email })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      return data.disposable === true;
+    }
+  } catch (e) {
+    console.error('[Security] Backend disposable email check failed, utilizing client-side fallback:', e);
+  }
+
+  // Client-side fallback check (if backend is offline/unreachable)
   const domain = email.split('@')[1]?.toLowerCase();
   if (!domain) return false;
 
-  // 1. Broad substring matching to catch known temp email patterns (Emailnator/Mailinator clones)
+  // 1. Substring matching
   if (domain.includes('nator') || domain.includes('mailtor') || domain.includes('tempmail')) {
     return true;
   }
 
-  // 2. Local blacklist database
-  const disposableDomains = [
+  // 2. Local common blacklist fallback
+  const fallbackList = [
     'mailinator.com', 'yopmail.com', 'tempmail.com', '10minutemail.com', 
     'dispostable.com', 'sharklasers.com', 'guerrillamail.com', 'getairmail.com', 
     'burnermail.io', 'trashmail.com', 'temp-mail.org', 'maildrop.cc', 
@@ -57,50 +75,7 @@ export const checkIsEmailDisposable = async (email: string): Promise<boolean> =>
     'smartnator.com', 'tmpmailtor.com', 'promailtor.com'
   ];
 
-  if (disposableDomains.includes(domain)) {
-    return true;
-  }
-
-  // 3. Dual Redundancy Live Check API
-  let isDisposable = false;
-
-  // Try API 1: DeBounce
-  try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 2000);
-    const res = await fetch(`https://disposable.debounce.io/?email=${encodeURIComponent(email)}`, {
-      signal: controller.signal
-    });
-    clearTimeout(timeoutId);
-    if (res.ok) {
-      const data = await res.json();
-      if (data.disposable === 'true' || data.disposable === true) {
-        return true;
-      }
-    }
-  } catch (e) {
-    console.warn('[Security] DeBounce API check failed:', e);
-  }
-
-  // Try API 2: Eva (Redundant Backup)
-  try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 2000);
-    const res = await fetch(`https://api.eva.ping.u.com/v1/meta?email=${encodeURIComponent(email)}`, {
-      signal: controller.signal
-    });
-    clearTimeout(timeoutId);
-    if (res.ok) {
-      const data = await res.json();
-      if (data.status === 'success' && data.data?.disposable === true) {
-        return true;
-      }
-    }
-  } catch (e) {
-    console.warn('[Security] Eva API check failed:', e);
-  }
-
-  return false;
+  return fallbackList.includes(domain);
 };
 
 export interface Job {

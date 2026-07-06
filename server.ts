@@ -2,6 +2,8 @@ import express from "express";
 import { WebSocketServer, WebSocket } from "ws";
 import { createServer } from "http";
 import dotenv from "dotenv";
+import fs from "fs";
+import path from "path";
 import * as bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import rateLimit from "express-rate-limit";
@@ -13,6 +15,22 @@ dotenv.config({ path: ".env.local" });
 async function startServer() {
   const app = express();
   app.use(express.json()); // Enable JSON parsing for body payloads
+  
+  // Load disposable domains database into memory once on server startup
+  let disposableDomains: Set<string> = new Set();
+  try {
+    const domainsPath = path.join(__dirname, 'src', 'Shared', 'lib', 'disposableDomains.json');
+    if (fs.existsSync(domainsPath)) {
+      const rawData = fs.readFileSync(domainsPath, 'utf8');
+      const domainsArray = JSON.parse(rawData);
+      disposableDomains = new Set(domainsArray.map((d: string) => d.toLowerCase()));
+      console.log(`[DisposableCheck] Loaded ${disposableDomains.size} domains from local database.`);
+    } else {
+      console.warn(`[DisposableCheck] Database file not found at ${domainsPath}`);
+    }
+  } catch (err) {
+    console.error('[DisposableCheck] Failed to load local domains database:', err);
+  }
   
   // -----------------------------------------------------------------------
   // SECURITY LAYER 1: CORS — Explicit allowlist, NOT wildcard
@@ -443,6 +461,76 @@ async function startServer() {
     } catch (err: any) {
       console.error("[Resend] System exception:", err);
       res.status(500).json({ error: err.message || "Failed to send email" });
+    }
+  });
+
+  app.post("/api/check-disposable", async (req, res) => {
+    try {
+      const { email } = req.body;
+      if (!email || typeof email !== 'string') {
+        return res.status(400).json({ error: "Email is required" });
+      }
+
+      const domain = email.split('@')[1]?.toLowerCase();
+      if (!domain) {
+        return res.json({ disposable: false });
+      }
+
+      // 1. Substring matches (immediate block)
+      if (domain.includes('nator') || domain.includes('mailtor') || domain.includes('tempmail')) {
+        return res.json({ disposable: true });
+      }
+
+      // 2. Local 3,000+ domain check
+      if (disposableDomains.has(domain)) {
+        return res.json({ disposable: true });
+      }
+
+      // 3. Live APIs check (DeBounce + Eva)
+      let isDisposable = false;
+
+      // DeBounce API
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 2000);
+        const apiRes = await fetch(`https://disposable.debounce.io/?email=${encodeURIComponent(email)}`, {
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+        if (apiRes.ok) {
+          const data = await apiRes.json();
+          if (data.disposable === 'true' || data.disposable === true) {
+            isDisposable = true;
+          }
+        }
+      } catch (e) {
+        console.warn('[Security] DeBounce API check failed:', e);
+      }
+
+      // Eva API backup
+      if (!isDisposable) {
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 2000);
+          const apiRes = await fetch(`https://api.eva.ping.u.com/v1/meta?email=${encodeURIComponent(email)}`, {
+            signal: controller.signal
+          });
+          clearTimeout(timeoutId);
+          if (apiRes.ok) {
+            const data = await apiRes.json();
+            if (data.status === 'success' && data.data?.disposable === true) {
+              isDisposable = true;
+            }
+          }
+        } catch (e) {
+          console.warn('[Security] Eva API check failed:', e);
+        }
+      }
+
+      res.json({ disposable: isDisposable });
+    } catch (err: any) {
+      console.error("[Disposable Check API] Error:", err);
+      res.status(500).json({ error: err.message || "Internal server error" });
     }
   });
 
