@@ -61,7 +61,7 @@ export default function HRVerificationPage() {
     companyName: user?.companyDetails?.companyName || '',
     cin: user?.companyDetails?.cin || '',
     officialEmail: user?.companyDetails?.officialEmail || '',
-    workEmail: user?.companyDetails?.workEmail || '',
+    workEmail: user?.email || '',
     website: user?.companyDetails?.website || '',
     linkedin: user?.companyDetails?.linkedin || '',
     hrRole: user?.companyDetails?.hrRole || 'Human Resource'
@@ -363,7 +363,7 @@ export default function HRVerificationPage() {
               {/* Work Email */}
               <div className="space-y-2">
                 <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                  Your Work Email (Company Email)
+                  Your Work Email (Verified Signup Email)
                 </label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" size={18} />
@@ -371,13 +371,13 @@ export default function HRVerificationPage() {
                     type="email"
                     required
                     value={formData.workEmail}
-                    onChange={(e) => setFormData({ ...formData, workEmail: e.target.value })}
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 text-slate-900 dark:text-white"
+                    disabled
+                    className="w-full pl-10 pr-4 py-2.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl outline-none text-slate-500 cursor-not-allowed font-medium"
                     placeholder="yourname@company.com"
                   />
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Use your personal company email. Generic emails are not accepted.
+                  This matches your verified signup email. To change it, sign out and register a new account.
                 </p>
               </div>
 

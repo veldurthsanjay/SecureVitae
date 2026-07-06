@@ -618,11 +618,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return userData;
       }
 
+      const finalRole = isAdmin ? 'admin' : (currentPendingRole || null);
+
+      if (finalRole === 'hr' && firebaseUser.email) {
+        const domain = firebaseUser.email.split('@')[1]?.toLowerCase();
+        const blockedDomains = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'live.com', 'icloud.com', 'aol.com'];
+        if (domain && blockedDomains.includes(domain)) {
+          // Clean up Firebase Auth user so we don't leave a ghost record
+          await firebaseUser.delete().catch(() => {});
+          await signOut(auth);
+          throw new Error('Recruiters cannot sign up using personal email accounts (like @gmail.com). Please use your corporate Google Workspace email.');
+        }
+      }
+
       const newUser: User = {
         id: firebaseUser.uid,
         email: firebaseUser.email!,
         name: firebaseUser.displayName || '',
-        role: isAdmin ? 'admin' : (currentPendingRole || null),
+        role: finalRole,
         verificationStatus: isAdmin ? 'approved' : 'none',
         isEmailVerified: firebaseUser.emailVerified
       };

@@ -357,6 +357,16 @@ export default function SignupPage() {
     setShowLinkPrompt(false);
     setIsSubmitting(true);
 
+    if (selectedRole === 'hr') {
+      const domain = email.split('@')[1]?.toLowerCase();
+      const blockedDomains = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'live.com', 'icloud.com', 'aol.com'];
+      if (domain && blockedDomains.includes(domain)) {
+        setError('Public Domain Error: Recruiters cannot sign up using personal email accounts (like @gmail.com). Please use your company email.');
+        setIsSubmitting(false);
+        return;
+      }
+    }
+
     try {
       const newUser = await signup(email, password);
       if (newUser) {
