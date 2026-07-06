@@ -37,6 +37,16 @@ import { useNotificationsProvider, Notification } from '../hooks/providers/useNo
 export type UserRole = 'jobseeker' | 'hr' | 'admin' | null;
 export type VerificationStatus = 'none' | 'pending' | 'approved' | 'rejected';
 
+const getApiBase = (): string => {
+  const envUrl = (import.meta as any).env?.VITE_API_BASE_URL;
+  if (envUrl) return envUrl;
+  
+  if (window.location.hostname === 'localhost' && window.location.port !== '3000') {
+    return 'http://localhost:3000';
+  }
+  return '';
+};
+
 export const checkIsEmailDisposable = async (email: string): Promise<boolean> => {
   try {
     const apiBase = getApiBase();
