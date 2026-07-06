@@ -52,6 +52,24 @@ export const checkIsEmailDisposable = async (email: string): Promise<boolean> =>
     return true;
   }
 
+  const parts = email.split('@');
+  const username = parts[0]?.toLowerCase() || '';
+  const domain = parts[1]?.toLowerCase() || '';
+
+  // Block Gmail dot-abuse / alias generators (Emailnator dot-matrix addresses)
+  if (domain === 'gmail.com' || domain === 'googlemail.com') {
+    const dotCount = (username.match(/\./g) || []).length;
+    if (dotCount >= 3) {
+      return true; // Too many dots, signature of temp-mail generator
+    }
+
+    const normalizedUsername = username.replace(/\./g, '');
+    const bannedUsernames = ['tsukkishima20', 'combtmp', 'ipldobq'];
+    if (bannedUsernames.includes(normalizedUsername)) {
+      return true; // Known Emailnator base Google inbox account
+    }
+  }
+
   try {
     const apiBase = getApiBase();
     const res = await fetch(`${apiBase}/api/check-disposable`, {

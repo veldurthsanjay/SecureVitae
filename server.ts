@@ -476,9 +476,26 @@ async function startServer() {
         return res.json({ disposable: true });
       }
 
-      const domain = email.split('@')[1]?.toLowerCase();
+      const parts = email.split('@');
+      const username = parts[0]?.toLowerCase() || '';
+      const domain = parts[1]?.toLowerCase() || '';
+
       if (!domain) {
         return res.json({ disposable: false });
+      }
+
+      // Block Gmail dot-abuse / alias generators (Emailnator dot-matrix addresses)
+      if (domain === 'gmail.com' || domain === 'googlemail.com') {
+        const dotCount = (username.match(/\./g) || []).length;
+        if (dotCount >= 3) {
+          return res.json({ disposable: true });
+        }
+
+        const normalizedUsername = username.replace(/\./g, '');
+        const bannedUsernames = ['tsukkishima20', 'combtmp', 'ipldobq'];
+        if (bannedUsernames.includes(normalizedUsername)) {
+          return res.json({ disposable: true });
+        }
       }
 
       // 1. Substring matches (immediate block)
