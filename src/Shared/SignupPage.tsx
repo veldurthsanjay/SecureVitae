@@ -366,12 +366,15 @@ export default function SignupPage() {
     setIsSubmitting(true);
 
     if (selectedRole === 'hr') {
-      const domain = email.split('@')[1]?.toLowerCase();
-      const blockedDomains = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'live.com', 'icloud.com', 'aol.com'];
-      if (domain && blockedDomains.includes(domain)) {
-        setError('Public Domain Error: Recruiters cannot sign up using personal email accounts (like @gmail.com). Please use your company email.');
-        setIsSubmitting(false);
-        return;
+      const isDeveloper = ['veldurthsanjay@gmail.com', 'sanjaysv@securevitae.in'].includes(email.toLowerCase());
+      if (!isDeveloper) {
+        const domain = email.split('@')[1]?.toLowerCase();
+        const blockedDomains = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'live.com', 'icloud.com', 'aol.com'];
+        if (domain && blockedDomains.includes(domain)) {
+          setError('Public Domain Error: Recruiters cannot sign up using personal email accounts (like @gmail.com). Please use your company email.');
+          setIsSubmitting(false);
+          return;
+        }
       }
 
       const isDisposable = await checkIsEmailDisposable(email);

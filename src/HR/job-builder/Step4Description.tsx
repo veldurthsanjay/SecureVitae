@@ -1,12 +1,10 @@
 import React from 'react';
-import { Sparkles, Upload, X, Building2 } from 'lucide-react';
+import { Sparkles, Building2 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Button } from '../../Shared/Button';
 import { cn } from '../../Shared/lib/utils';
 import { StepProps } from './types';
 import { companyTypes } from './constants';
-import { useToast } from '../../Shared/context/ToastContext';
-import { uploadFile } from '../../Shared/lib/cloudinaryService';
 
 export const Step4Description: React.FC<StepProps> = ({ 
   formData, 
@@ -14,8 +12,6 @@ export const Step4Description: React.FC<StepProps> = ({
   isGenerating, 
   generateWithAI 
 }) => {
-  const { error: showToastError } = useToast();
-  const [isUploadingLogo, setIsUploadingLogo] = React.useState(false);
   return (
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 bg-emerald-50/50 dark:bg-emerald-900/10 border border-emerald-100 dark:border-emerald-800 rounded-xl">
@@ -75,60 +71,15 @@ export const Step4Description: React.FC<StepProps> = ({
               <Building2 size={12} />
               Company Logo
             </label>
-            <div className="relative group">
-              <motion.div 
-                whileHover={{ scale: 1.02 }}
-                className={cn(
-                  "w-20 h-20 rounded-2xl border-2 border-dashed flex flex-col items-center justify-center transition-all overflow-hidden bg-white dark:bg-slate-900 shadow-sm",
-                  formData.companyLogo ? "border-emerald-500 bg-emerald-50/5" : "border-slate-200 dark:border-slate-700 hover:border-emerald-400"
-                )}
-              >
-                {isUploadingLogo ? (
-                  <div className="flex flex-col items-center justify-center p-2 gap-1 w-full h-full">
-                    <div className="w-5 h-5 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
-                    <span className="text-[7px] text-slate-400 font-bold uppercase">Uploading...</span>
-                  </div>
-                ) : formData.companyLogo ? (
-                  <div className="relative w-full h-full">
-                    <img src={formData.companyLogo} alt="Logo" className="w-full h-full object-contain p-2 animate-in zoom-in-95 duration-200" />
-                    <button
-                      onClick={() => handleInputChange('companyLogo', '')}
-                      className="absolute top-1 right-1 p-1 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity shadow-md"
-                    >
-                      <X size={10} />
-                    </button>
-                  </div>
-                ) : (
-                  <label className="cursor-pointer flex flex-col items-center gap-1 p-2 w-full h-full justify-center">
-                    <Upload size={18} className="text-slate-400 group-hover:text-emerald-500 transition-colors" />
-                    <span className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider">Logo</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      disabled={isUploadingLogo}
-                      onChange={async e => {
-                        const file = e.target.files?.[0];
-                        if (file) {
-                          if (file.size > 5 * 1024 * 1024) {
-                            showToastError('Logo must be < 5MB');
-                            return;
-                          }
-                          setIsUploadingLogo(true);
-                          try {
-                            const url = await uploadFile(file);
-                            handleInputChange('companyLogo', url);
-                          } catch (err: any) {
-                            showToastError('Failed to upload logo: ' + err.message);
-                          } finally {
-                            setIsUploadingLogo(false);
-                          }
-                        }
-                      }}
-                    />
-                  </label>
-                )}
-              </motion.div>
+            <div className="w-20 h-20 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center justify-center bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+              {formData.companyLogo ? (
+                <img src={formData.companyLogo} alt="Company Logo" className="w-full h-full object-contain p-2" />
+              ) : (
+                <div className="flex flex-col items-center justify-center p-2 text-center">
+                  <Building2 size={20} className="text-slate-400" />
+                  <span className="text-[7px] text-slate-400 font-bold uppercase mt-1 text-slate-500">No Logo</span>
+                </div>
+              )}
             </div>
           </div>
 
