@@ -245,18 +245,18 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
               <motion.div 
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="p-4 bg-emerald-50/50 dark:bg-emerald-900/10 border border-emerald-100/50 dark:border-emerald-800/30 rounded-2xl flex items-start gap-3 mt-2"
+                className="p-4 bg-amber-50/50 dark:bg-amber-900/10 border border-amber-100/50 dark:border-amber-800/30 rounded-2xl flex items-start gap-3 mt-2"
               >
-                <div className="mt-0.5 text-emerald-600 dark:text-emerald-400">
+                <div className="mt-0.5 text-amber-600 dark:text-amber-400">
                   <Info size={18} />
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-emerald-900 dark:text-emerald-100 flex items-center gap-2">
+                  <h4 className="text-sm font-bold text-amber-900 dark:text-amber-100 flex items-center gap-2">
                     Verified Information is Protected
                   </h4>
-                  <p className="text-xs text-emerald-700 dark:text-emerald-300 mt-1 leading-relaxed">
+                  <p className="text-xs text-amber-700 dark:text-amber-300 mt-1 leading-relaxed">
                     Fields marked with a <Lock size={10} className="inline mb-0.5" /> are locked to maintain your verified credibility. 
-                    If you need to update these details, please contact <a href="mailto:support@securevitae.in" className="font-bold underline hover:text-emerald-600 transition-colors">support@securevitae.in</a>.
+                    If you need to update these details, please contact <a href="mailto:support@securevitae.in" className="font-bold underline hover:text-amber-600 transition-colors">support@securevitae.in</a>.
                   </p>
                 </div>
               </motion.div>
