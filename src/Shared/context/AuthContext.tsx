@@ -88,7 +88,6 @@ export const checkIsEmailDisposable = async (email: string): Promise<boolean> =>
   }
 
   // Client-side fallback check (if backend is offline/unreachable)
-  const domain = email.split('@')[1]?.toLowerCase();
   if (!domain) return false;
 
   // 1. Substring matching
