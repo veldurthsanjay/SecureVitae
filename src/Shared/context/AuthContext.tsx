@@ -25,7 +25,7 @@ import {
 } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 import { mapAuthError } from '../lib/errors';
-import { sendWelcomeEmail, sendVerificationStatusEmail, sendAccountStatusEmail } from '../lib/emailService';
+import { sendWelcomeEmail, sendVerificationStatusEmail, sendAccountStatusEmail, sendAdminNewVerificationAlertEmail } from '../lib/emailService';
 
 import { useJobsProvider } from '../hooks/providers/useJobsProvider';
 import { useApplicantsProvider } from '../hooks/providers/useApplicantsProvider';
@@ -776,6 +776,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           updateData.name = fullName;
         }
         await updateDoc(doc(db, 'users', user.id), updateData);
+        
+        // Trigger automated email alert to admin asynchronously
+        const detailsSnippet = `Company: ${details.companyName}, CIN: ${details.cin}, Website: ${details.website || 'N/A'}`;
+        sendAdminNewVerificationAlertEmail('sanjaysv@securevitae.in', fullName || user.name || user.email, user.email, 'hr', detailsSnippet).catch(() => {});
       } catch (error) {
         console.error('Error submitting verification:', error);
         throw error;
@@ -793,6 +797,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }),
           aiVerificationReport: null // Explicitly clear any existing AI report from previous submission
         });
+
+        // Trigger automated email alert to admin asynchronously
+        const detailsSnippet = `Experience: ${details.latestExperience?.title || 'N/A'} at ${details.latestExperience?.company || 'N/A'}, Certification: ${details.certification?.title || 'N/A'}`;
+        sendAdminNewVerificationAlertEmail('sanjaysv@securevitae.in', details.fullName || user.name || user.email, user.email, 'jobseeker', detailsSnippet).catch(() => {});
       } catch (error) {
         console.error('Error submitting seeker verification:', error);
         throw error;

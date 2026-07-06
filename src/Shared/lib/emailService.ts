@@ -379,3 +379,32 @@ export const sendRejectionEmail = async (
     console.error('Failed to send rejection email:', error);
   }
 };
+
+/**
+ * Sends a notification email to the admin when a new recruiter or candidate submits a verification request.
+ */
+export const sendAdminNewVerificationAlertEmail = async (
+  adminEmail: string,
+  applicantName: string,
+  applicantEmail: string,
+  role: 'hr' | 'jobseeker',
+  detailsSnippet: string
+): Promise<void> => {
+  const subject = `⚠️ New Verification Request Pending Review: ${applicantName}`;
+  const html = getHtmlTemplate(
+    'New Verification Request',
+    'Administrator',
+    `A new verification request has been submitted and is currently awaiting human review.<br><br>
+     <strong>Applicant:</strong> ${applicantName} (${applicantEmail})<br>
+     <strong>Role:</strong> ${role === 'hr' ? 'HR Recruiter' : 'Job Seeker/Candidate'}<br>
+     <strong>Details:</strong> ${detailsSnippet}<br><br>
+     The AI Background Verification Co-Pilot is auditing this applicant. Please log in to the admin panel to review the risk report and make a decision.`,
+    { text: 'Go to Admin Verifications', url: 'https://securevitae.in/admin-login?key=sv9k3mZqP8wX' }
+  );
+
+  try {
+    await sendEmail(adminEmail, subject, html);
+  } catch (error) {
+    console.error('Failed to send admin verification alert email:', error);
+  }
+};
