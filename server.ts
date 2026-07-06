@@ -4,6 +4,7 @@ import { createServer } from "http";
 import dotenv from "dotenv";
 import fs from "fs";
 import path from "path";
+import dns from "dns";
 import * as bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import rateLimit from "express-rate-limit";
@@ -19,7 +20,7 @@ async function startServer() {
   // Load disposable domains database into memory once on server startup
   let disposableDomains: Set<string> = new Set();
   try {
-    const domainsPath = path.join(__dirname, 'src', 'Shared', 'lib', 'disposableDomains.json');
+    const domainsPath = path.join(process.cwd(), 'src', 'Shared', 'lib', 'disposableDomains.json');
     if (fs.existsSync(domainsPath)) {
       const rawData = fs.readFileSync(domainsPath, 'utf8');
       const domainsArray = JSON.parse(rawData);
@@ -486,7 +487,27 @@ async function startServer() {
         return res.json({ disposable: true });
       }
 
-      // 3. Live APIs check (DeBounce + Eva)
+      // 3. DNS MX Record Validation
+      const hasMailServer = await new Promise<boolean>((resolve) => {
+        dns.resolveMx(domain, (err, addresses) => {
+          if (err || !addresses || addresses.length === 0) {
+            resolve(false);
+          } else {
+            const hasDisposableExchange = addresses.some(addr => {
+              const exchange = addr.exchange.toLowerCase();
+              return exchange.includes('nator') || exchange.includes('mailtor') || exchange.includes('tempmail');
+            });
+            resolve(!hasDisposableExchange);
+          }
+        });
+      });
+
+      if (!hasMailServer) {
+        console.warn(`[Security] Domain ${domain} has no valid MX records or resolves to a blacklisted exchange. Blocking.`);
+        return res.json({ disposable: true });
+      }
+
+      // 4. Live APIs check (DeBounce + Eva)
       let isDisposable = false;
 
       // DeBounce API
@@ -497,6 +518,12 @@ async function startServer() {
           signal: controller.signal
         });
         clearTimeout(timeoutId);
+        
+        if (apiRes.status === 429) {
+          console.warn('[Security] DeBounce API returned 429 (Rate Limited). Blocking signup as fail-closed precaution.');
+          return res.json({ disposable: true });
+        }
+
         if (apiRes.ok) {
           const data = await apiRes.json();
           if (data.disposable === 'true' || data.disposable === true) {
@@ -516,6 +543,12 @@ async function startServer() {
             signal: controller.signal
           });
           clearTimeout(timeoutId);
+
+          if (apiRes.status === 429) {
+            console.warn('[Security] Eva API returned 429 (Rate Limited). Blocking signup as fail-closed precaution.');
+            return res.json({ disposable: true });
+          }
+
           if (apiRes.ok) {
             const data = await apiRes.json();
             if (data.status === 'success' && data.data?.disposable === true) {
