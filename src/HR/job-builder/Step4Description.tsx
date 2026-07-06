@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, Building2 } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Button } from '../../Shared/Button';
 import { cn } from '../../Shared/lib/utils';
@@ -65,47 +65,26 @@ export const Step4Description: React.FC<StepProps> = ({
       </div>
 
       <div className="p-6 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800 space-y-6">
-        <div className="flex flex-col sm:flex-row gap-6">
-          <div className="space-y-3 shrink-0">
-            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
-              <Building2 size={12} />
-              Company Logo
-            </label>
-            <div className="w-20 h-20 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center justify-center bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
-              {formData.companyLogo ? (
-                <img src={formData.companyLogo} alt="Company Logo" className="w-full h-full object-contain p-2" />
-              ) : (
-                <div className="flex flex-col items-center justify-center p-2 text-center">
-                  <Building2 size={20} className="text-slate-400" />
-                  <span className="text-[7px] text-slate-400 font-bold uppercase mt-1 text-slate-500">No Logo</span>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="flex-1 flex flex-col justify-center gap-4">
-            <div className="space-y-2">
-              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Company Type</label>
-              <div className="flex flex-wrap gap-2">
-                {companyTypes.map(type => (
-                  <motion.button
-                    key={type}
-                    type="button"
-                    whileHover={{ scale: 1.04, y: -0.5 }}
-                    whileTap={{ scale: 0.98 }}
-                    onClick={() => handleInputChange('companyType', type)}
-                    className={cn(
-                      "px-4 py-2 rounded-lg border text-xs font-bold transition-all shadow-sm",
-                      formData.companyType === type
-                        ? "bg-gradient-to-r from-emerald-600 to-teal-600 border-emerald-600 text-white"
-                        : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600"
-                    )}
-                  >
-                    {type}
-                  </motion.button>
-                ))}
-              </div>
-            </div>
+        <div className="space-y-2">
+          <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Company Type</label>
+          <div className="flex flex-wrap gap-2">
+            {companyTypes.map(type => (
+              <motion.button
+                key={type}
+                type="button"
+                whileHover={{ scale: 1.04, y: -0.5 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={() => handleInputChange('companyType', type)}
+                className={cn(
+                  "px-4 py-2 rounded-lg border text-xs font-bold transition-all shadow-sm",
+                  formData.companyType === type
+                    ? "bg-gradient-to-r from-emerald-600 to-teal-600 border-emerald-600 text-white"
+                    : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600"
+                )}
+              >
+                {type}
+              </motion.button>
+            ))}
           </div>
         </div>
       </div>
