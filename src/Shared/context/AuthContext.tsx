@@ -764,7 +764,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await signInWithRedirect(auth, provider);
         return null;
       }
-      throw new Error(mapAuthError(error.code));
+      if (error.code) {
+        throw new Error(mapAuthError(error.code));
+      }
+      throw error;
     }
   };
 
