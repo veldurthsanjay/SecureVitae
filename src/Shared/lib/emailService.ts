@@ -142,7 +142,7 @@ const getApiBase = (): string => {
   if (window.location.hostname === 'localhost' && window.location.port !== '3000') {
     return 'http://localhost:3000';
   }
-  return 'https://securevitae.onrender.com';
+  return '';
 };
 
 /**
