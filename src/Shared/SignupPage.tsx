@@ -318,6 +318,14 @@ export default function SignupPage() {
   const { signup, loginWithGoogle, addPasswordToAccount } = useAuth() as any;
   const navigate = useNavigate();
 
+  React.useEffect(() => {
+    const errorMessage = sessionStorage.getItem('auth_error_message');
+    if (errorMessage) {
+      setError(errorMessage);
+      sessionStorage.removeItem('auth_error_message');
+    }
+  }, []);
+
   const handleRoleSelect = (role: 'jobseeker' | 'hr') => {
     setSelectedRole(role);
     sessionStorage.setItem('sv_pending_role', role);

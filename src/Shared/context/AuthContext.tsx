@@ -508,11 +508,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             }
           } else {
             // New User flow (handled by sign-in methods usually, but fail-safe here)
+            const email = firebaseUser.email || '';
+            const pendingRole = sessionStorage.getItem('sv_pending_role') as UserRole;
+            
+            let isBlocked = false;
+            let blockReason = '';
+
+            // Validation 1: Block public domains for recruiters
+            if (pendingRole === 'hr') {
+              const domain = email.split('@')[1]?.toLowerCase();
+              const blockedDomains = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'live.com', 'icloud.com', 'aol.com'];
+              if (domain && blockedDomains.includes(domain)) {
+                isBlocked = true;
+                blockReason = 'Recruiters cannot sign up using personal email accounts (like @gmail.com). Please use your corporate Google Workspace email.';
+              }
+            }
+
+            // Validation 2: Block disposable domains for everyone
+            if (!isBlocked && pendingRole) {
+              const isDisposable = await checkIsEmailDisposable(email);
+              if (isDisposable) {
+                isBlocked = true;
+                blockReason = 'Temporary, fake, or disposable email addresses are not allowed. Please use a permanent email account.';
+              }
+            }
+
+            if (isBlocked) {
+              // Delete the auth user and sign out to reject signup completely
+              await firebaseUser.delete().catch(() => {});
+              await signOut(auth);
+              sessionStorage.setItem('auth_error_message', blockReason);
+              setUser(null);
+              setLoading(false);
+              return;
+            }
+
             const newUser: User = {
               id: firebaseUser.uid,
               email: firebaseUser.email!,
               name: firebaseUser.displayName || '',
-              role: isAdmin ? 'admin' : (sessionStorage.getItem('sv_pending_role') as UserRole || null),
+              role: isAdmin ? 'admin' : (pendingRole || null),
               verificationStatus: isAdmin ? 'approved' : 'none',
               isEmailVerified: firebaseUser.emailVerified
             };

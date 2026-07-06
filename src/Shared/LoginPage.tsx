@@ -329,6 +329,11 @@ export default function LoginPage() {
       setError('Administrative Notice: Your access to the SecureVitae platform has been suspended. Please check your official email for a formal notice or contact our support team for assistance.');
       sessionStorage.removeItem('auth_error_type');
     }
+    const errorMessage = sessionStorage.getItem('auth_error_message');
+    if (errorMessage) {
+      setError(errorMessage);
+      sessionStorage.removeItem('auth_error_message');
+    }
   }, []);
 
   const handleRedirection = (user: any) => {
