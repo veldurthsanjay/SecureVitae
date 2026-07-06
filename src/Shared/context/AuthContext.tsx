@@ -48,6 +48,10 @@ const getApiBase = (): string => {
 };
 
 export const checkIsEmailDisposable = async (email: string): Promise<boolean> => {
+  if (email.includes('+')) {
+    return true;
+  }
+
   try {
     const apiBase = getApiBase();
     const res = await fetch(`${apiBase}/api/check-disposable`, {

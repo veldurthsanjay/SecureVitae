@@ -472,6 +472,10 @@ async function startServer() {
         return res.status(400).json({ error: "Email is required" });
       }
 
+      if (email.includes('+')) {
+        return res.json({ disposable: true });
+      }
+
       const domain = email.split('@')[1]?.toLowerCase();
       if (!domain) {
         return res.json({ disposable: false });
