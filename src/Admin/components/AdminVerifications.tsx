@@ -11,14 +11,26 @@ import { useToast } from '../../Shared/context/ToastContext';
 interface AdminVerificationsProps {
   pendingHRs: AuthUser[];
   pendingJobSeekers: AuthUser[];
-  updateVerificationStatus: (id: string, status: 'approved' | 'rejected') => Promise<void>;
+  rejectedHRs: AuthUser[];
+  rejectedJobSeekers: AuthUser[];
+  updateVerificationStatus: (id: string, status: 'approved' | 'rejected' | 'pending') => Promise<void>;
   saveAiVerificationReport: (id: string, report: NonNullable<AuthUser['aiVerificationReport']>) => Promise<void>;
 }
 
-export function AdminVerifications({ pendingHRs, pendingJobSeekers, updateVerificationStatus, saveAiVerificationReport }: AdminVerificationsProps) {
+export function AdminVerifications({ 
+  pendingHRs, 
+  pendingJobSeekers, 
+  rejectedHRs = [], 
+  rejectedJobSeekers = [], 
+  updateVerificationStatus, 
+  saveAiVerificationReport 
+}: AdminVerificationsProps) {
   const { success: showToastSuccess, error: showToastError } = useToast();
-  const totalPending = pendingHRs.length + pendingJobSeekers.length;
   const [activeView, setActiveView] = React.useState<'hr' | 'jobseeker'>('hr');
+  const [subTab, setSubTab] = React.useState<'pending' | 'rejected'>('pending');
+
+  const targetHRs = subTab === 'pending' ? pendingHRs : rejectedHRs;
+  const targetJobSeekers = subTab === 'pending' ? pendingJobSeekers : rejectedJobSeekers;
 
   const [scanningIds, setScanningIds] = React.useState<Record<string, boolean>>({});
   const [scanErrors, setScanErrors] = React.useState<Record<string, string>>({});
@@ -197,36 +209,61 @@ Do not include markdown or code blocks.`;
     });
   }, [pendingHRs, pendingJobSeekers]);
 
+  const totalPending = pendingHRs.length + pendingJobSeekers.length;
+  const totalRejected = rejectedHRs.length + rejectedJobSeekers.length;
+
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
         <div>
           <h2 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-3">
-            Pending Verifications
-            <span className="bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400 px-3 py-1 rounded-full text-xs font-bold">{totalPending}</span>
+            Verification Control Center
           </h2>
-          <p className="text-slate-500 dark:text-slate-400 mt-1 text-sm">Review and approve requests to maintain platform security.</p>
+          <p className="text-slate-500 dark:text-slate-400 mt-1 text-sm">Review recruiter & candidate verification records.</p>
         </div>
 
-        <div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
-          <button
-            onClick={() => setActiveView('hr')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 ${
-              activeView === 'hr' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500'
-            }`}
-          >
-            <Building2 size={14} /> HR ({pendingHRs.length})
-          </button>
-          <button
-            onClick={() => setActiveView('jobseeker')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 ${
-              activeView === 'jobseeker' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500'
-            }`}
-          >
-            <User size={14} /> Seekers ({pendingJobSeekers.length})
-          </button>
+        <div className="flex flex-wrap gap-4 items-center">
+          {/* Sub Tab Selection: Pending vs Rejected */}
+          <div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+            <button
+              onClick={() => setSubTab('pending')}
+              className={`px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 ${
+                subTab === 'pending' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500'
+              }`}
+            >
+              📥 Pending ({totalPending})
+            </button>
+            <button
+              onClick={() => setSubTab('rejected')}
+              className={`px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 ${
+                subTab === 'rejected' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500'
+              }`}
+            >
+              ❌ Rejected ({totalRejected})
+            </button>
+          </div>
+
+          {/* Role Filter: Recruiter vs Job Seeker */}
+          <div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+            <button
+              onClick={() => setActiveView('hr')}
+              className={`px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 ${
+                activeView === 'hr' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500'
+              }`}
+            >
+              <Building2 size={14} /> HR ({targetHRs.length})
+            </button>
+            <button
+              onClick={() => setActiveView('jobseeker')}
+              className={`px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 ${
+                activeView === 'jobseeker' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500'
+              }`}
+            >
+              <User size={14} /> Seekers ({targetJobSeekers.length})
+            </button>
+          </div>
         </div>
-        
+      </div>  
         <div className="relative w-full sm:w-64">
           <input 
             type="text" 
@@ -235,20 +272,23 @@ Do not include markdown or code blocks.`;
           />
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
         </div>
-      </div>
 
       <div className="space-y-4">
         {activeView === 'hr' ? (
-          pendingHRs.length === 0 ? (
+          targetHRs.length === 0 ? (
             <div className="p-16 text-center border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl bg-white/50 dark:bg-slate-900/50">
               <div className="w-16 h-16 bg-slate-50 dark:bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-4">
                 <Check className="text-emerald-500" size={32} />
               </div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">HR Flow Clear</h3>
-              <p className="text-slate-500 dark:text-slate-400 font-medium max-w-sm mx-auto">All HR verification requests have been handled.</p>
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">
+                {subTab === 'pending' ? 'HR Flow Clear' : 'No Rejected HRs'}
+              </h3>
+              <p className="text-slate-500 dark:text-slate-400 font-medium max-w-sm mx-auto">
+                {subTab === 'pending' ? 'All HR verification requests have been handled.' : 'There are no rejected HR recruiter accounts.'}
+              </p>
             </div>
           ) : (
-            pendingHRs.map((hr, idx) => (
+            targetHRs.map((hr, idx) => (
               <motion.div key={hr.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.05 }}>
                 <Card className="p-6 hover:shadow-xl transition-all duration-300 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
                   <div className="flex flex-col xl:flex-row justify-between gap-6">
@@ -482,21 +522,39 @@ Do not include markdown or code blocks.`;
                         <Check size={18} />
                         Approve HR
                       </Button>
-                      <Button 
-                        variant="outline" 
-                        className="flex-1 xl:flex-none py-2.5 px-6 text-red-600 dark:text-red-400 border-red-200 dark:border-red-900/40 hover:bg-red-50 dark:hover:bg-red-900/20 gap-2"
-                        onClick={async () => {
-                          try {
-                            await updateVerificationStatus(hr.id, 'rejected');
-                            showToastSuccess('HR request rejected.');
-                          } catch (err: any) {
-                            showToastError('Failed to reject: ' + err.message);
-                          }
-                        }}
-                      >
-                        <X size={18} />
-                        Reject
-                      </Button>
+                      {subTab === 'pending' ? (
+                        <Button 
+                          variant="outline" 
+                          className="flex-1 xl:flex-none py-2.5 px-6 text-red-600 dark:text-red-400 border-red-200 dark:border-red-900/40 hover:bg-red-50 dark:hover:bg-red-900/20 gap-2"
+                          onClick={async () => {
+                            try {
+                              await updateVerificationStatus(hr.id, 'rejected');
+                              showToastSuccess('HR request rejected.');
+                            } catch (err: any) {
+                              showToastError('Failed to reject: ' + err.message);
+                            }
+                          }}
+                        >
+                          <X size={18} />
+                          Reject
+                        </Button>
+                      ) : (
+                        <Button 
+                          variant="outline" 
+                          className="flex-1 xl:flex-none py-2.5 px-6 text-indigo-600 dark:text-indigo-400 border-indigo-200 dark:border-indigo-900/40 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 gap-2"
+                          onClick={async () => {
+                            try {
+                              await updateVerificationStatus(hr.id, 'pending');
+                              showToastSuccess('HR request moved back to Pending Review.');
+                            } catch (err: any) {
+                              showToastError('Failed to reset: ' + err.message);
+                            }
+                          }}
+                        >
+                          <Loader2 size={16} className="text-indigo-600 dark:text-indigo-400 animate-none" />
+                          Re-review
+                        </Button>
+                      )}
                     </div>
                   </div>
                 </Card>
@@ -504,16 +562,20 @@ Do not include markdown or code blocks.`;
             ))
           )
         ) : (
-          pendingJobSeekers.length === 0 ? (
+          targetJobSeekers.length === 0 ? (
             <div className="p-16 text-center border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl bg-white/50 dark:bg-slate-900/50">
               <div className="w-16 h-16 bg-slate-50 dark:bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-4">
                 <Check className="text-emerald-500" size={32} />
               </div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Talent Pool Verified</h3>
-              <p className="text-slate-500 dark:text-slate-400 font-medium max-w-sm mx-auto">No job seekers are currently awaiting professional verification.</p>
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">
+                {subTab === 'pending' ? 'Talent Pool Verified' : 'No Rejected Seekers'}
+              </h3>
+              <p className="text-slate-500 dark:text-slate-400 font-medium max-w-sm mx-auto">
+                {subTab === 'pending' ? 'No job seekers are currently awaiting professional verification.' : 'There are no rejected candidate profiles.'}
+              </p>
             </div>
           ) : (
-            pendingJobSeekers.map((seeker, idx) => (
+            targetJobSeekers.map((seeker, idx) => (
               <motion.div key={seeker.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.05 }}>
                 <Card className="p-6 hover:shadow-xl transition-all duration-300 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
                   <div className="flex flex-col xl:flex-row justify-between gap-6">
@@ -761,21 +823,39 @@ Do not include markdown or code blocks.`;
                         <Check size={18} />
                         Approve Candidate
                       </Button>
-                      <Button 
-                        variant="outline" 
-                        className="flex-1 xl:flex-none py-2.5 px-6 text-red-600 dark:text-red-400 border-red-200 dark:border-red-900/40 hover:bg-red-50 dark:hover:bg-red-900/20 gap-2"
-                        onClick={async () => {
-                          try {
-                            await updateVerificationStatus(seeker.id, 'rejected');
-                            showToastSuccess('Candidate request rejected.');
-                          } catch (err: any) {
-                            showToastError('Failed to reject: ' + err.message);
-                          }
-                        }}
-                      >
-                        <X size={18} />
-                        Reject
-                      </Button>
+                      {subTab === 'pending' ? (
+                        <Button 
+                          variant="outline" 
+                          className="flex-1 xl:flex-none py-2.5 px-6 text-red-600 dark:text-red-400 border-red-200 dark:border-red-900/40 hover:bg-red-50 dark:hover:bg-red-900/20 gap-2"
+                          onClick={async () => {
+                            try {
+                              await updateVerificationStatus(seeker.id, 'rejected');
+                              showToastSuccess('Candidate request rejected.');
+                            } catch (err: any) {
+                              showToastError('Failed to reject: ' + err.message);
+                            }
+                          }}
+                        >
+                          <X size={18} />
+                          Reject
+                        </Button>
+                      ) : (
+                        <Button 
+                          variant="outline" 
+                          className="flex-1 xl:flex-none py-2.5 px-6 text-indigo-600 dark:text-indigo-400 border-indigo-200 dark:border-indigo-900/40 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 gap-2"
+                          onClick={async () => {
+                            try {
+                              await updateVerificationStatus(seeker.id, 'pending');
+                              showToastSuccess('Candidate request moved back to Pending Review.');
+                            } catch (err: any) {
+                              showToastError('Failed to reset: ' + err.message);
+                            }
+                          }}
+                        >
+                          <Loader2 size={16} className="text-indigo-600 dark:text-indigo-400 animate-none" />
+                          Re-review
+                        </Button>
+                      )}
                     </div>
                   </div>
                 </Card>

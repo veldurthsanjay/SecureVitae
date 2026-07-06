@@ -61,6 +61,8 @@ export default function AdminDashboard() {
 
   const pendingHRs = allUsers.filter(u => u.role === 'hr' && u.verificationStatus === 'pending');
   const pendingJobSeekers = allUsers.filter(u => u.role === 'jobseeker' && u.verificationStatus === 'pending');
+  const rejectedHRs = allUsers.filter(u => u.role === 'hr' && u.verificationStatus === 'rejected');
+  const rejectedJobSeekers = allUsers.filter(u => u.role === 'jobseeker' && u.verificationStatus === 'rejected');
   const totalPending = pendingHRs.length + pendingJobSeekers.length;
   const isDataLoading = allUsers.length === 0;
 
@@ -148,6 +150,8 @@ export default function AdminDashboard() {
             <AdminVerifications 
               pendingHRs={pendingHRs} 
               pendingJobSeekers={pendingJobSeekers}
+              rejectedHRs={rejectedHRs}
+              rejectedJobSeekers={rejectedJobSeekers}
               updateVerificationStatus={updateVerificationStatus} 
               saveAiVerificationReport={saveAiVerificationReport}
             />
