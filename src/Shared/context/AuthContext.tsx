@@ -631,6 +631,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
 
+      if (finalRole === 'jobseeker' && firebaseUser.email) {
+        const domain = firebaseUser.email.split('@')[1]?.toLowerCase();
+        const disposableDomains = [
+          'mailinator.com', 'yopmail.com', 'tempmail.com', '10minutemail.com', 
+          'dispostable.com', 'sharklasers.com', 'guerrillamail.com', 'getairmail.com', 
+          'burnermail.io', 'trashmail.com', 'temp-mail.org', 'maildrop.cc', 
+          'tempmailo.com', 'temp-mail.io', 'crazymailing.com', 'generator.email'
+        ];
+        if (domain && disposableDomains.includes(domain)) {
+          await firebaseUser.delete().catch(() => {});
+          await signOut(auth);
+          throw new Error('Temporary, fake, or disposable email addresses are not allowed. Please use a permanent email account.');
+        }
+      }
+
       const newUser: User = {
         id: firebaseUser.uid,
         email: firebaseUser.email!,

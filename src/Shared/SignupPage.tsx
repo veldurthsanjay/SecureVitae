@@ -367,6 +367,21 @@ export default function SignupPage() {
       }
     }
 
+    if (selectedRole === 'jobseeker') {
+      const domain = email.split('@')[1]?.toLowerCase();
+      const disposableDomains = [
+        'mailinator.com', 'yopmail.com', 'tempmail.com', '10minutemail.com', 
+        'dispostable.com', 'sharklasers.com', 'guerrillamail.com', 'getairmail.com', 
+        'burnermail.io', 'trashmail.com', 'temp-mail.org', 'maildrop.cc', 
+        'tempmailo.com', 'temp-mail.io', 'crazymailing.com', 'generator.email'
+      ];
+      if (domain && disposableDomains.includes(domain)) {
+        setError('Invalid Email: Temporary, fake, or disposable email addresses are not allowed. Please use a permanent email account.');
+        setIsSubmitting(false);
+        return;
+      }
+    }
+
     try {
       const newUser = await signup(email, password);
       if (newUser) {
