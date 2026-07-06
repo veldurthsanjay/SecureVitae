@@ -404,7 +404,13 @@ async function startServer() {
   });
 
   app.post("/api/send-email", emailLimiter, async (req, res) => {
-    const { to, subject, html } = req.body;
+    let { to, subject, html } = req.body;
+    
+    // Dynamic routing: if recipient is 'admin', send to the configured OTP/Admin delivery address
+    if (to === 'admin') {
+      to = process.env.ADMIN_OTP_DELIVERY_EMAIL || process.env.ADMIN_EMAIL || 'admin@securevitae.in';
+    }
+
     const apiKey = process.env.VITE_RESEND_API_KEY;
 
     if (!apiKey) {
