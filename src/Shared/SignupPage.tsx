@@ -377,7 +377,30 @@ export default function SignupPage() {
         'psnator.com', 'boun.cr', 'dralias.com', 'emailnator.com', 'tempmail.dev',
         'mailnull.com', 'moakt.com'
       ];
-      if (domain && (disposableDomains.includes(domain) || domain.includes('nator'))) {
+      
+      let isDisposable = false;
+      if (domain) {
+        if (disposableDomains.includes(domain) || domain.includes('nator')) {
+          isDisposable = true;
+        } else {
+          try {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 2500);
+            const res = await fetch(`https://disposable.debounce.io/?email=${encodeURIComponent(email)}`, {
+              signal: controller.signal
+            });
+            clearTimeout(timeoutId);
+            if (res.ok) {
+              const data = await res.json();
+              isDisposable = data.disposable === 'true' || data.disposable === true;
+            }
+          } catch (e) {
+            console.warn('[Security] Live disposable email check failed, falling back to local registry:', e);
+          }
+        }
+      }
+
+      if (isDisposable) {
         setError('Invalid Email: Temporary, fake, or disposable email addresses are not allowed. Please use a permanent email account.');
         setIsSubmitting(false);
         return;
