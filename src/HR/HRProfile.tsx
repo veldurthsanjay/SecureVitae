@@ -234,7 +234,19 @@ export function HRProfile() {
             </div>
 
             {/* Modal Content - Independently Scrollable */}
-            <div className="flex-1 overflow-y-auto p-6 md:p-10 space-y-10 custom-scrollbar">
+            <div className="flex-1 overflow-y-auto p-6 md:p-10 space-y-8 custom-scrollbar">
+              {user.verificationStatus === 'approved' && (
+                <div className="p-4 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 rounded-2xl flex items-start gap-3 text-left">
+                  <Lock className="text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" size={18} />
+                  <div>
+                    <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider mb-1">Verified Fields Locked</h4>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed font-medium">
+                      For security and integrity reasons, your verified company and contact information cannot be modified. If you need to update any locked details, please contact our support team at <a href="mailto:support@securevitae.in" className="text-emerald-600 dark:text-emerald-400 font-bold hover:underline">support@securevitae.in</a>.
+                    </p>
+                  </div>
+                </div>
+              )}
+
               {/* Personal Information */}
               <section>
                 <h3 className="text-sm font-bold text-emerald-600 uppercase tracking-widest mb-6 flex items-center gap-2">
