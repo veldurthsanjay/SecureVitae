@@ -263,6 +263,16 @@ export default function HRWaitingPage() {
               </h3>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8 text-sm sm:text-base text-left">
+              <div className="space-y-1">
+                <p className="text-slate-400 dark:text-slate-500 font-medium">Company Logo</p>
+                <div className="w-12 h-12 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden flex items-center justify-center shadow-sm mt-1">
+                  {user.companyDetails.logoImage ? (
+                    <img src={user.companyDetails.logoImage} alt="Company Logo" className="w-full h-full object-cover" />
+                  ) : (
+                    <span className="text-xs text-slate-400 font-semibold">N/A</span>
+                  )}
+                </div>
+              </div>
               {user.name && (
                 <div className="space-y-1">
                   <p className="text-slate-400 dark:text-slate-500 font-medium">Your Name</p>
