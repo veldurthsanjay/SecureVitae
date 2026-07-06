@@ -365,6 +365,43 @@ export default function SignupPage() {
         setIsSubmitting(false);
         return;
       }
+
+      const disposableDomains = [
+        'mailinator.com', 'yopmail.com', 'tempmail.com', '10minutemail.com', 
+        'dispostable.com', 'sharklasers.com', 'guerrillamail.com', 'getairmail.com', 
+        'burnermail.io', 'trashmail.com', 'temp-mail.org', 'maildrop.cc', 
+        'tempmailo.com', 'temp-mail.io', 'crazymailing.com', 'generator.email',
+        'psnator.com', 'boun.cr', 'dralias.com', 'emailnator.com', 'tempmail.dev',
+        'mailnull.com', 'moakt.com'
+      ];
+      
+      let isDisposable = false;
+      if (domain) {
+        if (disposableDomains.includes(domain) || domain.includes('nator')) {
+          isDisposable = true;
+        } else {
+          try {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 2500);
+            const res = await fetch(`https://disposable.debounce.io/?email=${encodeURIComponent(email)}`, {
+              signal: controller.signal
+            });
+            clearTimeout(timeoutId);
+            if (res.ok) {
+              const data = await res.json();
+              isDisposable = data.disposable === 'true' || data.disposable === true;
+            }
+          } catch (e) {
+            console.warn('[Security] Live disposable email check failed for HR, using fallback:', e);
+          }
+        }
+      }
+
+      if (isDisposable) {
+        setError('Invalid Email: Temporary, fake, or disposable email addresses are not allowed. Please use a permanent company email.');
+        setIsSubmitting(false);
+        return;
+      }
     }
 
     if (selectedRole === 'jobseeker') {

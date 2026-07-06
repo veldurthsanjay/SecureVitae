@@ -629,6 +629,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           await signOut(auth);
           throw new Error('Recruiters cannot sign up using personal email accounts (like @gmail.com). Please use your corporate Google Workspace email.');
         }
+
+        const disposableDomains = [
+          'mailinator.com', 'yopmail.com', 'tempmail.com', '10minutemail.com', 
+          'dispostable.com', 'sharklasers.com', 'guerrillamail.com', 'getairmail.com', 
+          'burnermail.io', 'trashmail.com', 'temp-mail.org', 'maildrop.cc', 
+          'tempmailo.com', 'temp-mail.io', 'crazymailing.com', 'generator.email',
+          'psnator.com', 'boun.cr', 'dralias.com', 'emailnator.com', 'tempmail.dev',
+          'mailnull.com', 'moakt.com'
+        ];
+        
+        let isDisposable = false;
+        if (domain) {
+          if (disposableDomains.includes(domain) || domain.includes('nator')) {
+            isDisposable = true;
+          } else {
+            try {
+              const controller = new AbortController();
+              const timeoutId = setTimeout(() => controller.abort(), 2500);
+              const res = await fetch(`https://disposable.debounce.io/?email=${encodeURIComponent(firebaseUser.email)}`, {
+                signal: controller.signal
+              });
+              clearTimeout(timeoutId);
+              if (res.ok) {
+                const data = await res.json();
+                isDisposable = data.disposable === 'true' || data.disposable === true;
+              }
+            } catch (e) {
+              console.warn('[Security] Live Google HR signup disposable check failed, using fallback:', e);
+            }
+          }
+        }
+
+        if (isDisposable) {
+          await firebaseUser.delete().catch(() => {});
+          await signOut(auth);
+          throw new Error('Temporary, fake, or disposable email addresses are not allowed. Please use a permanent company email.');
+        }
       }
 
       if (finalRole === 'jobseeker' && firebaseUser.email) {
