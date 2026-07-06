@@ -37,6 +37,72 @@ import { useNotificationsProvider, Notification } from '../hooks/providers/useNo
 export type UserRole = 'jobseeker' | 'hr' | 'admin' | null;
 export type VerificationStatus = 'none' | 'pending' | 'approved' | 'rejected';
 
+export const checkIsEmailDisposable = async (email: string): Promise<boolean> => {
+  const domain = email.split('@')[1]?.toLowerCase();
+  if (!domain) return false;
+
+  // 1. Broad substring matching to catch known temp email patterns (Emailnator/Mailinator clones)
+  if (domain.includes('nator') || domain.includes('mailtor') || domain.includes('tempmail')) {
+    return true;
+  }
+
+  // 2. Local blacklist database
+  const disposableDomains = [
+    'mailinator.com', 'yopmail.com', 'tempmail.com', '10minutemail.com', 
+    'dispostable.com', 'sharklasers.com', 'guerrillamail.com', 'getairmail.com', 
+    'burnermail.io', 'trashmail.com', 'temp-mail.org', 'maildrop.cc', 
+    'tempmailo.com', 'temp-mail.io', 'crazymailing.com', 'generator.email',
+    'psnator.com', 'boun.cr', 'dralias.com', 'emailnator.com', 'tempmail.dev',
+    'mailnull.com', 'moakt.com', 'mydefipet.live', 'femailtor.com', 'mailtor.net',
+    'smartnator.com', 'tmpmailtor.com', 'promailtor.com'
+  ];
+
+  if (disposableDomains.includes(domain)) {
+    return true;
+  }
+
+  // 3. Dual Redundancy Live Check API
+  let isDisposable = false;
+
+  // Try API 1: DeBounce
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 2000);
+    const res = await fetch(`https://disposable.debounce.io/?email=${encodeURIComponent(email)}`, {
+      signal: controller.signal
+    });
+    clearTimeout(timeoutId);
+    if (res.ok) {
+      const data = await res.json();
+      if (data.disposable === 'true' || data.disposable === true) {
+        return true;
+      }
+    }
+  } catch (e) {
+    console.warn('[Security] DeBounce API check failed:', e);
+  }
+
+  // Try API 2: Eva (Redundant Backup)
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 2000);
+    const res = await fetch(`https://api.eva.ping.u.com/v1/meta?email=${encodeURIComponent(email)}`, {
+      signal: controller.signal
+    });
+    clearTimeout(timeoutId);
+    if (res.ok) {
+      const data = await res.json();
+      if (data.status === 'success' && data.data?.disposable === true) {
+        return true;
+      }
+    }
+  } catch (e) {
+    console.warn('[Security] Eva API check failed:', e);
+  }
+
+  return false;
+};
+
 export interface Job {
   id: string;
   companyId: string;
@@ -630,37 +696,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           throw new Error('Recruiters cannot sign up using personal email accounts (like @gmail.com). Please use your corporate Google Workspace email.');
         }
 
-        const disposableDomains = [
-          'mailinator.com', 'yopmail.com', 'tempmail.com', '10minutemail.com', 
-          'dispostable.com', 'sharklasers.com', 'guerrillamail.com', 'getairmail.com', 
-          'burnermail.io', 'trashmail.com', 'temp-mail.org', 'maildrop.cc', 
-          'tempmailo.com', 'temp-mail.io', 'crazymailing.com', 'generator.email',
-          'psnator.com', 'boun.cr', 'dralias.com', 'emailnator.com', 'tempmail.dev',
-          'mailnull.com', 'moakt.com'
-        ];
-        
-        let isDisposable = false;
-        if (domain) {
-          if (disposableDomains.includes(domain) || domain.includes('nator')) {
-            isDisposable = true;
-          } else {
-            try {
-              const controller = new AbortController();
-              const timeoutId = setTimeout(() => controller.abort(), 2500);
-              const res = await fetch(`https://disposable.debounce.io/?email=${encodeURIComponent(firebaseUser.email)}`, {
-                signal: controller.signal
-              });
-              clearTimeout(timeoutId);
-              if (res.ok) {
-                const data = await res.json();
-                isDisposable = data.disposable === 'true' || data.disposable === true;
-              }
-            } catch (e) {
-              console.warn('[Security] Live Google HR signup disposable check failed, using fallback:', e);
-            }
-          }
-        }
-
+        const isDisposable = await checkIsEmailDisposable(firebaseUser.email);
         if (isDisposable) {
           await firebaseUser.delete().catch(() => {});
           await signOut(auth);
@@ -669,38 +705,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       if (finalRole === 'jobseeker' && firebaseUser.email) {
-        const domain = firebaseUser.email.split('@')[1]?.toLowerCase();
-        const disposableDomains = [
-          'mailinator.com', 'yopmail.com', 'tempmail.com', '10minutemail.com', 
-          'dispostable.com', 'sharklasers.com', 'guerrillamail.com', 'getairmail.com', 
-          'burnermail.io', 'trashmail.com', 'temp-mail.org', 'maildrop.cc', 
-          'tempmailo.com', 'temp-mail.io', 'crazymailing.com', 'generator.email',
-          'psnator.com', 'boun.cr', 'dralias.com', 'emailnator.com', 'tempmail.dev',
-          'mailnull.com', 'moakt.com'
-        ];
-        
-        let isDisposable = false;
-        if (domain) {
-          if (disposableDomains.includes(domain) || domain.includes('nator')) {
-            isDisposable = true;
-          } else {
-            try {
-              const controller = new AbortController();
-              const timeoutId = setTimeout(() => controller.abort(), 2500);
-              const res = await fetch(`https://disposable.debounce.io/?email=${encodeURIComponent(firebaseUser.email)}`, {
-                signal: controller.signal
-              });
-              clearTimeout(timeoutId);
-              if (res.ok) {
-                const data = await res.json();
-                isDisposable = data.disposable === 'true' || data.disposable === true;
-              }
-            } catch (e) {
-              console.warn('[Security] Live Google signup disposable check failed, using local fallback:', e);
-            }
-          }
-        }
-
+        const isDisposable = await checkIsEmailDisposable(firebaseUser.email);
         if (isDisposable) {
           await firebaseUser.delete().catch(() => {});
           await signOut(auth);

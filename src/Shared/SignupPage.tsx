@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { Mail, Lock, Eye, EyeOff, Loader2, ShieldAlert, UserCheck, Building2, ShieldCheck, Sparkles } from 'lucide-react';
-import { useAuth } from './context/AuthContext';
+import { useAuth, checkIsEmailDisposable } from './context/AuthContext';
 import { Button } from './Button';
 import { Card } from './Card';
 
@@ -366,37 +366,7 @@ export default function SignupPage() {
         return;
       }
 
-      const disposableDomains = [
-        'mailinator.com', 'yopmail.com', 'tempmail.com', '10minutemail.com', 
-        'dispostable.com', 'sharklasers.com', 'guerrillamail.com', 'getairmail.com', 
-        'burnermail.io', 'trashmail.com', 'temp-mail.org', 'maildrop.cc', 
-        'tempmailo.com', 'temp-mail.io', 'crazymailing.com', 'generator.email',
-        'psnator.com', 'boun.cr', 'dralias.com', 'emailnator.com', 'tempmail.dev',
-        'mailnull.com', 'moakt.com'
-      ];
-      
-      let isDisposable = false;
-      if (domain) {
-        if (disposableDomains.includes(domain) || domain.includes('nator')) {
-          isDisposable = true;
-        } else {
-          try {
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 2500);
-            const res = await fetch(`https://disposable.debounce.io/?email=${encodeURIComponent(email)}`, {
-              signal: controller.signal
-            });
-            clearTimeout(timeoutId);
-            if (res.ok) {
-              const data = await res.json();
-              isDisposable = data.disposable === 'true' || data.disposable === true;
-            }
-          } catch (e) {
-            console.warn('[Security] Live disposable email check failed for HR, using fallback:', e);
-          }
-        }
-      }
-
+      const isDisposable = await checkIsEmailDisposable(email);
       if (isDisposable) {
         setError('Invalid Email: Temporary, fake, or disposable email addresses are not allowed. Please use a permanent company email.');
         setIsSubmitting(false);
@@ -405,38 +375,7 @@ export default function SignupPage() {
     }
 
     if (selectedRole === 'jobseeker') {
-      const domain = email.split('@')[1]?.toLowerCase();
-      const disposableDomains = [
-        'mailinator.com', 'yopmail.com', 'tempmail.com', '10minutemail.com', 
-        'dispostable.com', 'sharklasers.com', 'guerrillamail.com', 'getairmail.com', 
-        'burnermail.io', 'trashmail.com', 'temp-mail.org', 'maildrop.cc', 
-        'tempmailo.com', 'temp-mail.io', 'crazymailing.com', 'generator.email',
-        'psnator.com', 'boun.cr', 'dralias.com', 'emailnator.com', 'tempmail.dev',
-        'mailnull.com', 'moakt.com'
-      ];
-      
-      let isDisposable = false;
-      if (domain) {
-        if (disposableDomains.includes(domain) || domain.includes('nator')) {
-          isDisposable = true;
-        } else {
-          try {
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 2500);
-            const res = await fetch(`https://disposable.debounce.io/?email=${encodeURIComponent(email)}`, {
-              signal: controller.signal
-            });
-            clearTimeout(timeoutId);
-            if (res.ok) {
-              const data = await res.json();
-              isDisposable = data.disposable === 'true' || data.disposable === true;
-            }
-          } catch (e) {
-            console.warn('[Security] Live disposable email check failed, falling back to local registry:', e);
-          }
-        }
-      }
-
+      const isDisposable = await checkIsEmailDisposable(email);
       if (isDisposable) {
         setError('Invalid Email: Temporary, fake, or disposable email addresses are not allowed. Please use a permanent email account.');
         setIsSubmitting(false);
