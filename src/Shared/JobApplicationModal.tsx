@@ -270,11 +270,37 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
             }
           ];
 
-          const response = await openai.chat.completions.create({
-            model: "meta-llama/llama-3.3-70b-instruct:free",
-            messages: [{ role: "user", content: contentPayload }] as any,
-            max_tokens: 2000
-          });
+          const freeModels = [
+            "meta-llama/llama-3.3-70b-instruct:free",
+            "qwen/qwen3-coder:free",
+            "google/gemma-4-31b-it:free",
+            "meta-llama/llama-3.2-3b-instruct:free"
+          ];
+
+          let response: any = null;
+          let lastError: any = null;
+
+          for (const model of freeModels) {
+            try {
+              console.log(`[Resume Parser] Attempting AI completion with model: ${model}`);
+              response = await openai.chat.completions.create({
+                model: model,
+                messages: [{ role: "user", content: contentPayload }] as any,
+                max_tokens: 2000
+              });
+              if (response && response.choices && response.choices.length > 0) {
+                console.log(`[Resume Parser] SUCCESS with model: ${model}`);
+                break;
+              }
+            } catch (err: any) {
+              console.warn(`[Resume Parser] Model ${model} failed with error:`, err);
+              lastError = err;
+            }
+          }
+
+          if (!response) {
+            throw lastError || new Error("All free AI models rate limited or failed.");
+          }
 
           console.log("FULL OPENROUTER RESPONSE OBJECT:", response);
           const aiText = response.choices[0].message.content || '';
