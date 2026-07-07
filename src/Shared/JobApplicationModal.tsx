@@ -197,66 +197,56 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
     engine.setCustomResumeName(file.name);
 
     try {
-      const base64Data = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.readAsDataURL(file);
-        reader.onload = () => resolve(reader.result as string);
-        reader.onerror = error => reject(error);
-      });
-
       const extractedText = await extractTextFromFile(file);
-      const localParsed = parseResumeText(extractedText, file.name);
-
-      if (localParsed.name) engine.setName(localParsed.name);
-      if (localParsed.phone) engine.setPhone(localParsed.phone);
-      if (localParsed.linkedin) engine.setLinkedinUrl(localParsed.linkedin);
-      if (localParsed.portfolio) engine.setPortfolioUrl(localParsed.portfolio);
-      if (localParsed.skills.length > 0) {
-        engine.setSkills((prev: string[]) => {
-          const combined = [...prev, ...localParsed.skills];
-          const unique: string[] = [];
-          const seen = new Set<string>();
-          combined.forEach(s => {
-            const lower = s.toLowerCase().trim();
-            if (lower && !seen.has(lower)) {
-              seen.add(lower);
-              unique.push(s);
-            }
-          });
-          return unique;
-        });
-      }
-      if (localParsed.education.length > 0) engine.setEducationList(localParsed.education);
-      if (localParsed.experience.length > 0) {
-        const primaryExp = localParsed.experience[0];
-        engine.setCurrentJobTitle(primaryExp.title || '');
-        engine.setCurrentCompany(primaryExp.company || '');
-        engine.setYearsOfExp(primaryExp.period || '1 year');
-        engine.setIsFresher(false);
-      }
-
-      const hasName = localParsed.name && localParsed.name.toLowerCase() !== file.name.replace(/\.[^/.]+$/, "").replace(/[-_]/g, ' ').toLowerCase();
-      const hasExperience = localParsed.experience && localParsed.experience.length > 0;
-      const hasEducation = localParsed.education && localParsed.education.length > 0;
-      const shouldTriggerAI = !hasName || (!hasExperience && !hasEducation);
-      
       const viteKey = (import.meta as any).env?.VITE_OPENROUTER_API_KEY;
-      
-      if (viteKey && viteKey !== 'undefined') {
-        const parseWithAI = async () => {
-          try {
-            const OpenAI = (await import("openai")).default;
-            const openai = new OpenAI({
-              baseURL: "https://openrouter.ai/api/v1",
-              apiKey: viteKey,
-              dangerouslyAllowBrowser: true
-            });
 
-            // Always use client-extracted plain text for parsing compatibility and high-fidelity mapping on Gemini
-            const contentPayload = [
-              {
-                type: "text",
-                text: `You are an expert resume parsing AI. Analyze the following candidate's resume text and extract all details with extreme precision. Do not omit any technical skills, experiences, or degrees:
+      const runLocalFallback = () => {
+        console.log("[Resume Parser] Running local heuristics fallback.");
+        const localParsed = parseResumeText(extractedText, file.name);
+
+        if (localParsed.name) engine.setName(localParsed.name);
+        if (localParsed.phone) engine.setPhone(localParsed.phone);
+        if (localParsed.linkedin) engine.setLinkedinUrl(localParsed.linkedin);
+        if (localParsed.portfolio) engine.setPortfolioUrl(localParsed.portfolio);
+        if (localParsed.skills.length > 0) {
+          engine.setSkills((prev: string[]) => {
+            const combined = [...prev, ...localParsed.skills];
+            const unique: string[] = [];
+            const seen = new Set<string>();
+            combined.forEach(s => {
+              const lower = s.toLowerCase().trim();
+              if (lower && !seen.has(lower)) {
+                seen.add(lower);
+                unique.push(s);
+              }
+            });
+            return unique;
+          });
+        }
+        if (localParsed.education.length > 0) engine.setEducationList(localParsed.education);
+        if (localParsed.experience.length > 0) {
+          const primaryExp = localParsed.experience[0];
+          engine.setCurrentJobTitle(primaryExp.title || '');
+          engine.setCurrentCompany(primaryExp.company || '');
+          engine.setYearsOfExp(primaryExp.period || '1 year');
+          engine.setIsFresher(false);
+        }
+      };
+
+      if (viteKey && viteKey !== 'undefined') {
+        try {
+          const OpenAI = (await import("openai")).default;
+          const openai = new OpenAI({
+            baseURL: "https://openrouter.ai/api/v1",
+            apiKey: viteKey,
+            dangerouslyAllowBrowser: true
+          });
+
+          // Always use client-extracted plain text for parsing compatibility and high-fidelity mapping on Gemini
+          const contentPayload = [
+            {
+              type: "text",
+              text: `You are an expert resume parsing AI. Analyze the following candidate's resume text and extract all details with extreme precision. Do not omit any technical skills, experiences, or degrees:
 
 Resume Text:
 ${extractedText}
@@ -273,66 +263,60 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
   "education": [{"degree": "Degree/Academic title (without GPA or CGPA)", "school": "College/University (without GPA or CGPA)", "year": "Single graduation year, e.g. 2024 (take ending year of range)"}],
   "experience": [{"title": "Job title/Role", "company": "Company name", "period": "Duration"}]
 }`
-              }
-            ];
-
-            const response = await openai.chat.completions.create({
-              model: "google/gemini-2.5-flash:free",
-              messages: [{ role: "user", content: contentPayload }] as any,
-              max_tokens: 2000
-            });
-
-            const aiText = response.choices[0].message.content || '';
-            const cleanJsonText = aiText.trim().replace(/^```json/, '').replace(/```$/, '').trim();
-            const parsed = JSON.parse(cleanJsonText);
-
-            if (parsed.name) {
-              const toTitleCase = (str: string) => str.toLowerCase().split(/\s+/).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
-              engine.setName(toTitleCase(parsed.name));
             }
-            if (parsed.phone) engine.setPhone(parsed.phone);
-            if (parsed.linkedin) engine.setLinkedinUrl(parsed.linkedin);
-            if (parsed.portfolio) engine.setPortfolioUrl(parsed.portfolio);
-            if (parsed.location) engine.setLocation(parsed.location);
-            if (parsed.skills && parsed.skills.length > 0) {
-              engine.setSkills((prev: string[]) => {
-                const combined = [...prev, ...parsed.skills];
-                const unique: string[] = [];
-                const seen = new Set<string>();
-                combined.forEach(s => {
-                  const lower = s.toLowerCase().trim();
-                  if (lower && !seen.has(lower)) {
-                    seen.add(lower);
-                    unique.push(s);
-                  }
-                });
-                return unique;
-              });
-            }
-            if (parsed.education && parsed.education.length > 0) engine.setEducationList(parsed.education);
-            if (parsed.experience && parsed.experience.length > 0) {
-              const primaryExp = parsed.experience[0];
-              engine.setCurrentJobTitle(primaryExp.title || '');
-              engine.setCurrentCompany(primaryExp.company || '');
-              engine.setYearsOfExp(primaryExp.period || '1 year');
-              engine.setIsFresher(false);
-            }
-          } catch (e) {
-            console.error("AI parsing failed, relying on local extract:", e);
-          } finally {
-            setIsAiParsing(false);
-            setStep('flow'); // Auto-transition to flow screen to verify prefilled details
+          ];
+
+          const response = await openai.chat.completions.create({
+            model: "google/gemini-2.5-flash:free",
+            messages: [{ role: "user", content: contentPayload }] as any,
+            max_tokens: 2000
+          });
+
+          const aiText = response.choices[0].message.content || '';
+          const cleanJsonText = aiText.trim().replace(/^```json/, '').replace(/```$/, '').trim();
+          const parsed = JSON.parse(cleanJsonText);
+
+          if (parsed.name) {
+            const toTitleCase = (str: string) => str.toLowerCase().split(/\s+/).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+            engine.setName(toTitleCase(parsed.name));
           }
-        };
-        parseWithAI();
-      } else {
-        if (!shouldTriggerAI) {
-          console.log("[Hybrid Parser] High confidence offline parsing success. Skipping AI token call.");
+          if (parsed.phone) engine.setPhone(parsed.phone);
+          if (parsed.linkedin) engine.setLinkedinUrl(parsed.linkedin);
+          if (parsed.portfolio) engine.setPortfolioUrl(parsed.portfolio);
+          if (parsed.location) engine.setLocation(parsed.location);
+          if (parsed.skills && parsed.skills.length > 0) {
+            engine.setSkills((prev: string[]) => {
+              const combined = [...prev, ...parsed.skills];
+              const unique: string[] = [];
+              const seen = new Set<string>();
+              combined.forEach(s => {
+                const lower = s.toLowerCase().trim();
+                if (lower && !seen.has(lower)) {
+                  seen.add(lower);
+                  unique.push(s);
+                }
+              });
+              return unique;
+            });
+          }
+          if (parsed.education && parsed.education.length > 0) engine.setEducationList(parsed.education);
+          if (parsed.experience && parsed.experience.length > 0) {
+            const primaryExp = parsed.experience[0];
+            engine.setCurrentJobTitle(primaryExp.title || '');
+            engine.setCurrentCompany(primaryExp.company || '');
+            engine.setYearsOfExp(primaryExp.period || '1 year');
+            engine.setIsFresher(false);
+          }
+        } catch (aiError) {
+          console.error("AI parsing failed, falling back to local heuristics:", aiError);
+          runLocalFallback();
         }
-        setIsAiParsing(false);
-        setStep('flow'); // Auto-transition to flow screen to verify prefilled details
+      } else {
+        runLocalFallback();
       }
 
+      setIsAiParsing(false);
+      setStep('flow'); // Auto-transition to flow screen to verify prefilled details
     } catch (e) {
       console.error("Text extraction failed:", e);
       setIsAiParsing(false);
