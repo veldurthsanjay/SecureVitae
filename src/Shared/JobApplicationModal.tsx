@@ -273,7 +273,16 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
           });
 
           const aiText = response.choices[0].message.content || '';
-          const cleanJsonText = aiText.trim().replace(/^```json/, '').replace(/```$/, '').trim();
+          
+          const jsonStart = aiText.indexOf('{');
+          const jsonEnd = aiText.lastIndexOf('}');
+          
+          if (jsonStart === -1 || jsonEnd === -1) {
+            throw new Error("Could not find JSON object markers '{' and '}' in AI response.");
+          }
+          
+          const rawJson = aiText.substring(jsonStart, jsonEnd + 1);
+          const cleanJsonText = rawJson.replace(/,\s*([\]}])/g, '$1').trim();
           const parsed = JSON.parse(cleanJsonText);
 
           if (parsed.name) {
