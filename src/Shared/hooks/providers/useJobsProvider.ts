@@ -55,7 +55,7 @@ export function useJobsProvider(user: User | null) {
       jobsUnsubscribe = onSnapshot(
         jobsRef,
         (snapshot) => {
-          setJobs(snapshot.docs.map(doc => {
+          let mappedJobs = snapshot.docs.map(doc => {
             const data = doc.data();
             const pathParts = doc.ref.path.split('/');
             // path is like users/{userId}/jobs/{jobId}
@@ -65,7 +65,13 @@ export function useJobsProvider(user: User | null) {
               id: doc.id,
               companyId: data.companyId || extractedCompanyId
             } as Job;
-          }));
+          });
+
+          if (user.role === 'jobseeker') {
+            mappedJobs = mappedJobs.filter(j => j.status === 'open' && j.isVerified === true);
+          }
+
+          setJobs(mappedJobs);
         },
         (error) => {
           console.error('CRITICAL Jobs listener error:', error.code, error.message);
