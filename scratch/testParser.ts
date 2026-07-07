@@ -37,7 +37,7 @@ async function testPdfExtraction() {
     }
 
     console.log('--- Extracted Text ---');
-    console.log(fullText.substring(0, 1000));
+    console.log(fullText);
     console.log('----------------------');
 
     const parsed = parseResumeText(fullText, 'Sanjay_Resume.pdf');

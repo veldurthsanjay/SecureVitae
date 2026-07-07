@@ -164,7 +164,6 @@ export function parseResumeText(text: string, filename: string): ParsedResume {
 
   // 4. Extract Skills (Keyword & boundary-aware search)
   const ALL_KNOWN_SKILLS = [
-    // Languages
     { name: 'JavaScript', keywords: ['javascript', 'js'] },
     { name: 'TypeScript', keywords: ['typescript', 'ts'] },
     { name: 'Python', keywords: ['python', 'py'] },
@@ -181,8 +180,6 @@ export function parseResumeText(text: string, filename: string): ParsedResume {
     { name: 'SQL', keywords: ['sql', 'mysql', 'postgresql'] },
     { name: 'HTML', keywords: ['html', 'html5'] },
     { name: 'CSS', keywords: ['css', 'css3', 'sass', 'scss'] },
-    
-    // Frameworks & Libraries
     { name: 'React', keywords: ['react', 'react\\.js', 'reactjs'] },
     { name: 'Angular', keywords: ['angular', 'angularjs'] },
     { name: 'Vue', keywords: ['vue', 'vue\\.js', 'vuejs'] },
@@ -197,19 +194,13 @@ export function parseResumeText(text: string, filename: string): ParsedResume {
     { name: 'Laravel', keywords: ['laravel'] },
     { name: 'Redux', keywords: ['redux', 'redux-toolkit'] },
     { name: 'jQuery', keywords: ['jquery'] },
-    
-    // UI Styling
     { name: 'Tailwind CSS', keywords: ['tailwind', 'tailwindcss'] },
     { name: 'Bootstrap', keywords: ['bootstrap'] },
     { name: 'Material UI', keywords: ['material ui', 'mui'] },
-    
-    // Mobile Development
     { name: 'React Native', keywords: ['react native', 'react-native'] },
     { name: 'Flutter', keywords: ['flutter'] },
     { name: 'Android', keywords: ['android'] },
     { name: 'iOS', keywords: ['ios'] },
-    
-    // Databases
     { name: 'MySQL', keywords: ['mysql'] },
     { name: 'PostgreSQL', keywords: ['postgresql', 'postgres'] },
     { name: 'MongoDB', keywords: ['mongodb', 'mongo'] },
@@ -218,8 +209,6 @@ export function parseResumeText(text: string, filename: string): ParsedResume {
     { name: 'Firebase', keywords: ['firebase'] },
     { name: 'Firestore', keywords: ['firestore'] },
     { name: 'DynamoDB', keywords: ['dynamodb'] },
-    
-    // DevOps & Cloud
     { name: 'Docker', keywords: ['docker'] },
     { name: 'Kubernetes', keywords: ['kubernetes', 'k8s'] },
     { name: 'AWS', keywords: ['aws', 'amazon web services'] },
@@ -227,13 +216,9 @@ export function parseResumeText(text: string, filename: string): ParsedResume {
     { name: 'GCP', keywords: ['gcp', 'google cloud'] },
     { name: 'CI/CD', keywords: ['ci/cd', 'ci-cd', 'jenkins', 'github actions'] },
     { name: 'Git', keywords: ['git', 'github', 'gitlab'] },
-    
-    // Tools
     { name: 'Figma', keywords: ['figma'] },
     { name: 'VS Code', keywords: ['vs code', 'vscode'] },
     { name: 'Postman', keywords: ['postman'] },
-    
-    // Concepts / Domains
     { name: 'REST APIs', keywords: ['rest api', 'rest apis', 'restful'] },
     { name: 'GraphQL', keywords: ['graphql'] },
     { name: 'Machine Learning', keywords: ['machine learning', 'deep learning', '\\bml\\b'] },
@@ -262,8 +247,11 @@ export function parseResumeText(text: string, filename: string): ParsedResume {
     }
   }
 
-  // 5. Extract Education
+  // State-machine variables
+  let currentSection: 'header' | 'summary' | 'skills' | 'experience' | 'projects' | 'education' | 'certifications' | 'other' = 'header';
   const educationList: any[] = [];
+  const experienceList: any[] = [];
+
   const eduKeywords = [
     { key: 'Master of Computer Applications', name: 'Master of Computer Applications (MCA)' },
     { key: 'MCA', name: 'Master of Computer Applications (MCA)' },
@@ -282,114 +270,146 @@ export function parseResumeText(text: string, filename: string): ParsedResume {
     { key: 'M.Tech', name: 'Master of Technology (M.Tech)' }
   ];
 
-  const schoolKeywords = ['university', 'college', 'institute', 'school', 'academy', 'vidyalaya', 'institution', 'education'];
-
-  for (const line of lines) {
-    for (const eduKey of eduKeywords) {
-      const isShort = eduKey.key.length <= 5;
-      const escapedKey = eduKey.key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-      const matchPattern = isShort ? `\\b${escapedKey}\\b` : escapedKey;
-      const regex = new RegExp(matchPattern, 'i');
-      if (regex.test(line)) {
-        const yearMatch = line.match(/\b(20\d{2}|19\d{2})(?:\s*[-–]\s*(20\d{2}|19\d{2}|present))?\b/i);
-        const year = yearMatch ? yearMatch[0] : '';
-
-        let school = '';
-        const lineIndex = lines.indexOf(line);
-        const offsets = [0, -1, -2, 1, 2];
-        for (const offset of offsets) {
-          const idx = lineIndex + offset;
-          if (idx >= 0 && idx < lines.length) {
-            const checkLine = lines[idx].trim();
-            if (schoolKeywords.some(kw => checkLine.toLowerCase().includes(kw)) &&
-                !checkLine.toLowerCase().includes('master of') &&
-                !checkLine.toLowerCase().includes('bachelor of') &&
-                checkLine.replace(/[^a-zA-Z]/g, '').length > 5) {
-              school = checkLine.replace(/[\d]{4}\s*[-–]\s*(\d{4}|present)/gi, '')
-                                .replace(/\b(20\d{2}|19\d{2})\b/g, '')
-                                .replace(/[-–|@()]/g, ' ')
-                                .replace(/\s+/g, ' ')
-                                .trim();
-              if (school) break;
-            }
-          }
-        }
-
-        // Fallback 1: split by common separators on the matching line
-        if (!school) {
-          const parts = line.split(/[-–|@]/);
-          for (const part of parts) {
-            const cleanPart = part.trim();
-            if (cleanPart &&
-              !cleanPart.includes(eduKey.key) &&
-              !cleanPart.toLowerCase().includes('master') &&
-              !cleanPart.toLowerCase().includes('bachelor') &&
-              !cleanPart.match(/\b(20\d{2}|19\d{2})\b/)) {
-              school = cleanPart;
-              break;
-            }
-          }
-        }
-
-        // Fallback 2: Find first line in resume containing school keywords
-        if (!school) {
-          for (const checkLine of lines) {
-            const trimmed = checkLine.trim();
-            if (schoolKeywords.some(kw => trimmed.toLowerCase().includes(kw)) &&
-                !trimmed.toLowerCase().includes('master of') &&
-                !trimmed.toLowerCase().includes('bachelor of') &&
-                trimmed.replace(/[^a-zA-Z]/g, '').length > 8) {
-              school = trimmed.replace(/[\d]{4}\s*[-–]\s*(\d{4}|present)/gi, '')
-                              .replace(/\b(20\d{2}|19\d{2})\b/g, '')
-                              .replace(/[-–|@()]/g, ' ')
-                              .replace(/\s+/g, ' ')
-                              .trim();
-              break;
-            }
-          }
-        }
-
-        if (!school) school = 'Private Institution';
-
-        if (!educationList.some(e => e.degree === eduKey.name)) {
-          educationList.push({
-            degree: eduKey.name,
-            school: school,
-            year: year || '2024'
-          });
-        }
-      }
-    }
-  }
-
-  // 6. Extract Experience
-  const experienceList: any[] = [];
+  const schoolKeywords = ['university', 'college', 'institute', 'school', 'academy', 'vidyalaya', 'institution', 'campus', 'polytechnic'];
   const expKeywords = [
     'Intern', 'Developer', 'Engineer', 'Manager', 'Analyst', 'Consultant', 'Architect',
     'Lead', 'Specialist', 'Designer', 'Programmer', 'Administrator', 'Associate', 'Executive'
   ];
-  for (const line of lines) {
-    const lineUpper = line.toUpperCase();
-    if (expKeywords.some(kw => lineUpper.includes(kw.toUpperCase())) &&
-      !lineUpper.includes('PROJECT:') &&
-      !lineUpper.includes('TECH STACK:')) {
-      const parts = line.split(/[-–@]/);
-      if (parts.length >= 2) {
-        const title = parts[0].trim();
-        let company = parts[1].replace(/\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b.*/gi, '').trim();
-        if (company) {
-          const cleanedCo = company.replace(/[^\x20-\x7E]/g, '').replace(/\s+/g, ' ').trim();
-          const alphaSpaceCo = (cleanedCo.match(/[a-zA-Z ]/g) || []).length;
-          company = (cleanedCo.length >= 2 && alphaSpaceCo / cleanedCo.length >= 0.5) ? cleanedCo : '';
-        }
-        const dateMatch = line.match(/\b(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|January|February|March|April|May|June|July|August|September|October|November|December|\d{1,2})\s*\/?\s*\d{2,4}\s*[-–to\s]+\s*(?:Present|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|January|February|March|April|May|June|July|August|September|October|November|December|\d{1,2}\s*\/?\s*\d{2,4}))\b/i);
-        const period = dateMatch ? dateMatch[0] : '1 year';
 
-        experienceList.push({
-          title,
-          company,
-          period
-        });
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) continue;
+
+    // Detect section transitions
+    if (/^\s*(?:PROFESSIONAL\s+)?SUMMARY:?\s*$/i.test(line)) {
+      currentSection = 'summary';
+      continue;
+    }
+    if (/^\s*(?:TECHNICAL\s+|SOFT\s+|KEY\s+)?SKILLS:?\s*$/i.test(line)) {
+      currentSection = 'skills';
+      continue;
+    }
+    if (/^\s*(?:PROFESSIONAL\s+|WORK\s+)?EXPERIENCE:?\s*$/i.test(line) || /^\s*WORK\s+HISTORY:?\s*$/i.test(line)) {
+      currentSection = 'experience';
+      continue;
+    }
+    if (/^\s*(?:ACADEMIC\s+|PERSONAL\s+)?PROJECTS:?\s*$/i.test(line)) {
+      currentSection = 'projects';
+      continue;
+    }
+    if (/^\s*EDUCATION:?\s*$/i.test(line) || /^\s*ACADEMIC\s+PROFILE:?\s*$/i.test(line)) {
+      currentSection = 'education';
+      continue;
+    }
+    if (/^\s*(?:CERTIFICATIONS|CERTIFICATES):?\s*$/i.test(line)) {
+      currentSection = 'certifications';
+      continue;
+    }
+
+    // Process line depending on the active section
+    if (currentSection === 'education') {
+      for (const eduKey of eduKeywords) {
+        const isShort = eduKey.key.length <= 5;
+        const escapedKey = eduKey.key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+        const matchPattern = isShort ? `\\b${escapedKey}\\b` : escapedKey;
+        const regex = new RegExp(matchPattern, 'i');
+        if (regex.test(line)) {
+          const yearMatch = line.match(/\b(20\d{2}|19\d{2})(?:\s*[-–]\s*(20\d{2}|19\d{2}|present))?\b/i);
+          const year = yearMatch ? yearMatch[0] : '';
+
+          let school = '';
+          const parts = line.split(/[-–|@]/);
+
+          // 1. Check matching line itself (split by common delimiters)
+          for (const part of parts) {
+            const cleanPart = part.trim();
+            if (cleanPart && !cleanPart.toLowerCase().includes(eduKey.key.toLowerCase())) {
+              if (schoolKeywords.some(kw => cleanPart.toLowerCase().includes(kw))) {
+                school = cleanPart
+                  .replace(/[\d]{4}\s*[-–]\s*(\d{4}|present)/gi, '')
+                  .replace(/\b(20\d{2}|19\d{2})\b/g, '')
+                  .replace(/[-–|@()]/g, ' ')
+                  .replace(/\s+/g, ' ')
+                  .trim();
+                if (school) break;
+              }
+            }
+          }
+
+          // 2. Check surrounding lines (above or below)
+          if (!school) {
+            const offsets = [-1, 1, -2, 2];
+            for (const offset of offsets) {
+              const idx = i + offset;
+              if (idx >= 0 && idx < lines.length) {
+                const checkLine = lines[idx].trim();
+                // Ensure checkLine is not a section header and is not another degree line
+                if (checkLine.length > 5 &&
+                    !/^\s*(?:SUMMARY|SKILLS|EXPERIENCE|PROJECTS|EDUCATION|CERTIFICATIONS|CERTIFICATES|ACADEMIC|academics|academic|academics):?\s*$/i.test(checkLine) &&
+                    !eduKeywords.some(k => checkLine.toLowerCase().includes(k.key.toLowerCase()))) {
+                  if (schoolKeywords.some(kw => checkLine.toLowerCase().includes(kw))) {
+                    school = checkLine
+                      .replace(/[\d]{4}\s*[-–]\s*(\d{4}|present)/gi, '')
+                      .replace(/\b(20\d{2}|19\d{2})\b/g, '')
+                      .replace(/[-–|@()]/g, ' ')
+                      .replace(/\s+/g, ' ')
+                      .trim();
+                    if (school) break;
+                  }
+                }
+              }
+            }
+          }
+
+          // 3. Fallback 1: split parts without school keyword check
+          if (!school) {
+            for (const part of parts) {
+              const cleanPart = part.trim();
+              if (cleanPart &&
+                !cleanPart.includes(eduKey.key) &&
+                !cleanPart.toLowerCase().includes('master') &&
+                !cleanPart.toLowerCase().includes('bachelor') &&
+                !cleanPart.match(/\b(20\d{2}|19\d{2})\b/)) {
+                school = cleanPart;
+                break;
+              }
+            }
+          }
+
+          if (!school) school = 'Private Institution';
+
+          if (!educationList.some(e => e.degree === eduKey.name)) {
+            educationList.push({
+              degree: eduKey.name,
+              school: school,
+              year: year || '2024'
+            });
+          }
+        }
+      }
+    } else if (currentSection === 'experience') {
+      const lineUpper = line.toUpperCase();
+      if (expKeywords.some(kw => lineUpper.includes(kw.toUpperCase())) &&
+        !lineUpper.includes('PROJECT:') &&
+        !lineUpper.includes('TECH STACK:')) {
+        const parts = line.split(/[-–@]/);
+        if (parts.length >= 2) {
+          const title = parts[0].trim();
+          let company = parts[1].replace(/\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b.*/gi, '').trim();
+          if (company) {
+            const cleanedCo = company.replace(/[^\x20-\x7E]/g, '').replace(/\s+/g, ' ').trim();
+            const alphaSpaceCo = (cleanedCo.match(/[a-zA-Z ]/g) || []).length;
+            company = (cleanedCo.length >= 2 && alphaSpaceCo / cleanedCo.length >= 0.5) ? cleanedCo : '';
+          }
+          const dateMatch = line.match(/\b(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|January|February|March|April|May|June|July|August|September|October|November|December|\d{1,2})\s*\/?\s*\d{2,4}\s*[-–to\s]+\s*(?:Present|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|January|February|March|April|May|June|July|August|September|October|November|December|\d{1,2}\s*\/?\s*\d{2,4}))\b/i);
+          const period = dateMatch ? dateMatch[0] : '1 year';
+
+          experienceList.push({
+            title,
+            company,
+            period
+          });
+        }
       }
     }
   }
