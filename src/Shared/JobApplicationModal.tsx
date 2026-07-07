@@ -238,11 +238,11 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
       const hasName = localParsed.name && localParsed.name.toLowerCase() !== file.name.replace(/\.[^/.]+$/, "").replace(/[-_]/g, ' ').toLowerCase();
       const hasExperience = localParsed.experience && localParsed.experience.length > 0;
       const hasEducation = localParsed.education && localParsed.education.length > 0;
-      
       const shouldTriggerAI = !hasName || (!hasExperience && !hasEducation);
-
+      
       const viteKey = (import.meta as any).env?.VITE_OPENROUTER_API_KEY;
-      if (shouldTriggerAI && viteKey && viteKey !== 'undefined') {
+      
+      if (viteKey && viteKey !== 'undefined') {
         const parseWithAI = async () => {
           try {
             const OpenAI = (await import("openai")).default;
@@ -277,7 +277,7 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
             ];
 
             const response = await openai.chat.completions.create({
-              model: "google/gemini-2.5-flash",
+              model: "google/gemini-2.5-flash:free",
               messages: [{ role: "user", content: contentPayload }] as any,
               max_tokens: 2000
             });
