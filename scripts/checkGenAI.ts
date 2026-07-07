@@ -1,4 +1,7 @@
 import OpenAI from "openai";
+import dotenv from "dotenv";
+
+dotenv.config({ path: ".env.local" });
 
 async function run() {
   console.log("Testing OpenRouter API with key:", process.env.VITE_OPENROUTER_API_KEY ? "FOUND" : "MISSING");
@@ -14,9 +17,9 @@ async function run() {
   });
 
   try {
-    console.log("Generating with google/gemini-2.0-flash-001...");
+    console.log("Generating with openrouter/free...");
     const response = await openai.chat.completions.create({
-      model: "google/gemini-2.0-flash-001",
+      model: "openrouter/free",
       messages: [{ role: "user", content: "Return ONLY a raw JSON object with a single key 'status' and value 'OK'. Do not wrap in markdown." }]
     });
 

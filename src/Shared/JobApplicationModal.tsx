@@ -267,7 +267,7 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
           ];
 
           const response = await openai.chat.completions.create({
-            model: "google/gemini-2.5-flash:free",
+            model: "openrouter/free",
             messages: [{ role: "user", content: contentPayload }] as any,
             max_tokens: 2000
           });
