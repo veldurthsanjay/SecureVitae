@@ -144,10 +144,14 @@ export function parseResumeText(text: string, filename: string): ParsedResume {
   };
   
   // Clean up the first chunk and search for capitalized words
-  const firstChunk = text.substring(0, 150).trim();
+  const firstChunk = text.substring(0, 250).trim();
   const nameLines = firstChunk.split(/[\n\r]+/);
+  const skipKeywords = ['resume', 'cv', 'curriculum vitae', 'portfolio', 'page', 'email', 'phone', 'contact', 'about me', 'summary'];
   for (const line of nameLines) {
     const cleanLine = line.replace(/[^a-zA-Z\s]/g, '').trim();
+    if (skipKeywords.some(kw => cleanLine.toLowerCase().includes(kw))) {
+      continue;
+    }
     const words = cleanLine.split(/\s+/);
     if (words.length >= 2 && words.length <= 4 && words.every(w => w[0] === w[0]?.toUpperCase())) {
       name = toTitleCase(cleanLine);
@@ -158,24 +162,103 @@ export function parseResumeText(text: string, filename: string): ParsedResume {
     name = toTitleCase(filename.replace(/\.[^/.]+$/, "").replace(/[-_]/g, ' '));
   }
 
-  // 4. Extract Skills
+  // 4. Extract Skills (Keyword & boundary-aware search)
   const ALL_KNOWN_SKILLS = [
-    'Java', 'JavaScript', 'TypeScript', 'Python', 'C++', 'C#', 'PHP', 'Ruby', 'Go', 'Rust', 'Swift', 'Kotlin',
-    'HTML', 'CSS', 'Tailwind', 'Bootstrap', 'React', 'React Native', 'Angular', 'Vue', 'Next.js', 'Spring Boot',
-    'Hibernate', '.NET', 'ASP.NET', 'Node.js', 'Express', 'Django', 'Flask', 'FastAPI', 'MySQL', 'PostgreSQL',
-    'MongoDB', 'Oracle', 'SQL Server', 'SQLite', 'Firebase', 'Firestore', 'DynamoDB', 'Git', 'GitHub', 'Figma',
-    'Visual Studio', 'VS Code', 'Android Studio', 'Xcode', 'Docker', 'Kubernetes', 'AWS', 'Azure', 'GCP',
-    'Vercel', 'Netlify', 'REST APIs', 'GraphQL', 'MVC', 'Unit Testing', 'Software Testing', 'Google AI Studio',
-    'Gemini AI', 'Claude AI', 'Bolt AI', 'Antigravity'
+    // Languages
+    { name: 'JavaScript', keywords: ['javascript', 'js'] },
+    { name: 'TypeScript', keywords: ['typescript', 'ts'] },
+    { name: 'Python', keywords: ['python', 'py'] },
+    { name: 'Java', keywords: ['java'] },
+    { name: 'C++', keywords: ['c\\+\\+'] },
+    { name: 'C#', keywords: ['c#', 'c-sharp'] },
+    { name: 'C', keywords: ['\\bc\\b'] },
+    { name: 'Go', keywords: ['golang', 'go-lang', '\\bgo\\b'] },
+    { name: 'Rust', keywords: ['rust'] },
+    { name: 'PHP', keywords: ['php'] },
+    { name: 'Ruby', keywords: ['ruby'] },
+    { name: 'Swift', keywords: ['swift'] },
+    { name: 'Kotlin', keywords: ['kotlin'] },
+    { name: 'SQL', keywords: ['sql', 'mysql', 'postgresql'] },
+    { name: 'HTML', keywords: ['html', 'html5'] },
+    { name: 'CSS', keywords: ['css', 'css3', 'sass', 'scss'] },
+    
+    // Frameworks & Libraries
+    { name: 'React', keywords: ['react', 'react\\.js', 'reactjs'] },
+    { name: 'Angular', keywords: ['angular', 'angularjs'] },
+    { name: 'Vue', keywords: ['vue', 'vue\\.js', 'vuejs'] },
+    { name: 'Next.js', keywords: ['next\\.js', 'nextjs'] },
+    { name: 'Node.js', keywords: ['node\\.js', 'nodejs', '\\bnode\\b'] },
+    { name: 'Express', keywords: ['express', 'express\\.js', 'expressjs'] },
+    { name: 'NestJS', keywords: ['nestjs'] },
+    { name: 'Spring Boot', keywords: ['spring boot', 'springboot'] },
+    { name: 'Django', keywords: ['django'] },
+    { name: 'Flask', keywords: ['flask'] },
+    { name: 'FastAPI', keywords: ['fastapi'] },
+    { name: 'Laravel', keywords: ['laravel'] },
+    { name: 'Redux', keywords: ['redux', 'redux-toolkit'] },
+    { name: 'jQuery', keywords: ['jquery'] },
+    
+    // UI Styling
+    { name: 'Tailwind CSS', keywords: ['tailwind', 'tailwindcss'] },
+    { name: 'Bootstrap', keywords: ['bootstrap'] },
+    { name: 'Material UI', keywords: ['material ui', 'mui'] },
+    
+    // Mobile Development
+    { name: 'React Native', keywords: ['react native', 'react-native'] },
+    { name: 'Flutter', keywords: ['flutter'] },
+    { name: 'Android', keywords: ['android'] },
+    { name: 'iOS', keywords: ['ios'] },
+    
+    // Databases
+    { name: 'MySQL', keywords: ['mysql'] },
+    { name: 'PostgreSQL', keywords: ['postgresql', 'postgres'] },
+    { name: 'MongoDB', keywords: ['mongodb', 'mongo'] },
+    { name: 'SQLite', keywords: ['sqlite'] },
+    { name: 'Redis', keywords: ['redis'] },
+    { name: 'Firebase', keywords: ['firebase'] },
+    { name: 'Firestore', keywords: ['firestore'] },
+    { name: 'DynamoDB', keywords: ['dynamodb'] },
+    
+    // DevOps & Cloud
+    { name: 'Docker', keywords: ['docker'] },
+    { name: 'Kubernetes', keywords: ['kubernetes', 'k8s'] },
+    { name: 'AWS', keywords: ['aws', 'amazon web services'] },
+    { name: 'Azure', keywords: ['azure'] },
+    { name: 'GCP', keywords: ['gcp', 'google cloud'] },
+    { name: 'CI/CD', keywords: ['ci/cd', 'ci-cd', 'jenkins', 'github actions'] },
+    { name: 'Git', keywords: ['git', 'github', 'gitlab'] },
+    
+    // Tools
+    { name: 'Figma', keywords: ['figma'] },
+    { name: 'VS Code', keywords: ['vs code', 'vscode'] },
+    { name: 'Postman', keywords: ['postman'] },
+    
+    // Concepts / Domains
+    { name: 'REST APIs', keywords: ['rest api', 'rest apis', 'restful'] },
+    { name: 'GraphQL', keywords: ['graphql'] },
+    { name: 'Machine Learning', keywords: ['machine learning', 'deep learning', '\\bml\\b'] },
+    { name: 'Data Structures', keywords: ['data structures', 'dsa', 'algorithms'] },
+    { name: 'System Design', keywords: ['system design'] },
+    { name: 'Microservices', keywords: ['microservices'] }
   ];
 
   const extractedSkills: string[] = [];
   const lowerText = text.toLowerCase();
   for (const skill of ALL_KNOWN_SKILLS) {
-    const escaped = skill.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-    const regex = new RegExp(`\\b${escaped}\\b`, 'i');
-    if (regex.test(lowerText)) {
-      extractedSkills.push(skill);
+    let matched = false;
+    for (const keyword of skill.keywords) {
+      const startsWithWordChar = /^[a-zA-Z0-9]/.test(keyword.replace(/\\/g, ''));
+      const endsWithWordChar = /[a-zA-Z0-9]$/.test(keyword.replace(/\\/g, ''));
+      const leftBoundary = startsWithWordChar ? '\\b' : '';
+      const rightBoundary = endsWithWordChar ? '\\b' : '';
+      const regex = new RegExp(`${leftBoundary}${keyword}${rightBoundary}`, 'i');
+      if (regex.test(lowerText)) {
+        matched = true;
+        break;
+      }
+    }
+    if (matched) {
+      extractedSkills.push(skill.name);
     }
   }
 
@@ -199,6 +282,8 @@ export function parseResumeText(text: string, filename: string): ParsedResume {
     { key: 'M.Tech', name: 'Master of Technology (M.Tech)' }
   ];
 
+  const schoolKeywords = ['university', 'college', 'institute', 'school', 'academy', 'vidyalaya', 'institution', 'education'];
+
   for (const line of lines) {
     for (const eduKey of eduKeywords) {
       const isShort = eduKey.key.length <= 5;
@@ -210,23 +295,60 @@ export function parseResumeText(text: string, filename: string): ParsedResume {
         const year = yearMatch ? yearMatch[0] : '';
 
         let school = '';
-        const parts = line.split(/[-–|@]/);
-        for (const part of parts) {
-          const cleanPart = part.trim();
-          if (cleanPart &&
-            !cleanPart.includes(eduKey.key) &&
-            !cleanPart.toLowerCase().includes('master') &&
-            !cleanPart.toLowerCase().includes('bachelor') &&
-            !cleanPart.match(/\b(20\d{2}|19\d{2})\b/)) {
-            school = cleanPart;
-            break;
+        const lineIndex = lines.indexOf(line);
+        const offsets = [0, -1, -2, 1, 2];
+        for (const offset of offsets) {
+          const idx = lineIndex + offset;
+          if (idx >= 0 && idx < lines.length) {
+            const checkLine = lines[idx].trim();
+            if (schoolKeywords.some(kw => checkLine.toLowerCase().includes(kw)) &&
+                !checkLine.toLowerCase().includes('master of') &&
+                !checkLine.toLowerCase().includes('bachelor of') &&
+                checkLine.replace(/[^a-zA-Z]/g, '').length > 5) {
+              school = checkLine.replace(/[\d]{4}\s*[-–]\s*(\d{4}|present)/gi, '')
+                                .replace(/\b(20\d{2}|19\d{2})\b/g, '')
+                                .replace(/[-–|@()]/g, ' ')
+                                .replace(/\s+/g, ' ')
+                                .trim();
+              if (school) break;
+            }
           }
         }
-        if (school) {
-          const cleaned = school.replace(/[^\x20-\x7E]/g, '').replace(/\s+/g, ' ').trim();
-          const alphaSpace = (cleaned.match(/[a-zA-Z ]/g) || []).length;
-          school = (cleaned.length >= 3 && alphaSpace / cleaned.length >= 0.5) ? cleaned : '';
+
+        // Fallback 1: split by common separators on the matching line
+        if (!school) {
+          const parts = line.split(/[-–|@]/);
+          for (const part of parts) {
+            const cleanPart = part.trim();
+            if (cleanPart &&
+              !cleanPart.includes(eduKey.key) &&
+              !cleanPart.toLowerCase().includes('master') &&
+              !cleanPart.toLowerCase().includes('bachelor') &&
+              !cleanPart.match(/\b(20\d{2}|19\d{2})\b/)) {
+              school = cleanPart;
+              break;
+            }
+          }
         }
+
+        // Fallback 2: Find first line in resume containing school keywords
+        if (!school) {
+          for (const checkLine of lines) {
+            const trimmed = checkLine.trim();
+            if (schoolKeywords.some(kw => trimmed.toLowerCase().includes(kw)) &&
+                !trimmed.toLowerCase().includes('master of') &&
+                !trimmed.toLowerCase().includes('bachelor of') &&
+                trimmed.replace(/[^a-zA-Z]/g, '').length > 8) {
+              school = trimmed.replace(/[\d]{4}\s*[-–]\s*(\d{4}|present)/gi, '')
+                              .replace(/\b(20\d{2}|19\d{2})\b/g, '')
+                              .replace(/[-–|@()]/g, ' ')
+                              .replace(/\s+/g, ' ')
+                              .trim();
+              break;
+            }
+          }
+        }
+
         if (!school) school = 'Private Institution';
 
         if (!educationList.some(e => e.degree === eduKey.name)) {
@@ -242,7 +364,10 @@ export function parseResumeText(text: string, filename: string): ParsedResume {
 
   // 6. Extract Experience
   const experienceList: any[] = [];
-  const expKeywords = ['Intern', 'Developer', 'Engineer', 'Manager', 'Analyst', 'Consultant', 'Architect'];
+  const expKeywords = [
+    'Intern', 'Developer', 'Engineer', 'Manager', 'Analyst', 'Consultant', 'Architect',
+    'Lead', 'Specialist', 'Designer', 'Programmer', 'Administrator', 'Associate', 'Executive'
+  ];
   for (const line of lines) {
     const lineUpper = line.toUpperCase();
     if (expKeywords.some(kw => lineUpper.includes(kw.toUpperCase())) &&
@@ -257,7 +382,7 @@ export function parseResumeText(text: string, filename: string): ParsedResume {
           const alphaSpaceCo = (cleanedCo.match(/[a-zA-Z ]/g) || []).length;
           company = (cleanedCo.length >= 2 && alphaSpaceCo / cleanedCo.length >= 0.5) ? cleanedCo : '';
         }
-        const dateMatch = line.match(/\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s*\d{4}\s*[-–]\s*(?:Present|\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s*\d{4})\b/i);
+        const dateMatch = line.match(/\b(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|January|February|March|April|May|June|July|August|September|October|November|December|\d{1,2})\s*\/?\s*\d{2,4}\s*[-–to\s]+\s*(?:Present|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|January|February|March|April|May|June|July|August|September|October|November|December|\d{1,2}\s*\/?\s*\d{2,4}))\b/i);
         const period = dateMatch ? dateMatch[0] : '1 year';
 
         experienceList.push({
