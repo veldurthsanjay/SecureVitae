@@ -42,17 +42,66 @@ export async function extractTextFromFile(file: File): Promise<string> {
       for (let i = 1; i <= pdf.numPages; i++) {
         const page = await pdf.getPage(i);
         const textContent = await page.getTextContent();
-        let pageText = '';
-        let lastY = -1;
-        for (const item of textContent.items as any[]) {
-          const y = item.transform ? item.transform[5] : -1;
-          if ((lastY !== -1 && Math.abs(y - lastY) > 5) || item.hasEOL) {
-            pageText += '\n' + item.str;
-          } else {
-            pageText += (pageText ? ' ' : '') + item.str;
+        const items = textContent.items as any[];
+        if (!items || items.length === 0) continue;
+
+        // Sort items: top-to-bottom (Y descending), then left-to-right (X ascending)
+        items.sort((a, b) => {
+          const yA = a.transform ? a.transform[5] : 0;
+          const yB = b.transform ? b.transform[5] : 0;
+          if (Math.abs(yA - yB) <= 3) {
+            const xA = a.transform ? a.transform[4] : 0;
+            const xB = b.transform ? b.transform[4] : 0;
+            return xA - xB;
           }
-          lastY = y;
+          return yB - yA;
+        });
+
+        // Detect two-column layout (items clustered left < 240 and right > 320)
+        let leftCount = 0;
+        let rightCount = 0;
+        for (const item of items) {
+          const x = item.transform ? item.transform[4] : 0;
+          if (x < 240) leftCount++;
+          else if (x > 320) rightCount++;
         }
+
+        const isTwoColumn = leftCount > 8 && rightCount > 8;
+        let pageText = '';
+
+        if (isTwoColumn) {
+          const leftItems = items.filter(item => (item.transform ? item.transform[4] : 0) < 280);
+          const rightItems = items.filter(item => (item.transform ? item.transform[4] : 0) >= 280);
+
+          const extractColText = (colItems: any[]) => {
+            let colText = '';
+            let lastY = -1;
+            for (const item of colItems) {
+              const y = item.transform ? item.transform[5] : -1;
+              if (lastY !== -1 && Math.abs(y - lastY) > 5) {
+                colText += '\n' + item.str;
+              } else {
+                colText += (colText ? ' ' : '') + item.str;
+              }
+              lastY = y;
+            }
+            return colText;
+          };
+
+          pageText = extractColText(leftItems) + '\n' + extractColText(rightItems);
+        } else {
+          let lastY = -1;
+          for (const item of items) {
+            const y = item.transform ? item.transform[5] : -1;
+            if ((lastY !== -1 && Math.abs(y - lastY) > 5) || item.hasEOL) {
+              pageText += '\n' + item.str;
+            } else {
+              pageText += (pageText ? ' ' : '') + item.str;
+            }
+            lastY = y;
+          }
+        }
+
         fullText += pageText + '\n';
       }
       
@@ -281,113 +330,123 @@ export function parseResumeText(text: string, filename: string): ParsedResume {
     if (!line) continue;
 
     // Detect section transitions
-    if (/^\s*(?:PROFESSIONAL\s+)?SUMMARY:?\s*$/i.test(line)) {
+    if (/^\s*(?:PROFESSIONAL\s+)?(?:SUMMARY|PROFILE|ABOUT\s*ME|OBJECTIVE):?\s*$/i.test(line)) {
       currentSection = 'summary';
       continue;
     }
-    if (/^\s*(?:TECHNICAL\s+|SOFT\s+|KEY\s+)?SKILLS:?\s*$/i.test(line)) {
+    if (/^\s*(?:TECHNICAL\s+|SOFT\s+|KEY\s+|CORE\s+)?SKILLS?:?\s*$/i.test(line) || /^\s*EXPERTISE:?\s*$/i.test(line)) {
       currentSection = 'skills';
       continue;
     }
-    if (/^\s*(?:PROFESSIONAL\s+|WORK\s+)?EXPERIENCE:?\s*$/i.test(line) || /^\s*WORK\s+HISTORY:?\s*$/i.test(line)) {
+    if (/^\s*(?:PROFESSIONAL\s+|WORK\s+)?EXPERIENCES?:?\s*$/i.test(line) || 
+        /^\s*WORK\s+HISTORY:?\s*$/i.test(line) || 
+        /^\s*EMPLOYMENT:?\s*$/i.test(line)) {
       currentSection = 'experience';
       continue;
     }
-    if (/^\s*(?:ACADEMIC\s+|PERSONAL\s+)?PROJECTS:?\s*$/i.test(line)) {
+    if (/^\s*(?:ACADEMIC\s+|PERSONAL\s+|RELEVANT\s+)?PROJECTS?:?\s*$/i.test(line)) {
       currentSection = 'projects';
       continue;
     }
-    if (/^\s*EDUCATION:?\s*$/i.test(line) || /^\s*ACADEMIC\s+PROFILE:?\s*$/i.test(line)) {
+    if (/^\s*EDUCATION:?\s*$/i.test(line) || 
+        /^\s*ACADEMIC\s+PROFILE:?\s*$/i.test(line) || 
+        /^\s*ACADEMICS?:?\s*$/i.test(line)) {
       currentSection = 'education';
       continue;
     }
-    if (/^\s*(?:CERTIFICATIONS|CERTIFICATES):?\s*$/i.test(line)) {
+    if (/^\s*(?:CERTIFICATIONS|CERTIFICATES|COURSES):?\s*$/i.test(line)) {
       currentSection = 'certifications';
       continue;
     }
 
-    // Process line depending on the active section
-    if (currentSection === 'education') {
-      for (const eduKey of eduKeywords) {
-        const isShort = eduKey.key.length <= 5;
-        const escapedKey = eduKey.key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-        const matchPattern = isShort ? `\\b${escapedKey}\\b` : escapedKey;
-        const regex = new RegExp(matchPattern, 'i');
-        if (regex.test(line)) {
-          const yearMatch = line.match(/\b(20\d{2}|19\d{2})(?:\s*[-–]\s*(20\d{2}|19\d{2}|present))?\b/i);
-          const year = yearMatch ? yearMatch[0] : '';
+    // Process Education (allowed globally for high accuracy)
+    let processedAsEdu = false;
+    for (const eduKey of eduKeywords) {
+      const isShort = eduKey.key.length <= 5;
+      const escapedKey = eduKey.key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+      const matchPattern = isShort ? `\\b${escapedKey}\\b` : escapedKey;
+      const regex = new RegExp(matchPattern, 'i');
+      if (regex.test(line)) {
+        processedAsEdu = true;
+        const yearMatch = line.match(/\b(20\d{2}|19\d{2})(?:\s*[-–]\s*(20\d{2}|19\d{2}|present))?\b/i);
+        const year = yearMatch ? yearMatch[0] : '';
 
-          let school = '';
-          const parts = line.split(/[-–|@]/);
+        let school = '';
+        const parts = line.split(/[-–|@]/);
 
-          // 1. Check matching line itself (split by common delimiters)
-          for (const part of parts) {
-            const cleanPart = part.trim();
-            if (cleanPart && !cleanPart.toLowerCase().includes(eduKey.key.toLowerCase())) {
-              if (schoolKeywords.some(kw => cleanPart.toLowerCase().includes(kw))) {
-                school = cleanPart
-                  .replace(/[\d]{4}\s*[-–]\s*(\d{4}|present)/gi, '')
-                  .replace(/\b(20\d{2}|19\d{2})\b/g, '')
-                  .replace(/[-–|@()]/g, ' ')
-                  .replace(/\s+/g, ' ')
-                  .trim();
-                if (school) break;
-              }
+        // 1. Check matching line itself (split by common delimiters)
+        for (const part of parts) {
+          const cleanPart = part.trim();
+          if (cleanPart && !cleanPart.toLowerCase().includes(eduKey.key.toLowerCase())) {
+            if (schoolKeywords.some(kw => cleanPart.toLowerCase().includes(kw))) {
+              school = cleanPart
+                .replace(/[\d]{4}\s*[-–]\s*(\d{4}|present)/gi, '')
+                .replace(/\b(20\d{2}|19\d{2})\b/g, '')
+                .replace(/[-–|@()]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+              if (school) break;
             }
           }
+        }
 
-          // 2. Check surrounding lines (above or below)
-          if (!school) {
-            const offsets = [-1, 1, -2, 2];
-            for (const offset of offsets) {
-              const idx = i + offset;
-              if (idx >= 0 && idx < lines.length) {
-                const checkLine = lines[idx].trim();
-                // Ensure checkLine is not a section header and is not another degree line
-                if (checkLine.length > 5 &&
-                    !/^\s*(?:SUMMARY|SKILLS|EXPERIENCE|PROJECTS|EDUCATION|CERTIFICATIONS|CERTIFICATES|ACADEMIC|academics|academic|academics):?\s*$/i.test(checkLine) &&
-                    !eduKeywords.some(k => checkLine.toLowerCase().includes(k.key.toLowerCase()))) {
-                  if (schoolKeywords.some(kw => checkLine.toLowerCase().includes(kw))) {
-                    school = checkLine
-                      .replace(/[\d]{4}\s*[-–]\s*(\d{4}|present)/gi, '')
-                      .replace(/\b(20\d{2}|19\d{2})\b/g, '')
-                      .replace(/[-–|@()]/g, ' ')
-                      .replace(/\s+/g, ' ')
-                      .trim();
-                    if (school) break;
-                  }
+        // 2. Check surrounding lines (above or below)
+        if (!school) {
+          const offsets = [-1, 1, -2, 2];
+          for (const offset of offsets) {
+            const idx = i + offset;
+            if (idx >= 0 && idx < lines.length) {
+              const checkLine = lines[idx].trim();
+              // Ensure checkLine is not a section header and is not another degree line
+              if (checkLine.length > 5 &&
+                  !/^\s*(?:SUMMARY|SKILLS|EXPERIENCE|PROJECTS|EDUCATION|CERTIFICATIONS|CERTIFICATES|ACADEMIC|academics|academic|academics|profile|objective):?\s*$/i.test(checkLine) &&
+                  !eduKeywords.some(k => checkLine.toLowerCase().includes(k.key.toLowerCase()))) {
+                if (schoolKeywords.some(kw => checkLine.toLowerCase().includes(kw))) {
+                  school = checkLine
+                    .replace(/[\d]{4}\s*[-–]\s*(\d{4}|present)/gi, '')
+                    .replace(/\b(20\d{2}|19\d{2})\b/g, '')
+                    .replace(/[-–|@()]/g, ' ')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+                  if (school) break;
                 }
               }
             }
           }
+        }
 
-          // 3. Fallback 1: split parts without school keyword check
-          if (!school) {
-            for (const part of parts) {
-              const cleanPart = part.trim();
-              if (cleanPart &&
-                !cleanPart.includes(eduKey.key) &&
-                !cleanPart.toLowerCase().includes('master') &&
-                !cleanPart.toLowerCase().includes('bachelor') &&
-                !cleanPart.match(/\b(20\d{2}|19\d{2})\b/)) {
-                school = cleanPart;
-                break;
-              }
+        // 3. Fallback 1: split parts without school keyword check
+        if (!school) {
+          for (const part of parts) {
+            const cleanPart = part.trim();
+            if (cleanPart &&
+              !cleanPart.includes(eduKey.key) &&
+              !cleanPart.toLowerCase().includes('master') &&
+              !cleanPart.toLowerCase().includes('bachelor') &&
+              !cleanPart.match(/\b(20\d{2}|19\d{2})\b/)) {
+              school = cleanPart;
+              break;
             }
           }
-
-          if (!school) school = 'Private Institution';
-
-          if (!educationList.some(e => e.degree === eduKey.name)) {
-            educationList.push({
-              degree: eduKey.name,
-              school: school,
-              year: year || '2024'
-            });
-          }
         }
+
+        if (!school) school = 'Private Institution';
+
+        if (!educationList.some(e => e.degree === eduKey.name)) {
+          educationList.push({
+            degree: eduKey.name,
+            school: school,
+            year: year || '2024'
+          });
+        }
+        break; // Match only one education keyword per line
       }
-    } else if (currentSection === 'experience') {
+    }
+
+    if (processedAsEdu) continue;
+
+    // Process Experience (allowed except in summary, skills, and certifications sections)
+    if (currentSection !== 'summary' && currentSection !== 'skills' && currentSection !== 'certifications') {
       const lineUpper = line.toUpperCase();
       if (expKeywords.some(kw => lineUpper.includes(kw.toUpperCase())) &&
         !lineUpper.includes('PROJECT:') &&
