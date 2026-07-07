@@ -278,7 +278,8 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
           const jsonEnd = aiText.lastIndexOf('}');
           
           if (jsonStart === -1 || jsonEnd === -1) {
-            throw new Error("Could not find JSON object markers '{' and '}' in AI response.");
+            console.error("RAW AI TEXT THAT FAILED PARSING:", aiText);
+            throw new Error(`Could not find JSON object markers '{' and '}' in AI response. Raw output starts with: ${aiText.slice(0, 100)}`);
           }
           
           const rawJson = aiText.substring(jsonStart, jsonEnd + 1);

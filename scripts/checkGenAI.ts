@@ -20,7 +20,21 @@ async function run() {
     console.log("Generating with openrouter/free...");
     const response = await openai.chat.completions.create({
       model: "openrouter/free",
-      messages: [{ role: "user", content: "Return ONLY a raw JSON object with a single key 'status' and value 'OK'. Do not wrap in markdown." }]
+      messages: [{ role: "user", content: `You are an expert resume parsing AI. Extract details from this resume text:
+"Sanjay Selvaraj. MCA in 2024 from College of Engineering Guindy. Developer at Google."
+
+Return ONLY a raw JSON object matching:
+{
+  "name": "Sanjay Selvaraj",
+  "phone": "",
+  "email": "",
+  "linkedin": "",
+  "portfolio": "",
+  "location": "",
+  "skills": [],
+  "education": [{"degree": "MCA", "school": "College of Engineering Guindy", "year": "2024"}],
+  "experience": [{"title": "Developer", "company": "Google", "period": ""}]
+}` }]
     });
 
     const text = response.choices[0].message.content || "";
