@@ -106,13 +106,13 @@ Perform the following audits:
 
 Return ONLY a raw JSON object with keys:
 - riskScore (number: 0 to 100)
-- assessmentSummary (string: 2-3 sentences explaining the assessment)
-- logoAnalysis (string: Describe exactly what you see in the first image, e.g. "A green smiley face emoji" or "No image received")
-- faviconAnalysis (string: Describe exactly what you see in the second image, e.g. "Health & Glow corporate icon" or "No image received")
+- assessmentSummary (string: Keep it extremely concise, max 10 words summary of findings)
+- logoAnalysis (string: 2-4 words describing what you see, e.g. "Red circular emblem" or "No image received")
+- faviconAnalysis (string: 2-4 words describing what you see, e.g. "Brand monogram icon" or "No image received")
 - flags (array of objects. Each object has keys:
     - type (string: "success" | "warning" | "danger")
-    - title (string)
-    - description (string)
+    - title (string: 2-3 words)
+    - description (string: Keep it extremely concise, max 6 words summary)
 )
 Do not include markdown or code blocks.`;
 
@@ -160,11 +160,11 @@ Perform the following audits:
 
 Return ONLY a raw JSON object with keys:
 - riskScore (number: 0 to 100)
-- assessmentSummary (string: 2-3 sentences explaining the assessment)
+- assessmentSummary (string: Keep it extremely concise, max 10 words summary of findings)
 - flags (array of objects. Each object has keys:
     - type (string: "success" | "warning" | "danger")
-    - title (string)
-    - description (string)
+    - title (string: 2-3 words)
+    - description (string: Keep it extremely concise, max 6 words summary)
 )
 Do not include markdown or code blocks.`;
 
