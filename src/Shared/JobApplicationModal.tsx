@@ -270,7 +270,7 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
   "portfolio": "GitHub profile link or portfolio website",
   "location": "City and state of residence",
   "skills": ["List every single technical skill, language, framework, database, and tool mentioned in the text. Be extremely comprehensive."],
-  "education": [{"degree": "Degree/Academic title", "school": "School/Institution", "year": "Graduation year"}],
+  "education": [{"degree": "Degree/Academic title (without GPA or CGPA)", "school": "College/University (without GPA or CGPA)", "year": "Single graduation year, e.g. 2024 (take ending year of range)"}],
   "experience": [{"title": "Job title/Role", "company": "Company name", "period": "Duration"}]
 }`
               }

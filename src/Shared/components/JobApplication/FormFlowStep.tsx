@@ -512,12 +512,12 @@ export function FormFlowStep({
                       }} placeholder="Degree" />
                     </div>
                     <div>
-                      <label className="block text-[9px] font-bold uppercase text-slate-500 mb-1">School</label>
+                      <label className="block text-[9px] font-bold uppercase text-slate-500 mb-1">College / University</label>
                       <input className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-lg text-xs outline-none" value={edu.school || ''} onChange={e => {
                         const list = [...engine.educationList];
                         list[idx].school = e.target.value;
                         engine.setEducationList(list);
-                      }} placeholder="Institution" />
+                      }} placeholder="College or University Name" />
                     </div>
                     <div>
                       <label className="block text-[9px] font-bold uppercase text-slate-500 mb-1">Graduation Year</label>

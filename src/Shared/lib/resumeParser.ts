@@ -163,6 +163,16 @@ export interface ParsedResume {
 export function parseResumeText(text: string, filename: string): ParsedResume {
   const lines = text.split(/[\n\r]+/);
 
+  const stripGpaAndCgpa = (str: string): string => {
+    return str
+      .replace(/\b(?:cgpa|gpa|marks|percentage|score|grade|percent|class|division)\b.*/gi, '')
+      .replace(/\b[\d.]+\s*(?:\/|out of)\s*[\d.]+/gi, '')
+      .replace(/\b\d+(?:\.\d+)?%/g, '')
+      .replace(/[-–|@()]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  };
+
   // 1. Extract Email
   const emailRegex = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/;
   const emailMatch = text.match(emailRegex);
@@ -369,7 +379,14 @@ export function parseResumeText(text: string, filename: string): ParsedResume {
       if (regex.test(line)) {
         processedAsEdu = true;
         const yearMatch = line.match(/\b(20\d{2}|19\d{2})(?:\s*[-–]\s*(20\d{2}|19\d{2}|present))?\b/i);
-        const year = yearMatch ? yearMatch[0] : '';
+        let graduationYear = '';
+        if (yearMatch) {
+          const years = yearMatch[0].match(/\b(20\d{2}|19\d{2})\b/g);
+          if (years && years.length > 0) {
+            graduationYear = years[years.length - 1]; // Take ending year of range
+          }
+        }
+        if (!graduationYear) graduationYear = '2024';
 
         let school = '';
         const parts = line.split(/[-–|@]/);
@@ -379,12 +396,11 @@ export function parseResumeText(text: string, filename: string): ParsedResume {
           const cleanPart = part.trim();
           if (cleanPart && !cleanPart.toLowerCase().includes(eduKey.key.toLowerCase())) {
             if (schoolKeywords.some(kw => cleanPart.toLowerCase().includes(kw))) {
-              school = cleanPart
-                .replace(/[\d]{4}\s*[-–]\s*(\d{4}|present)/gi, '')
-                .replace(/\b(20\d{2}|19\d{2})\b/g, '')
-                .replace(/[-–|@()]/g, ' ')
-                .replace(/\s+/g, ' ')
-                .trim();
+              school = stripGpaAndCgpa(
+                cleanPart
+                  .replace(/[\d]{4}\s*[-–]\s*(\d{4}|present)/gi, '')
+                  .replace(/\b(20\d{2}|19\d{2})\b/g, '')
+              );
               if (school) break;
             }
           }
@@ -397,17 +413,15 @@ export function parseResumeText(text: string, filename: string): ParsedResume {
             const idx = i + offset;
             if (idx >= 0 && idx < lines.length) {
               const checkLine = lines[idx].trim();
-              // Ensure checkLine is not a section header and is not another degree line
               if (checkLine.length > 5 &&
                   !/^\s*(?:SUMMARY|SKILLS|EXPERIENCE|PROJECTS|EDUCATION|CERTIFICATIONS|CERTIFICATES|ACADEMIC|academics|academic|academics|profile|objective):?\s*$/i.test(checkLine) &&
                   !eduKeywords.some(k => checkLine.toLowerCase().includes(k.key.toLowerCase()))) {
                 if (schoolKeywords.some(kw => checkLine.toLowerCase().includes(kw))) {
-                  school = checkLine
-                    .replace(/[\d]{4}\s*[-–]\s*(\d{4}|present)/gi, '')
-                    .replace(/\b(20\d{2}|19\d{2})\b/g, '')
-                    .replace(/[-–|@()]/g, ' ')
-                    .replace(/\s+/g, ' ')
-                    .trim();
+                  school = stripGpaAndCgpa(
+                    checkLine
+                      .replace(/[\d]{4}\s*[-–]\s*(\d{4}|present)/gi, '')
+                      .replace(/\b(20\d{2}|19\d{2})\b/g, '')
+                  );
                   if (school) break;
                 }
               }
@@ -424,7 +438,7 @@ export function parseResumeText(text: string, filename: string): ParsedResume {
               !cleanPart.toLowerCase().includes('master') &&
               !cleanPart.toLowerCase().includes('bachelor') &&
               !cleanPart.match(/\b(20\d{2}|19\d{2})\b/)) {
-              school = cleanPart;
+              school = stripGpaAndCgpa(cleanPart);
               break;
             }
           }
@@ -436,7 +450,7 @@ export function parseResumeText(text: string, filename: string): ParsedResume {
           educationList.push({
             degree: eduKey.name,
             school: school,
-            year: year || '2024'
+            year: graduationYear
           });
         }
         break; // Match only one education keyword per line

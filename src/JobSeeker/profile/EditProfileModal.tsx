@@ -601,7 +601,7 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
                       className="w-full bg-transparent border-b border-slate-200 dark:border-slate-700 py-1 outline-none dark:text-white text-sm disabled:cursor-not-allowed"
                     />
                     <input
-                      placeholder="School"
+                      placeholder="College / University"
                       disabled={isExistingAndVerified}
                       value={edu.school}
                       onChange={(e) => {
