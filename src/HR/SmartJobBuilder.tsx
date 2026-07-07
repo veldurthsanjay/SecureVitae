@@ -55,6 +55,9 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(1);
   const [showCopilot, setShowCopilot] = useState(false);
+  const [showTour, setShowTour] = useState(true);
+  const [hasOpenedCopilot, setHasOpenedCopilot] = useState(false);
+  const [copilotTab, setCopilotTab] = useState<'copilot' | 'templates'>('copilot');
   const [isGenerating, setIsGenerating] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
@@ -581,11 +584,13 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
                   <AICopilotSidebar
                     currentStep={currentStep}
                     formData={formData}
+                    activeTabProp={copilotTab}
                     onApplyTemplate={(tpl) => {
                       setFormData(prev => ({
                         ...prev,
                         ...tpl
                       }));
+                      showToast('SecureAI applied role template successfully!', 'success');
                     }}
                     onQuickCommand={(field, val) => {
                       setFormData(prev => ({
@@ -608,14 +613,22 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
         <motion.button
           whileHover={{ scale: 1.05, y: -2 }}
           whileTap={{ scale: 0.95 }}
-          onClick={() => setShowCopilot(prev => !prev)}
+          onClick={() => {
+            setShowCopilot(prev => !prev);
+            setHasOpenedCopilot(true);
+          }}
           className="relative p-[2px] overflow-hidden rounded-full flex items-center justify-center shadow-2xl transition-all duration-300 group"
         >
+          {/* Glowing pulse ring if they haven't opened it yet */}
+          {!hasOpenedCopilot && (
+            <span className="absolute inset-[-4px] rounded-full bg-emerald-400/50 animate-ping opacity-75 z-0" />
+          )}
+
           {/* Rotating Conic Gradient Background */}
           <motion.div
             animate={{ rotate: 360 }}
             transition={{ repeat: Infinity, duration: 4, ease: "linear" }}
-            className="absolute inset-[-150%] bg-[conic-gradient(from_0deg,#10b981,#34d399,#2dd4bf,#84cc16,#10b981)] rounded-full filter blur-[1px]"
+            className="absolute inset-[-150%] bg-[conic-gradient(from_0deg,#10b981,#34d399,#2dd4bf,#84cc16,#10b981)] rounded-full filter blur-[1px] z-0"
           />
 
           {/* Button Content */}
@@ -700,7 +713,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
                       onClose();
                       navigate('/hr/waiting');
                     }}
-                    className="w-full py-3.5 rounded-xl font-black uppercase tracking-widest bg-amber-600 hover:bg-amber-700 text-white shadow-xl shadow-amber-500/20 transition-all flex items-center justify-center gap-2"
+                    className="w-full py-3.5 rounded-xl font-black uppercase tracking-widest bg-amber-600 hover:bg-amber-755 text-white shadow-xl shadow-amber-500/20 transition-all flex items-center justify-center gap-2"
                   >
                     Check Status
                     <ChevronRight size={18} />
@@ -730,6 +743,59 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
                   </Button>
                 </>
               )}
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* SecureAI Onboarding Tour Modal */}
+      <AnimatePresence>
+        {showTour && (
+          <div className="fixed inset-0 bg-slate-950/65 backdrop-blur-md z-[150] flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-6 md:p-8 rounded-3xl max-w-md w-full shadow-2xl relative text-center space-y-5 overflow-hidden backdrop-saturate-150"
+            >
+              {/* Decorative light glows */}
+              <div className="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-48 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+              
+              <div className="w-16 h-16 bg-emerald-50 dark:bg-emerald-950/40 rounded-2xl flex items-center justify-center mx-auto text-emerald-500 shadow-inner relative">
+                <Sparkles size={32} className="animate-pulse" />
+                <span className="absolute -top-1 -right-1 flex h-3 w-3">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                </span>
+              </div>
+              
+              <div className="space-y-2">
+                <h3 className="text-xl font-black uppercase tracking-wider bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent">Instantly Post with SecureAI</h3>
+                <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400 leading-relaxed font-medium">
+                  Don't start from scratch! Click below to open **SecureAI**, select an industry role template (like Full Stack Developer or HR Manager), and watch all details fill instantly!
+                </p>
+              </div>
+
+              <div className="flex gap-3 justify-center pt-2">
+                <Button
+                  variant="outline"
+                  className="flex-1 py-3 px-4 text-xs font-bold rounded-xl dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                  onClick={() => setShowTour(false)}
+                >
+                  Post Manually
+                </Button>
+                <Button
+                  className="flex-1 py-3 px-4 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-500/20"
+                  onClick={() => {
+                    setShowTour(false);
+                    setShowCopilot(true);
+                    setCopilotTab('templates');
+                    setHasOpenedCopilot(true);
+                  }}
+                >
+                  Use Smart Templates 🚀
+                </Button>
+              </div>
             </motion.div>
           </div>
         )}
