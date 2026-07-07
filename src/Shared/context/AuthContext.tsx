@@ -333,8 +333,6 @@ export interface User {
   blocked?: boolean;
   hasSeenVerificationCelebration?: boolean;
   welcomeEmailSent?: boolean;
-  hasAiReport?: boolean;
-  aiRiskScore?: number;
   aiVerificationReport?: {
     riskScore: number;
     assessmentSummary: string;
@@ -911,9 +909,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             companyDetails: details,
             verificationStatus: 'pending'
           }),
-          aiVerificationReport: null, // Explicitly clear any existing AI report from previous submission
-          hasAiReport: false,
-          aiRiskScore: null
+          aiVerificationReport: null // Explicitly clear any existing AI report from previous submission
         };
         if (fullName) {
           updateData.name = fullName;
@@ -938,9 +934,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             seekerVerificationDetails: details,
             verificationStatus: 'pending'
           }),
-          aiVerificationReport: null, // Explicitly clear any existing AI report from previous submission
-          hasAiReport: false,
-          aiRiskScore: null
+          aiVerificationReport: null // Explicitly clear any existing AI report from previous submission
         });
 
         // Trigger automated email alert to admin asynchronously
@@ -955,14 +949,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const saveAiVerificationReport = async (userId: string, report: NonNullable<User['aiVerificationReport']>) => {
     try {
-      // 1. Save full report in a separate root-level collection to keep user documents small and lightweight
-      await setDoc(doc(db, 'aiReports', userId), report);
-      
-      // 2. Update user document with only small metadata tags and clear any legacy full report from the user document
       await updateDoc(doc(db, 'users', userId), {
-        aiVerificationReport: null,
-        hasAiReport: true,
-        aiRiskScore: report.riskScore
+        aiVerificationReport: report
       });
     } catch (error) {
       console.error('Error saving AI verification report:', error);
