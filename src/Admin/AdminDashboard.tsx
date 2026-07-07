@@ -92,7 +92,7 @@ export default function AdminDashboard() {
             </div>
             <div>
               <h1 className="text-lg md:text-xl lg:text-2xl font-bold tracking-tight transition-all duration-300">SecureVitae Admin HQ</h1>
-              <p className="hidden xs:block text-[10px] text-slate-400 font-bold uppercase tracking-widest transition-all duration-300">Enterprise Control</p>
+              <p className="hidden xs:block text-[10px] text-slate-400 font-bold uppercase tracking-widest transition-all duration-300">Employer Control</p>
             </div>
           </div>
           

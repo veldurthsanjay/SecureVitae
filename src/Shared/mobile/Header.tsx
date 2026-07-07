@@ -41,7 +41,7 @@ export function Header({ onAdd, onOpenMessages, onOpenNotifications, activeTab, 
           </span>
           <span className="text-[9px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-[0.2em] mt-1 flex items-center gap-1">
             <span className="w-1 h-1 rounded-full bg-emerald-500" />
-            {user?.role === 'hr' ? 'Enterprise' : 'Job Seeker'}
+            {user?.role === 'hr' ? 'Employer' : 'Job Seeker'}
           </span>
         </div>
       </motion.div>
