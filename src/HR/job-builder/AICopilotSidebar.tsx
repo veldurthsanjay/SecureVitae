@@ -12,7 +12,6 @@ interface AICopilotSidebarProps {
   onQuickCommand: (field: keyof JobFormData, value: any) => void;
   isGenerating: boolean;
   onStartAIGenerate: () => void;
-  activeTabProp?: 'copilot' | 'templates';
 }
 
 export function AICopilotSidebar({
@@ -22,16 +21,9 @@ export function AICopilotSidebar({
   onQuickCommand,
   isGenerating,
   onStartAIGenerate,
-  activeTabProp,
 }: AICopilotSidebarProps) {
   const [activeTab, setActiveTab] = useState<'copilot' | 'templates'>('copilot');
   const [copiedTemplate, setCopiedTemplate] = useState<string | null>(null);
-
-  React.useEffect(() => {
-    if (activeTabProp) {
-      setActiveTab(activeTabProp);
-    }
-  }, [activeTabProp]);
 
   const handleTemplateClick = (key: string, data: any) => {
     onApplyTemplate(data);
