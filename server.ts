@@ -86,6 +86,14 @@ async function startServer() {
     message: { error: 'Email rate limit exceeded. Please try again in an hour.' },
   });
 
+  const resumeLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,   // 15 minutes
+    max: 15,                     // Max 15 resume parses per 15 min per IP
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Too many resume uploads. Please wait 15 minutes before trying again.' },
+  });
+
   // -----------------------------------------------------------------------
   // SECURITY LAYER 3: Server-Side OTP State
   // OTP is NEVER sent to the client. Only a bcrypt hash is stored server-side.
@@ -184,6 +192,135 @@ async function startServer() {
   // API routes
   app.get("/api/health", (req, res) => {
     res.json({ status: "ok" });
+  });
+
+  /**
+   * POST /api/parse-resume
+   * Secure, server-side proxy endpoint for parsing resume texts.
+   * Leverages direct Google Gemini API (Free tier) with OpenRouter backup.
+   */
+  app.post("/api/parse-resume", resumeLimiter, async (req, res) => {
+    try {
+      const { text } = req.body;
+      if (!text) {
+        return res.status(400).json({ error: "Missing resume text payload" });
+      }
+
+      const geminiKey = process.env.VITE_GEMINI_API_KEY || process.env.GEMINI_API_KEY;
+      const openrouterKey = process.env.VITE_OPENROUTER_API_KEY || process.env.OPENROUTER_API_KEY;
+
+      let aiText = "";
+
+      // 1. Try Direct Google Gemini API first (Free & High Quota)
+      if (geminiKey && geminiKey !== 'undefined') {
+        try {
+          console.log("[Backend Resume Parser] Attempting direct Google Gemini 2.5 Flash API...");
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`;
+          const response = await fetch(endpoint, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              contents: [{
+                parts: [{
+                  text: `You are an expert resume parsing AI. Analyze the following candidate's resume text and extract all details with extreme precision. Do not omit any technical skills, experiences, or degrees:
+
+Resume Text:
+${text}
+
+Return ONLY a raw JSON object matching the exact structure below (do not wrap in markdown block, do not include any other text):
+{
+  "name": "Full name of candidate",
+  "phone": "Phone number",
+  "email": "Email address",
+  "linkedin": "LinkedIn profile link",
+  "portfolio": "GitHub profile link or portfolio website",
+  "location": "City and state of residence",
+  "skills": ["List every single technical skill, language, framework, database, and tool mentioned in the text. Be extremely comprehensive."],
+  "education": [{"degree": "Degree/Academic title (without GPA or CGPA)", "school": "College/University (without GPA or CGPA)", "year": "Single graduation year, e.g. 2024 (take ending year of range)"}],
+  "experience": [{"title": "Job title/Role", "company": "Company name", "period": "Duration"}]
+}`
+                }]
+              }],
+              generationConfig: {
+                responseMimeType: "application/json"
+              }
+            })
+          });
+
+          if (response.ok) {
+            const data = await response.json() as any;
+            aiText = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+            console.log("[Backend Resume Parser] Direct Google Gemini API success.");
+          } else {
+            const errData = await response.json().catch(() => ({}));
+            console.warn(`[Backend Resume Parser] Direct Google Gemini API failed with status ${response.status}:`, errData);
+          }
+        } catch (geminiErr) {
+          console.warn("[Backend Resume Parser] Direct Google Gemini API failed with network error:", geminiErr);
+        }
+      }
+
+      // 2. Try OpenRouter Llama 3.3 70B Free Fallback if Gemini failed or was skipped
+      if (!aiText && openrouterKey && openrouterKey !== 'undefined') {
+        try {
+          console.log("[Backend Resume Parser] Attempting fallback via OpenRouter Llama 3.3 70B...");
+          const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${openrouterKey}`,
+              "HTTP-Referer": "https://securevitae.in",
+              "X-Title": "SecureVitae Resume Parser"
+            },
+            body: JSON.stringify({
+              model: "meta-llama/llama-3.3-70b-instruct:free",
+              messages: [{
+                role: "user",
+                content: `You are an expert resume parsing AI. Analyze the following candidate's resume text and extract all details with extreme precision. Do not omit any technical skills, experiences, or degrees:
+
+Resume Text:
+${text}
+
+Return ONLY a raw JSON object matching the exact structure below (do not wrap in markdown block, do not include any other text):
+{
+  "name": "Full name of candidate",
+  "phone": "Phone number",
+  "email": "Email address",
+  "linkedin": "LinkedIn profile link",
+  "portfolio": "GitHub profile link or portfolio website",
+  "location": "City and state of residence",
+  "skills": ["List every single technical skill, language, framework, database, and tool mentioned in the text. Be extremely comprehensive."],
+  "education": [{"degree": "Degree/Academic title (without GPA or CGPA)", "school": "College/University (without GPA or CGPA)", "year": "Single graduation year, e.g. 2024 (take ending year of range)"}],
+  "experience": [{"title": "Job title/Role", "company": "Company name", "period": "Duration"}]
+}`
+              }]
+            })
+          });
+
+          if (response.ok) {
+            const data = await response.json() as any;
+            aiText = data.choices?.[0]?.message?.content || "";
+            console.log("[Backend Resume Parser] OpenRouter Llama 3.3 success.");
+          } else {
+            const errData = await response.json().catch(() => ({}));
+            console.warn(`[Backend Resume Parser] OpenRouter fallback failed with status ${response.status}:`, errData);
+          }
+        } catch (orErr) {
+          console.warn("[Backend Resume Parser] OpenRouter fallback failed:", orErr);
+        }
+      }
+
+      if (!aiText) {
+        return res.status(500).json({ error: "All AI parser models failed to parse resume" });
+      }
+
+      return res.json({ result: aiText });
+    } catch (e: any) {
+      console.error("[Backend Resume Parser] Route error:", e);
+      return res.status(500).json({ error: e.message });
+    }
   });
 
   // -----------------------------------------------------------------------

@@ -236,102 +236,30 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
 
       let aiText = "";
 
-      // 1. Try Direct Google Gemini API first (Free & High Quota)
-      if (geminiKey && geminiKey !== 'undefined') {
-        try {
-          console.log("[Resume Parser] Attempting direct Google Gemini 2.5 Flash API...");
-          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`;
-          const res = await fetch(endpoint, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              contents: [{
-                parts: [{
-                  text: `You are an expert resume parsing AI. Analyze the following candidate's resume text and extract all details with extreme precision. Do not omit any technical skills, experiences, or degrees:
+      try {
+        console.log("[Resume Parser] Sending text to backend parsing proxy...");
+        const apiBase = (import.meta as any).env?.DEV
+          ? "http://localhost:3000"
+          : "https://securevitae.onrender.com";
 
-Resume Text:
-${extractedText}
+        const res = await fetch(`${apiBase}/api/parse-resume`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ text: extractedText })
+        });
 
-Return ONLY a raw JSON object matching the exact structure below (do not wrap in markdown block, do not include any other text):
-{
-  "name": "Full name of candidate",
-  "phone": "Phone number",
-  "email": "Email address",
-  "linkedin": "LinkedIn profile link",
-  "portfolio": "GitHub profile link or portfolio website",
-  "location": "City and state of residence",
-  "skills": ["List every single technical skill, language, framework, database, and tool mentioned in the text. Be extremely comprehensive."],
-  "education": [{"degree": "Degree/Academic title (without GPA or CGPA)", "school": "College/University (without GPA or CGPA)", "year": "Single graduation year, e.g. 2024 (take ending year of range)"}],
-  "experience": [{"title": "Job title/Role", "company": "Company name", "period": "Duration"}]
-}`
-                }]
-              }],
-              generationConfig: {
-                responseMimeType: "application/json"
-              }
-            })
-          });
-
-          if (res.ok) {
-            const data = await res.json();
-            aiText = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
-            console.log("[Resume Parser] Direct Google Gemini API success.");
-          } else {
-            const errData = await res.json().catch(() => ({}));
-            console.warn(`[Resume Parser] Direct Google Gemini API failed with status ${res.status}:`, errData);
-          }
-        } catch (geminiErr) {
-          console.warn("[Resume Parser] Direct Google Gemini API failed with network error:", geminiErr);
+        if (res.ok) {
+          const data = await res.json();
+          aiText = data.result || "";
+          console.log("[Resume Parser] Backend parsing success.");
+        } else {
+          const errData = await res.json().catch(() => ({}));
+          console.warn(`[Resume Parser] Backend parsing returned error ${res.status}:`, errData);
         }
-      }
-
-      // 2. Try OpenRouter Llama 3.3 70B Free Fallback if Gemini failed or was skipped
-      if (!aiText && viteKey && viteKey !== 'undefined') {
-        try {
-          console.log("[Resume Parser] Attempting fallback via OpenRouter Llama 3.3 70B...");
-          const OpenAI = (await import("openai")).default;
-          const openai = new OpenAI({
-            baseURL: "https://openrouter.ai/api/v1",
-            apiKey: viteKey,
-            dangerouslyAllowBrowser: true,
-            defaultHeaders: {
-              "HTTP-Referer": window.location.origin || "https://securevitae.in",
-              "X-Title": "SecureVitae Resume Parser",
-            }
-          });
-
-          const response = await openai.chat.completions.create({
-            model: "meta-llama/llama-3.3-70b-instruct:free",
-            messages: [{
-              role: "user",
-              content: `You are an expert resume parsing AI. Analyze the following candidate's resume text and extract all details with extreme precision. Do not omit any technical skills, experiences, or degrees:
-
-Resume Text:
-${extractedText}
-
-Return ONLY a raw JSON object matching the exact structure below (do not wrap in markdown block, do not include any other text):
-{
-  "name": "Full name of candidate",
-  "phone": "Phone number",
-  "email": "Email address",
-  "linkedin": "LinkedIn profile link",
-  "portfolio": "GitHub profile link or portfolio website",
-  "location": "City and state of residence",
-  "skills": ["List every single technical skill, language, framework, database, and tool mentioned in the text. Be extremely comprehensive."],
-  "education": [{"degree": "Degree/Academic title (without GPA or CGPA)", "school": "College/University (without GPA or CGPA)", "year": "Single graduation year, e.g. 2024 (take ending year of range)"}],
-  "experience": [{"title": "Job title/Role", "company": "Company name", "period": "Duration"}]
-}`
-            }] as any,
-            max_tokens: 2000
-          });
-
-          aiText = response.choices?.[0]?.message?.content || '';
-          console.log("[Resume Parser] OpenRouter Llama 3.3 success.");
-        } catch (orErr) {
-          console.warn("[Resume Parser] OpenRouter fallback failed:", orErr);
-        }
+      } catch (backendErr) {
+        console.warn("[Resume Parser] Backend parsing connection failed:", backendErr);
       }
 
       // 3. Process AI Output or fallback to Local Heuristics

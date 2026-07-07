@@ -3,6 +3,9 @@ import express from "express";
 import { WebSocketServer, WebSocket } from "ws";
 import { createServer } from "http";
 import dotenv from "dotenv";
+import fs from "fs";
+import path from "path";
+import dns from "dns";
 import * as bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import rateLimit from "express-rate-limit";
@@ -11,6 +14,20 @@ dotenv.config({ path: ".env.local" });
 async function startServer() {
   const app = express();
   app.use(express.json());
+  let disposableDomains = /* @__PURE__ */ new Set();
+  try {
+    const domainsPath = path.join(process.cwd(), "src", "Shared", "lib", "disposableDomains.json");
+    if (fs.existsSync(domainsPath)) {
+      const rawData = fs.readFileSync(domainsPath, "utf8");
+      const domainsArray = JSON.parse(rawData);
+      disposableDomains = new Set(domainsArray.map((d) => d.toLowerCase()));
+      console.log(`[DisposableCheck] Loaded ${disposableDomains.size} domains from local database.`);
+    } else {
+      console.warn(`[DisposableCheck] Database file not found at ${domainsPath}`);
+    }
+  } catch (err) {
+    console.error("[DisposableCheck] Failed to load local domains database:", err);
+  }
   const ALLOWED_ORIGINS = [
     "http://localhost:5173",
     "http://localhost:3000",
@@ -58,6 +75,15 @@ async function startServer() {
     standardHeaders: true,
     legacyHeaders: false,
     message: { error: "Email rate limit exceeded. Please try again in an hour." }
+  });
+  const resumeLimiter = rateLimit({
+    windowMs: 15 * 60 * 1e3,
+    // 15 minutes
+    max: 15,
+    // Max 15 resume parses per 15 min per IP
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: "Too many resume uploads. Please wait 15 minutes before trying again." }
   });
   const JWT_SECRET = process.env.ADMIN_JWT_SECRET || crypto.randomBytes(64).toString("hex");
   const OTP_EXPIRY_MS = 5 * 60 * 1e3;
@@ -125,6 +151,119 @@ async function startServer() {
   }
   app.get("/api/health", (req, res) => {
     res.json({ status: "ok" });
+  });
+  app.post("/api/parse-resume", resumeLimiter, async (req, res) => {
+    try {
+      const { text } = req.body;
+      if (!text) {
+        return res.status(400).json({ error: "Missing resume text payload" });
+      }
+      const geminiKey = process.env.VITE_GEMINI_API_KEY || process.env.GEMINI_API_KEY;
+      const openrouterKey = process.env.VITE_OPENROUTER_API_KEY || process.env.OPENROUTER_API_KEY;
+      let aiText = "";
+      if (geminiKey && geminiKey !== "undefined") {
+        try {
+          console.log("[Backend Resume Parser] Attempting direct Google Gemini 2.5 Flash API...");
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`;
+          const response = await fetch(endpoint, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              contents: [{
+                parts: [{
+                  text: `You are an expert resume parsing AI. Analyze the following candidate's resume text and extract all details with extreme precision. Do not omit any technical skills, experiences, or degrees:
+
+Resume Text:
+${text}
+
+Return ONLY a raw JSON object matching the exact structure below (do not wrap in markdown block, do not include any other text):
+{
+  "name": "Full name of candidate",
+  "phone": "Phone number",
+  "email": "Email address",
+  "linkedin": "LinkedIn profile link",
+  "portfolio": "GitHub profile link or portfolio website",
+  "location": "City and state of residence",
+  "skills": ["List every single technical skill, language, framework, database, and tool mentioned in the text. Be extremely comprehensive."],
+  "education": [{"degree": "Degree/Academic title (without GPA or CGPA)", "school": "College/University (without GPA or CGPA)", "year": "Single graduation year, e.g. 2024 (take ending year of range)"}],
+  "experience": [{"title": "Job title/Role", "company": "Company name", "period": "Duration"}]
+}`
+                }]
+              }],
+              generationConfig: {
+                responseMimeType: "application/json"
+              }
+            })
+          });
+          if (response.ok) {
+            const data = await response.json();
+            aiText = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+            console.log("[Backend Resume Parser] Direct Google Gemini API success.");
+          } else {
+            const errData = await response.json().catch(() => ({}));
+            console.warn(`[Backend Resume Parser] Direct Google Gemini API failed with status ${response.status}:`, errData);
+          }
+        } catch (geminiErr) {
+          console.warn("[Backend Resume Parser] Direct Google Gemini API failed with network error:", geminiErr);
+        }
+      }
+      if (!aiText && openrouterKey && openrouterKey !== "undefined") {
+        try {
+          console.log("[Backend Resume Parser] Attempting fallback via OpenRouter Llama 3.3 70B...");
+          const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${openrouterKey}`,
+              "HTTP-Referer": "https://securevitae.in",
+              "X-Title": "SecureVitae Resume Parser"
+            },
+            body: JSON.stringify({
+              model: "meta-llama/llama-3.3-70b-instruct:free",
+              messages: [{
+                role: "user",
+                content: `You are an expert resume parsing AI. Analyze the following candidate's resume text and extract all details with extreme precision. Do not omit any technical skills, experiences, or degrees:
+
+Resume Text:
+${text}
+
+Return ONLY a raw JSON object matching the exact structure below (do not wrap in markdown block, do not include any other text):
+{
+  "name": "Full name of candidate",
+  "phone": "Phone number",
+  "email": "Email address",
+  "linkedin": "LinkedIn profile link",
+  "portfolio": "GitHub profile link or portfolio website",
+  "location": "City and state of residence",
+  "skills": ["List every single technical skill, language, framework, database, and tool mentioned in the text. Be extremely comprehensive."],
+  "education": [{"degree": "Degree/Academic title (without GPA or CGPA)", "school": "College/University (without GPA or CGPA)", "year": "Single graduation year, e.g. 2024 (take ending year of range)"}],
+  "experience": [{"title": "Job title/Role", "company": "Company name", "period": "Duration"}]
+}`
+              }]
+            })
+          });
+          if (response.ok) {
+            const data = await response.json();
+            aiText = data.choices?.[0]?.message?.content || "";
+            console.log("[Backend Resume Parser] OpenRouter Llama 3.3 success.");
+          } else {
+            const errData = await response.json().catch(() => ({}));
+            console.warn(`[Backend Resume Parser] OpenRouter fallback failed with status ${response.status}:`, errData);
+          }
+        } catch (orErr) {
+          console.warn("[Backend Resume Parser] OpenRouter fallback failed:", orErr);
+        }
+      }
+      if (!aiText) {
+        return res.status(500).json({ error: "All AI parser models failed to parse resume" });
+      }
+      return res.json({ result: aiText });
+    } catch (e) {
+      console.error("[Backend Resume Parser] Route error:", e);
+      return res.status(500).json({ error: e.message });
+    }
   });
   app.post("/api/admin/request-otp", adminOtpLimiter, async (req, res) => {
     const { adminToken } = req.body;
@@ -286,7 +425,10 @@ async function startServer() {
     }
   });
   app.post("/api/send-email", emailLimiter, async (req, res) => {
-    const { to, subject, html } = req.body;
+    let { to, subject, html } = req.body;
+    if (to === "admin") {
+      to = process.env.ADMIN_OTP_DELIVERY_EMAIL || process.env.ADMIN_EMAIL || "admin@securevitae.in";
+    }
     const apiKey = process.env.VITE_RESEND_API_KEY;
     if (!apiKey) {
       console.error("[Resend] API key not found in process.env");
@@ -315,6 +457,104 @@ async function startServer() {
     } catch (err) {
       console.error("[Resend] System exception:", err);
       res.status(500).json({ error: err.message || "Failed to send email" });
+    }
+  });
+  app.post("/api/check-disposable", async (req, res) => {
+    try {
+      const { email } = req.body;
+      if (!email || typeof email !== "string") {
+        return res.status(400).json({ error: "Email is required" });
+      }
+      if (email.includes("+")) {
+        return res.json({ disposable: true });
+      }
+      const parts = email.split("@");
+      const username = parts[0]?.toLowerCase() || "";
+      const domain = parts[1]?.toLowerCase() || "";
+      if (!domain) {
+        return res.json({ disposable: false });
+      }
+      if (domain === "gmail.com" || domain === "googlemail.com") {
+        const dotCount = (username.match(/\./g) || []).length;
+        if (dotCount >= 3) {
+          return res.json({ disposable: true });
+        }
+        const normalizedUsername = username.replace(/\./g, "");
+        const bannedUsernames = ["tsukkishima20", "combtmp", "ipldobq"];
+        if (bannedUsernames.includes(normalizedUsername)) {
+          return res.json({ disposable: true });
+        }
+      }
+      if (domain.includes("nator") || domain.includes("mailtor") || domain.includes("tempmail")) {
+        return res.json({ disposable: true });
+      }
+      if (disposableDomains.has(domain)) {
+        return res.json({ disposable: true });
+      }
+      const hasMailServer = await new Promise((resolve) => {
+        dns.resolveMx(domain, (err, addresses) => {
+          if (err || !addresses || addresses.length === 0) {
+            resolve(false);
+          } else {
+            const hasDisposableExchange = addresses.some((addr) => {
+              const exchange = addr.exchange.toLowerCase();
+              return exchange.includes("nator") || exchange.includes("mailtor") || exchange.includes("tempmail");
+            });
+            resolve(!hasDisposableExchange);
+          }
+        });
+      });
+      if (!hasMailServer) {
+        console.warn(`[Security] Domain ${domain} has no valid MX records or resolves to a blacklisted exchange. Blocking.`);
+        return res.json({ disposable: true });
+      }
+      let isDisposable = false;
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 2e3);
+        const apiRes = await fetch(`https://disposable.debounce.io/?email=${encodeURIComponent(email)}`, {
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+        if (apiRes.status === 429) {
+          console.warn("[Security] DeBounce API returned 429 (Rate Limited). Blocking signup as fail-closed precaution.");
+          return res.json({ disposable: true });
+        }
+        if (apiRes.ok) {
+          const data = await apiRes.json();
+          if (data.disposable === "true" || data.disposable === true) {
+            isDisposable = true;
+          }
+        }
+      } catch (e) {
+        console.warn("[Security] DeBounce API check failed:", e);
+      }
+      if (!isDisposable) {
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 2e3);
+          const apiRes = await fetch(`https://api.eva.ping.u.com/v1/meta?email=${encodeURIComponent(email)}`, {
+            signal: controller.signal
+          });
+          clearTimeout(timeoutId);
+          if (apiRes.status === 429) {
+            console.warn("[Security] Eva API returned 429 (Rate Limited). Blocking signup as fail-closed precaution.");
+            return res.json({ disposable: true });
+          }
+          if (apiRes.ok) {
+            const data = await apiRes.json();
+            if (data.status === "success" && data.data?.disposable === true) {
+              isDisposable = true;
+            }
+          }
+        } catch (e) {
+          console.warn("[Security] Eva API check failed:", e);
+        }
+      }
+      res.json({ disposable: isDisposable });
+    } catch (err) {
+      console.error("[Disposable Check API] Error:", err);
+      res.status(500).json({ error: err.message || "Internal server error" });
     }
   });
   if (process.env.NODE_ENV !== "production") {
