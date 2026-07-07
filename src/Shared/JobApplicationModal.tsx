@@ -239,7 +239,11 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
           const openai = new OpenAI({
             baseURL: "https://openrouter.ai/api/v1",
             apiKey: viteKey,
-            dangerouslyAllowBrowser: true
+            dangerouslyAllowBrowser: true,
+            defaultHeaders: {
+              "HTTP-Referer": window.location.origin || "https://securevitae.in",
+              "X-Title": "SecureVitae Resume Parser",
+            }
           });
 
           // Always use client-extracted plain text for parsing compatibility and high-fidelity mapping on Gemini
@@ -272,6 +276,7 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
             max_tokens: 2000
           });
 
+          console.log("FULL OPENROUTER RESPONSE OBJECT:", response);
           const aiText = response.choices[0].message.content || '';
           
           const jsonStart = aiText.indexOf('{');
