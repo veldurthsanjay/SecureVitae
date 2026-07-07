@@ -17,9 +17,9 @@ async function run() {
   });
 
   try {
-    console.log("Generating with openrouter/free...");
+    console.log("Generating with meta-llama/llama-3.3-70b-instruct:free...");
     const response = await openai.chat.completions.create({
-      model: "openrouter/free",
+      model: "meta-llama/llama-3.3-70b-instruct:free",
       messages: [{ role: "user", content: `You are an expert resume parsing AI. Extract details from this resume text:
 "Sanjay Selvaraj. MCA in 2024 from College of Engineering Guindy. Developer at Google."
 
@@ -40,14 +40,13 @@ Return ONLY a raw JSON object matching:
     const text = response.choices[0].message.content || "";
     console.log(`\nRAW RESPONSE:`, text);
     try {
-        const parsed = JSON.parse(text.trim().replace(/^```(?:json)?/, '').replace(/```$/, ''));
+        const parsed = JSON.parse(text.trim().replace(/^```json/, '').replace(/```$/, '').trim());
         console.log("SUCCESSFULLY PARSED JSON:", parsed);
     } catch (e) {
         console.log("FAILED TO PARSE");
     }
   } catch (e: any) {
     console.error(`FAILED:`, e.message);
-    if (e.stack) console.error(e.stack);
   }
 }
 
