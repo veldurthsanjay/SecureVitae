@@ -576,9 +576,47 @@ export function useApplyEngine(job: Job) {
     if (job.location && location && !willingToRelocate) {
       const isJobRemote = job.location.toLowerCase().includes('remote');
       if (!isJobRemote) {
-        const cleanJobLoc = job.location.toLowerCase().replace(/[^a-z0-9]/g, '');
-        const cleanCandLoc = location.toLowerCase().replace(/[^a-z0-9]/g, '');
-        if (cleanJobLoc && cleanCandLoc && !cleanJobLoc.includes(cleanCandLoc) && !cleanCandLoc.includes(cleanJobLoc)) {
+        const cleanJobLoc = job.location.toLowerCase();
+        const cleanCandLoc = location.toLowerCase();
+
+        const checkLocMatch = (locA: string, locB: string): boolean => {
+          const cleanA = locA.replace(/[^a-z0-9]/g, '');
+          const cleanB = locB.replace(/[^a-z0-9]/g, '');
+          if (cleanA && cleanB && (cleanA.includes(cleanB) || cleanB.includes(cleanA))) {
+            return true;
+          }
+
+          const CITY_SYNONYMS: Record<string, string[]> = {
+            'bangalore': ['bangalore', 'bengaluru'],
+            'bengaluru': ['bangalore', 'bengaluru'],
+            'mumbai': ['mumbai', 'bombay'],
+            'bombay': ['mumbai', 'bombay'],
+            'gurgaon': ['gurgaon', 'gurugram'],
+            'gurugram': ['gurgaon', 'gurugram'],
+            'chennai': ['chennai', 'madras'],
+            'madras': ['chennai', 'madras'],
+            'kolkata': ['kolkata', 'calcutta'],
+            'calcutta': ['kolkata', 'calcutta'],
+            'delhi': ['delhi', 'ncr', 'noida', 'gurugram', 'gurgaon', 'ghaziabad', 'faridabad'],
+            'ncr': ['delhi', 'ncr', 'noida', 'gurugram', 'gurgaon', 'ghaziabad', 'faridabad']
+          };
+
+          const tokensA = locA.split(/[^a-zA-Z0-9]/).map(t => t.trim()).filter(Boolean);
+          const tokensB = locB.split(/[^a-zA-Z0-9]/).map(t => t.trim()).filter(Boolean);
+
+          for (const tokenA of tokensA) {
+            for (const tokenB of tokensB) {
+              if (tokenA === tokenB) return true;
+              const synonymsA = CITY_SYNONYMS[tokenA];
+              const synonymsB = CITY_SYNONYMS[tokenB];
+              if (synonymsA && synonymsA.includes(tokenB)) return true;
+              if (synonymsB && synonymsB.includes(tokenA)) return true;
+            }
+          }
+          return false;
+        };
+
+        if (cleanJobLoc && cleanCandLoc && !checkLocMatch(cleanJobLoc, cleanCandLoc)) {
           mismatches.push({
             type: 'location',
             title: 'Location Mismatch',
