@@ -251,6 +251,7 @@ export function useApplicantsProvider(user: any, jobs: Job[]) {
         const userSnap = await getDoc(userRef);
         if (userSnap.exists()) {
           const dbData = userSnap.data();
+          console.log("[applyForJob DIAGNOSTIC] Current Firestore User Document in Database:", dbData);
           const updates: any = {};
           if (!dbData.role || dbData.role !== user.role) {
             updates.role = user.role;
@@ -275,7 +276,7 @@ export function useApplicantsProvider(user: any, jobs: Job[]) {
           console.log("[applyForJob] User document creation complete.");
         }
       } catch (repairErr) {
-        console.error("[applyForJob] Failsafe role repair error (ignoring):", repairErr);
+        console.error("[applyForJob] Failsafe role repair error:", repairErr);
       }
 
       if (user.verificationStatus !== 'approved') {
