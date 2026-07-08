@@ -278,10 +278,10 @@ export function useApplicantsProvider(user: any, jobs: Job[]) {
               Target Graduation Batches: ${jobData.targetGraduationYears ? jobData.targetGraduationYears.join(', ') : 'Any'}.
               
               Candidate: ${user.name}. 
-              Summary: ${user.resume.summary}. 
-              Skills: ${user.resume.skills.join(', ')}.
-              Experience: ${JSON.stringify(user.resume.experience)}.
-              Education: ${JSON.stringify(user.resume.education)}.
+              Summary: ${user.resume?.summary || ''}. 
+              Skills: ${user.resume?.skills ? user.resume.skills.join(', ') : ''}.
+              Experience: ${JSON.stringify(user.resume?.experience || [])}.
+              Education: ${JSON.stringify(user.resume?.education || [])}.
               
               Return ONLY a raw JSON object with:
               1. matchScore (number, 0-100)
@@ -378,31 +378,52 @@ export function useApplicantsProvider(user: any, jobs: Job[]) {
           suggestedQuestions,
         };
 
-        await addDoc(collection(db, 'applicants'), cleanData(newApplicant));
+        // Write 1: applicants
+        try {
+          console.log("[applyForJob] Writing doc to 'applicants' collection...");
+          await addDoc(collection(db, 'applicants'), cleanData(newApplicant));
+          console.log("[applyForJob] Successfully wrote doc to 'applicants' collection.");
+        } catch (appErr: any) {
+          console.error("[applyForJob] Failed writing to 'applicants' collection. Error:", appErr);
+          throw appErr;
+        }
         
         // TRIGGER: Inform the candidate about their application
         sendJobApplicationEmail(newApplicant.email, newApplicant.name, newApplicant.jobTitle, newApplicant.companyName);
 
-        // Add real-time notification to the candidate
-        await addDoc(collection(db, 'users', user.id, 'notifications'), {
-          title: 'Application Submitted',
-          message: `Your application for ${newApplicant.jobTitle} at ${newApplicant.companyName} was submitted.`,
-          type: 'application',
-          read: false,
-          timestamp: Timestamp.now(),
-          link: '/applications'
-        });
+        // Write 2: Candidate Notification
+        try {
+          console.log("[applyForJob] Writing doc to candidate 'notifications' collection...");
+          await addDoc(collection(db, 'users', user.id, 'notifications'), {
+            title: 'Application Submitted',
+            message: `Your application for ${newApplicant.jobTitle} at ${newApplicant.companyName} was submitted.`,
+            type: 'application',
+            read: false,
+            timestamp: Timestamp.now(),
+            link: '/applications'
+          });
+          console.log("[applyForJob] Successfully wrote doc to candidate 'notifications'.");
+        } catch (candNotErr: any) {
+          console.error("[applyForJob] Failed writing to candidate 'notifications'. Error:", candNotErr);
+          throw candNotErr;
+        }
 
-        // Add real-time notification to the HR recruiter
-        await addDoc(collection(db, 'users', hrId, 'notifications'), {
-          title: 'New Applicant',
-          message: `${newApplicant.name} applied for your job: ${newApplicant.jobTitle}.`,
-          type: 'application',
-          read: false,
-          timestamp: Timestamp.now(),
-          link: '/dashboard'
-        });
-
+        // Write 3: HR Notification
+        try {
+          console.log("[applyForJob] Writing doc to recruiter 'notifications' collection...");
+          await addDoc(collection(db, 'users', hrId, 'notifications'), {
+            title: 'New Applicant',
+            message: `${newApplicant.name} applied for your job: ${newApplicant.jobTitle}.`,
+            type: 'application',
+            read: false,
+            timestamp: Timestamp.now(),
+            link: '/dashboard'
+          });
+          console.log("[applyForJob] Successfully wrote doc to recruiter 'notifications'.");
+        } catch (hrNotErr: any) {
+          console.error("[applyForJob] Failed writing to recruiter 'notifications'. Error:", hrNotErr);
+          throw hrNotErr;
+        }
 
       } catch (error: any) {
         console.error('Error detail in applyForJob:', error);
