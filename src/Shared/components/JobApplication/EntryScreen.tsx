@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  X, FileText, UploadCloud, ArrowRight, Mail, Building2, HelpCircle, Brain 
+import {
+  X, FileText, UploadCloud, ArrowRight, Mail, Building2, HelpCircle, Brain
 } from 'lucide-react';
 import { CompanyLogo } from '../CompanyLogo';
 import { useToast } from '../../context/ToastContext';
@@ -54,8 +54,8 @@ export function EntryScreen({
 
     // Check mandatory fields (Notice Period and CTCs)
     if (engine.isNoticeMissing || engine.isSalaryMissing) {
-      const errorMsg = engine.isNoticeMissing 
-        ? "Please select your Notice Period." 
+      const errorMsg = engine.isNoticeMissing
+        ? "Please select your Notice Period."
         : "Please fill in your Current CTC and Expected CTC.";
       engine.setError(errorMsg);
       showToastError(errorMsg);
@@ -96,14 +96,14 @@ export function EntryScreen({
           className="bg-gradient-to-br from-emerald-50/40 via-white to-teal-50/20 dark:from-emerald-950/10 dark:via-slate-900/60 dark:to-teal-950/10 border border-slate-200/60 dark:border-slate-800/80 rounded-[2rem] p-4 pb-10 sm:p-6 sm:pb-16 shadow-2xl w-full max-w-sm text-center relative overflow-hidden group my-auto z-10"
         >
           <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-500" />
-          
+
           <button
             onClick={onClose}
             className="absolute top-4 right-4 p-1.5 hover:bg-white hover:text-slate-950 dark:hover:bg-white dark:hover:text-slate-950 rounded-full transition-colors text-slate-400 hover:text-slate-600 cursor-pointer bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm border border-slate-200/60 dark:border-slate-855 shadow-sm z-20"
           >
             <X size={12} />
           </button>
-          
+
           <div className="mb-5 border-b border-slate-100 dark:border-slate-800/80 pb-3 mt-1 flex items-center gap-3">
             <CompanyLogo
               companyId={job.companyId}
@@ -118,7 +118,7 @@ export function EntryScreen({
               </p>
             </div>
           </div>
-          
+
           {isAiParsing ? (
             <ParsingScanner />
           ) : (
@@ -129,7 +129,7 @@ export function EntryScreen({
                   transition={{ repeat: Infinity, duration: 15, ease: "linear" }}
                   className="absolute inset-0 rounded-full border border-dashed border-emerald-200/60 dark:border-emerald-800/30"
                 />
-                
+
                 <svg className="w-18 h-18 transform -rotate-90">
                   <circle cx="36" cy="36" r="30" strokeWidth="4.5" className="stroke-slate-100 dark:stroke-slate-800/60" fill="transparent" />
                   <motion.circle
@@ -146,7 +146,7 @@ export function EntryScreen({
                     strokeLinecap="round"
                   />
                 </svg>
-                
+
                 <div className="absolute flex flex-col items-center justify-center">
                   <span className="text-base font-black text-slate-900 dark:text-white leading-none">{engine.matchScore}%</span>
                   <span className="text-[7.5px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-widest mt-0.5">Match</span>
@@ -262,8 +262,8 @@ export function EntryScreen({
                   disabled={engine.isApplying}
                   className={`w-full flex items-center justify-center px-6 py-3.5 rounded-2xl transition-all cursor-pointer font-black text-sm tracking-wide ${buttonColorClass}`}
                 >
-                  {engine.isApplying 
-                    ? 'Submitting...' 
+                  {engine.isApplying
+                    ? 'Submitting...'
                     : (engine.completionRate >= 60 ? 'Instant Apply' : 'Complete Application')}
                 </motion.button>
 
@@ -304,7 +304,7 @@ export function EntryScreen({
             >
               <X size={12} />
             </button>
-            
+
             <div className="text-center mb-4 flex flex-col items-center">
               <CompanyLogo
                 companyId={job.companyId}
@@ -317,7 +317,7 @@ export function EntryScreen({
                 {job.companyName} • {job.location || job.city}
               </p>
             </div>
-            
+
             <div
               onClick={() => fileInputRef.current?.click()}
               className="w-full p-4 sm:p-6 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-[2rem] bg-white dark:bg-slate-900/60 hover:border-emerald-500 dark:hover:border-emerald-500 hover:bg-slate-50/50 dark:hover:bg-slate-900/90 transition-all duration-300 text-center cursor-pointer group mb-4 flex flex-col items-center justify-center shadow-md"
@@ -388,14 +388,14 @@ function ParsingScanner() {
         <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500 flex items-center justify-center text-emerald-500 relative shadow-lg shadow-emerald-500/20">
           <Brain className="animate-pulse" size={24} />
         </div>
-        
+
         <motion.div
           animate={{ y: [-32, 32, -32] }}
           transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
           className="absolute left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent z-10 blur-[1px]"
         />
       </div>
-      
+
       <h4 className="text-xs font-black text-slate-850 dark:text-white uppercase tracking-widest animate-pulse">
         AI RESUME PARSER
       </h4>
@@ -403,7 +403,7 @@ function ParsingScanner() {
         {phases[phase]}
       </p>
       <p className="text-[9px] text-slate-400 dark:text-slate-500 mt-1.5 max-w-[220px] leading-relaxed text-center font-medium">
-        Gemini is extracting experiences, degrees, and technologies to complete your application.
+        Secure AI is extracting experiences, degrees, and technologies to complete your application.
       </p>
     </div>
   );

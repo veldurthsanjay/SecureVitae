@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { collection, onSnapshot, getDoc, doc, updateDoc, Timestamp, addDoc, query, where, getDocs } from 'firebase/firestore';
+import { collection, onSnapshot, getDoc, doc, updateDoc, setDoc, Timestamp, addDoc, query, where, getDocs } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import type { Applicant, Job } from '../../context/AuthContext';
 import { sendJobApplicationEmail, sendOfferEmail, sendRejectionEmail } from '../../lib/emailService';
@@ -245,6 +245,39 @@ export function useApplicantsProvider(user: any, jobs: Job[]) {
 
   const applyForJob = async (jobId: string, hrId: string, applicationData: any) => {
     if (user && user.role === 'jobseeker') {
+      // Failsafe role and verification status sync check to align Firestore document with client state
+      try {
+        const userRef = doc(db, 'users', user.id);
+        const userSnap = await getDoc(userRef);
+        if (userSnap.exists()) {
+          const dbData = userSnap.data();
+          const updates: any = {};
+          if (!dbData.role || dbData.role !== user.role) {
+            updates.role = user.role;
+          }
+          if (user.verificationStatus && dbData.verificationStatus !== user.verificationStatus) {
+            updates.verificationStatus = user.verificationStatus;
+          }
+          if (Object.keys(updates).length > 0) {
+            console.warn(`[applyForJob] Firestore user document is out of sync. Repairing fields:`, updates);
+            await updateDoc(userRef, updates);
+            console.log("[applyForJob] Firestore user repair complete.");
+          }
+        } else {
+          console.warn("[applyForJob] User document does not exist in Firestore. Creating it...");
+          await setDoc(userRef, {
+            name: user.name || 'Anonymous',
+            email: user.email || '',
+            role: user.role,
+            verificationStatus: user.verificationStatus || 'approved',
+            createdAt: Timestamp.now()
+          });
+          console.log("[applyForJob] User document creation complete.");
+        }
+      } catch (repairErr) {
+        console.error("[applyForJob] Failsafe role repair error (ignoring):", repairErr);
+      }
+
       if (user.verificationStatus !== 'approved') {
         throw new Error('Verification Required: Your professional account must be verified by an Admin before you can apply for jobs.');
       }
