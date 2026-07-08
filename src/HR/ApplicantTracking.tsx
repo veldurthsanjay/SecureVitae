@@ -37,7 +37,10 @@ import {
   Search,
   SlidersHorizontal,
   Trello,
-  List
+  List,
+  FileDown,
+  BarChart3,
+  Github
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../Shared/context/AuthContext';
@@ -74,10 +77,10 @@ export function ApplicantTracking() {
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
 
   // Search & Filter State
-  const [viewMode, setViewMode] = useState<'board' | 'list'>('board');
   const [searchQuery, setSearchQuery] = useState('');
   const [minMatchScore, setMinMatchScore] = useState(0);
   const [filterNoticePeriod, setFilterNoticePeriod] = useState<string>('all');
+  const [sortBy, setSortBy] = useState<'matchScore' | 'experience' | 'appliedDate'>('matchScore');
   const [panelTab, setPanelTab] = useState<'overview' | 'aimatch' | 'technical' | 'notes'>('overview');
 
   useEffect(() => {
@@ -112,7 +115,6 @@ export function ApplicantTracking() {
     }
   };
 
-  const [activeStatus, setActiveStatus] = useState<RealtimeApplication['status']>('applied');
   const [noteText, setNoteText] = useState('');
   const [editingNoteIndex, setEditingNoteIndex] = useState<number | null>(null);
   const [editingNoteText, setEditingNoteText] = useState('');
@@ -338,6 +340,20 @@ export function ApplicantTracking() {
     return clean;
   };
 
+  // Helper to parse years of experience to numeric for sorting
+  const getNumericExperience = (val: string | null | undefined): number => {
+    if (!val) return 0;
+    const clean = val.toLowerCase();
+    const match = clean.match(/(\d+)/);
+    if (match) return parseInt(match[1]);
+    if (clean.includes('one') || clean.includes('a year')) return 1;
+    if (clean.includes('two')) return 2;
+    if (clean.includes('three')) return 3;
+    if (clean.includes('four')) return 4;
+    if (clean.includes('five')) return 5;
+    return 0;
+  };
+
   // Helper to format CTC safely with currency symbol and LPA suffix
   const formatCTC = (val: string | number | undefined | null): string => {
     if (val === undefined || val === null || val === '' || String(val).toUpperCase() === 'N/A') return 'Not Specified';
@@ -387,7 +403,38 @@ export function ApplicantTracking() {
     return jobMatch && matchesQuery(a) && (a.matchScore >= minMatchScore) && matchesNotice(a);
   });
 
-  const listFiltered = filteredAll.filter(a => a.status === activeStatus);
+  // CSV Export — downloads all currently-visible (filtered) candidates
+  const handleExportCSV = () => {
+    if (filteredAll.length === 0) {
+      showToast('No candidates to export.', 'error');
+      return;
+    }
+    const headers = ['Name', 'Email', 'Stage', 'Match Score (%)', 'Notice Period', 'Experience', 'Applied Date', 'Location'];
+    const rows = filteredAll.map(a => [
+      `"${(a.name || '').replace(/"/g, '""')}"`,
+      `"${(a.email || '').replace(/"/g, '""')}"`,
+      `"${(a.status || '').replace(/"/g, '""')}"`,
+      a.matchScore ?? '',
+      `"${(a.noticePeriod || 'N/A').replace(/"/g, '""')}"`,
+      `"${(a.yearsOfExperience || 'N/A').replace(/"/g, '""')}"`,
+      `"${(() => { try { const raw = a.appliedAt; if (!raw) return 'N/A'; const d = (raw as any)?.seconds ? new Date((raw as any).seconds * 1000) : new Date(raw as any); return isNaN(d.getTime()) ? 'N/A' : d.toLocaleDateString('en-IN'); } catch { return 'N/A'; } })()}"`,
+      `"${(a.location || 'N/A').replace(/"/g, '""')}"`
+    ]);
+    const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    const jobLabel = selectedJobId ? (jobs.find(j => j.id === selectedJobId)?.title || 'Pipeline') : 'All_Jobs';
+    link.download = `SecureVitae_${jobLabel.replace(/\s+/g, '_')}_Candidates_${new Date().toISOString().slice(0,10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    showToast(`Exported ${filteredAll.length} candidate${filteredAll.length !== 1 ? 's' : ''} to CSV!`);
+  };
+
+  const hasActiveFilters = searchQuery || minMatchScore > 0 || filterNoticePeriod !== 'all' || sortBy !== 'matchScore';
 
   // ── Suggested Candidates (ML Match) ──────────────────────────────────────
   const activeJob = jobs.find(j => j.id === selectedJobId) || jobs[0];
@@ -401,8 +448,14 @@ export function ApplicantTracking() {
   const phoneValue = selectedUser?.phone || selectedApplicant?.phone || 'N/A';
   const locationValue = selectedUser?.location || selectedApplicant?.location || 'Not Specified';
   const titleValue = selectedUser?.headline || selectedApplicant?.currentTitle || 'Professional';
-  const linkedinValue = selectedUser?.linkedin || selectedUser?.linkedinUrl || selectedApplicant?.linkedinUrl || '';
+  const linkedinValue = selectedApplicant?.linkedinUrl || selectedUser?.linkedin || selectedUser?.linkedinUrl || '';
   const portfolioValue = selectedUser?.portfolio || selectedUser?.portfolioUrl || selectedApplicant?.portfolioUrl || '';
+  const githubValue = (selectedUser as any)?.github || (selectedUser as any)?.githubUrl || '';
+  // Detect if portfolioUrl is actually a GitHub link
+  const isPortfolioGithub = portfolioValue.toLowerCase().includes('github.com');
+  // Separate GitHub and Portfolio URLs
+  const resolvedGithub = githubValue || (isPortfolioGithub ? portfolioValue : '');
+  const resolvedPortfolio = !isPortfolioGithub ? portfolioValue : '';
   const noticePeriodValue = selectedUser?.noticePeriod || selectedApplicant?.noticePeriod || 'Immediate';
   
   // Current CTC parsing
@@ -421,9 +474,66 @@ export function ApplicantTracking() {
   const resumeUrlValue = selectedUser?.resume?.resumeUrl || selectedUser?.resume?.resumeBase64 || selectedApplicant?.resumeUrl || selectedApplicant?.resume?.resumeBase64 || '';
   const skillsValue = selectedUser?.resume?.skills || selectedApplicant?.skills || [];
   const experienceValue = selectedUser?.resume?.experience || selectedApplicant?.experience || [];
-  const educationValue = selectedUser?.resume?.education || selectedApplicant?.education || [];
-  const projectsValue = selectedUser?.resume?.projects || selectedApplicant?.projects || [];
-  const certificationsValue = selectedUser?.resume?.certifications || selectedApplicant?.certifications || [];
+  const rawEducation = selectedUser?.resume?.education || selectedApplicant?.education || [];
+  const rawCertifications = selectedUser?.resume?.certifications || selectedApplicant?.certifications || [];
+
+  // Helper to determine if an education item is actually a certification/course
+  const isCertItem = (edu: any): boolean => {
+    if (!edu) return false;
+    const degree = (edu.degree || '').toLowerCase();
+    const school = (edu.school || '').toLowerCase();
+    
+    const trainingSchools = [
+      'nptel', 'udemy', 'coursera', 'simplilearn', 'great learning', 'edureka', 
+      'pluralsight', 'accenture', 'achievers', 'naresh', 'jspiders', 'qspiders',
+      'guvi', 'udacity', 'nareshit', 'linkedin learning', 'aptech', 'niit',
+      'freecodecamp', 'codecademy'
+    ];
+    
+    const trainingDegrees = [
+      'certification', 'certificate', 'course', 'training', 'bootcamp',
+      'development', 'developer', 'designer', 'testing', 'specialization',
+      'nanodegree', 'diploma'
+    ];
+    
+    const isTrainingSchool = trainingSchools.some(s => school.includes(s));
+    
+    const isAcademicDegree = degree.includes('bachelor') || 
+                             degree.includes('master') || 
+                             degree.includes('b.tech') || 
+                             degree.includes('m.tech') || 
+                             degree.includes('btech') || 
+                             degree.includes('mtech') || 
+                             degree.includes('b.e.') || 
+                             degree.includes('m.e.') || 
+                             degree.includes('bsc') || 
+                             degree.includes('msc') || 
+                             degree.includes('phd') ||
+                             degree.includes('degree') ||
+                             degree.includes('b.c.a') ||
+                             degree.includes('m.c.a') ||
+                             degree.includes('bca') ||
+                             degree.includes('mca');
+
+    const hasTrainingDegreeKeyword = trainingDegrees.some(td => degree.includes(td));
+    
+    return isTrainingSchool || (hasTrainingDegreeKeyword && !isAcademicDegree);
+  };
+
+  // Filter education to exclude certifications/courses
+  const educationValue = rawEducation.filter((edu: any) => !isCertItem(edu));
+
+  // Combine original certifications with the items extracted from education
+  const extractedCerts = rawEducation.filter((edu: any) => isCertItem(edu)).map((edu: any) => ({
+    name: edu.degree,
+    issuer: edu.school,
+    year: edu.year || (edu.startDate && edu.completionDate ? `${edu.startDate} - ${edu.completionDate}` : '')
+  }));
+
+  const certificationsValue = [
+    ...rawCertifications,
+    ...extractedCerts
+  ];
   
   const yearsOfExpValue = formatYearsOfExp(selectedApplicant?.yearsOfExperience || selectedUser?.resume?.experience?.[0]?.period || selectedUser?.seekerVerificationDetails?.latestExperience?.duration);
 
@@ -440,11 +550,11 @@ export function ApplicantTracking() {
           
           {/* Active Job Selector */}
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20 overflow-hidden border border-emerald-500/50 shrink-0">
-              {activeJob?.companyLogo ? (
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-650 flex items-center justify-center text-white shadow-lg shadow-emerald-500/25 overflow-hidden border border-emerald-400/30 shrink-0">
+              {selectedJobId !== '' && activeJob?.companyLogo ? (
                 <img src={activeJob.companyLogo} alt="Logo" className="w-full h-full object-contain p-1.5 bg-white" />
               ) : (
-                <Briefcase size={20} />
+                <Briefcase size={20} className="text-white" />
               )}
             </div>
             
@@ -530,60 +640,31 @@ export function ApplicantTracking() {
             </div>
           </div>
 
-          {/* Search Input, Filters & View Mode Toggles */}
+          {/* Search Input Filter */}
           <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-            {/* Search Bar */}
-            <div className="relative flex-1 md:w-60 md:flex-none">
+            <div className="relative flex-1 md:w-64 md:flex-none">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
               <input
                 type="text"
-                placeholder="Search candidate/skill..."
+                placeholder="Search name, skills, title..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full pl-9 pr-4 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 dark:text-white"
               />
             </div>
-
-            {/* View Mode Toggle Buttons */}
-            <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl shrink-0">
-              <button
-                onClick={() => setViewMode('board')}
-                className={cn(
-                  "p-2 rounded-lg flex items-center gap-1.5 text-xs font-bold transition-all",
-                  viewMode === 'board'
-                    ? "bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm"
-                    : "text-slate-500 dark:text-slate-400 hover:text-slate-800"
-                )}
-                title="Board Pipeline View"
-              >
-                <Trello size={14} />
-                <span className="hidden sm:inline">Board</span>
-              </button>
-              <button
-                onClick={() => setViewMode('list')}
-                className={cn(
-                  "p-2 rounded-lg flex items-center gap-1.5 text-xs font-bold transition-all",
-                  viewMode === 'list'
-                    ? "bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm"
-                    : "text-slate-500 dark:text-slate-400 hover:text-slate-800"
-                )}
-                title="Stage List View"
-              >
-                <List size={14} />
-                <span className="hidden sm:inline">List</span>
-              </button>
-            </div>
           </div>
         </div>
 
-        {/* Filter Sliders & Dropdowns */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 pt-4 border-t border-slate-100 dark:border-slate-800/80">
+        {/* Filter Sliders, Dropdowns & Sorting */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 pt-4 border-t border-slate-100 dark:border-slate-800/80">
           
           {/* Match Score Slider */}
           <div className="space-y-1.5">
             <div className="flex justify-between items-center text-xs font-bold text-slate-500 uppercase tracking-wider">
               <span>Min Match Score</span>
-              <span className="text-emerald-600 font-extrabold">{minMatchScore}%</span>
+              <span className="text-emerald-500 dark:text-emerald-400 bg-emerald-500/10 dark:bg-emerald-500/20 px-2 py-0.5 rounded-full text-[10px] font-black border border-emerald-500/20">
+                {minMatchScore}%
+              </span>
             </div>
             <div className="flex items-center gap-3">
               <input
@@ -593,7 +674,10 @@ export function ApplicantTracking() {
                 step="5"
                 value={minMatchScore}
                 onChange={(e) => setMinMatchScore(Number(e.target.value))}
-                className="w-full accent-emerald-600 cursor-pointer h-1.5 bg-slate-100 dark:bg-slate-800 rounded-lg appearance-none"
+                className="premium-range-slider cursor-pointer"
+                style={{
+                  background: `linear-gradient(to right, #10b981 ${minMatchScore}%, var(--slider-track-bg) ${minMatchScore}%)`
+                }}
               />
             </div>
           </div>
@@ -614,82 +698,191 @@ export function ApplicantTracking() {
             </select>
           </div>
 
-          {/* Quick Clear Filters */}
-          <div className="flex items-end">
-            {(searchQuery || minMatchScore > 0 || filterNoticePeriod !== 'all') && (
+          {/* Sorting Dropdown */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Sort Columns By</label>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as any)}
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer"
+            >
+              <option value="matchScore">Match Score (High to Low)</option>
+              <option value="experience">Experience (Highest First)</option>
+              <option value="appliedDate">Applied Date (Newest First)</option>
+            </select>
+          </div>
+
+          {/* Pipeline Actions Panel */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Pipeline Actions</label>
+            <div className="flex flex-col gap-2">
+              {/* Live count badge row */}
+              <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                  <BarChart3 size={12} className="text-emerald-500" />
+                  <span className="text-xs font-black text-slate-700 dark:text-slate-200">
+                    {filteredAll.length}
+                  </span>
+                  <span className="text-xs text-slate-400 font-semibold">
+                    {filteredAll.length === 1 ? 'candidate' : 'candidates'}
+                  </span>
+                </div>
+                {hasActiveFilters && (
+                  <span className="text-[10px] font-bold text-amber-500 bg-amber-500/10 border border-amber-500/20 px-2 py-1 rounded-full">
+                    Filtered
+                  </span>
+                )}
+              </div>
+
+              {/* Export CSV button */}
               <button
-                onClick={() => {
-                  setSearchQuery('');
-                  setMinMatchScore(0);
-                  setFilterNoticePeriod('all');
-                }}
-                className="text-xs font-extrabold text-red-500 hover:text-red-600 flex items-center gap-1.5 bg-transparent border-none cursor-pointer p-0 pb-2 transition-colors"
+                onClick={handleExportCSV}
+                className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white text-xs font-extrabold transition-all duration-150 shadow-sm shadow-emerald-500/30 w-full"
               >
-                Clear All Filters
+                <FileDown size={13} />
+                Export CSV
               </button>
-            )}
+
+              {/* Conditional Reset Filters */}
+              {hasActiveFilters && (
+                <button
+                  onClick={() => {
+                    setSearchQuery('');
+                    setMinMatchScore(0);
+                    setFilterNoticePeriod('all');
+                    setSortBy('matchScore');
+                  }}
+                  className="text-[11px] font-extrabold text-red-500 hover:text-red-600 flex items-center justify-center gap-1 bg-transparent border-none cursor-pointer p-0 transition-colors w-full"
+                >
+                  ✕ Reset All Filters
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>
 
-      {/* RENDER BOARD MODE (Kanban) */}
-      {viewMode === 'board' && (
-        <div className="flex items-start gap-4 overflow-x-auto pb-6 pt-2 scroll-smooth select-none min-h-[500px]">
-          {columns.map((col) => {
-            const colApplicants = filteredAll.filter(a => a.status === col.id);
-            return (
-              <div
-                key={col.id}
-                onDragOver={onDragOver}
-                onDrop={(e) => onDrop(e, col.id)}
-                className="flex-1 min-w-[280px] max-w-[320px] bg-slate-50/50 dark:bg-slate-950/40 rounded-2xl p-4 flex flex-col border border-slate-200/50 dark:border-slate-900 max-h-[75vh] overflow-hidden"
-              >
-                {/* Column Header */}
-                <div className="flex items-center justify-between mb-4 shrink-0 px-1">
+      {/* RENDER KANBAN PIPELINE BOARD */}
+      <div className="flex items-start gap-4 overflow-x-auto pb-6 pt-2 scroll-smooth select-none min-h-[500px]">
+        {columns.map((col) => {
+          let colApplicants = filteredAll.filter(a => a.status === col.id);
+          
+          // Apply sorting rules
+          colApplicants = [...colApplicants].sort((a, b) => {
+            if (sortBy === 'matchScore') {
+              return b.matchScore - a.matchScore;
+            }
+            if (sortBy === 'experience') {
+              const expA = getNumericExperience(a.yearsOfExperience);
+              const expB = getNumericExperience(b.yearsOfExperience);
+              return expB - expA;
+            }
+            if (sortBy === 'appliedDate') {
+              const timeA = a.appliedAt?.seconds || new Date(a.appliedAt).getTime() || 0;
+              const timeB = b.appliedAt?.seconds || new Date(b.appliedAt).getTime() || 0;
+              return timeB - timeA;
+            }
+            return 0;
+          });
+
+          const hasApplicants = colApplicants.length > 0;
+          const avgMatch = hasApplicants
+            ? Math.round(colApplicants.reduce((sum, a) => sum + (a.matchScore || 0), 0) / colApplicants.length)
+            : 0;
+
+          return (
+            <div
+              key={col.id}
+              onDragOver={onDragOver}
+              onDrop={(e) => onDrop(e, col.id)}
+              className="flex-1 min-w-[280px] max-w-[320px] bg-slate-50/50 dark:bg-slate-950/40 rounded-2xl p-4 flex flex-col border border-slate-200/50 dark:border-slate-900 max-h-[75vh] overflow-hidden shrink-0"
+            >
+              {/* Column Header */}
+              <div className="flex items-center justify-between mb-4 shrink-0 px-1">
+                <div>
                   <div className="flex items-center gap-2">
                     <div className={cn("w-2 h-2 rounded-full", col.color)} />
                     <span className="font-extrabold text-sm text-slate-800 dark:text-white uppercase tracking-wider">{col.label}</span>
                   </div>
-                  <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-slate-200/60 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
-                    {colApplicants.length}
-                  </span>
+                  {colApplicants.length > 1 && (
+                    <p className="text-[10px] text-slate-400 font-bold mt-1">Avg Match: {avgMatch}%</p>
+                  )}
                 </div>
+                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-slate-200/60 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                  {colApplicants.length}
+                </span>
+              </div>
 
-                {/* Candidate Cards Stream */}
-                <div className="flex-1 overflow-y-auto space-y-3 pr-1 custom-scrollbar min-h-[250px]">
-                  {colApplicants.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-10 px-4 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl text-slate-400 text-center text-xs font-bold bg-white/40 dark:bg-slate-900/10">
-                      Drag candidates here
-                    </div>
-                  ) : (
-                    colApplicants.map((applicant) => {
-                      const cardUser = allUsers.find(u => u.id === applicant.userId);
-                      return (
-                        <motion.div
-                          key={applicant.id}
-                          draggable
-                          onDragStart={(e) => onDragStart(e, applicant.id)}
-                          onClick={() => handleSelectApplicant(applicant.id)}
-                          className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 rounded-xl p-4 shadow-sm hover:shadow-md cursor-grab active:cursor-grabbing transition-all hover:border-emerald-500/50 dark:hover:border-emerald-500/50 group"
-                        >
-                          <div className="flex justify-between items-start gap-2 mb-2">
-                            <div className="min-w-0">
+              {/* Candidate Cards Stream */}
+              <div className="flex-1 overflow-y-auto space-y-3 pr-1 custom-scrollbar min-h-[250px]">
+                {colApplicants.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center py-10 px-4 border border-dashed border-slate-200 dark:border-slate-800/80 rounded-xl text-slate-400 text-center text-xs font-bold bg-white/40 dark:bg-slate-900/10">
+                    Drag candidates here
+                  </div>
+                ) : (
+                  colApplicants.map((applicant) => {
+                    const cardUser = allUsers.find(u => u.id === applicant.userId);
+                    const notice = cardUser?.noticePeriod || applicant.noticePeriod || '';
+                    const skills = cardUser?.resume?.skills || applicant.skills || [];
+                    const isVerified = cardUser?.verificationStatus === 'approved';
+
+                    return (
+                      <motion.div
+                        key={applicant.id}
+                        draggable
+                        onDragStart={(e) => onDragStart(e, applicant.id)}
+                        onClick={() => handleSelectApplicant(applicant.id)}
+                        className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 rounded-xl p-4 shadow-sm hover:shadow-md cursor-grab active:cursor-grabbing transition-all hover:border-emerald-500/50 dark:hover:border-emerald-500/50 group relative"
+                      >
+                        <div className="flex justify-between items-start gap-2 mb-2">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 min-w-0">
                               <h5 className="font-bold text-slate-800 dark:text-white group-hover:text-emerald-600 transition-colors truncate text-sm">
                                 {applicant.name}
                               </h5>
-                              <p className="text-[10px] text-slate-500 truncate mt-0.5">
-                                {cardUser?.headline || applicant.jobTitle || 'Professional'}
-                              </p>
+                              {isVerified && (
+                                <BadgeCheck size={14} className="text-blue-500 fill-blue-500/10 shrink-0" title="Verified Professional" />
+                              )}
                             </div>
-                            <div className="flex items-center gap-1 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 text-[9px] font-bold px-1.5 py-0.5 rounded-md border border-emerald-100 dark:border-emerald-800/40 shrink-0">
-                              <Star size={9} fill="currentColor" />
-                              {applicant.matchScore}%
-                            </div>
+                            <p className="text-[10px] text-slate-500 truncate mt-0.5">
+                              {cardUser?.headline || applicant.jobTitle || 'Professional'}
+                            </p>
                           </div>
+                          <div className="flex items-center gap-1 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 text-[9px] font-bold px-1.5 py-0.5 rounded-md border border-emerald-100 dark:border-emerald-800/40 shrink-0">
+                            <Sparkles size={9} className="text-emerald-500 fill-emerald-500/20 shrink-0" />
+                            {applicant.matchScore}%
+                          </div>
+                        </div>
 
-                          <div className="flex justify-between items-center text-[10px] font-bold text-slate-400 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
-                            <span className="truncate max-w-[120px]">{applicant.location || 'Remote'}</span>
-                            <span>
+                        {/* Fast Joiner Notice Badge */}
+                        {notice && (notice.toLowerCase().includes('immediate') || notice.toLowerCase().includes('15') || notice.toLowerCase().includes('0') || notice.toLowerCase().includes('10')) && (
+                          <div className="mt-2">
+                            <span className="px-1.5 py-0.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[8px] font-black rounded border border-emerald-500/20 uppercase tracking-wider">
+                              Fast Joiner
+                            </span>
+                          </div>
+                        )}
+
+                        {/* Top 3 Skills Chips */}
+                        {skills && skills.length > 0 && (
+                          <div className="flex flex-wrap gap-1 mt-3">
+                            {skills.slice(0, 3).map((skill: string, idx: number) => (
+                              <span key={idx} className="px-1.5 py-0.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700/60 text-[9px] font-bold text-slate-500 dark:text-slate-400 rounded">
+                                {skill}
+                              </span>
+                            ))}
+                            {skills.length > 3 && (
+                              <span className="text-[9px] font-bold text-slate-450 self-center pl-0.5">+{skills.length - 3}</span>
+                            )}
+                          </div>
+                        )}
+
+                        <div className="flex justify-between items-center text-[10px] font-bold text-slate-400 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+                          <span className="truncate max-w-[120px]">{applicant.location || 'Remote'}</span>
+                          
+                          <div className="relative h-5 flex items-center justify-end min-w-[50px] overflow-hidden">
+                            {/* Applied Date - hidden on hover */}
+                            <span className="transition-opacity duration-200 group-hover:opacity-0 whitespace-nowrap">
                               {(() => {
                                 const raw = applicant.appliedAt;
                                 if (!raw) return 'Recently';
@@ -697,140 +890,72 @@ export function ApplicantTracking() {
                                 return isNaN(d.getTime()) ? 'Recently' : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
                               })()}
                             </span>
-                          </div>
-                        </motion.div>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
 
-      {/* RENDER LIST MODE (Tabbed Stage View) */}
-      {viewMode === 'list' && (
-        <div className="space-y-6">
-          {/* Status Tabs Navigation */}
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 scroll-smooth">
-            {columns.map((status) => (
-              <button
-                key={status.id}
-                onClick={() => setActiveStatus(status.id)}
-                className={`flex items-center gap-2 px-5 py-3.5 rounded-xl text-sm font-bold whitespace-nowrap transition-all border shrink-0 ${activeStatus === status.id
-                    ? 'bg-emerald-600 text-white border-emerald-600 shadow-lg shadow-emerald-600/20'
-                    : 'bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
-                  }`}
-              >
-                <div className={`w-2 h-2 rounded-full ${activeStatus === status.id ? 'bg-white' : status.color}`} />
-                {status.label}
-                <span className={`text-[10px] px-2 py-0.5 rounded-full ${activeStatus === status.id ? 'bg-white/20' : 'bg-slate-50 dark:bg-slate-800'
-                  }`}>
-                  {filteredAll.filter(a => a.status === status.id).length}
-                </span>
-              </button>
-            ))}
-          </div>
-
-          {/* List Cards Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {listFiltered.length === 0 ? (
-              <div className="col-span-full py-24 text-center bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-                <div className="w-20 h-20 bg-slate-50 dark:bg-slate-800 rounded-2xl flex items-center justify-center mx-auto mb-6">
-                  <Star className="text-slate-200 dark:text-slate-700" size={40} />
-                </div>
-                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">No candidates found</h3>
-                <p className="text-slate-400 dark:text-slate-500 text-sm max-w-xs mx-auto">There are no matching applicants in the "{columns.find(c => c.id === activeStatus)?.label}" stage yet.</p>
-              </div>
-            ) : (
-              listFiltered.map((applicant) => (
-                <motion.div
-                  key={applicant.id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  onClick={() => handleSelectApplicant(applicant.id)}
-                  className="cursor-pointer"
-                >
-                  <Card className="p-4 sm:p-6 border-slate-100 dark:border-slate-800 hover:shadow-xl hover:border-emerald-200 dark:hover:border-emerald-800 transition-all duration-300 group rounded-xl sm:rounded-2xl">
-                    <div className="flex justify-between items-start mb-4 sm:mb-6 gap-2">
-                      <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-                        <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-400 font-bold group-hover:bg-emerald-50 dark:group-hover:bg-emerald-900/20 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors shrink-0">
-                          {applicant.name?.[0] || '?'}
-                        </div>
-                        <div className="min-w-0">
-                          <h4 className="font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 transition-colors truncate text-sm sm:text-base">{applicant.name}</h4>
-                          <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">Applied {(() => {
-                            const raw = applicant.appliedAt;
-                            if (!raw) return 'Recently';
-                            const d = raw?.seconds ? new Date(raw.seconds * 1000) : new Date(raw);
-                            return isNaN(d.getTime()) ? 'Recently' : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-                          })()}</p>
-                        </div>
-                      </div>
-                      <div className="flex flex-col items-end gap-1.5 shrink-0">
-                        <div className="flex items-center gap-1 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 text-[9px] sm:text-[10px] font-bold px-1.5 sm:py-0.5 rounded-lg border border-emerald-100 dark:border-emerald-800">
-                          <Star size={10} fill="currentColor" />
-                          {applicant.matchScore}%
-                        </div>
-                        <div className="flex flex-col items-end gap-1">
-                          <span className="text-[8px] sm:text-[9px] font-bold text-slate-400 uppercase tracking-tighter">Progress</span>
-                          <div className="w-14 sm:w-20 h-1 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden border border-slate-200/50 dark:border-slate-700/50">
-                            <motion.div
-                              initial={{ width: 0 }}
-                              animate={{ width: `${applicant.progress}%` }}
-                              className={`h-full ${applicant.progress === 100 ? 'bg-emerald-500' : 'bg-amber-500'}`}
-                            />
+                            {/* Quick Actions - visible on hover */}
+                            <div className="absolute right-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center gap-1 z-10">
+                              {applicant.status !== 'rejected' && applicant.status !== 'offer' && (
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    const nextStatusMap: Record<RealtimeApplication['status'], RealtimeApplication['status']> = {
+                                      'applied': 'shortlisted',
+                                      'viewed': 'shortlisted',
+                                      'shortlisted': 'assignment',
+                                      'assignment': 'interview',
+                                      'interview': 'offer',
+                                      'offer': 'offer',
+                                      'rejected': 'applied'
+                                    };
+                                    const nextStatus = nextStatusMap[applicant.status];
+                                    const progressMap = {
+                                      'applied': 0,
+                                      'viewed': 20,
+                                      'shortlisted': 40,
+                                      'assignment': 60,
+                                      'interview': 80,
+                                      'offer': 100,
+                                      'rejected': 0
+                                    };
+                                    if (applicant.status === 'shortlisted') {
+                                      setSelectedApplicantId(applicant.id);
+                                      setShowAssignmentModal(true);
+                                    } else {
+                                      updateStatus(applicant.id, nextStatus, progressMap[nextStatus]);
+                                      showToast(`Promoted ${applicant.name} to ${nextStatus}!`);
+                                    }
+                                  }}
+                                  className="w-5 h-5 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-200 dark:border-emerald-800/40 hover:bg-emerald-600 hover:text-white dark:hover:bg-emerald-500 dark:hover:text-slate-950 transition-colors shadow-sm cursor-pointer"
+                                  title={applicant.status === 'shortlisted' ? "Send Technical Assignment" : "Promote Candidate"}
+                                >
+                                  <CheckCheck size={10} />
+                                </button>
+                              )}
+                              
+                              {applicant.status !== 'rejected' && applicant.status !== 'offer' && (
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    updateStatus(applicant.id, 'rejected', 0);
+                                    showToast(`Rejected ${applicant.name}.`);
+                                  }}
+                                  className="w-5 h-5 rounded-full bg-red-50 dark:bg-red-955 text-red-600 dark:text-red-400 flex items-center justify-center border border-red-200 dark:border-red-900/40 hover:bg-red-600 hover:text-white dark:hover:bg-red-500 dark:hover:text-slate-950 transition-colors shadow-sm cursor-pointer"
+                                  title="Reject Candidate"
+                                >
+                                  <XCircle size={10} />
+                                </button>
+                              )}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-end pt-4 sm:pt-5 border-t border-slate-50 dark:border-slate-800 gap-3">
-                      <div className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-bold text-[10px] sm:text-xs group-hover:translate-x-1 transition-transform">
-                        View Profile
-                        <ChevronRight size={14} sm:size={16} />
-                      </div>
-                    </div>
-                  </Card>
-                </motion.div>
-              ))
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Suggested Candidates Sidebar/Section */}
-      {activeJob && suggestedCandidates.length > 0 && (
-        <section className="mt-12">
-          <div className="flex items-center gap-2 mb-6">
-            <Sparkle size={20} className="text-emerald-600" />
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white">Suggested Candidates for this Role</h3>
-            <Badge className="bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 border-emerald-100 dark:border-emerald-800 text-[10px]">ML MATCH</Badge>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {suggestedCandidates.map(({ user: candidate, matchRank }) => (
-              <Card key={candidate.id} className="p-4 border-emerald-100 dark:border-slate-800 bg-emerald-50/10 dark:bg-slate-900 hover:shadow-lg transition-all rounded-2xl group">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border border-emerald-100 dark:border-slate-700 flex items-center justify-center font-bold text-slate-400">
-                    {candidate.name?.[0]}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="font-bold text-sm text-slate-900 dark:text-white truncate">{candidate.name}</p>
-                    <p className="text-[10px] text-slate-500 truncate">{candidate.headline || 'No headline'}</p>
-                  </div>
-                </div>
-                <div className="flex items-center justify-between mt-auto">
-                  <div className="flex items-center gap-1 text-emerald-600 font-bold text-xs">
-                    <Brain size={12} /> {Math.round(matchRank * 100)}%
-                  </div>
-                  <Button size="sm" variant="outline" className="h-7 px-3 text-[10px] rounded-lg">Invite to Apply</Button>
-                </div>
-              </Card>
-            ))}
-          </div>
-        </section>
-      )}
+                      </motion.div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
 
       {/* Candidate Profile Splitscreen Panel Dialog (Full Width layout) */}
       <AnimatePresence>
@@ -864,21 +989,32 @@ export function ApplicantTracking() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-2 shrink-0 flex-wrap">
                   {linkedinValue && (
                     <a href={linkedinValue.startsWith('http') ? linkedinValue : `https://${linkedinValue}`}
                       target="_blank" rel="noreferrer"
-                      className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-slate-500 hover:text-blue-600 transition-colors"
-                      title="LinkedIn">
-                      <ExternalLink size={18} />
+                      className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-900/20 hover:bg-blue-100 dark:hover:bg-blue-900/40 text-blue-600 dark:text-blue-400 text-[11px] font-bold transition-colors border border-blue-200/60 dark:border-blue-800/60"
+                      title="LinkedIn Profile">
+                      <ExternalLink size={12} />
+                      LinkedIn
                     </a>
                   )}
-                  {portfolioValue && (
-                    <a href={portfolioValue.startsWith('http') ? portfolioValue : `https://${portfolioValue}`}
+                  {resolvedGithub && (
+                    <a href={resolvedGithub.startsWith('http') ? resolvedGithub : `https://${resolvedGithub}`}
                       target="_blank" rel="noreferrer"
-                      className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-slate-500 hover:text-emerald-600 transition-colors"
+                      className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-[11px] font-bold transition-colors border border-slate-200/60 dark:border-slate-700/60"
+                      title="GitHub Profile">
+                      <Github size={12} />
+                      GitHub
+                    </a>
+                  )}
+                  {resolvedPortfolio && (
+                    <a href={resolvedPortfolio.startsWith('http') ? resolvedPortfolio : `https://${resolvedPortfolio}`}
+                      target="_blank" rel="noreferrer"
+                      className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 text-[11px] font-bold transition-colors border border-emerald-200/60 dark:border-emerald-800/60"
                       title="Portfolio">
-                      <Link size={18} />
+                      <Link size={12} />
+                      Portfolio
                     </a>
                   )}
                   <button
@@ -1018,7 +1154,9 @@ export function ApplicantTracking() {
                                       {exp.startDate && exp.endDate ? `${exp.startDate} - ${exp.endDate}` : (exp.duration || exp.period)}
                                     </span>
                                   </div>
-                                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">{exp.description}</p>
+                                  {exp.description && exp.description !== 'Core Profile Snapshot' && (
+                                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">{exp.description}</p>
+                                  )}
                                 </div>
                               ))}
                             </div>
@@ -1041,11 +1179,57 @@ export function ApplicantTracking() {
                                       <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 mt-0.5">{edu.school}</p>
                                     </div>
                                     <span className="text-[9px] font-bold text-slate-400 uppercase bg-slate-50 dark:bg-slate-800/40 px-2 py-0.5 rounded-md">
-                                      {edu.year ? `Class of ${edu.year}` : (edu.startDate && edu.completionDate ? `${edu.startDate} - ${edu.completionDate}` : '')}
+                                      {edu.year ? `${edu.year}` : (edu.startDate && edu.completionDate ? `${edu.startDate} - ${edu.completionDate}` : '')}
                                     </span>
                                   </div>
                                 </div>
                               ))}
+                            </div>
+                          </section>
+                        )}
+
+                        {/* Certifications & Courses */}
+                        {certificationsValue.length > 0 && (
+                          <section className="space-y-3">
+                            <h4 className="text-sm font-bold text-slate-800 dark:text-white flex items-center gap-1.5">
+                              <BadgeCheck size={16} className="text-emerald-500" /> Certifications & Courses
+                            </h4>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              {certificationsValue.map((cert: any, i: number) => {
+                                // Strip out 'Class of' prefix from any historical data if present
+                                let rawYear = '';
+                                if (cert && typeof cert === 'object') {
+                                  const yr = cert.year || '';
+                                  rawYear = String(yr).replace(/class\s+of\s+/i, '').trim();
+                                }
+
+                                return (
+                                  <div key={i} className="flex gap-3 p-3.5 bg-emerald-50/30 dark:bg-emerald-950/10 border border-emerald-100/50 dark:border-emerald-800/20 rounded-2xl transition-all hover:border-emerald-500/30">
+                                    <div className="w-8 h-8 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
+                                      <BadgeCheck size={16} />
+                                    </div>
+                                    <div className="min-w-0 flex-1">
+                                      <h5 className="text-xs font-bold text-slate-800 dark:text-white leading-tight">
+                                        {typeof cert === 'string' ? cert : (cert.name || cert.title)}
+                                      </h5>
+                                      {typeof cert !== 'string' && (
+                                        <div className="mt-1 space-y-0.5">
+                                          {cert.issuer && (
+                                            <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
+                                              at {cert.issuer}
+                                            </p>
+                                          )}
+                                          {rawYear && (
+                                            <p className="text-[9px] text-emerald-600 dark:text-emerald-400/80 font-black">
+                                              {rawYear}
+                                            </p>
+                                          )}
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })}
                             </div>
                           </section>
                         )}
@@ -1054,27 +1238,21 @@ export function ApplicantTracking() {
 
                     {/* TAB: AI MATCH ANALYSIS */}
                     {panelTab === 'aimatch' && (
-                      <div className="space-y-8 animate-in fade-in duration-200">
-                        {/* Summary Score Card */}
-                        <div className="p-5 bg-emerald-50/30 dark:bg-emerald-900/10 rounded-2xl border border-emerald-100/50 dark:border-emerald-800/20 flex flex-col sm:flex-row items-center gap-5">
-                          <div className="relative w-16 h-16 flex items-center justify-center bg-white dark:bg-slate-900 rounded-full shadow-sm border-[4px] border-emerald-50 dark:border-emerald-900/20 shrink-0">
-                            <svg className="absolute inset-0 w-full h-full transform -rotate-90" viewBox="0 0 100 100">
-                              <circle cx="50" cy="50" r="46" stroke="currentColor" strokeWidth="8" fill="none" className="text-emerald-50 dark:text-emerald-900/20" />
-                              <circle cx="50" cy="50" r="46" stroke="currentColor" strokeWidth="8" fill="none" strokeDasharray="289.026" strokeDashoffset={289.026 * (1 - (selectedApplicant.matchScore || 0) / 100)} className="transition-all duration-1000 text-emerald-500" />
-                            </svg>
-                            <span className="text-base font-black text-emerald-600 dark:text-emerald-400">{selectedApplicant.matchScore || 0}%</span>
-                          </div>
-                          <div className="text-center sm:text-left">
-                            <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center justify-center sm:justify-start gap-1.5">
-                              <Brain size={14} className="text-emerald-600" /> Shortlist Match Rating
+                      <div className="space-y-6 animate-in fade-in duration-200">
+                        {/* Minimal Match Header */}
+                        <div className="flex justify-between items-center pb-4 border-b border-slate-100 dark:border-slate-800/80">
+                          <div>
+                            <h4 className="text-sm font-bold text-slate-800 dark:text-white flex items-center gap-1.5">
+                              <Brain size={16} className="text-emerald-500" /> AI Recommendation Analysis
                             </h4>
-                            <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                              This score represents standard keyword alignment, core expertise years, and geographical check matching.
-                            </p>
+                            <p className="text-[11px] text-slate-400 mt-0.5">Automated screening alignment score</p>
+                          </div>
+                          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 dark:text-emerald-400 text-xs font-black rounded-xl border border-emerald-100 dark:border-emerald-800/40">
+                            <Sparkles size={12} className="text-emerald-500 shrink-0" />
+                            {selectedApplicant.matchScore}% Match
                           </div>
                         </div>
 
-                        {/* Explainable AI Skill Match Breakdown */}
                         <div className="space-y-6">
                           {/* Matched Skills */}
                           <div className="p-4 border border-emerald-100 dark:border-emerald-900/20 rounded-2xl bg-emerald-50/10 dark:bg-slate-950/10">
@@ -1115,17 +1293,37 @@ export function ApplicantTracking() {
 
                         {/* Screening Q&As */}
                         {selectedApplicant.screeningAnswers && selectedApplicant.screeningAnswers.length > 0 && (
-                          <section>
-                            <h4 className="text-sm font-bold text-slate-800 dark:text-white mb-3">Screening Responses</h4>
-                            <div className="space-y-3">
-                              {selectedApplicant.screeningAnswers.map((ans: any, idx: number) => (
-                                <div key={idx} className={cn("p-4 rounded-xl border", ans.isKnockout ? 'border-red-100 bg-red-50/20 dark:border-red-900/10' : 'border-slate-100 bg-slate-50/50 dark:border-slate-800/40')}>
-                                  <p className="text-xs font-bold text-slate-900 dark:text-white mb-1">{ans.question}</p>
-                                  <p className={cn("text-xs font-bold", ans.answer === 'No' && ans.isKnockout ? 'text-red-500' : 'text-emerald-600 dark:text-emerald-400')}>
-                                    {ans.answer}
-                                  </p>
-                                </div>
-                              ))}
+                          <section className="space-y-3">
+                            <h4 className="text-sm font-bold text-slate-800 dark:text-white flex items-center gap-1.5">
+                              <ClipboardList size={16} className="text-emerald-500" /> Screening Responses
+                            </h4>
+                            <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                              {selectedApplicant.screeningAnswers.map((ans: any, idx: number) => {
+                                const isKnockoutMatch = ans.isKnockout && (String(ans.answer).toLowerCase() === 'no' || String(ans.answer).toLowerCase() === 'false');
+                                
+                                return (
+                                  <div 
+                                    key={idx} 
+                                    className="py-3.5 first:pt-0 last:pb-0"
+                                  >
+                                    <div className="space-y-1.5">
+                                      <p className="text-xs font-bold text-slate-500 dark:text-slate-400 leading-relaxed">
+                                        Q: {ans.question}
+                                      </p>
+                                      <p className={cn(
+                                        "text-xs font-semibold leading-relaxed pl-3 border-l-2",
+                                        isKnockoutMatch
+                                          ? "text-red-500 border-red-500/50"
+                                          : String(ans.answer).toLowerCase() === 'yes'
+                                            ? "text-emerald-500 border-emerald-500/50"
+                                            : "text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700"
+                                      )}>
+                                        {ans.answer || <span className="text-slate-400 italic">Not answered</span>}
+                                      </p>
+                                    </div>
+                                  </div>
+                                );
+                              })}
                             </div>
                           </section>
                         )}
@@ -1191,7 +1389,7 @@ export function ApplicantTracking() {
                               {selectedApplicant.assignment.submissionUrl && (
                                 <div className="p-4 bg-emerald-50 dark:bg-emerald-900/10 border border-emerald-100 dark:border-emerald-900/30 rounded-xl mt-4">
                                   <p className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider mb-2 flex items-center gap-1.5"><Send size={12} /> Candidate Submitted Work</p>
-                                  <a href={selectedApplicant.assignment.submissionUrl.startsWith('http') ? selectedApplicant.assignment.submissionUrl : `https://${selectedApplicant.assignment.submissionUrl}`} target="_blank" rel="noreferrer" className="text-xs text-emerald-700 dark:text-emerald-400 hover:underline font-bold break-all flex items-center gap-2">
+                                  <a href={selectedApplicant.assignment.submissionUrl.startsWith('http') ? selectedApplicant.assignment.submissionUrl : `https://${selectedApplicant.submissionUrl}`} target="_blank" rel="noreferrer" className="text-xs text-emerald-700 dark:text-emerald-400 hover:underline font-bold break-all flex items-center gap-2">
                                     <ExternalLink size={13} /> View Candidate Solution
                                   </a>
                                   {selectedApplicant.assignment.status === 'submitted' && (
@@ -1462,7 +1660,7 @@ export function ApplicantTracking() {
                     onChange={(e) => setAssignmentForm(f => ({ ...f, description: e.target.value }))}
                     rows={6}
                     placeholder="Describe the scope, objectives, and expected deliverables..."
-                    className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/30 text-sm dark:text-white transition-all resize-none"
+                    className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200/70 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/30 text-sm dark:text-white transition-all resize-none"
                   />
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

@@ -75,17 +75,31 @@ export function useInterviewsProvider(user: any) {
         const candidateInterviewRef = doc(collection(db, 'users', interviewData.candidateId, 'interviews'));
         batch.set(candidateInterviewRef, { ...interviewPayload, mirroredFrom: user.id });
 
-        await batch.commit();
+        try {
+          console.info('[useInterviewsProvider] Committing batch set for HR and Candidate interviews...');
+          await batch.commit();
+          console.info('[useInterviewsProvider] Batch commit succeeded!');
+        } catch (batchError) {
+          console.error('[useInterviewsProvider] Firestore batch write failed:', batchError);
+          throw batchError;
+        }
 
         // TRIGGER: Add real-time notification for the candidate
-        await addDoc(collection(db, 'users', interviewData.candidateId, 'notifications'), {
-          title: 'Interview Scheduled',
-          message: `An interview of round "${interviewData.type}" has been scheduled on ${new Date(interviewData.date).toLocaleDateString()} at ${interviewData.time}.`,
-          type: 'interview',
-          read: false,
-          timestamp: Timestamp.now(),
-          link: '/applications'
-        });
+        try {
+          console.info('[useInterviewsProvider] Adding real-time notification for candidate:', interviewData.candidateId);
+          await addDoc(collection(db, 'users', interviewData.candidateId, 'notifications'), {
+            title: 'Interview Scheduled',
+            message: `An interview of round "${interviewData.type}" has been scheduled on ${new Date(interviewData.date).toLocaleDateString()} at ${interviewData.time}.`,
+            type: 'interview',
+            read: false,
+            timestamp: Timestamp.now(),
+            link: '/applications'
+          });
+          console.info('[useInterviewsProvider] Candidate notification added successfully!');
+        } catch (notificationError) {
+          console.error('[useInterviewsProvider] Failed to add candidate notification:', notificationError);
+          // Do not fail the whole schedule flow if only notifications fail
+        }
       } catch (error) {
         console.error('Error scheduling interview:', error);
         throw error;

@@ -704,7 +704,7 @@ export function useApplyEngine(job: Job) {
       const augmentedExperience = isFresher
         ? [{ title: 'Fresher', company: 'Not Applicable', period: '0 yrs', description: 'Available to start immediately' }]
         : (currentJobTitle
-          ? [{ title: currentJobTitle, company: currentCompany, period: yearsOfExp, description: 'Core Profile Snapshot' }, ...(user?.resume?.experience?.slice(1) || [])]
+          ? [{ title: currentJobTitle, company: currentCompany, period: yearsOfExp, description: '' }, ...(user?.resume?.experience?.slice(1) || [])]
           : user?.resume?.experience || []);
 
       const augmentedEducation = educationList.length > 0
@@ -855,7 +855,7 @@ export function useApplyEngine(job: Job) {
       const augmentedExperience = isFresher
         ? [{ title: 'Fresher', company: 'Not Applicable', period: '0 yrs', description: 'Available to start immediately' }]
         : (currentJobTitle
-          ? [{ title: currentJobTitle, company: currentCompany, period: yearsOfExp, description: 'Core Profile Snapshot' }, ...(user?.resume?.experience?.slice(1) || [])]
+          ? [{ title: currentJobTitle, company: currentCompany, period: yearsOfExp, description: '' }, ...(user?.resume?.experience?.slice(1) || [])]
           : user?.resume?.experience || []);
       await updateProfile({
         resume: {
