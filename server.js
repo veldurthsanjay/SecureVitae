@@ -152,6 +152,15 @@ async function startServer() {
   app.get("/api/health", (req, res) => {
     res.json({ status: "ok" });
   });
+  app.get("/api/diag-keys", (req, res) => {
+    res.json({
+      hasGeminiKey: !!process.env.VITE_GEMINI_API_KEY,
+      geminiKeyLength: process.env.VITE_GEMINI_API_KEY ? process.env.VITE_GEMINI_API_KEY.length : 0,
+      hasOpenRouterKey: !!process.env.VITE_OPENROUTER_API_KEY,
+      openrouterKeyLength: process.env.VITE_OPENROUTER_API_KEY ? process.env.VITE_OPENROUTER_API_KEY.length : 0,
+      nodeVersion: process.version
+    });
+  });
   app.post("/api/parse-resume", resumeLimiter, async (req, res) => {
     try {
       const { text } = req.body;
