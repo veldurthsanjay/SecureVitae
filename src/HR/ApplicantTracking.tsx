@@ -33,7 +33,11 @@ import {
   Pencil,
   Trash2,
   Send,
-  X
+  X,
+  Search,
+  SlidersHorizontal,
+  Trello,
+  List
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../Shared/context/AuthContext';
@@ -50,14 +54,14 @@ import { Brain } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import { cn } from '../Shared/lib/utils';
 
-const columns: { id: RealtimeApplication['status'], label: string, color: string }[] = [
-  { id: 'applied', label: 'Applied', color: 'bg-blue-500' },
-  { id: 'viewed', label: 'Viewed', color: 'bg-amber-500' },
-  { id: 'shortlisted', label: 'Shortlisted', color: 'bg-indigo-500' },
-  { id: 'assignment', label: 'Assignment', color: 'bg-orange-500' },
-  { id: 'interview', label: 'Interview', color: 'bg-purple-500' },
-  { id: 'offer', label: 'Offer', color: 'bg-emerald-500' },
-  { id: 'rejected', label: 'Rejected', color: 'bg-red-500' },
+const columns: { id: RealtimeApplication['status'], label: string, color: string, colorBg: string }[] = [
+  { id: 'applied', label: 'Applied', color: 'bg-blue-500', colorBg: 'bg-blue-500/10' },
+  { id: 'viewed', label: 'Viewed', color: 'bg-amber-500', colorBg: 'bg-amber-500/10' },
+  { id: 'shortlisted', label: 'Shortlisted', color: 'bg-indigo-500', colorBg: 'bg-indigo-500/10' },
+  { id: 'assignment', label: 'Assignment', color: 'bg-orange-500', colorBg: 'bg-orange-500/10' },
+  { id: 'interview', label: 'Interview', color: 'bg-purple-500', colorBg: 'bg-purple-500/10' },
+  { id: 'offer', label: 'Offer', color: 'bg-emerald-500', colorBg: 'bg-emerald-500/10' },
+  { id: 'rejected', label: 'Rejected', color: 'bg-red-500', colorBg: 'bg-red-500/10' },
 ];
 
 export function ApplicantTracking() {
@@ -68,6 +72,13 @@ export function ApplicantTracking() {
   const [showJobDropdown, setShowJobDropdown] = useState(false);
   const selectedApplicant = applications.find(a => a.id === selectedApplicantId) || null;
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
+
+  // Search & Filter State
+  const [viewMode, setViewMode] = useState<'board' | 'list'>('board');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [minMatchScore, setMinMatchScore] = useState(0);
+  const [filterNoticePeriod, setFilterNoticePeriod] = useState<string>('all');
+  const [panelTab, setPanelTab] = useState<'overview' | 'aimatch' | 'technical' | 'notes'>('overview');
 
   useEffect(() => {
     if (!selectedApplicant?.userId) {
@@ -92,6 +103,7 @@ export function ApplicantTracking() {
 
   const handleSelectApplicant = (id: string) => {
     setSelectedApplicantId(id);
+    setPanelTab('overview');
     setNoteText('');
     const applicant = applications.find(a => a.id === id);
     // Automatically mark as viewed if it's currently in 'applied' status
@@ -184,6 +196,7 @@ export function ApplicantTracking() {
       };
       const progress = progressMap[status] || 0;
       updateStatus(id, status, progress);
+      showToast(`Applicant status promoted to ${status}!`);
     } catch (err: any) {
       showToast('Failed to update applicant status: ' + err.message, 'error');
     }
@@ -310,14 +323,6 @@ export function ApplicantTracking() {
     }
   };
 
-  const filteredApplicants = applications.filter(a => a.status === activeStatus);
-
-  // ── Suggested Candidates (ML Match) ──────────────────────────────────────
-  const activeJob = jobs.find(j => j.id === selectedJobId) || jobs[0];
-  const suggestedCandidates = (activeJob && allUsers)
-    ? getCandidateMatches(activeJob, allUsers).filter(m => !applications.some(a => a.userId === m.user.id && a.jobId === activeJob.id))
-    : [];
-
   // Helper to format years of experience safely
   const formatYearsOfExp = (val: string | null | undefined): string => {
     if (!val) return 'Not provided';
@@ -344,6 +349,51 @@ export function ApplicantTracking() {
     }
     return `₹${num} LPA`;
   };
+
+  // Filter implementation
+  const matchesQuery = (a: RealtimeApplication) => {
+    if (!searchQuery.trim()) return true;
+    const query = searchQuery.toLowerCase();
+    const nameMatch = (a.name || '').toLowerCase().includes(query);
+    const emailMatch = (a.email || '').toLowerCase().includes(query);
+    
+    const candidateUser = allUsers.find(u => u.id === a.userId);
+    const skillsMatch = candidateUser?.resume?.skills?.some((s: string) => s.toLowerCase().includes(query)) || false;
+    const titleMatch = (candidateUser?.headline || '').toLowerCase().includes(query);
+    
+    return nameMatch || emailMatch || skillsMatch || titleMatch;
+  };
+
+  const matchesNotice = (a: RealtimeApplication) => {
+    if (filterNoticePeriod === 'all') return true;
+    const np = (a.noticePeriod || '').toLowerCase();
+    if (filterNoticePeriod === 'immediate') {
+      return np.includes('immediate') || np.includes('0') || np.includes('no notice') || np.includes('now');
+    }
+    if (filterNoticePeriod === '15') {
+      return np.includes('15') || np.includes('immediate') || np.includes('0') || np.includes('10');
+    }
+    if (filterNoticePeriod === '30') {
+      return np.includes('30') || np.includes('15') || np.includes('immediate') || np.includes('20') || np.includes('0');
+    }
+    if (filterNoticePeriod === 'greater') {
+      return !np.includes('immediate') && !np.includes('15') && !np.includes('30') && !np.includes('0') && !np.includes('20') && !np.includes('10');
+    }
+    return true;
+  };
+
+  const filteredAll = applications.filter(a => {
+    const jobMatch = selectedJobId ? a.jobId === selectedJobId : true;
+    return jobMatch && matchesQuery(a) && (a.matchScore >= minMatchScore) && matchesNotice(a);
+  });
+
+  const listFiltered = filteredAll.filter(a => a.status === activeStatus);
+
+  // ── Suggested Candidates (ML Match) ──────────────────────────────────────
+  const activeJob = jobs.find(j => j.id === selectedJobId) || jobs[0];
+  const suggestedCandidates = (activeJob && allUsers)
+    ? getCandidateMatches(activeJob, allUsers).filter(m => !applications.some(a => a.userId === m.user.id && a.jobId === activeJob.id))
+    : [];
 
   // Safe Profile Values with Fallbacks
   const nameValue = selectedUser?.name || selectedApplicant?.name || '';
@@ -377,190 +427,378 @@ export function ApplicantTracking() {
   
   const yearsOfExpValue = formatYearsOfExp(selectedApplicant?.yearsOfExperience || selectedUser?.resume?.experience?.[0]?.period || selectedUser?.seekerVerificationDetails?.latestExperience?.duration);
 
+  // AI Explainable Match details computation
+  const jobSkills = activeJob?.skills || [];
+  const matchedSkills = skillsValue.filter((s: string) => jobSkills.some((js: string) => js.toLowerCase().includes(s.toLowerCase()) || s.toLowerCase().includes(js.toLowerCase())));
+  const missingSkills = jobSkills.filter((js: string) => !skillsValue.some((s: string) => s.toLowerCase().includes(js.toLowerCase()) || js.toLowerCase().includes(s.toLowerCase())));
+
   return (
     <div className="space-y-6">
-      {/* Job Selector for Filtering/Matching */}
-      <div className="flex items-center justify-between mb-2">
-        <div className="flex items-center gap-3">
-        <div className="flex items-center gap-3 relative">
-          <div className="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20 overflow-hidden border border-emerald-500/50">
-            {activeJob?.companyLogo ? (
-              <img src={activeJob.companyLogo} alt="Logo" className="w-full h-full object-contain p-1.5 bg-white" />
-            ) : (
-              <Briefcase size={20} />
-            )}
-          </div>
+      {/* Search, Filter & Job Selector Header Bar */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 rounded-3xl p-5 shadow-sm space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           
-          <div className="relative">
-            <button
-              onClick={() => setShowJobDropdown(!showJobDropdown)}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors group max-w-[200px] sm:max-w-none"
-            >
-              <h2 className="text-base sm:text-lg md:text-xl font-black text-slate-900 dark:text-white truncate">
-                {jobs.find(j => j.id === selectedJobId)?.title || "All Active Jobs"}
-              </h2>
-              <ChevronDown 
-                size={18} 
-                className={cn(
-                  "text-slate-400 transition-transform duration-300 shrink-0",
-                  showJobDropdown && "rotate-180"
-                )} 
-              />
-            </button>
+          {/* Active Job Selector */}
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20 overflow-hidden border border-emerald-500/50 shrink-0">
+              {activeJob?.companyLogo ? (
+                <img src={activeJob.companyLogo} alt="Logo" className="w-full h-full object-contain p-1.5 bg-white" />
+              ) : (
+                <Briefcase size={20} />
+              )}
+            </div>
+            
+            <div className="relative">
+              <button
+                onClick={() => setShowJobDropdown(!showJobDropdown)}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors group text-left"
+              >
+                <span className="text-base font-bold text-slate-800 dark:text-white truncate max-w-[200px] sm:max-w-[300px]">
+                  {jobs.find(j => j.id === selectedJobId)?.title || "All Active Jobs"}
+                </span>
+                <ChevronDown 
+                  size={16} 
+                  className={cn(
+                    "text-slate-400 transition-transform duration-300 shrink-0",
+                    showJobDropdown && "rotate-180"
+                  )} 
+                />
+              </button>
 
-            <AnimatePresence>
-              {showJobDropdown && (
-                <>
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    onClick={() => setShowJobDropdown(false)}
-                    className="fixed inset-0 z-40"
-                  />
-                  <motion.div
-                    initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                    className="absolute top-full left-0 mt-2 w-72 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl shadow-2xl z-50 overflow-hidden"
-                  >
-                    <div className="p-2 space-y-1">
-                      <button
-                        onClick={() => {
-                          setSelectedJobId('');
-                          setShowJobDropdown(false);
-                        }}
-                        className={cn(
-                          "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all",
-                          selectedJobId === '' 
-                            ? "bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400"
-                            : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800"
-                        )}
-                      >
-                        <div className={cn(
-                          "w-1.5 h-1.5 rounded-full",
-                          selectedJobId === '' ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-700"
-                        )} />
-                        All Active Jobs
-                      </button>
-                      
-                      {jobs.map(job => (
+              <AnimatePresence>
+                {showJobDropdown && (
+                  <>
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      onClick={() => setShowJobDropdown(false)}
+                      className="fixed inset-0 z-40"
+                    />
+                    <motion.div
+                      initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                      className="absolute top-full left-0 mt-2 w-72 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl shadow-2xl z-50 overflow-hidden"
+                    >
+                      <div className="p-2 space-y-1">
                         <button
-                          key={job.id}
                           onClick={() => {
-                            setSelectedJobId(job.id);
+                            setSelectedJobId('');
                             setShowJobDropdown(false);
                           }}
                           className={cn(
-                            "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all text-left",
-                            selectedJobId === job.id 
+                            "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all",
+                            selectedJobId === '' 
                               ? "bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400"
                               : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800"
                           )}
                         >
                           <div className={cn(
                             "w-1.5 h-1.5 rounded-full",
-                            selectedJobId === job.id ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-700"
+                            selectedJobId === '' ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-700"
                           )} />
-                          {job.title}
+                          All Active Jobs
                         </button>
-                      ))}
-                    </div>
-                  </motion.div>
-                </>
-              )}
-            </AnimatePresence>
+                        
+                        {jobs.map(job => (
+                          <button
+                            key={job.id}
+                            onClick={() => {
+                              setSelectedJobId(job.id);
+                              setShowJobDropdown(false);
+                            }}
+                            className={cn(
+                              "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all text-left",
+                              selectedJobId === job.id 
+                                ? "bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400"
+                                : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800"
+                            )}
+                          >
+                            <div className={cn(
+                              "w-1.5 h-1.5 rounded-full",
+                              selectedJobId === job.id ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-700"
+                            )} />
+                            {job.title}
+                          </button>
+                        ))}
+                      </div>
+                    </motion.div>
+                  </>
+                )}
+              </AnimatePresence>
+            </div>
+          </div>
+
+          {/* Search Input, Filters & View Mode Toggles */}
+          <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+            {/* Search Bar */}
+            <div className="relative flex-1 md:w-60 md:flex-none">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+              <input
+                type="text"
+                placeholder="Search candidate/skill..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-9 pr-4 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 dark:text-white"
+              />
+            </div>
+
+            {/* View Mode Toggle Buttons */}
+            <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl shrink-0">
+              <button
+                onClick={() => setViewMode('board')}
+                className={cn(
+                  "p-2 rounded-lg flex items-center gap-1.5 text-xs font-bold transition-all",
+                  viewMode === 'board'
+                    ? "bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm"
+                    : "text-slate-500 dark:text-slate-400 hover:text-slate-800"
+                )}
+                title="Board Pipeline View"
+              >
+                <Trello size={14} />
+                <span className="hidden sm:inline">Board</span>
+              </button>
+              <button
+                onClick={() => setViewMode('list')}
+                className={cn(
+                  "p-2 rounded-lg flex items-center gap-1.5 text-xs font-bold transition-all",
+                  viewMode === 'list'
+                    ? "bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm"
+                    : "text-slate-500 dark:text-slate-400 hover:text-slate-800"
+                )}
+                title="Stage List View"
+              >
+                <List size={14} />
+                <span className="hidden sm:inline">List</span>
+              </button>
+            </div>
           </div>
         </div>
+
+        {/* Filter Sliders & Dropdowns */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 pt-4 border-t border-slate-100 dark:border-slate-800/80">
+          
+          {/* Match Score Slider */}
+          <div className="space-y-1.5">
+            <div className="flex justify-between items-center text-xs font-bold text-slate-500 uppercase tracking-wider">
+              <span>Min Match Score</span>
+              <span className="text-emerald-600 font-extrabold">{minMatchScore}%</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <input
+                type="range"
+                min="0"
+                max="100"
+                step="5"
+                value={minMatchScore}
+                onChange={(e) => setMinMatchScore(Number(e.target.value))}
+                className="w-full accent-emerald-600 cursor-pointer h-1.5 bg-slate-100 dark:bg-slate-800 rounded-lg appearance-none"
+              />
+            </div>
+          </div>
+
+          {/* Notice Period Filter */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Notice Period</label>
+            <select
+              value={filterNoticePeriod}
+              onChange={(e) => setFilterNoticePeriod(e.target.value)}
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer"
+            >
+              <option value="all">All Candidates</option>
+              <option value="immediate">Immediate Joiners Only</option>
+              <option value="15">Joiners in &lt;= 15 Days</option>
+              <option value="30">Joiners in &lt;= 30 Days</option>
+              <option value="greater">Joiners &gt; 30 Days</option>
+            </select>
+          </div>
+
+          {/* Quick Clear Filters */}
+          <div className="flex items-end">
+            {(searchQuery || minMatchScore > 0 || filterNoticePeriod !== 'all') && (
+              <button
+                onClick={() => {
+                  setSearchQuery('');
+                  setMinMatchScore(0);
+                  setFilterNoticePeriod('all');
+                }}
+                className="text-xs font-extrabold text-red-500 hover:text-red-600 flex items-center gap-1.5 bg-transparent border-none cursor-pointer p-0 pb-2 transition-colors"
+              >
+                Clear All Filters
+              </button>
+            )}
+          </div>
         </div>
-      </div>
-      {/* Status Tabs - Reverted to individual button style but responsive */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 scroll-smooth">
-        {columns.map((status) => (
-          <button
-            key={status.id}
-            onClick={() => setActiveStatus(status.id)}
-            className={`flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-bold whitespace-nowrap transition-all border shrink-0 ${activeStatus === status.id
-                ? 'bg-emerald-600 text-white border-emerald-600 shadow-lg shadow-emerald-600/20'
-                : 'bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
-              }`}
-          >
-            <div className={`w-2 h-2 rounded-full ${activeStatus === status.id ? 'bg-white' : status.color}`} />
-            {status.label}
-            <span className={`text-[10px] px-2 py-0.5 rounded-full ${activeStatus === status.id ? 'bg-white/20' : 'bg-slate-50 dark:bg-slate-800'
-              }`}>
-              {applications.filter(a => a.status === status.id).length}
-            </span>
-          </button>
-        ))}
       </div>
 
-      {/* List View - Unified for all screens */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filteredApplicants.length === 0 ? (
-          <div className="col-span-full py-24 text-center bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm transition-colors duration-200">
-            <div className="w-20 h-20 bg-slate-50 dark:bg-slate-800 rounded-2xl flex items-center justify-center mx-auto mb-6">
-              <Star className="text-slate-200 dark:text-slate-700" size={40} />
-            </div>
-            <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">No candidates found</h3>
-            <p className="text-slate-400 dark:text-slate-500 text-sm max-w-xs mx-auto">There are no applicants in the "{columns.find(c => c.id === activeStatus)?.label}" stage yet.</p>
-          </div>
-        ) : (
-          filteredApplicants.map((applicant) => (
-            <motion.div
-              key={applicant.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              onClick={() => {
-                handleSelectApplicant(applicant.id);
-              }}
-              className="cursor-pointer"
-            >
-              <Card className="p-4 sm:p-6 border-slate-100 dark:border-slate-800 hover:shadow-xl hover:border-emerald-200 dark:hover:border-emerald-800 transition-all duration-300 group rounded-xl sm:rounded-2xl">
-                <div className="flex justify-between items-start mb-4 sm:mb-6 gap-2">
-                  <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-400 font-bold group-hover:bg-emerald-50 dark:group-hover:bg-emerald-900/20 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors shrink-0">
-                      {applicant.name?.[0] || '?'}
-                    </div>
-                    <div className="min-w-0">
-                      <h4 className="font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 transition-colors truncate text-sm sm:text-base">{applicant.name}</h4>
-                      <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">Applied {(() => {
-                        const raw = applicant.appliedAt;
-                        if (!raw) return 'Recently';
-                        const d = raw?.seconds ? new Date(raw.seconds * 1000) : new Date(raw);
-                        return isNaN(d.getTime()) ? 'Recently' : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-                      })()}</p>
-                    </div>
+      {/* RENDER BOARD MODE (Kanban) */}
+      {viewMode === 'board' && (
+        <div className="flex items-start gap-4 overflow-x-auto pb-6 pt-2 scroll-smooth select-none min-h-[500px]">
+          {columns.map((col) => {
+            const colApplicants = filteredAll.filter(a => a.status === col.id);
+            return (
+              <div
+                key={col.id}
+                onDragOver={onDragOver}
+                onDrop={(e) => onDrop(e, col.id)}
+                className="flex-1 min-w-[280px] max-w-[320px] bg-slate-50/50 dark:bg-slate-950/40 rounded-2xl p-4 flex flex-col border border-slate-200/50 dark:border-slate-900 max-h-[75vh] overflow-hidden"
+              >
+                {/* Column Header */}
+                <div className="flex items-center justify-between mb-4 shrink-0 px-1">
+                  <div className="flex items-center gap-2">
+                    <div className={cn("w-2 h-2 rounded-full", col.color)} />
+                    <span className="font-extrabold text-sm text-slate-800 dark:text-white uppercase tracking-wider">{col.label}</span>
                   </div>
-                  <div className="flex flex-col items-end gap-1.5 shrink-0">
-                    <div className="flex items-center gap-1 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 text-[9px] sm:text-[10px] font-bold px-1.5 sm:py-0.5 rounded-lg border border-emerald-100 dark:border-emerald-800">
-                      <Star size={10} fill="currentColor" />
-                      {applicant.matchScore}%
+                  <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-slate-200/60 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                    {colApplicants.length}
+                  </span>
+                </div>
+
+                {/* Candidate Cards Stream */}
+                <div className="flex-1 overflow-y-auto space-y-3 pr-1 custom-scrollbar min-h-[250px]">
+                  {colApplicants.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-10 px-4 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl text-slate-400 text-center text-xs font-bold bg-white/40 dark:bg-slate-900/10">
+                      Drag candidates here
                     </div>
-                    <div className="flex flex-col items-end gap-1">
-                      <span className="text-[8px] sm:text-[9px] font-bold text-slate-400 uppercase tracking-tighter">Progress</span>
-                      <div className="w-14 sm:w-20 h-1 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden border border-slate-200/50 dark:border-slate-700/50">
+                  ) : (
+                    colApplicants.map((applicant) => {
+                      const cardUser = allUsers.find(u => u.id === applicant.userId);
+                      return (
                         <motion.div
-                          initial={{ width: 0 }}
-                          animate={{ width: `${applicant.progress}%` }}
-                          className={`h-full ${applicant.progress === 100 ? 'bg-emerald-500' : 'bg-amber-500'}`}
-                        />
+                          key={applicant.id}
+                          draggable
+                          onDragStart={(e) => onDragStart(e, applicant.id)}
+                          onClick={() => handleSelectApplicant(applicant.id)}
+                          className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 rounded-xl p-4 shadow-sm hover:shadow-md cursor-grab active:cursor-grabbing transition-all hover:border-emerald-500/50 dark:hover:border-emerald-500/50 group"
+                        >
+                          <div className="flex justify-between items-start gap-2 mb-2">
+                            <div className="min-w-0">
+                              <h5 className="font-bold text-slate-800 dark:text-white group-hover:text-emerald-600 transition-colors truncate text-sm">
+                                {applicant.name}
+                              </h5>
+                              <p className="text-[10px] text-slate-500 truncate mt-0.5">
+                                {cardUser?.headline || applicant.jobTitle || 'Professional'}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-1 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 text-[9px] font-bold px-1.5 py-0.5 rounded-md border border-emerald-100 dark:border-emerald-800/40 shrink-0">
+                              <Star size={9} fill="currentColor" />
+                              {applicant.matchScore}%
+                            </div>
+                          </div>
+
+                          <div className="flex justify-between items-center text-[10px] font-bold text-slate-400 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+                            <span className="truncate max-w-[120px]">{applicant.location || 'Remote'}</span>
+                            <span>
+                              {(() => {
+                                const raw = applicant.appliedAt;
+                                if (!raw) return 'Recently';
+                                const d = raw?.seconds ? new Date(raw.seconds * 1000) : new Date(raw);
+                                return isNaN(d.getTime()) ? 'Recently' : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+                              })()}
+                            </span>
+                          </div>
+                        </motion.div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* RENDER LIST MODE (Tabbed Stage View) */}
+      {viewMode === 'list' && (
+        <div className="space-y-6">
+          {/* Status Tabs Navigation */}
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 scroll-smooth">
+            {columns.map((status) => (
+              <button
+                key={status.id}
+                onClick={() => setActiveStatus(status.id)}
+                className={`flex items-center gap-2 px-5 py-3.5 rounded-xl text-sm font-bold whitespace-nowrap transition-all border shrink-0 ${activeStatus === status.id
+                    ? 'bg-emerald-600 text-white border-emerald-600 shadow-lg shadow-emerald-600/20'
+                    : 'bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                  }`}
+              >
+                <div className={`w-2 h-2 rounded-full ${activeStatus === status.id ? 'bg-white' : status.color}`} />
+                {status.label}
+                <span className={`text-[10px] px-2 py-0.5 rounded-full ${activeStatus === status.id ? 'bg-white/20' : 'bg-slate-50 dark:bg-slate-800'
+                  }`}>
+                  {filteredAll.filter(a => a.status === status.id).length}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          {/* List Cards Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {listFiltered.length === 0 ? (
+              <div className="col-span-full py-24 text-center bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                <div className="w-20 h-20 bg-slate-50 dark:bg-slate-800 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                  <Star className="text-slate-200 dark:text-slate-700" size={40} />
+                </div>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">No candidates found</h3>
+                <p className="text-slate-400 dark:text-slate-500 text-sm max-w-xs mx-auto">There are no matching applicants in the "{columns.find(c => c.id === activeStatus)?.label}" stage yet.</p>
+              </div>
+            ) : (
+              listFiltered.map((applicant) => (
+                <motion.div
+                  key={applicant.id}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  onClick={() => handleSelectApplicant(applicant.id)}
+                  className="cursor-pointer"
+                >
+                  <Card className="p-4 sm:p-6 border-slate-100 dark:border-slate-800 hover:shadow-xl hover:border-emerald-200 dark:hover:border-emerald-800 transition-all duration-300 group rounded-xl sm:rounded-2xl">
+                    <div className="flex justify-between items-start mb-4 sm:mb-6 gap-2">
+                      <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+                        <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-400 font-bold group-hover:bg-emerald-50 dark:group-hover:bg-emerald-900/20 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors shrink-0">
+                          {applicant.name?.[0] || '?'}
+                        </div>
+                        <div className="min-w-0">
+                          <h4 className="font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 transition-colors truncate text-sm sm:text-base">{applicant.name}</h4>
+                          <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">Applied {(() => {
+                            const raw = applicant.appliedAt;
+                            if (!raw) return 'Recently';
+                            const d = raw?.seconds ? new Date(raw.seconds * 1000) : new Date(raw);
+                            return isNaN(d.getTime()) ? 'Recently' : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+                          })()}</p>
+                        </div>
+                      </div>
+                      <div className="flex flex-col items-end gap-1.5 shrink-0">
+                        <div className="flex items-center gap-1 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 text-[9px] sm:text-[10px] font-bold px-1.5 sm:py-0.5 rounded-lg border border-emerald-100 dark:border-emerald-800">
+                          <Star size={10} fill="currentColor" />
+                          {applicant.matchScore}%
+                        </div>
+                        <div className="flex flex-col items-end gap-1">
+                          <span className="text-[8px] sm:text-[9px] font-bold text-slate-400 uppercase tracking-tighter">Progress</span>
+                          <div className="w-14 sm:w-20 h-1 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden border border-slate-200/50 dark:border-slate-700/50">
+                            <motion.div
+                              initial={{ width: 0 }}
+                              animate={{ width: `${applicant.progress}%` }}
+                              className={`h-full ${applicant.progress === 100 ? 'bg-emerald-500' : 'bg-amber-500'}`}
+                            />
+                          </div>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </div>
 
-                <div className="flex flex-wrap items-center justify-end pt-4 sm:pt-5 border-t border-slate-50 dark:border-slate-800 gap-3">
-                  <div className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-bold text-[10px] sm:text-xs group-hover:translate-x-1 transition-transform">
-                    View
-                    <ChevronRight size={14} sm:size={16} />
-                  </div>
-                </div>
-              </Card>
-            </motion.div>
-          ))
-        )}
-      </div>
+                    <div className="flex flex-wrap items-center justify-end pt-4 sm:pt-5 border-t border-slate-50 dark:border-slate-800 gap-3">
+                      <div className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-bold text-[10px] sm:text-xs group-hover:translate-x-1 transition-transform">
+                        View Profile
+                        <ChevronRight size={14} sm:size={16} />
+                      </div>
+                    </div>
+                  </Card>
+                </motion.div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Suggested Candidates Sidebar/Section */}
       {activeJob && suggestedCandidates.length > 0 && (
@@ -594,688 +832,577 @@ export function ApplicantTracking() {
         </section>
       )}
 
-      {/* Candidate Profile Panel (Responsive) */}
-
+      {/* Candidate Profile Splitscreen Panel Dialog (Full Width layout) */}
       <AnimatePresence>
         {selectedApplicant && (
-          <div className="fixed inset-0 z-50 flex justify-end">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 md:p-6 bg-slate-900/60 backdrop-blur-sm">
             <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setSelectedApplicantId(null)}
-              className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
-            />
-            <motion.div
-              initial={{ x: '100%', y: 0 }}
-              animate={{ x: 0, y: 0 }}
-              exit={{ x: '100%', y: 0 }}
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
               transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-              className="relative w-full max-w-2xl bg-white dark:bg-slate-900 h-full shadow-2xl overflow-y-auto transition-colors duration-200"
+              className="relative w-full max-w-6xl bg-white dark:bg-slate-900 h-[92vh] shadow-2xl rounded-3xl overflow-hidden flex flex-col transition-colors duration-200"
             >
-              {/* Mobile handle */}
-              <div className="md:hidden w-12 h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full mx-auto mt-4 mb-2" onClick={() => setSelectedApplicantId(null)} />
-
-               <div className="p-4 sm:p-6 md:p-8">
-                 <div className="flex justify-between items-start mb-6 md:mb-10">
-                   <div className="flex flex-col md:flex-row gap-4 md:gap-6">
-                    <div className="w-16 h-16 md:w-20 md:h-20 rounded-xl md:rounded-2xl bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 text-2xl md:text-3xl font-bold">
-                      {nameValue?.[0] || '?'}
+              {/* Header Panel */}
+              <div className="p-4 sm:p-6 border-b border-slate-200 dark:border-slate-800 shrink-0 bg-white dark:bg-slate-900 flex justify-between items-start gap-4">
+                <div className="flex items-center gap-4 min-w-0">
+                  <div className="w-12 h-12 md:w-14 md:h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 text-xl font-bold shrink-0">
+                    {nameValue?.[0] || '?'}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-3">
+                      <h2 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white truncate">{nameValue}</h2>
+                      <Badge className="bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border-emerald-100 dark:border-emerald-800 text-[10px] md:text-xs">
+                        {selectedApplicant.matchScore}% Match
+                      </Badge>
                     </div>
-                    <div>
-                      <div className="flex items-center gap-3">
-                        <h2 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white flex-shrink-0">{nameValue}</h2>
-                        {(selectedApplicant.status === 'applied' || selectedApplicant.status === 'viewed') && (
-                          <Badge icon={null} className="bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border-emerald-100 dark:border-emerald-800 text-[10px] md:text-xs whitespace-nowrap">
-                            {selectedApplicant.matchScore}% Match
-                          </Badge>
-                        )}
-                      </div>
-                      <div className="flex flex-wrap items-center gap-3 mt-1">
-                        <p className="text-slate-500 dark:text-slate-400 font-medium text-sm md:text-base">{emailValue}</p>
-                        <Badge className="bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 border-emerald-100 dark:border-emerald-800/50 px-2 py-0.5 text-[10px] flex items-center gap-1.5 whitespace-nowrap">
-                          Verified Candidate
-                        </Badge>
-                      </div>
-                      {titleValue && (
-                        <p className="text-emerald-600 dark:text-emerald-400 font-bold text-sm mt-1 flex items-center gap-1.5">
-                          <Briefcase size={14} />
-                          {titleValue}
-                        </p>
-                      )}
-
-                      <div className="flex items-center gap-4 mt-4">
-                        <div className="flex flex-wrap gap-4 md:gap-6">
-                          {linkedinValue && (
-                            <a href={linkedinValue.startsWith('http') ? linkedinValue : `https://${linkedinValue}`}
-                              target="_blank" rel="noreferrer"
-                              className="text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors flex items-center gap-1.5 font-medium text-sm"
-                              title="LinkedIn Profile">
-                              <ExternalLink size={18} />
-                              <span>LinkedIn</span>
-                            </a>
-                          )}
-                          {portfolioValue && (
-                            <a href={portfolioValue.startsWith('http') ? portfolioValue : `https://${portfolioValue}`}
-                              target="_blank" rel="noreferrer"
-                              className="text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors flex items-center gap-1.5 font-medium text-sm"
-                              title="Portfolio / GitHub">
-                              <Link size={18} />
-                              <span>Portfolio</span>
-                            </a>
-                          )}
-                          <a href={`mailto:${emailValue}`} className="text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors flex items-center gap-1.5 font-medium text-sm">
-                            <Mail size={18} />
-                            <span>Email</span>
-                          </a>
-                        </div>
-                      </div>
+                    <div className="flex flex-wrap items-center gap-2 mt-0.5 text-xs text-slate-500">
+                      <span>{emailValue}</span>
+                      <span className="text-slate-300">•</span>
+                      <span>{titleValue}</span>
                     </div>
                   </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  {linkedinValue && (
+                    <a href={linkedinValue.startsWith('http') ? linkedinValue : `https://${linkedinValue}`}
+                      target="_blank" rel="noreferrer"
+                      className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-slate-500 hover:text-blue-600 transition-colors"
+                      title="LinkedIn">
+                      <ExternalLink size={18} />
+                    </a>
+                  )}
+                  {portfolioValue && (
+                    <a href={portfolioValue.startsWith('http') ? portfolioValue : `https://${portfolioValue}`}
+                      target="_blank" rel="noreferrer"
+                      className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-slate-500 hover:text-emerald-600 transition-colors"
+                      title="Portfolio">
+                      <Link size={18} />
+                    </a>
+                  )}
                   <button
                     onClick={() => setSelectedApplicantId(null)}
-                    className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors shrink-0"
+                    className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-slate-400 hover:text-slate-600 transition-colors"
                   >
-                    <XCircle size={24} className="text-slate-400 dark:text-slate-500" />
+                    <X size={20} />
                   </button>
                 </div>
+              </div>
 
-                {/* Interview Phase Guidance */}
-                {selectedApplicant.status === 'interview' && (
-                  <div className="mb-8 p-4 bg-amber-50 dark:bg-amber-900/10 border border-amber-100 dark:border-amber-800/30 rounded-2xl flex items-center gap-3 animate-in fade-in slide-in-from-top-4">
-                    <div className="w-10 h-10 rounded-full bg-amber-600 text-white flex items-center justify-center shadow-lg shadow-amber-500/20 shrink-0">
-                      <Calendar size={20} />
-                    </div>
-                    <div>
-                      <h4 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-widest">Interview Phase Active</h4>
-                      <p className="text-[11px] text-amber-700 dark:text-amber-400 font-bold uppercase mt-0.5 leading-relaxed">
-                        Manage scheduling, meeting links, and candidate evaluations in the main <span className="underline decoration-2 underline-offset-4 font-black">"Interviews"</span> tab in Header
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {/* Progress Control removed as per user request */}
-
-                {/* Technical Assignment Section */}
-                {(selectedApplicant.status === 'shortlisted' || selectedApplicant.status === 'assignment') && (
-                  <Card className="p-4 sm:p-6 border-orange-100 dark:border-orange-900/30 bg-orange-50/30 dark:bg-orange-900/10 rounded-xl mb-6">
-                    <div className="flex items-center justify-between mb-4">
-                      <h3 className="text-sm font-bold text-orange-700 dark:text-orange-400 uppercase tracking-wider flex items-center gap-2">
-                        <ClipboardList size={16} /> Technical Assignment
-                      </h3>
-                      {selectedApplicant.assignment ? (
-                        <span className={`text-[10px] font-black uppercase px-2 py-1 rounded-full ${selectedApplicant.assignment.status === 'submitted' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' :
-                          selectedApplicant.assignment.status === 'reviewed' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' :
-                            'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400'
-                          }`}>
-                          {selectedApplicant.assignment.status === 'submitted' ? '✓ Submitted' :
-                            selectedApplicant.assignment.status === 'reviewed' ? '✓ Reviewed' : '⏳ Pending'}
-                        </span>
-                      ) : null}
-                    </div>
-
-                    {selectedApplicant.assignment ? (
-                      <div className="space-y-3">
-                        <div className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-orange-100 dark:border-orange-900/20">
-                          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Title</p>
-                          <p className="text-sm font-bold text-slate-800 dark:text-white">{selectedApplicant.assignment.title}</p>
-                        </div>
-                        <div className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-orange-100 dark:border-orange-900/20">
-                          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Description</p>
-                          <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{selectedApplicant.assignment.description}</p>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-4 text-xs font-medium">
-                          {selectedApplicant.assignment.dueDate && (
-                            <div className="flex items-center gap-1.5 text-slate-500">
-                              <Clock size={14} className="text-orange-500" />
-                              <span>Due: {selectedApplicant.assignment.dueDate}</span>
-                            </div>
-                          )}
-                          {selectedApplicant.assignment.estimatedTime && (
-                            <div className="flex items-center gap-1.5 text-slate-500">
-                              <Briefcase size={14} className="text-emerald-500" />
-                              <span>Time: {selectedApplicant.assignment.estimatedTime}</span>
-                            </div>
-                          )}
-                        </div>
-                        {selectedApplicant.assignment.resourceLink && (
-                          <div className="pt-2">
-                            <a
-                              href={selectedApplicant.assignment.resourceLink.startsWith('http') ? selectedApplicant.assignment.resourceLink : `https://${selectedApplicant.assignment.resourceLink}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-xs font-bold text-emerald-600 hover:underline flex items-center gap-1.5"
-                            >
-                              <Link size={12} /> View Starter Resource
-                            </a>
-                          </div>
-                        )}
-                        {selectedApplicant.assignment.submissionUrl && (
-                          <div className="p-4 bg-emerald-50 dark:bg-emerald-900/10 border border-emerald-100 dark:border-emerald-900/30 rounded-xl">
-                            <p className="text-xs font-bold text-emerald-600 uppercase tracking-wider mb-2 flex items-center gap-1.5"><Send size={12} /> Candidate Submitted Work</p>
-                            <a href={selectedApplicant.assignment.submissionUrl.startsWith('http') ? selectedApplicant.assignment.submissionUrl : `https://${selectedApplicant.assignment.submissionUrl}`} target="_blank" rel="noreferrer" className="text-sm text-emerald-700 dark:text-emerald-400 hover:underline font-bold break-all flex items-center gap-2">
-                              <ExternalLink size={14} /> View Candidate Solution
-                            </a>
-                            {selectedApplicant.assignment.status === 'submitted' && (
-                              <button
-                                onClick={async () => {
-                                  await updateDoc(doc(db, 'applicants', selectedApplicant.id), { 'assignment.status': 'reviewed' });
-                                }}
-                                className="mt-2 flex items-center gap-1.5 text-[10px] font-black uppercase text-emerald-700 bg-emerald-100 px-3 py-1.5 rounded-lg hover:bg-emerald-200 transition-colors"
-                              >
-                                <CheckCheck size={12} /> Mark as Reviewed
-                              </button>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    ) : (
+              {/* SPLITSCREEN BODY CONTAINER */}
+              <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-slate-800 overflow-hidden bg-slate-50/30 dark:bg-slate-900/10">
+                
+                {/* Left Side: Inline PDF Resume Viewer */}
+                <div className="p-4 md:p-6 overflow-hidden flex flex-col h-full bg-slate-100/30 dark:bg-slate-950/20">
+                  <div className="flex items-center justify-between mb-3 shrink-0">
+                    <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider flex items-center gap-2">
+                      <FileText size={14} /> Resume Previewer
+                    </span>
+                    {(resumeFileNameValue || resumeUrlValue) && (
                       <button
-                        onClick={() => setShowAssignmentModal(true)}
-                        className="w-full py-3 border-2 border-dashed border-orange-200 dark:border-orange-800/40 rounded-xl text-orange-500 hover:border-orange-400 hover:bg-orange-50 dark:hover:bg-orange-900/10 transition-all text-sm font-bold flex items-center justify-center gap-2"
+                        onClick={(e) => handleDownloadResume(e, { ...selectedApplicant, resumeFileName: resumeFileNameValue, resumeUrl: resumeUrlValue })}
+                        className="text-[10px] font-extrabold text-emerald-600 hover:text-emerald-700 flex items-center gap-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded-lg transition-all"
                       >
-                        <ClipboardList size={16} /> Send Technical Assignment
+                        <Download size={10} /> Download PDF
                       </button>
                     )}
-                  </Card>
-                )}
-
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4 mb-8 md:mb-10">
-                  <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800/50">
-                    <p className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-1">Total Exp</p>
-                    <p className="font-bold text-slate-900 dark:text-white text-xs md:text-sm">{yearsOfExpValue}</p>
                   </div>
-                  <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800/50">
-                    <p className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-1">Notice Period</p>
-                    <p className="font-bold text-slate-900 dark:text-white text-xs md:text-sm">{noticePeriodValue}</p>
-                  </div>
-                  <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800/50">
-                    <p className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-1">Current CTC</p>
-                    <p className="font-bold text-slate-900 dark:text-white text-xs md:text-sm">
-                      {currentSalaryValue}
-                    </p>
-                  </div>
-                  <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800/50">
-                    <p className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-1">Expected CTC</p>
-                    <p className="font-bold text-emerald-600 dark:text-emerald-400 text-xs md:text-sm">
-                      {expectedSalaryValue}
-                    </p>
-                  </div>
-                  <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800/50">
-                    <p className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-1">Work Mode</p>
-                    <p className="font-bold text-indigo-600 dark:text-indigo-400 text-xs md:text-sm">{workModeValue}</p>
-                  </div>
-                  <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800/50">
-                    <p className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-1">Languages</p>
-                    <p className="font-bold text-slate-900 dark:text-white text-xs md:text-sm">{languagesValue}</p>
-                  </div>
-                  <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800/50">
-                    <p className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-1">Applied Date</p>
-                    <p className="font-bold text-slate-900 dark:text-white text-xs md:text-sm">
-                      {(() => {
-                        const raw = selectedApplicant.appliedAt;
-                        if (!raw) return 'Recently';
-                        const d = raw?.seconds ? new Date(raw.seconds * 1000) : new Date(raw);
-                        return isNaN(d.getTime()) ? 'Recently' : d.toLocaleDateString();
-                      })()}
-                    </p>
-                  </div>
-                  <div className="p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800/50">
-                    <p className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mb-1">Location</p>
-                    <p className="font-bold text-slate-900 dark:text-white text-xs md:text-sm">{locationValue}</p>
-                  </div>
-                </div>
-
-                <div className="space-y-8 md:space-y-10">
-
-                  <section>
-                    <h3 className="text-base md:text-lg font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
-                      <Award size={20} className="text-emerald-600" />
-                      Skills & Expertise
-                    </h3>
-                    <div className="flex flex-wrap gap-2">
-                      {skillsValue && skillsValue.length > 0 ? (
-                        skillsValue.map((skill: string, i: number) => (
-                          <span key={i} className="px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold rounded-xl">
-                            {skill}
-                          </span>
-                        ))
-                      ) : (
-                        <p className="text-xs text-slate-400 italic">No skills specified</p>
-                      )}
-                    </div>
-                  </section>
-
-                  {experienceValue && experienceValue.length > 0 && typeof experienceValue !== 'string' && (
-                    <section>
-                      <h3 className="text-base md:text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
-                        <TrendingUp size={20} className="text-emerald-600" />
-                        Employment History
-                      </h3>
-                      <div className="space-y-4">
-                        {experienceValue.map((exp: any, i: number) => (
-                          <div key={i} className="relative pl-6 pb-2 border-l-2 border-slate-100 dark:border-slate-800 last:border-0 last:pb-0">
-                            <div className="absolute left-[-9px] top-0 w-4 h-4 rounded-full bg-white dark:bg-slate-900 border-2 border-emerald-500" />
-                            <div className="flex flex-col md:flex-row md:justify-between items-start mb-1 gap-1">
-                              <div>
-                                <h4 className="text-sm font-bold text-slate-900 dark:text-white flex flex-wrap items-center gap-2">
-                                  {exp.title || exp.role}
-                                  {exp.employmentType && (
-                                    <span className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-[9px] text-slate-500 rounded-md font-medium uppercase tracking-wider">{exp.employmentType}</span>
-                                  )}
-                                </h4>
-                                <div className="flex flex-wrap items-center gap-2 mt-0.5">
-                                  <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400">{exp.company}</p>
-                                  {(exp.location || exp.locationType) && (
-                                    <p className="text-[10px] text-slate-400 font-medium">
-                                      • {exp.location}{exp.location && exp.locationType ? ' (' + exp.locationType + ')' : exp.locationType}
-                                    </p>
-                                  )}
-                                </div>
-                              </div>
-                              <span className="text-[10px] font-bold text-slate-400 uppercase bg-slate-50 dark:bg-slate-800/50 px-2 py-1 rounded-lg text-right mt-1 md:mt-0 whitespace-nowrap">
-                                {exp.startDate && exp.endDate ? `${exp.startDate} - ${exp.endDate}` : (exp.duration || exp.period)}
-                              </span>
-                            </div>
-                            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mt-2">{exp.description}</p>
-                            {exp.skills && exp.skills.length > 0 && (
-                              <div className="flex flex-wrap gap-1.5 mt-2.5">
-                                {exp.skills.map((skill: string, j: number) => (
-                                  <span key={j} className="text-[9px] px-2 py-0.5 bg-emerald-50 dark:bg-emerald-900/10 text-emerald-600 dark:text-emerald-400 rounded-md border border-emerald-100/50 dark:border-emerald-800/30">
-                                    {skill}
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </section>
-                  )}
-
-                  {educationValue && educationValue.length > 0 && (
-                    <section>
-                      <h3 className="text-base md:text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
-                        <GraduationCap size={20} className="text-emerald-600" />
-                        Education
-                      </h3>
-                      <div className="space-y-4">
-                        {educationValue.map((edu: any, i: number) => (
-                          <div key={i} className="relative pl-6 pb-2 border-l-2 border-slate-100 dark:border-slate-800 last:border-0 last:pb-0">
-                            <div className="absolute left-[-9px] top-0 w-4 h-4 rounded-full bg-white dark:bg-slate-900 border-2 border-emerald-500" />
-                            <div className="flex flex-col md:flex-row md:justify-between items-start mb-1 gap-1">
-                              <div>
-                                <h4 className="text-sm font-bold text-slate-900 dark:text-white">{edu.degree}</h4>
-                                <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400">{edu.school}</p>
-                              </div>
-                              <span className="text-[10px] font-bold text-slate-400 uppercase bg-slate-50 dark:bg-slate-800/50 px-2 py-1 rounded-lg text-right mt-1 md:mt-0 whitespace-nowrap">
-                                {edu.startDate && edu.completionDate
-                                  ? `${edu.startDate} - ${edu.completionDate}`
-                                  : edu.year
-                                  ? `Class of ${edu.year}`
-                                  : ''}
-                              </span>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </section>
-                  )}
-
-                  {projectsValue && projectsValue.length > 0 && typeof projectsValue !== 'string' && (
-                    <section>
-                      <h3 className="text-base md:text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
-                        <Zap size={20} className="text-emerald-600" />
-                        Key Projects
-                      </h3>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {projectsValue.map((proj: any, i: number) => (
-                          <div key={i} className="p-5 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl shadow-sm">
-                            <div className="flex justify-between items-start mb-2">
-                              <h4 className="font-bold text-slate-800 dark:text-white text-sm">{proj.title}</h4>
-                              {proj.link && (
-                                <a href={proj.link} target="_blank" rel="noreferrer" className="text-emerald-600 hover:text-emerald-700">
-                                  <ExternalLink size={14} />
-                                </a>
-                              )}
-                            </div>
-                            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">{proj.description}</p>
-                            {proj.technologies && (
-                              <div className="flex flex-wrap gap-1.5 mt-3">
-                                {proj.technologies.split(',').map((tech: string, j: number) => (
-                                  <span key={j} className="px-2 py-0.5 bg-slate-50 dark:bg-slate-800 text-[9px] font-bold text-slate-500 rounded-md">
-                                    {tech.trim()}
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </section>
-                  )}
-
-                  {certificationsValue && certificationsValue.length > 0 && typeof certificationsValue !== 'string' && (
-                    <section>
-                      <h3 className="text-base md:text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
-                        <Award size={20} className="text-emerald-600" />
-                        Certifications
-                      </h3>
-                      <div className="space-y-3">
-                        {certificationsValue.map((cert: any, i: number) => (
-                          <div key={i} className="flex items-center gap-4 p-4 bg-emerald-50/30 dark:bg-emerald-900/10 border border-emerald-100/50 dark:border-emerald-900/20 rounded-2xl">
-                            <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 flex items-center justify-center text-emerald-600 shadow-sm">
-                              <Award size={20} />
-                            </div>
-                            <div>
-                              <h4 className="text-sm font-bold text-slate-800 dark:text-white">{cert.name}</h4>
-                              <p className="text-xs text-slate-500 dark:text-slate-400">{cert.issuer} • {cert.year}</p>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </section>
-                  )}
-
-                  <section>
-                    <h3 className="text-base md:text-lg font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
-                      <Link size={20} className="text-emerald-600" />
-                      Contact & Documents
-                    </h3>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-700">
-                        <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Resume File</p>
-                        {resumeFileNameValue || resumeUrlValue ? (
-                          <div className="flex flex-wrap items-center gap-3 mt-1">
-                            <button
-                              onClick={(e) => handleDownloadResume(e, { ...selectedApplicant, resumeFileName: resumeFileNameValue, resumeUrl: resumeUrlValue })}
-                              className="text-xs font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1.5 cursor-pointer bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 py-1.5 rounded-xl transition-all hover:shadow-sm"
-                              title="Download Resume File"
-                            >
-                              <Download size={13} />
-                              Download
-                            </button>
-                            <button
-                              onClick={(e) => {
-                                e.preventDefault();
-                                const url = resumeUrlValue;
-                                if (url) {
-                                  if (url.startsWith('data:')) {
-                                    const win = window.open();
-                                    win?.document.write(`<iframe src="${url}" frameborder="0" style="border:0; top:0px; left:0px; bottom:0px; right:0px; width:100%; height:100%;" allowfullscreen></iframe>`);
-                                  } else {
-                                    window.open(url, '_blank');
-                                  }
-                                }
-                              }}
-                              className="text-xs font-bold text-indigo-600 hover:text-indigo-700 flex items-center gap-1.5 cursor-pointer bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 py-1.5 rounded-xl transition-all hover:shadow-sm"
-                              title="View Resume in New Tab"
-                            >
-                              <Eye size={13} />
-                              View
-                            </button>
-                          </div>
-                        ) : (
-                          <p className="text-sm font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2 opacity-60">
-                            <FileText size={14} className="text-slate-400" />
-                            No resume link provided
-                          </p>
-                        )}
-                      </div>
-                      <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-700">
-                        <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Phone</p>
-                        {phoneValue && phoneValue !== 'N/A' ? (
-                          <a href={`tel:${phoneValue}`} className="text-sm font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-2 transition-colors">
-                            <Phone size={14} />
-                            {phoneValue}
-                          </a>
-                        ) : (
-                          <p className="text-sm font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2 opacity-60">
-                            <Phone size={14} className="text-slate-400" />
-                            Not provided
-                          </p>
-                        )}
-                      </div>
-                      <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-700">
-                        <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Location</p>
-                        <p className="text-sm font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                          <MapPin size={14} className="text-emerald-600" />
-                          {locationValue}
+                  <div className="flex-1 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800/80 overflow-hidden shadow-inner p-1 relative">
+                    {resumeUrlValue ? (
+                      <iframe
+                        src={resumeUrlValue}
+                        className="w-full h-full rounded-xl border-none"
+                        title="Resume Preview"
+                      />
+                    ) : (
+                      <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
+                        <FileText size={48} className="text-slate-200 dark:text-slate-800 mb-4" />
+                        <h4 className="font-bold text-slate-500 dark:text-slate-400 text-sm">No Resume Uploaded</h4>
+                        <p className="text-xs text-slate-400 max-w-xs mt-1">
+                          This candidate has not attached a PDF resume file. Showing fallback generated resume from details in the Overview tab.
                         </p>
                       </div>
-                    </div>
-                  </section>
+                    )}
+                  </div>
+                </div>
 
+                {/* Right Side: Tabbed Details & Review Panel */}
+                <div className="flex flex-col h-full min-h-0 bg-white dark:bg-slate-900">
+                  {/* Tab Navigation */}
+                  <div className="flex border-b border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-950/20 shrink-0 px-2 sm:px-4">
+                    {(['overview', 'aimatch', 'technical', 'notes'] as const).map((tab) => (
+                      <button
+                        key={tab}
+                        onClick={() => setPanelTab(tab)}
+                        className={cn(
+                          "px-4 py-3.5 text-xs font-bold uppercase tracking-wider relative transition-all border-b-2 border-transparent",
+                          panelTab === tab
+                            ? "text-emerald-600 dark:text-emerald-400 border-emerald-500"
+                            : "text-slate-400 hover:text-slate-700 dark:hover:text-slate-300"
+                        )}
+                      >
+                        {tab === 'aimatch' ? 'AI Match Analysis' : tab}
+                      </button>
+                    ))}
+                  </div>
 
-                  {/* Screening Answers Section */}
-                  {selectedApplicant.screeningAnswers && selectedApplicant.screeningAnswers.length > 0 && (
-                    <section>
-                      <h3 className="text-base md:text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
-                        <HelpCircle size={20} className="text-emerald-600" />
-                        Screening Answers
-                      </h3>
-                      <div className="space-y-3">
-                        {selectedApplicant.screeningAnswers.map((ans: any, idx: number) => (
-                          <div key={idx} className={`p-4 rounded-2xl border ${ans.isKnockout ? 'border-red-100 bg-red-50/30 dark:border-red-900/20 dark:bg-red-900/5' : 'border-slate-100 bg-slate-50/50 dark:border-slate-800 dark:bg-slate-800/30'
-                            }`}>
-                            <div className="flex justify-between items-start gap-4 mb-2">
-                              <p className="text-xs font-bold text-slate-900 dark:text-white flex-1">{ans.question}</p>
-                              {ans.isKnockout && (
-                                <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center gap-1 shrink-0">
-                                  <Check size={9} /> Required Qualification
+                  {/* Tab Scroll Content */}
+                  <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-8 custom-scrollbar">
+                    
+                    {/* TAB: OVERVIEW */}
+                    {panelTab === 'overview' && (
+                      <div className="space-y-8 animate-in fade-in duration-200">
+                        {/* Profile Info Cards */}
+                        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                          <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-100 dark:border-slate-800/40">
+                            <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">Total Experience</p>
+                            <p className="font-bold text-slate-800 dark:text-white text-xs sm:text-sm">{yearsOfExpValue}</p>
+                          </div>
+                          <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-100 dark:border-slate-800/40">
+                            <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">Notice Period</p>
+                            <p className="font-bold text-slate-800 dark:text-white text-xs sm:text-sm">{noticePeriodValue}</p>
+                          </div>
+                          <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-100 dark:border-slate-800/40">
+                            <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">Current CTC</p>
+                            <p className="font-bold text-slate-800 dark:text-white text-xs sm:text-sm">{currentSalaryValue}</p>
+                          </div>
+                          <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-100 dark:border-slate-800/40">
+                            <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">Expected CTC</p>
+                            <p className="font-bold text-emerald-600 dark:text-emerald-400 text-xs sm:text-sm">{expectedSalaryValue}</p>
+                          </div>
+                          <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-100 dark:border-slate-800/40">
+                            <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">Work Mode</p>
+                            <p className="font-bold text-indigo-600 dark:text-indigo-400 text-xs sm:text-sm">{workModeValue}</p>
+                          </div>
+                          <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-100 dark:border-slate-800/40">
+                            <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">Location</p>
+                            <p className="font-bold text-slate-800 dark:text-white text-xs sm:text-sm">{locationValue}</p>
+                          </div>
+                        </div>
+
+                        {/* Skills */}
+                        <section>
+                          <h4 className="text-sm font-bold text-slate-800 dark:text-white mb-2.5 flex items-center gap-1.5">
+                            <Award size={16} className="text-emerald-500" /> Skills & Tech Stack
+                          </h4>
+                          <div className="flex flex-wrap gap-2">
+                            {skillsValue.length > 0 ? (
+                              skillsValue.map((skill: string, i: number) => (
+                                <span key={i} className="px-2.5 py-1 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold rounded-lg">
+                                  {skill}
                                 </span>
-                              )}
-                            </div>
-                            <p className={`text-sm font-bold ${ans.answer === 'No' && ans.isKnockout ? 'text-red-500' : 'text-emerald-600 dark:text-emerald-400'
-                              }`}>
-                              {ans.answer}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    </section>
-                  )}
-
-                  {/* Cover Letter Section */}
-                  {selectedApplicant.coverLetter && (
-                    <section>
-                      <h3 className="text-base md:text-lg font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
-                        <FileText size={20} className="text-emerald-600" />
-                        Cover Letter
-                      </h3>
-                      <div className="p-4 sm:p-6 bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700 rounded-xl text-sm text-slate-600 dark:text-slate-300 leading-relaxed overflow-hidden">
-                        <ContentRenderer content={selectedApplicant.coverLetter} />
-                      </div>
-                    </section>
-                  )}
-
-                  {/* AI Insights Section (Visual Score - Minimal) */}
-                  {(selectedApplicant.status === 'applied' || selectedApplicant.status === 'viewed') && (
-                    <section className="p-4 bg-emerald-50/50 dark:bg-emerald-900/10 rounded-2xl border border-emerald-100/50 dark:border-emerald-800/30 flex items-center justify-between gap-4 mb-6">
-                      <div className="flex items-center gap-4">
-                        <div className="relative w-14 h-14 flex items-center justify-center bg-white dark:bg-slate-900 rounded-full shadow-sm border-[4px] border-emerald-50 dark:border-emerald-900/20 shrink-0">
-                          <svg className="absolute inset-0 w-full h-full transform -rotate-90" viewBox="0 0 100 100">
-                            <circle cx="50" cy="50" r="46" stroke="currentColor" strokeWidth="8" fill="none" className="text-emerald-50 dark:text-emerald-900/20" />
-                            <circle cx="50" cy="50" r="46" stroke="currentColor" strokeWidth="8" fill="none" strokeDasharray="289.026" strokeDashoffset={289.026 * (1 - (selectedApplicant.matchScore || 0) / 100)} className="transition-all duration-1000 text-emerald-500" />
-                          </svg>
-                          <div className="relative flex flex-col items-center">
-                            <span className="text-[15px] font-black text-emerald-600 dark:text-emerald-400 leading-none">{selectedApplicant.matchScore || 0}%</span>
-                          </div>
-                        </div>
-                        <div>
-                          <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                            <Brain size={14} className="text-emerald-600" /> Shortlist Match Percentage
-                          </h3>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">
-                            Candidate meets {selectedApplicant.matchScore || 0}% of the required criteria for shortlisting.
-                          </p>
-                        </div>
-                      </div>
-                      <div>
-                        <div className="hidden sm:inline-flex items-center px-3 py-1.5 bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold uppercase tracking-wider rounded-lg shadow-sm border border-emerald-100 dark:border-emerald-800/50">
-                          {selectedApplicant.matchScore >= 75 ? 'Highly Recommended' : selectedApplicant.matchScore >= 50 ? 'Average Match' : 'Weak Match'}
-                        </div>
-                      </div>
-                    </section>
-                  )}
-
-                  <section>
-                    <h3 className="text-base md:text-lg font-bold text-slate-900 dark:text-white mb-3 md:mb-4">Internal Notes</h3>
-
-                    {/* Display existing notes */}
-                    {selectedApplicant.notes && Array.isArray(selectedApplicant.notes) && selectedApplicant.notes.length > 0 && (
-                      <div className="mb-6 space-y-3">
-                        {selectedApplicant.notes.map((note: any, index: number) => (
-                          <div key={index} className="p-4 bg-emerald-50/50 dark:bg-emerald-900/10 border border-emerald-100/50 dark:border-emerald-800/30 rounded-xl group relative">
-                            {editingNoteIndex === index ? (
-                              <div className="space-y-3">
-                                <textarea
-                                  className="w-full p-3 bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-700 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 min-h-[80px] text-sm dark:text-slate-200 resize-y"
-                                  value={editingNoteText}
-                                  onChange={(e) => setEditingNoteText(e.target.value)}
-                                />
-                                <div className="flex items-center justify-end gap-2">
-                                  <button
-                                    onClick={() => {
-                                      setEditingNoteIndex(null);
-                                      setEditingNoteText('');
-                                    }}
-                                    className="px-3 py-1.5 text-xs font-bold text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors"
-                                  >
-                                    Cancel
-                                  </button>
-                                  <button
-                                    onClick={() => handleUpdateNote(index)}
-                                    disabled={!editingNoteText.trim()}
-                                    className="px-3 py-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg disabled:opacity-50 transition-colors"
-                                  >
-                                    Save Changes
-                                  </button>
-                                </div>
-                              </div>
+                              ))
                             ) : (
-                              <>
-                                <p className="text-sm text-slate-700 dark:text-slate-300 whitespace-pre-wrap">{note.text}</p>
-                                <div className="flex items-center justify-between mt-3">
-                                  <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-500 uppercase tracking-wider flex items-center gap-1.5">
-                                    {note.authorName} {note.editedAt && <span className="opacity-60 lowercase font-normal">(edited)</span>}
-                                  </span>
-                                  <span className="text-[10px] text-slate-400">
-                                    {note.editedAt?.toDate
-                                      ? new Date(note.editedAt.toDate()).toLocaleDateString()
-                                      : note.createdAt?.toDate
-                                        ? new Date(note.createdAt.toDate()).toLocaleDateString()
-                                        : 'Just now'}
-                                  </span>
-                                </div>
-                                <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1">
-                                  <button
-                                    onClick={() => {
-                                      setEditingNoteIndex(index);
-                                      setEditingNoteText(note.text);
-                                    }}
-                                    className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 rounded-md transition-colors"
-                                    title="Edit Note"
-                                  >
-                                    <Pencil size={14} />
-                                  </button>
-                                  <button
-                                    onClick={() => handleDeleteNote(index)}
-                                    className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-md transition-colors"
-                                    title="Delete Note"
-                                  >
-                                    <Trash2 size={14} />
-                                  </button>
-                                </div>
-                              </>
+                              <p className="text-xs text-slate-400 italic">No skills listed</p>
                             )}
                           </div>
-                        ))}
+                        </section>
+
+                        {/* Experience Timeline */}
+                        {experienceValue.length > 0 && typeof experienceValue !== 'string' && (
+                          <section>
+                            <h4 className="text-sm font-bold text-slate-800 dark:text-white mb-4 flex items-center gap-1.5">
+                              <TrendingUp size={16} className="text-emerald-500" /> Work Experience
+                            </h4>
+                            <div className="space-y-4">
+                              {experienceValue.map((exp: any, i: number) => (
+                                <div key={i} className="relative pl-5 pb-1 border-l-2 border-slate-100 dark:border-slate-800 last:border-0 last:pb-0">
+                                  <div className="absolute left-[-6px] top-1.5 w-2.5 h-2.5 rounded-full bg-white dark:bg-slate-900 border-2 border-emerald-500" />
+                                  <div className="flex justify-between items-start">
+                                    <div>
+                                      <h5 className="text-xs font-bold text-slate-800 dark:text-white">{exp.title || exp.role}</h5>
+                                      <p className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">{exp.company}</p>
+                                    </div>
+                                    <span className="text-[9px] font-bold text-slate-400 uppercase bg-slate-50 dark:bg-slate-800/40 px-2 py-0.5 rounded-md">
+                                      {exp.startDate && exp.endDate ? `${exp.startDate} - ${exp.endDate}` : (exp.duration || exp.period)}
+                                    </span>
+                                  </div>
+                                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">{exp.description}</p>
+                                </div>
+                              ))}
+                            </div>
+                          </section>
+                        )}
+
+                        {/* Education */}
+                        {educationValue.length > 0 && (
+                          <section>
+                            <h4 className="text-sm font-bold text-slate-800 dark:text-white mb-4 flex items-center gap-1.5">
+                              <GraduationCap size={16} className="text-emerald-500" /> Education
+                            </h4>
+                            <div className="space-y-3">
+                              {educationValue.map((edu: any, i: number) => (
+                                <div key={i} className="relative pl-5 pb-1 border-l-2 border-slate-100 dark:border-slate-800 last:border-0 last:pb-0">
+                                  <div className="absolute left-[-6px] top-1.5 w-2.5 h-2.5 rounded-full bg-white dark:bg-slate-900 border-2 border-emerald-500" />
+                                  <div className="flex justify-between items-start">
+                                    <div>
+                                      <h5 className="text-xs font-bold text-slate-800 dark:text-white">{edu.degree}</h5>
+                                      <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 mt-0.5">{edu.school}</p>
+                                    </div>
+                                    <span className="text-[9px] font-bold text-slate-400 uppercase bg-slate-50 dark:bg-slate-800/40 px-2 py-0.5 rounded-md">
+                                      {edu.year ? `Class of ${edu.year}` : (edu.startDate && edu.completionDate ? `${edu.startDate} - ${edu.completionDate}` : '')}
+                                    </span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </section>
+                        )}
                       </div>
                     )}
 
-                    <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mb-3 md:mb-4">Add a new note</p>
-                    <textarea
-                      className="w-full p-4 md:p-6 bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700 rounded-2xl md:rounded-[2rem] outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 min-h-[120px] md:min-h-[150px] text-sm md:text-base dark:text-slate-200 resize-y"
-                      placeholder="Type your note here... (only visible to HR team)"
-                      value={noteText}
-                      onChange={(e) => setNoteText(e.target.value)}
-                    />
-                    <div className="flex justify-end mt-3 md:mt-4">
-                      <button
-                        onClick={handleSaveNote}
-                        disabled={!noteText.trim()}
-                        className="px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                      >
-                        Save Note
-                      </button>
-                    </div>
-                  </section>
-                </div>
+                    {/* TAB: AI MATCH ANALYSIS */}
+                    {panelTab === 'aimatch' && (
+                      <div className="space-y-8 animate-in fade-in duration-200">
+                        {/* Summary Score Card */}
+                        <div className="p-5 bg-emerald-50/30 dark:bg-emerald-900/10 rounded-2xl border border-emerald-100/50 dark:border-emerald-800/20 flex flex-col sm:flex-row items-center gap-5">
+                          <div className="relative w-16 h-16 flex items-center justify-center bg-white dark:bg-slate-900 rounded-full shadow-sm border-[4px] border-emerald-50 dark:border-emerald-900/20 shrink-0">
+                            <svg className="absolute inset-0 w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                              <circle cx="50" cy="50" r="46" stroke="currentColor" strokeWidth="8" fill="none" className="text-emerald-50 dark:text-emerald-900/20" />
+                              <circle cx="50" cy="50" r="46" stroke="currentColor" strokeWidth="8" fill="none" strokeDasharray="289.026" strokeDashoffset={289.026 * (1 - (selectedApplicant.matchScore || 0) / 100)} className="transition-all duration-1000 text-emerald-500" />
+                            </svg>
+                            <span className="text-base font-black text-emerald-600 dark:text-emerald-400">{selectedApplicant.matchScore || 0}%</span>
+                          </div>
+                          <div className="text-center sm:text-left">
+                            <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center justify-center sm:justify-start gap-1.5">
+                              <Brain size={14} className="text-emerald-600" /> Shortlist Match Rating
+                            </h4>
+                            <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                              This score represents standard keyword alignment, core expertise years, and geographical check matching.
+                            </p>
+                          </div>
+                        </div>
 
-                <div className="sticky bottom-0 bg-white dark:bg-slate-900 pt-6 pb-24 md:pb-8 border-t border-slate-200 dark:border-slate-800 mt-10 flex flex-wrap gap-3 md:gap-4 transition-colors duration-200">
-                  {selectedApplicant.status === 'applied' || selectedApplicant.status === 'viewed' ? (
-                    <Button
-                      variant="secondary"
-                      className="flex-1 py-3 md:py-4 rounded-xl md:rounded-2xl font-bold text-sm md:text-base"
-                      onClick={() => {
-                        updateStatus(selectedApplicant.id, 'shortlisted', 40);
-                        showToast('Candidate shortlisted!');
-                        setSelectedApplicantId(null);
-                      }}
-                    >
-                      Shortlist
-                    </Button>
-                  ) : selectedApplicant.status === 'shortlisted' ? (
-                    <Button
-                      variant="secondary"
-                      className="flex-1 py-3 md:py-4 rounded-xl md:rounded-2xl font-bold text-sm md:text-base bg-emerald-600 hover:bg-emerald-700 !text-white"
-                      onClick={() => setShowAssignmentModal(true)}
-                    >
-                      Send Assignment
-                    </Button>
-                  ) : selectedApplicant.status === 'assignment' ? (
-                    <Button
-                      variant="secondary"
-                      className="flex-1 py-3 md:py-4 rounded-xl md:rounded-2xl font-bold text-sm md:text-base bg-emerald-600 hover:bg-emerald-700 !text-white"
-                      disabled={selectedApplicant.assignment?.status !== 'submitted' && selectedApplicant.assignment?.status !== 'reviewed'}
-                      onClick={() => {
-                        updateStatus(selectedApplicant.id, 'interview', 80);
-                        showToast('Interview stage started!');
-                        setSelectedApplicantId(null);
-                      }}
-                    >
-                      {selectedApplicant.assignment?.status === 'submitted' || selectedApplicant.assignment?.status === 'reviewed'
-                        ? 'Schedule Interview'
-                        : 'Awaiting Assignment...'}
-                    </Button>
-                  ) : selectedApplicant.status === 'interview' ? (
-                    <div className="w-full p-4 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 rounded-xl text-center font-bold text-sm">
-                      Interview in Progress
-                    </div>
-                  ) : selectedApplicant.status === 'offer' ? (
-                    <div className="w-full p-4 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 rounded-xl text-center font-bold">
-                      Offer Sent to Candidate
-                    </div>
-                  ) : null}
+                        {/* Explainable AI Skill Match Breakdown */}
+                        <div className="space-y-6">
+                          {/* Matched Skills */}
+                          <div className="p-4 border border-emerald-100 dark:border-emerald-900/20 rounded-2xl bg-emerald-50/10 dark:bg-slate-950/10">
+                            <h5 className="text-xs font-black text-emerald-700 dark:text-emerald-400 uppercase tracking-widest mb-3 flex items-center gap-1.5">
+                              <CheckCheck size={14} /> Matched Requirements ({matchedSkills.length})
+                            </h5>
+                            <div className="flex flex-wrap gap-2">
+                              {matchedSkills.length > 0 ? (
+                                matchedSkills.map((skill, idx) => (
+                                  <span key={idx} className="px-2.5 py-1 bg-emerald-100/40 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 text-xs font-bold rounded-lg border border-emerald-100 dark:border-emerald-800/40 flex items-center gap-1">
+                                    <Check size={10} strokeWidth={3} /> {skill}
+                                  </span>
+                                ))
+                              ) : (
+                                <p className="text-xs text-slate-400 italic">No direct target matches found</p>
+                              )}
+                            </div>
+                          </div>
 
-                  {selectedApplicant.status !== 'rejected' &&
-                    selectedApplicant.status !== 'offer' &&
-                    selectedApplicant.status !== 'interview' && (
+                          {/* Missing Skills */}
+                          <div className="p-4 border border-orange-100 dark:border-orange-900/20 rounded-2xl bg-orange-50/10 dark:bg-slate-950/10">
+                            <h5 className="text-xs font-black text-orange-700 dark:text-orange-400 uppercase tracking-widest mb-3 flex items-center gap-1.5">
+                              <XCircle size={14} /> Missing / Unmentioned Skills ({missingSkills.length})
+                            </h5>
+                            <div className="flex flex-wrap gap-2">
+                              {missingSkills.length > 0 ? (
+                                missingSkills.map((skill, idx) => (
+                                  <span key={idx} className="px-2.5 py-1 bg-orange-100/30 text-orange-700 dark:bg-orange-900/20 dark:text-orange-400 text-xs font-bold rounded-lg border border-orange-100 dark:border-orange-850 flex items-center gap-1">
+                                    <X size={10} strokeWidth={3} /> {skill}
+                                  </span>
+                                ))
+                              ) : (
+                                <span className="text-xs text-emerald-600 font-bold">✓ Matches 100% of required job skills!</span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Screening Q&As */}
+                        {selectedApplicant.screeningAnswers && selectedApplicant.screeningAnswers.length > 0 && (
+                          <section>
+                            <h4 className="text-sm font-bold text-slate-800 dark:text-white mb-3">Screening Responses</h4>
+                            <div className="space-y-3">
+                              {selectedApplicant.screeningAnswers.map((ans: any, idx: number) => (
+                                <div key={idx} className={cn("p-4 rounded-xl border", ans.isKnockout ? 'border-red-100 bg-red-50/20 dark:border-red-900/10' : 'border-slate-100 bg-slate-50/50 dark:border-slate-800/40')}>
+                                  <p className="text-xs font-bold text-slate-900 dark:text-white mb-1">{ans.question}</p>
+                                  <p className={cn("text-xs font-bold", ans.answer === 'No' && ans.isKnockout ? 'text-red-500' : 'text-emerald-600 dark:text-emerald-400')}>
+                                    {ans.answer}
+                                  </p>
+                                </div>
+                              ))}
+                            </div>
+                          </section>
+                        )}
+                      </div>
+                    )}
+
+                    {/* TAB: TECHNICAL/ASSIGNMENT */}
+                    {panelTab === 'technical' && (
+                      <div className="space-y-8 animate-in fade-in duration-200">
+                        {/* Technical Assignment section */}
+                        <Card className="p-4 sm:p-6 border-orange-100 dark:border-orange-900/30 bg-orange-50/30 dark:bg-orange-900/10 rounded-2xl">
+                          <div className="flex items-center justify-between mb-4">
+                            <h3 className="text-xs font-black text-orange-700 dark:text-orange-400 uppercase tracking-widest flex items-center gap-2">
+                              <ClipboardList size={16} /> Technical Assignment Task
+                            </h3>
+                            {selectedApplicant.assignment ? (
+                              <span className={`text-[10px] font-black uppercase px-2 py-1 rounded-full ${selectedApplicant.assignment.status === 'submitted' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' :
+                                selectedApplicant.assignment.status === 'reviewed' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' :
+                                  'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400'
+                                }`}>
+                                {selectedApplicant.assignment.status === 'submitted' ? '✓ Submitted' :
+                                  selectedApplicant.assignment.status === 'reviewed' ? '✓ Reviewed' : '⏳ Pending'}
+                              </span>
+                            ) : null}
+                          </div>
+
+                          {selectedApplicant.assignment ? (
+                            <div className="space-y-3">
+                              <div className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-orange-100 dark:border-orange-900/20">
+                                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Title</p>
+                                <p className="text-sm font-bold text-slate-800 dark:text-white">{selectedApplicant.assignment.title}</p>
+                              </div>
+                              <div className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-orange-100 dark:border-orange-900/20">
+                                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Description</p>
+                                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{selectedApplicant.assignment.description}</p>
+                              </div>
+                              <div className="flex flex-wrap items-center gap-4 text-[11px] font-bold text-slate-500">
+                                {selectedApplicant.assignment.dueDate && (
+                                  <div className="flex items-center gap-1">
+                                    <Clock size={12} className="text-orange-500" />
+                                    <span>Due: {selectedApplicant.assignment.dueDate}</span>
+                                  </div>
+                                )}
+                                {selectedApplicant.assignment.estimatedTime && (
+                                  <div className="flex items-center gap-1">
+                                    <Briefcase size={12} className="text-emerald-500" />
+                                    <span>Time: {selectedApplicant.assignment.estimatedTime}</span>
+                                  </div>
+                                )}
+                              </div>
+                              {selectedApplicant.assignment.resourceLink && (
+                                <div className="pt-1">
+                                  <a
+                                    href={selectedApplicant.assignment.resourceLink.startsWith('http') ? selectedApplicant.assignment.resourceLink : `https://${selectedApplicant.assignment.resourceLink}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-xs font-bold text-emerald-600 hover:underline flex items-center gap-1.5"
+                                  >
+                                    <Link size={12} /> Starter Resource Link
+                                  </a>
+                                </div>
+                              )}
+                              {selectedApplicant.assignment.submissionUrl && (
+                                <div className="p-4 bg-emerald-50 dark:bg-emerald-900/10 border border-emerald-100 dark:border-emerald-900/30 rounded-xl mt-4">
+                                  <p className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider mb-2 flex items-center gap-1.5"><Send size={12} /> Candidate Submitted Work</p>
+                                  <a href={selectedApplicant.assignment.submissionUrl.startsWith('http') ? selectedApplicant.assignment.submissionUrl : `https://${selectedApplicant.assignment.submissionUrl}`} target="_blank" rel="noreferrer" className="text-xs text-emerald-700 dark:text-emerald-400 hover:underline font-bold break-all flex items-center gap-2">
+                                    <ExternalLink size={13} /> View Candidate Solution
+                                  </a>
+                                  {selectedApplicant.assignment.status === 'submitted' && (
+                                    <button
+                                      onClick={async () => {
+                                        await updateDoc(doc(db, 'applicants', selectedApplicant.id), { 'assignment.status': 'reviewed' });
+                                        showToast('Assignment marked as reviewed!');
+                                      }}
+                                      className="mt-2.5 flex items-center gap-1.5 text-[9px] font-black uppercase text-emerald-700 bg-emerald-100 px-3 py-1.5 rounded-lg hover:bg-emerald-200 transition-colors cursor-pointer"
+                                    >
+                                      <CheckCheck size={12} /> Mark as Reviewed
+                                    </button>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <button
+                              onClick={() => setShowAssignmentModal(true)}
+                              className="w-full py-3 border-2 border-dashed border-orange-200 dark:border-orange-850 rounded-xl text-orange-500 hover:border-orange-400 hover:bg-orange-50 dark:hover:bg-orange-900/10 transition-all text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+                            >
+                              <ClipboardList size={16} /> Send Technical Assignment
+                            </button>
+                          )}
+                        </Card>
+
+                        {/* Interview Phase active details */}
+                        {selectedApplicant.status === 'interview' && (
+                          <div className="p-4 bg-amber-50 dark:bg-amber-900/10 border border-amber-100 dark:border-amber-900/30 rounded-2xl flex items-start gap-3">
+                            <div className="w-8 h-8 rounded-full bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-sm mt-0.5">
+                              <Calendar size={16} />
+                            </div>
+                            <div>
+                              <h5 className="text-xs font-black text-slate-800 dark:text-white uppercase tracking-wider">Interview Scheduled</h5>
+                              <p className="text-xs text-amber-700 dark:text-amber-400 font-bold mt-1 leading-relaxed">
+                                Schedule dates, set meeting rooms, and write interviewer evaluation feedback notes in the dedicated "Interviews" dashboard accessed from the top navigation menu.
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* TAB: NOTES */}
+                    {panelTab === 'notes' && (
+                      <div className="space-y-6 animate-in fade-in duration-200">
+                        {/* Display existing notes */}
+                        {selectedApplicant.notes && Array.isArray(selectedApplicant.notes) && selectedApplicant.notes.length > 0 ? (
+                          <div className="space-y-3">
+                            {selectedApplicant.notes.map((note: any, index: number) => (
+                              <div key={index} className="p-4 bg-emerald-50/30 dark:bg-emerald-900/10 border border-emerald-100/50 dark:border-emerald-800/20 rounded-2xl group relative">
+                                {editingNoteIndex === index ? (
+                                  <div className="space-y-3">
+                                    <textarea
+                                      className="w-full p-3 bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 min-h-[80px] text-xs dark:text-slate-200 resize-y"
+                                      value={editingNoteText}
+                                      onChange={(e) => setEditingNoteText(e.target.value)}
+                                    />
+                                    <div className="flex items-center justify-end gap-2">
+                                      <button
+                                        onClick={() => {
+                                          setEditingNoteIndex(null);
+                                          setEditingNoteText('');
+                                        }}
+                                        className="px-3 py-1.5 text-[10px] font-bold text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-colors"
+                                      >
+                                        Cancel
+                                      </button>
+                                      <button
+                                        onClick={() => handleUpdateNote(index)}
+                                        disabled={!editingNoteText.trim()}
+                                        className="px-3 py-1.5 text-[10px] font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg disabled:opacity-50 transition-colors"
+                                      >
+                                        Save Changes
+                                      </button>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <>
+                                    <p className="text-xs text-slate-700 dark:text-slate-300 whitespace-pre-wrap">{note.text}</p>
+                                    <div className="flex items-center justify-between mt-3">
+                                      <span className="text-[9px] font-bold text-emerald-600 dark:text-emerald-500 uppercase tracking-wider flex items-center gap-1">
+                                        {note.authorName} {note.editedAt && <span className="opacity-60 lowercase font-normal">(edited)</span>}
+                                      </span>
+                                      <span className="text-[9px] text-slate-400">
+                                        {note.editedAt?.toDate
+                                          ? new Date(note.editedAt.toDate()).toLocaleDateString()
+                                          : note.createdAt?.toDate
+                                            ? new Date(note.createdAt.toDate()).toLocaleDateString()
+                                            : 'Just now'}
+                                      </span>
+                                    </div>
+                                    <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-0.5">
+                                      <button
+                                        onClick={() => {
+                                          setEditingNoteIndex(index);
+                                          setEditingNoteText(note.text);
+                                        }}
+                                        className="p-1 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 rounded-md transition-colors"
+                                        title="Edit Note"
+                                      >
+                                        <Pencil size={12} />
+                                      </button>
+                                      <button
+                                        onClick={() => handleDeleteNote(index)}
+                                        className="p-1 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-md transition-colors"
+                                        title="Delete Note"
+                                      >
+                                        <Trash2 size={12} />
+                                      </button>
+                                    </div>
+                                  </>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="text-center py-6 text-slate-400 text-xs italic">
+                            No evaluations notes saved yet
+                          </div>
+                        )}
+
+                        <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
+                          <p className="text-xs text-slate-500 font-bold mb-2">Write evaluation note</p>
+                          <textarea
+                            className="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 min-h-[100px] text-xs dark:text-slate-200 resize-y"
+                            placeholder="Add core notes about background checks, behavioral matches..."
+                            value={noteText}
+                            onChange={(e) => setNoteText(e.target.value)}
+                          />
+                          <div className="flex justify-end mt-3">
+                            <button
+                              onClick={handleSaveNote}
+                              disabled={!noteText.trim()}
+                              className="px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                            >
+                              Save Note
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Panel Footer: Quick Promote / Reject CTAs */}
+                  <div className="p-4 sm:p-6 border-t border-slate-200 dark:border-slate-800 shrink-0 bg-slate-50/50 dark:bg-slate-950/20 flex gap-3">
+                    {selectedApplicant.status === 'applied' || selectedApplicant.status === 'viewed' ? (
                       <Button
-                        variant="outline"
-                        className="flex-1 py-3 md:py-4 rounded-xl md:rounded-2xl font-bold text-sm md:text-base text-red-600 dark:text-red-400 border-red-100 dark:border-red-900/20 hover:bg-red-50 dark:hover:bg-red-900/30"
+                        variant="secondary"
+                        className="flex-1 py-3.5 rounded-xl font-bold text-xs sm:text-sm bg-emerald-600 hover:bg-emerald-700 text-white"
                         onClick={() => {
-                          updateStatus(selectedApplicant.id, 'rejected', 0);
+                          updateStatus(selectedApplicant.id, 'shortlisted', 40);
+                          showToast('Candidate shortlisted!');
                           setSelectedApplicantId(null);
                         }}
                       >
-                        Reject
+                        Shortlist
                       </Button>
-                    )}
+                    ) : selectedApplicant.status === 'shortlisted' ? (
+                      <Button
+                        variant="secondary"
+                        className="flex-1 py-3.5 rounded-xl font-bold text-xs sm:text-sm bg-emerald-600 hover:bg-emerald-700 text-white"
+                        onClick={() => setShowAssignmentModal(true)}
+                      >
+                        Send Assignment
+                      </Button>
+                    ) : selectedApplicant.status === 'assignment' ? (
+                      <Button
+                        variant="secondary"
+                        className="flex-1 py-3.5 rounded-xl font-bold text-xs sm:text-sm bg-emerald-600 hover:bg-emerald-700 text-white"
+                        disabled={selectedApplicant.assignment?.status !== 'submitted' && selectedApplicant.assignment?.status !== 'reviewed'}
+                        onClick={() => {
+                          updateStatus(selectedApplicant.id, 'interview', 80);
+                          showToast('Interview stage started!');
+                          setSelectedApplicantId(null);
+                        }}
+                      >
+                        {selectedApplicant.assignment?.status === 'submitted' || selectedApplicant.assignment?.status === 'reviewed'
+                          ? 'Schedule Interview'
+                          : 'Awaiting Assignment...'}
+                      </Button>
+                    ) : selectedApplicant.status === 'interview' ? (
+                      <div className="flex-1 py-3 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 rounded-xl text-center font-bold text-xs sm:text-sm">
+                        Interview in Progress
+                      </div>
+                    ) : selectedApplicant.status === 'offer' ? (
+                      <div className="flex-1 py-3 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 rounded-xl text-center font-bold text-xs sm:text-sm">
+                        Offer Sent
+                      </div>
+                    ) : null}
+
+                    {selectedApplicant.status !== 'rejected' &&
+                      selectedApplicant.status !== 'offer' &&
+                      selectedApplicant.status !== 'interview' && (
+                        <Button
+                          variant="outline"
+                          className="flex-1 py-3.5 rounded-xl font-bold text-xs sm:text-sm text-red-600 dark:text-red-400 border-red-100 dark:border-red-900/20 hover:bg-red-50 dark:hover:bg-red-900/30"
+                          onClick={() => {
+                            updateStatus(selectedApplicant.id, 'rejected', 0);
+                            showToast('Candidate rejected.');
+                            setSelectedApplicantId(null);
+                          }}
+                        >
+                          Reject
+                        </Button>
+                      )}
+                  </div>
                 </div>
+
               </div>
+
             </motion.div>
           </div>
         )}
@@ -1296,29 +1423,29 @@ export function ApplicantTracking() {
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="relative w-full max-w-4xl max-h-[90vh] bg-white dark:bg-slate-900 rounded-3xl shadow-2xl overflow-hidden flex flex-col"
+              className="relative w-full max-w-2xl max-h-[90vh] bg-white dark:bg-slate-900 rounded-3xl shadow-2xl overflow-hidden flex flex-col"
             >
               {/* Header - Fixed at top */}
-              <div className="px-6 md:px-10 py-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-slate-900 z-10 shrink-0">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center">
-                    <ClipboardList size={24} className="text-emerald-600 dark:text-emerald-400" />
+              <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-slate-900 z-10 shrink-0">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center">
+                    <ClipboardList size={20} className="text-emerald-600 dark:text-emerald-400" />
                   </div>
                   <div>
-                    <h3 className="text-lg font-bold text-slate-900 dark:text-white">Send Technical Assignment</h3>
-                    <p className="text-sm text-slate-400">To: {selectedApplicant.name}</p>
+                    <h3 className="text-base font-bold text-slate-900 dark:text-white">Send Technical Assignment</h3>
+                    <p className="text-xs text-slate-400">To: {selectedApplicant.name}</p>
                   </div>
                 </div>
                 <button
                   onClick={() => setShowAssignmentModal(false)}
-                  className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors"
+                  className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-slate-400 transition-colors"
                 >
-                  <XCircle size={24} className="text-slate-300 hover:text-slate-500" />
+                  <XCircle size={20} />
                 </button>
               </div>
 
               {/* Body - Scrollable */}
-              <div className="px-6 md:px-10 py-8 space-y-8 overflow-y-auto custom-scrollbar flex-1">
+              <div className="p-6 space-y-5 overflow-y-auto custom-scrollbar flex-1">
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Assignment Title *</label>
                   <input
@@ -1333,12 +1460,12 @@ export function ApplicantTracking() {
                   <textarea
                     value={assignmentForm.description}
                     onChange={(e) => setAssignmentForm(f => ({ ...f, description: e.target.value }))}
-                    rows={8}
+                    rows={6}
                     placeholder="Describe the scope, objectives, and expected deliverables..."
                     className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/30 text-sm dark:text-white transition-all resize-none"
                   />
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
                     <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Due Date *</label>
                     <input
@@ -1371,7 +1498,7 @@ export function ApplicantTracking() {
               </div>
 
               {/* Footer - Fixed at bottom */}
-              <div className="px-6 md:px-10 py-6 border-t border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-800/20 shrink-0">
+              <div className="p-6 border-t border-slate-100 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-800/20 shrink-0">
                 <button
                   disabled={!assignmentForm.title || !assignmentForm.description || !assignmentForm.dueDate || !assignmentForm.resourceLink || isSendingAssignment}
                   onClick={async () => {
@@ -1390,9 +1517,9 @@ export function ApplicantTracking() {
                       setIsSendingAssignment(false);
                     }
                   }}
-                  className="w-full py-4 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-2xl font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-lg shadow-emerald-500/20"
+                  className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-2xl font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-lg shadow-emerald-500/20 cursor-pointer"
                 >
-                  <Send size={18} />
+                  <Send size={16} />
                   {isSendingAssignment ? 'Sending...' : 'Send Assignment to Candidate'}
                 </button>
               </div>
