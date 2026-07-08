@@ -54,7 +54,7 @@ service cloud.firestore {
 
     // Top-level Applicants collection
     match /applicants/{appId} {
-      allow create: if signedIn() && (getRole() == 'jobseeker' || getRole() == 'admin');
+      allow create: if signedIn() && request.auth.uid == request.resource.data.userId;
       allow read: if signedIn() && (
         isOwner(resource.data.userId) || 
         isOwner(resource.data.hrId) ||
