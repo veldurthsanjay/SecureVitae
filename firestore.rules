@@ -38,7 +38,7 @@ service cloud.firestore {
         // HR can create mirrors in a candidate's subcollection and manage their own
         // Admin has full access
         allow read: if isOwner(userId) || (signedIn() && (resource.data.hrId == request.auth.uid || resource.data.candidateId == request.auth.uid)) || getRole() == 'admin';
-        allow create: if signedIn() && (isOwner(userId) || getRole() == 'hr' || getRole() == 'admin');
+        allow create: if signedIn() && (isOwner(userId) || request.resource.data.hrId == request.auth.uid || getRole() == 'hr' || getRole() == 'admin');
         allow update, delete: if isOwner(userId) || (signedIn() && resource.data.hrId == request.auth.uid) || getRole() == 'admin';
       }
       
