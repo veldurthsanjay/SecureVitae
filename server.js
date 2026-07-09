@@ -696,6 +696,13 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
     app.use(vite.middlewares);
   } else {
     app.use(express.static("dist"));
+    app.get("*", (req, res) => {
+      if (!req.path.startsWith("/api") && !req.path.includes(".")) {
+        res.sendFile(path.resolve(process.cwd(), "dist", "index.html"));
+      } else {
+        res.status(404).send("Not Found");
+      }
+    });
   }
   server.listen(PORT, "0.0.0.0", () => {
     console.log(`Server running on http://localhost:${PORT}`);

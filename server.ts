@@ -884,6 +884,15 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
     app.use(vite.middlewares);
   } else {
     app.use(express.static("dist"));
+    
+    // SPA fallback: Serve index.html for React Router paths, but 404 for missing APIs or static assets
+    app.get("*", (req, res) => {
+      if (!req.path.startsWith("/api") && !req.path.includes(".")) {
+        res.sendFile(path.resolve(process.cwd(), "dist", "index.html"));
+      } else {
+        res.status(404).send("Not Found");
+      }
+    });
   }
 
 
