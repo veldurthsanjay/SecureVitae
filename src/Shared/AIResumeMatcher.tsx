@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Sparkles, Brain, CheckCircle2, AlertCircle, Loader2, Target, TrendingUp, Info } from 'lucide-react';
 import { Button } from './Button';
-import OpenAI from 'openai';
 import { extractFeatures, calculateCosineSimilarity } from './lib/mlEngine';
 
 interface AIResumeMatcherProps {
@@ -41,60 +40,33 @@ export function AIResumeMatcher({ user, job }: AIResumeMatcherProps) {
     setIsAnalyzing(true);
     setError('');
     try {
-      const viteKey = (import.meta as any).env?.VITE_OPENROUTER_API_KEY;
-      if (!viteKey || viteKey === 'undefined') {
-        throw new Error('AI service is temporarily unavailable. Please try again later.');
+      const apiRes = await fetch(`${window.location.origin}/api/evaluate-match`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          job: {
+            title: job?.title,
+            companyName: job?.companyName,
+            description: job?.description,
+            requirements: job?.requirements,
+            requiredSkills: job?.requiredSkills || [],
+          },
+          candidate: {
+            name: user?.name,
+            headline: user?.headline,
+            resume: user?.resume,
+          },
+          mode: 'detailed'
+        })
+      });
+
+      if (!apiRes.ok) {
+        throw new Error(`Server returned status ${apiRes.status}`);
       }
 
-      const openai = new OpenAI({
-        baseURL: 'https://openrouter.ai/api/v1',
-        apiKey: viteKey,
-        dangerouslyAllowBrowser: true,
-      });
-
-      const userProfile = {
-        name: user?.name,
-        headline: user?.headline,
-        summary: user?.resume?.summary,
-        skills: user?.resume?.skills || [],
-        experience: user?.resume?.experience || [],
-        education: user?.resume?.education || [],
-      };
-
-      const jobDetails = {
-        title: job?.title,
-        company: job?.companyName,
-        description: job?.description,
-        requirements: job?.requirements,
-        skills: job?.requiredSkills || [],
-      };
-
-      const prompt = `Act as an expert technical recruiter. Analyze the match between this Job Seeker and this Job Posting.
-      
-      JOB SEEKER PROFILE:
-      ${JSON.stringify(userProfile)}
-      
-      JOB POSTING:
-      ${JSON.stringify(jobDetails)}
-      
-      Return a JSON object with:
-      - score: number (0-100)
-      - matchingSkills: string[] (skills found in both)
-      - missingSkills: string[] (skills required by job but missing in seeker)
-      - improvementTips: string[] (3 specific tips to improve profile/resume for this job)
-      - summary: string (2-sentence professional summary of the match)
-      
-      Return ONLY raw JSON. No markdown.`;
-
-      const response = await openai.chat.completions.create({
-        model: 'google/gemini-2.5-flash',
-        messages: [{ role: 'user', content: prompt }],
-        max_tokens: 1000,
-      });
-
-      const content = (response.choices[0].message.content || '').trim()
-        .replace(/^```(?:json)?/, '').replace(/```$/, '');
-      const parsed: MatchResult = JSON.parse(content);
+      const parsed: MatchResult = await apiRes.json();
       setResult(parsed);
     } catch (err: any) {
       setError(err.message || 'Failed to analyze match.');

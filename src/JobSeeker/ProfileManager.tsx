@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useAuth } from '../Shared/context/AuthContext';
+import { useRealtimeStore } from '../Shared/store/useRealtimeStore';
 import { Button } from '../Shared/Button';
 import { Card } from '../Shared/Card';
 import {
@@ -19,7 +20,8 @@ import { SignOutCard } from '../Shared/components/SignOutCard';
 import { PreferencesSection } from './profile/PreferencesSection';
 
 export function ProfileManager() {
-  const { user, updateProfile, jobs, applicants, interviews } = useAuth();
+  const { user, updateProfile, jobs, interviews } = useAuth();
+  const applicants = useRealtimeStore(state => state.applications);
   const [isEditing, setIsEditing] = useState(false);
   const [showSkillsGap, setShowSkillsGap] = useState(false);
 

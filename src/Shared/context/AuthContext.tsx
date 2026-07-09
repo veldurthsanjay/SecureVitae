@@ -33,6 +33,7 @@ import { useInterviewsProvider } from '../hooks/providers/useInterviewsProvider'
 import { useMessagesProvider } from '../hooks/providers/useMessagesProvider';
 import { useAdminUsersProvider } from '../hooks/providers/useAdminUsersProvider';
 import { useNotificationsProvider, Notification } from '../hooks/providers/useNotificationsProvider';
+import { useRealtimeStore } from '../store/useRealtimeStore';
 
 export type UserRole = 'jobseeker' | 'hr' | 'admin' | null;
 export type VerificationStatus = 'none' | 'pending' | 'approved' | 'rejected';
@@ -190,6 +191,8 @@ export interface Applicant {
     submittedAt?: any;
     submissionUrl?: string;
     status: 'pending' | 'submitted' | 'reviewed';
+    estimatedTime?: string;
+    resourceLink?: string;
   };
 }
 
@@ -363,7 +366,6 @@ interface AuthContextType {
   checkEmailVerification: () => Promise<boolean>;
   allUsers: User[];
   jobs: Job[];
-  applicants: Applicant[];
   interviews: Interview[];
   messages: Message[];
   addJob: (jobData: any) => Promise<void>;
@@ -420,7 +422,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Hook integrations replacing monolithic logic
   const { jobs, addJob, updateJobStatus, deleteJob, reportJob } = useJobsProvider(user);
-  const { applicants, updateApplicantStatus, addApplicantNote, editApplicantNote, deleteApplicantNote, rateApplicant, applyForJob, sendAssignment, submitAssignment } = useApplicantsProvider(user, jobs);
+  const { updateApplicantStatus, addApplicantNote, editApplicantNote, deleteApplicantNote, rateApplicant, applyForJob, sendAssignment, submitAssignment } = useApplicantsProvider(user, jobs);
+  
+  // Initialize the Realtime Zustand Store for applications
+  useEffect(() => {
+    if (user) {
+      const unsubscribe = useRealtimeStore.getState().initialize(user, jobs);
+      return () => unsubscribe();
+    }
+  }, [user?.id, jobs]);
+
   const { interviews, scheduleInterview, updateInterviewStatus } = useInterviewsProvider(user);
   const { messages, sendMessage } = useMessagesProvider(user);
   const { allUsers } = useAdminUsersProvider(user);
@@ -1248,7 +1259,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return (
     <AuthContext.Provider value={{
       user, login, loginWithGoogle, logout, signup, setRole, submitVerification, submitSeekerVerification,
-      updateVerificationStatus, saveAiVerificationReport, updateProfile, sendVerificationEmail, checkEmailVerification, allUsers, jobs, applicants, interviews, messages,
+      updateVerificationStatus, saveAiVerificationReport, updateProfile, sendVerificationEmail, checkEmailVerification, allUsers, jobs, interviews, messages,
       addJob, updateJobStatus, updateApplicantStatus, addApplicantNote, editApplicantNote, deleteApplicantNote, rateApplicant,
       scheduleInterview, updateInterviewStatus, sendMessage, deleteJob, reportJob, applyForJob, toggleSaveJob,
       adminBlockUser, adminDeleteUser, addPasswordToAccount, markVerificationCelebrationSeen, sendAssignment, submitAssignment,

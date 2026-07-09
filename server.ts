@@ -725,6 +725,155 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
     }
   });
 
+  app.post("/api/evaluate-match", async (req, res) => {
+    try {
+      const { job, candidate, mode } = req.body;
+      if (!job || !candidate) {
+        return res.status(400).json({ error: "Job and Candidate details are required" });
+      }
+
+      const apiKey = process.env.VITE_OPENROUTER_API_KEY;
+      if (!apiKey || apiKey === "undefined") {
+        return res.status(500).json({ error: "OpenRouter API Key not configured on the server." });
+      }
+
+      const OpenAIModule = await import("openai");
+      const OpenAI = OpenAIModule.default;
+      
+      const openai = new OpenAI({
+        baseURL: "https://openrouter.ai/api/v1",
+        apiKey,
+      });
+
+      let prompt = "";
+      if (mode === "detailed") {
+        prompt = `Act as an expert technical recruiter. Analyze the match between this Job Seeker and this Job Posting.
+        
+        JOB SEEKER PROFILE:
+        ${JSON.stringify({
+          name: candidate.name,
+          headline: candidate.headline,
+          summary: candidate.resume?.summary,
+          skills: candidate.resume?.skills || [],
+          experience: candidate.resume?.experience || [],
+          education: candidate.resume?.education || [],
+        })}
+        
+        JOB POSTING:
+        ${JSON.stringify({
+          title: job.title,
+          company: job.companyName,
+          description: job.description,
+          requirements: job.requirements,
+          skills: job.requiredSkills || [],
+        })}
+        
+        Return a JSON object with:
+        - score: number (0-100)
+        - matchingSkills: string[] (skills found in both)
+        - missingSkills: string[] (skills required by job but missing in seeker)
+        - improvementTips: string[] (3 specific tips to improve profile/resume for this job)
+        - summary: string (2-sentence professional summary of the match)
+        
+        Return ONLY raw JSON. No markdown.`;
+      } else {
+        prompt = `
+          Analyze the match between this candidate and job.
+          Job: ${job.title} at ${job.companyName}. 
+          Description: ${job.description}. 
+          Requirements: ${job.requirements}.
+          Target Graduation Batches: ${job.targetGraduationYears ? job.targetGraduationYears.join(', ') : 'Any'}.
+          
+          Candidate: ${candidate.name}. 
+          Summary: ${candidate.resume?.summary || ''}. 
+          Skills: ${candidate.resume?.skills ? candidate.resume.skills.join(', ') : ''}.
+          Experience: ${JSON.stringify(candidate.resume?.experience || [])}.
+          Education: ${JSON.stringify(candidate.resume?.education || [])}.
+          
+          Return ONLY a raw JSON object with:
+          1. matchScore (number, 0-100)
+          2. aiInsights (string, brief paragraph explaining the match)
+          3. suggestedQuestions (array of strings, 3 tailored interview questions)
+          Do not include markdown formatting like \`\`\`json.
+        `;
+      }
+
+      const response = await openai.chat.completions.create({
+        model: "google/gemini-2.5-flash",
+        messages: [{ role: "user", content: prompt }]
+      });
+
+      const rawText = response.choices[0]?.message?.content?.trim() || "";
+      const cleanedJson = rawText.replace(/^```json\s*/i, "").replace(/```$/, "").trim();
+      const parsedResult = JSON.parse(cleanedJson);
+      
+      res.json(parsedResult);
+    } catch (err: any) {
+      console.error("[api/evaluate-match] Error:", err);
+      res.status(500).json({ error: err.message || "Match evaluation failed" });
+    }
+  });
+
+  app.post("/api/audit-log", (req, res) => {
+    try {
+      const { userId, userEmail, userRole, action, details } = req.body;
+      const ip = req.headers["x-forwarded-for"] || req.socket.remoteAddress || "Unknown IP";
+      const timestamp = new Date().toISOString();
+      
+      const logLine = JSON.stringify({
+        timestamp,
+        userId: userId || "Anonymous",
+        userEmail: userEmail || "Anonymous",
+        userRole: userRole || "Guest",
+        action,
+        details: details || {},
+        ip
+      }) + "\n";
+      
+      fs.appendFileSync(path.join(process.cwd(), "audit.log"), logLine, "utf8");
+      res.json({ success: true });
+    } catch (err: any) {
+      console.error("[Audit Log Error]:", err);
+      res.status(500).json({ error: err.message || "Failed to write audit log" });
+    }
+  });
+
+  app.get("/api/admin/audit-logs", (req, res) => {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return res.status(401).json({ error: "Unauthorized access: Missing session token" });
+    }
+    const token = authHeader.substring(7);
+    try {
+      const decoded = jwt.verify(token, JWT_SECRET) as Record<string, any>;
+      if (decoded.role !== "admin") {
+        return res.status(403).json({ error: "Access denied: Administrative role required" });
+      }
+
+      const logPath = path.join(process.cwd(), "audit.log");
+      if (!fs.existsSync(logPath)) {
+        return res.json([]);
+      }
+
+      const fileContent = fs.readFileSync(logPath, "utf8");
+      const logs = fileContent
+        .split("\n")
+        .filter(line => line.trim().length > 0)
+        .map(line => {
+          try {
+            return JSON.parse(line);
+          } catch {
+            return null;
+          }
+        })
+        .filter(log => log !== null);
+
+      res.json(logs.reverse()); // Show newest logs first
+    } catch (err: any) {
+      res.status(401).json({ error: "Unauthorized or expired session" });
+    }
+  });
+
   // Vite middleware for development
   if (process.env.NODE_ENV !== "production") {
     const { createServer: createViteServer } = await import("vite");

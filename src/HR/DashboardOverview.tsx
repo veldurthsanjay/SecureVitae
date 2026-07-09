@@ -14,7 +14,7 @@ import { Card } from '../Shared/Card';
 import { Badge } from '../Shared/Badge';
 import { Button } from '../Shared/Button';
 import { useAuth } from '../Shared/context/AuthContext';
-import { useRealtime } from '../Shared/context/RealtimeContext';
+import { useRealtimeStore } from '../Shared/store/useRealtimeStore';
 import { LiveReviewsFeed } from '../Shared/components/LiveReviewsFeed';
 import {
   XAxis,
@@ -28,7 +28,7 @@ import {
 
 export function DashboardOverview() {
   const { jobs, interviews, user } = useAuth();
-  const { applications } = useRealtime();
+  const applications = useRealtimeStore(state => state.applications);
 
   const isVerified = user?.verificationStatus === 'approved';
 

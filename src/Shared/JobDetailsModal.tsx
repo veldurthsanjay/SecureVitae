@@ -6,6 +6,7 @@ import { Badge } from './Badge';
 import { Card } from './Card';
 import { ContentRenderer } from './ContentRenderer';
 import { useAuth } from './context/AuthContext';
+import { useRealtimeStore } from './store/useRealtimeStore';
 import { InterviewPrepModal } from './InterviewPrepModal';
 import { AIResumeMatcher } from './AIResumeMatcher';
 import { CompanyLogo } from './components/CompanyLogo';
@@ -29,7 +30,8 @@ export function JobDetailsModal({
   isApplying = false,
   isApplied = false
 }: JobDetailsModalProps) {
-  const { applicants, user } = useAuth();
+  const { user } = useAuth();
+  const applicants = useRealtimeStore(state => state.applications);
   const [showInterviewPrep, setShowInterviewPrep] = useState(false);
   const [isScrolling, setIsScrolling] = useState(false); // isScrolling actually acts as isHidden now
   const lastScrollYRef = useRef(0);

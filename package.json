@@ -10,7 +10,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test": "vitest run",
+    "prepare": "husky"
   },
   "dependencies": {
     "@capacitor/android": "^8.3.4",
@@ -41,10 +43,11 @@
     "react-use-measure": "^2.1.7",
     "recharts": "^3.7.0",
     "tailwind-merge": "^3.5.0",
+    "tsx": "^4.21.0",
+    "typescript": "~5.8.2",
     "vite": "^6.2.0",
     "ws": "^8.19.0",
-    "tsx": "^4.21.0",
-    "typescript": "~5.8.2"
+    "zustand": "^5.0.14"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.3.4",
@@ -52,9 +55,11 @@
     "@types/node": "^22.14.0",
     "@types/ws": "^8.18.1",
     "autoprefixer": "^10.4.21",
-    "tailwindcss": "^4.1.14",
     "firebase-admin": "^13.7.0",
-    "vite": "^6.2.0"
+    "husky": "^9.1.7",
+    "tailwindcss": "^4.1.14",
+    "vite": "^6.2.0",
+    "vitest": "^4.1.10"
   },
   "engines": {
     "node": ">=20.0.0"

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { Search, Filter, Briefcase, MapPin, CheckCircle, Eye, PartyPopper, ShieldCheck, Bookmark, X, Brain, Sparkles, ChevronDown, Info, ArrowRight } from 'lucide-react';
 import { useAuth } from '../Shared/context/AuthContext';
+import { useRealtimeStore } from '../Shared/store/useRealtimeStore';
 import { useToast } from '../Shared/context/ToastContext';
 import { Card } from '../Shared/Card';
 import { Button } from '../Shared/Button';
@@ -265,7 +266,8 @@ function ExperienceSelector({ value, onChange, icon }: ExperienceSelectorProps) 
 }
 
 export function JobsSearch() {
-  const { jobs, user, applicants, toggleSaveJob } = useAuth();
+  const { jobs, user, toggleSaveJob } = useAuth();
+  const applicants = useRealtimeStore(state => state.applications);
   const { warning: showToastWarning } = useToast();
   const [selectedJob, setSelectedJob] = useState<any>(null);
   const [applyingJob, setApplyingJob] = useState<any>(null);

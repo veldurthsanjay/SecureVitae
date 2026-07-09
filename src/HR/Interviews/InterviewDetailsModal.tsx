@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { X, ShieldCheck, Mail, MapPin, Monitor, ExternalLink, Star, Briefcase, Award, GraduationCap, ChevronDown, Check, Save, Video, Phone } from 'lucide-react';
 import { useAuth, type Interview, type Applicant } from '../../Shared/context/AuthContext';
-import { useRealtime } from '../../Shared/context/RealtimeContext';
+import { useRealtimeStore } from '../../Shared/store/useRealtimeStore';
 import { useToast } from '../../Shared/context/ToastContext';
 import { Badge } from '../../Shared/Badge';
 import { Button } from '../../Shared/Button';
@@ -15,8 +15,11 @@ interface Props {
 }
 
 export function InterviewDetailsModal({ interview, applicant, onClose }: Props) {
-  const { updateInterviewStatus } = useAuth();
-  const { updateStatus } = useRealtime();
+  const { user, jobs, updateInterviewStatus } = useAuth();
+  const storeUpdateStatus = useRealtimeStore(state => state.updateStatus);
+  const updateStatus = (id: string, status: any, progress: number) => {
+    storeUpdateStatus(id, status, progress, user, jobs);
+  };
   const { error: showToastError } = useToast();
   
   const [technical, setTechnical] = useState(interview.feedback?.technical || 0);

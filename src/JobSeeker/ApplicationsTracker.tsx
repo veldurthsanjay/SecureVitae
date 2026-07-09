@@ -9,6 +9,7 @@ import { Card } from '../Shared/Card';
 import { Badge } from '../Shared/Badge';
 import { cn } from '../Shared/lib/utils';
 import { useAuth } from '../Shared/context/AuthContext';
+import { useRealtimeStore } from '../Shared/store/useRealtimeStore';
 import { Button } from '../Shared/Button';
 import { CompanyLogo } from '../Shared/components/CompanyLogo';
 
@@ -50,7 +51,8 @@ function formatDate(ts: any): string {
 }
 
 export function ApplicationsTracker() {
-  const { applicants, jobs, user, submitAssignment, interviews } = useAuth();
+  const { jobs, user, submitAssignment, interviews } = useAuth();
+  const applicants = useRealtimeStore(state => state.applications);
   const [subTab, setSubTab] = useState<'hunt' | 'assignments' | 'selection'>('hunt');
   const [submissionUrls, setSubmissionUrls] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState<string | null>(null);
@@ -59,8 +61,8 @@ export function ApplicationsTracker() {
   const myApplications = applicants
     .filter(app => app.userId === user?.id)
     .sort((a, b) => {
-      const ta = a.appliedAt?.toDate?.() ?? new Date(a.appliedAt ?? 0);
-      const tb = b.appliedAt?.toDate?.() ?? new Date(b.appliedAt ?? 0);
+      const ta = (a.appliedAt as any)?.toDate?.() ?? new Date(a.appliedAt ?? 0);
+      const tb = (b.appliedAt as any)?.toDate?.() ?? new Date(b.appliedAt ?? 0);
       return tb.getTime() - ta.getTime();
     });
 

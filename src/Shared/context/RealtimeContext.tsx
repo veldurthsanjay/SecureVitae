@@ -1,42 +1,21 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { useAuth } from './AuthContext';
+import { useAuth, type Applicant } from './AuthContext';
 
-export interface RealtimeApplication {
-  id: string;
-  jobId: string;
-  userId: string;
-  name: string;
-  email: string;
-  status: 'applied' | 'viewed' | 'shortlisted' | 'assignment' | 'interview' | 'offer' | 'rejected';
+export interface RealtimeApplication extends Applicant {
   progress: number; // 0 to 100
-  appliedAt: string;
-  matchScore: number;
-  // New fields for rich application flow
   jobTitle?: string;
   companyName?: string;
-  phone?: string;
-  location?: string;
   noticePeriod?: string;
   currentSalary?: string;
   expectedSalary?: string;
   resumeFileName?: string;
   coverLetter?: string;
   screeningAnswers?: any[];
-  linkedinUrl?: string;
-  portfolioUrl?: string;
-  aiInsights?: string;
-  suggestedQuestions?: string[];
-  assignment?: {
-    title: string;
-    description: string;
-    dueDate?: string;
-    submissionLink?: string;
-    sentAt?: any;
-    submittedAt?: any;
-    submissionUrl?: string;
-    status: 'pending' | 'submitted' | 'reviewed';
-  };
   workModePreference?: string;
+  yearsOfExperience?: number;
+  companyLogo?: string;
+  resume?: any;
+  certifications?: any[];
 }
 
 interface RealtimeContextType {

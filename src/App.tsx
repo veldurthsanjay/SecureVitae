@@ -1,29 +1,29 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './Shared/context/AuthContext';
 import { ThemeProvider } from './Shared/context/ThemeContext';
-import { RealtimeProvider } from './Shared/context/RealtimeContext';
 import { LoadingSpinner } from './Shared/LoadingSpinner';
-import LandingPage from './Shared/LandingPage';
-import PortalEntryPage from './Shared/PortalEntryPage';
-import LoginPage from './Shared/LoginPage';
-import SignupPage from './Shared/SignupPage';
-import JobSeekerDashboard from './JobSeeker/JobSeekerDashboard';
-import JobSeekerVerificationPage from './JobSeeker/JobSeekerVerificationPage';
-import JobSeekerWaitingPage from './JobSeeker/JobSeekerWaitingPage';
-import HRVerificationPage from './HR/HRVerificationPage';
-import HRWaitingPage from './HR/HRWaitingPage';
-import HRDashboard from './HR/HRDashboard';
-import HRGuestPage from './HR/HRGuestPage';
-import JobSeekerGuestPage from './JobSeeker/JobSeekerGuestPage';
-import AdminLoginPage from './Admin/AdminLoginPage';
-import AdminDashboard from './Admin/AdminDashboard';
-import EmailVerificationPage from './Shared/EmailVerificationPage';
-import PrivacyPolicy from './Shared/PrivacyPolicy';
-import TermsOfService from './Shared/TermsOfService';
-import ContactPage from './Shared/ContactPage';
-import AuthActionPage from './Shared/AuthActionPage';
 import { ScrollToTop } from './Shared/components/ScrollToTop';
+
+const LandingPage = lazy(() => import('./Shared/LandingPage'));
+const PortalEntryPage = lazy(() => import('./Shared/PortalEntryPage'));
+const LoginPage = lazy(() => import('./Shared/LoginPage'));
+const SignupPage = lazy(() => import('./Shared/SignupPage'));
+const JobSeekerDashboard = lazy(() => import('./JobSeeker/JobSeekerDashboard'));
+const JobSeekerVerificationPage = lazy(() => import('./JobSeeker/JobSeekerVerificationPage'));
+const JobSeekerWaitingPage = lazy(() => import('./JobSeeker/JobSeekerWaitingPage'));
+const HRVerificationPage = lazy(() => import('./HR/HRVerificationPage'));
+const HRWaitingPage = lazy(() => import('./HR/HRWaitingPage'));
+const HRDashboard = lazy(() => import('./HR/HRDashboard'));
+const HRGuestPage = lazy(() => import('./HR/HRGuestPage'));
+const JobSeekerGuestPage = lazy(() => import('./JobSeeker/JobSeekerGuestPage'));
+const AdminLoginPage = lazy(() => import('./Admin/AdminLoginPage'));
+const AdminDashboard = lazy(() => import('./Admin/AdminDashboard'));
+const EmailVerificationPage = lazy(() => import('./Shared/EmailVerificationPage'));
+const PrivacyPolicy = lazy(() => import('./Shared/PrivacyPolicy'));
+const TermsOfService = lazy(() => import('./Shared/TermsOfService'));
+const ContactPage = lazy(() => import('./Shared/ContactPage'));
+const AuthActionPage = lazy(() => import('./Shared/AuthActionPage'));
 
 function ProtectedRoute({ children, role }: { children: React.ReactNode; role?: string }) {
   const { user, loading } = useAuth();
@@ -113,87 +113,87 @@ export default function App() {
     <ThemeProvider>
       <ToastProvider>
         <AuthProvider>
-          <RealtimeProvider>
-            <OfflineOverlay isOffline={isOffline} />
-            <Router>
+          <OfflineOverlay isOffline={isOffline} />
+          <Router>
             <ScrollToTop />
-            <Routes>
-              {/* Auth Action URL (Handles Firebase Email Links) */}
-              <Route path="/auth/action" element={<AuthActionPage />} />
+            <Suspense fallback={<LoadingSpinner fullscreen label="Loading SecureVitae..." />}>
+              <Routes>
+                {/* Auth Action URL (Handles Firebase Email Links) */}
+                <Route path="/auth/action" element={<AuthActionPage />} />
 
-              {/* Public Routes - Guarded against logged-in users */}
-              <Route path="/" element={
-                <PublicRoute>
-                  <LandingPage />
-                </PublicRoute>
-              } />
+                {/* Public Routes - Guarded against logged-in users */}
+                <Route path="/" element={
+                  <PublicRoute>
+                    <LandingPage />
+                  </PublicRoute>
+                } />
 
-              <Route path="/login" element={
-                <PublicRoute>
-                  <LoginPage />
-                </PublicRoute>
-              } />
-              <Route path="/signup" element={
-                <PublicRoute>
-                  <SignupPage />
-                </PublicRoute>
-              } />
-              <Route path="/verify-email" element={<EmailVerificationPage />} />
-              <Route path="/admin-login" element={<AdminLoginPage />} />
-              <Route path="/privacy" element={<PrivacyPolicy />} />
-              <Route path="/terms" element={<TermsOfService />} />
-              <Route path="/contact" element={<ContactPage />} />
+                <Route path="/login" element={
+                  <PublicRoute>
+                    <LoginPage />
+                  </PublicRoute>
+                } />
+                <Route path="/signup" element={
+                  <PublicRoute>
+                    <SignupPage />
+                  </PublicRoute>
+                } />
+                <Route path="/verify-email" element={<EmailVerificationPage />} />
+                <Route path="/admin-login" element={<AdminLoginPage />} />
+                <Route path="/privacy" element={<PrivacyPolicy />} />
+                <Route path="/terms" element={<TermsOfService />} />
+                <Route path="/contact" element={<ContactPage />} />
 
-              {/* Job Seeker Flow */}
-              <Route path="/jobseeker/guest" element={<JobSeekerGuestPage />} />
-              <Route path="/job-seeker/dashboard" element={
-                <ProtectedRoute role="jobseeker">
-                  <JobSeekerDashboard />
-                </ProtectedRoute>
-              } />
-              <Route path="/jobseeker/verify" element={
-                <ProtectedRoute role="jobseeker">
-                  <JobSeekerVerificationPage />
-                </ProtectedRoute>
-              } />
-              <Route path="/jobseeker/waiting" element={
-                <ProtectedRoute role="jobseeker">
-                  <JobSeekerWaitingPage />
-                </ProtectedRoute>
-              } />
+                {/* Job Seeker Flow */}
+                <Route path="/jobseeker/guest" element={<JobSeekerGuestPage />} />
+                <Route path="/job-seeker/dashboard" element={
+                  <ProtectedRoute role="jobseeker">
+                    <JobSeekerDashboard />
+                  </ProtectedRoute>
+                } />
+                <Route path="/jobseeker/verify" element={
+                  <ProtectedRoute role="jobseeker">
+                    <JobSeekerVerificationPage />
+                  </ProtectedRoute>
+                } />
+                <Route path="/jobseeker/waiting" element={
+                  <ProtectedRoute role="jobseeker">
+                    <JobSeekerWaitingPage />
+                  </ProtectedRoute>
+                } />
 
-              {/* HR Flow */}
-              <Route path="/hr/guest" element={<HRGuestPage />} />
-              <Route path="/hr/verify" element={
-                <ProtectedRoute role="hr">
-                  <HRVerificationPage />
-                </ProtectedRoute>
-              } />
-              <Route path="/hr/waiting" element={
-                <ProtectedRoute role="hr">
-                  <HRWaitingPage />
-                </ProtectedRoute>
-              } />
-              <Route path="/hr/dashboard" element={
-                <HRRoute>
-                  <HRDashboard />
-                </HRRoute>
-              } />
+                {/* HR Flow */}
+                <Route path="/hr/guest" element={<HRGuestPage />} />
+                <Route path="/hr/verify" element={
+                  <ProtectedRoute role="hr">
+                    <HRVerificationPage />
+                  </ProtectedRoute>
+                } />
+                <Route path="/hr/waiting" element={
+                  <ProtectedRoute role="hr">
+                    <HRWaitingPage />
+                  </ProtectedRoute>
+                } />
+                <Route path="/hr/dashboard" element={
+                  <HRRoute>
+                    <HRDashboard />
+                  </HRRoute>
+                } />
 
-              {/* Admin Flow */}
-              <Route path="/admin/dashboard" element={
-                <ProtectedRoute role="admin">
-                  <AdminDashboard />
-                </ProtectedRoute>
-              } />
+                {/* Admin Flow */}
+                <Route path="/admin/dashboard" element={
+                  <ProtectedRoute role="admin">
+                    <AdminDashboard />
+                  </ProtectedRoute>
+                } />
 
-              {/* Fallback */}
-              <Route path="*" element={<Navigate to="/" />} />
-            </Routes>
+                {/* Fallback */}
+                <Route path="*" element={<Navigate to="/" />} />
+              </Routes>
+            </Suspense>
           </Router>
-        </RealtimeProvider>
-      </AuthProvider>
-    </ToastProvider>
-  </ThemeProvider>
+        </AuthProvider>
+      </ToastProvider>
+    </ThemeProvider>
   );
 }

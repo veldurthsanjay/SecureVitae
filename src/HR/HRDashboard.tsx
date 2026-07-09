@@ -18,15 +18,59 @@ export default function HRDashboard() {
   const { addJob, user } = useAuth();
   const { error: showToastError } = useToast();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = React.useState('dashboard');
+  const [activeTab, setActiveTab] = React.useState(() => {
+    const hash = window.location.hash.slice(1);
+    const primaryTab = hash.split('/')[0];
+    const validTabs = ['dashboard', 'jobs', 'applicants', 'interviews', 'profile'];
+    if (validTabs.includes(primaryTab)) return primaryTab;
+    return localStorage.getItem('hrActiveTab') || 'dashboard';
+  });
 
-  React.useEffect(() => {
-    localStorage.setItem('hrActiveTab', activeTab);
-  }, [activeTab]);
+  const [isPosting, setIsPosting] = React.useState(() => {
+    return window.location.hash.startsWith('#jobs/post');
+  });
 
-  const [isPosting, setIsPosting] = React.useState(false);
   const [isMessagesOpen, setIsMessagesOpen] = React.useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = React.useState(false);
+
+  // Synchronize state on browser hash change
+  React.useEffect(() => {
+    const handleHashChange = () => {
+      const hash = window.location.hash.slice(1);
+      const parts = hash.split('/');
+      const tab = parts[0];
+      const validTabs = ['dashboard', 'jobs', 'applicants', 'interviews', 'profile'];
+      
+      if (validTabs.includes(tab)) {
+        setActiveTab(tab);
+        if (tab === 'jobs') {
+          setIsPosting(parts[1] === 'post');
+        }
+      }
+    };
+
+    window.addEventListener('hashchange', handleHashChange);
+    // Align on mount
+    handleHashChange();
+
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
+  // Update hash when activeTab or isPosting changes
+  React.useEffect(() => {
+    localStorage.setItem('hrActiveTab', activeTab);
+    const currentHash = window.location.hash.slice(1);
+    const [currentTab, currentSub] = currentHash.split('/');
+    
+    const targetSub = activeTab === 'jobs' && isPosting ? 'post' : '';
+    if (currentTab !== activeTab || currentSub !== targetSub) {
+      if (activeTab === 'jobs' && isPosting) {
+        window.location.hash = 'jobs/post';
+      } else {
+        window.location.hash = activeTab;
+      }
+    }
+  }, [activeTab, isPosting]);
 
   const handlePostJob = async (jobData: any) => {
     try {

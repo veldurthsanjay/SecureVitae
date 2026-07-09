@@ -17,20 +17,42 @@ import { Button } from '../Shared/Button';
 export default function JobSeekerDashboard() {
   const { user, markVerificationCelebrationSeen } = useAuth();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = React.useState('dashboard');
+  const [activeTab, setActiveTab] = React.useState(() => {
+    const hash = window.location.hash.slice(1);
+    const primaryTab = hash.split('/')[0];
+    const validTabs = ['dashboard', 'jobs', 'applications', 'companies', 'profile'];
+    if (validTabs.includes(primaryTab)) return primaryTab;
+    return localStorage.getItem('jobSeekerActiveTab') || 'dashboard';
+  });
   const [showCelebration, setShowCelebration] = React.useState(false);
 
   // Removed forced redirect to waiting page to allow 'Back to Dashboard' nav to work
   // Verification status is handled by individual component gating
 
   React.useEffect(() => {
-    const handleNavJobs = () => setActiveTab('jobs');
-    const handleNavApps = () => setActiveTab('applications');
+    const handleHashChange = () => {
+      const hash = window.location.hash.slice(1);
+      const parts = hash.split('/');
+      const tab = parts[0];
+      const validTabs = ['dashboard', 'jobs', 'applications', 'companies', 'profile'];
+      
+      if (validTabs.includes(tab)) {
+        setActiveTab(tab);
+      }
+    };
+
+    window.addEventListener('hashchange', handleHashChange);
+    // Align on mount
+    handleHashChange();
+
+    const handleNavJobs = () => { window.location.hash = 'jobs'; };
+    const handleNavApps = () => { window.location.hash = 'applications'; };
     
     window.addEventListener('navigate-to-jobs', handleNavJobs);
     window.addEventListener('navigate-to-applications', handleNavApps);
     
     return () => {
+      window.removeEventListener('hashchange', handleHashChange);
       window.removeEventListener('navigate-to-jobs', handleNavJobs);
       window.removeEventListener('navigate-to-applications', handleNavApps);
     };
@@ -57,6 +79,12 @@ export default function JobSeekerDashboard() {
 
   React.useEffect(() => {
     localStorage.setItem('jobSeekerActiveTab', activeTab);
+    const currentHash = window.location.hash.slice(1);
+    const [currentTab] = currentHash.split('/');
+    
+    if (currentTab !== activeTab) {
+      window.location.hash = activeTab;
+    }
   }, [activeTab]);
 
   const [isMessagesOpen, setIsMessagesOpen] = React.useState(false);

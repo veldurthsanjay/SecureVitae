@@ -13,6 +13,7 @@ import {
   ShieldCheck
 } from 'lucide-react';
 import { useAuth } from '../Shared/context/AuthContext';
+import { useRealtimeStore } from '../Shared/store/useRealtimeStore';
 import { Card } from '../Shared/Card';
 import { Badge } from '../Shared/Badge';
 import { Button } from '../Shared/Button';
@@ -21,7 +22,8 @@ import { JobDetailsModal } from '../Shared/JobDetailsModal';
 
 export function JobsManagement({ onPostJob }: { onPostJob: () => void }) {
 
-  const { jobs, user, updateJobStatus, deleteJob, applicants } = useAuth();
+  const { jobs, user, updateJobStatus, deleteJob } = useAuth();
+  const applicants = useRealtimeStore(state => state.applications);
 
   const [filter, setFilter] = useState<'all' | 'open' | 'closed'>('all');
   const [searchQuery, setSearchQuery] = useState('');

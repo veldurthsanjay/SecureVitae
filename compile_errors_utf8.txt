@@ -1,6 +1,0 @@
-﻿src/Shared/hooks/providers/useAdminUsersProvider.ts(3,20): error TS2307: Cannot find module '../../../lib/firebase' or its corresponding type declarations.
-src/Shared/hooks/providers/useApplicantsProvider.ts(3,20): error TS2307: Cannot find module '../../../lib/firebase' or its corresponding type declarations.
-src/Shared/hooks/providers/useApplicantsProvider.ts(68,38): error TS2339: Property 'hrId' does not exist on type 'Applicant'.
-src/Shared/hooks/providers/useInterviewsProvider.ts(3,20): error TS2307: Cannot find module '../../../lib/firebase' or its corresponding type declarations.
-src/Shared/hooks/providers/useJobsProvider.ts(3,20): error TS2307: Cannot find module '../../../lib/firebase' or its corresponding type declarations.
-src/Shared/hooks/providers/useMessagesProvider.ts(3,20): error TS2307: Cannot find module '../../../lib/firebase' or its corresponding type declarations.

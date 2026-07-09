@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Calendar, Clock, Video, CheckCircle, AlertCircle, ChevronRight, Users, Play, UserCheck, Star, X, Link as LinkIcon, Info, Phone } from 'lucide-react';
 import { useAuth, type Applicant, type Interview } from '../../Shared/context/AuthContext';
+import { useRealtimeStore } from '../../Shared/store/useRealtimeStore';
 import { sendInterviewEmail } from '../../Shared/lib/emailService';
 import { Card } from '../../Shared/Card';
 import { Button } from '../../Shared/Button';
@@ -173,7 +174,8 @@ function ScheduleInterviewModal({ applicant, onClose, onSchedule }: ScheduleInte
 
 // --- Main Component: InterviewCommandCenter ---
 export function InterviewCommandCenter() {
-  const { interviews, applicants, updateInterviewStatus, scheduleInterview } = useAuth();
+  const { interviews, updateInterviewStatus, scheduleInterview } = useAuth();
+  const applicants = useRealtimeStore(state => state.applications);
   const [activeTab, setActiveTab] = useState<'pending' | 'upcoming' | 'evaluating' | 'finalized'>('pending');
   const [selectedInterviewId, setSelectedInterviewId] = useState<string | null>(null);
   const [schedulingApplicant, setSchedulingApplicant] = useState<Applicant | null>(null);

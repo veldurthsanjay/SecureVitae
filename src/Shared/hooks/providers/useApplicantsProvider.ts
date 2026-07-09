@@ -3,6 +3,7 @@ import { collection, onSnapshot, getDoc, doc, updateDoc, setDoc, Timestamp, addD
 import { db } from '../../lib/firebase';
 import type { Applicant, Job } from '../../context/AuthContext';
 import { sendJobApplicationEmail, sendOfferEmail, sendRejectionEmail } from '../../lib/emailService';
+import { useRealtimeStore } from '../../store/useRealtimeStore';
 
 const cleanData = (data: any) => {
   const clean: any = {};
@@ -15,40 +16,6 @@ const cleanData = (data: any) => {
 };
 
 export function useApplicantsProvider(user: any, jobs: Job[]) {
-  const [applicants, setApplicants] = useState<Applicant[]>([]);
-
-  useEffect(() => {
-    if (!user) {
-      setApplicants([]);
-      return;
-    }
-
-    let applicantsUnsubscribe = () => { };
-    if (user.role === 'admin' || user.role === 'hr' || user.role === 'jobseeker') {
-      let applicantsRef;
-      if (user.role === 'admin') {
-        applicantsRef = collection(db, 'applicants');
-      } else if (user.role === 'hr') {
-        applicantsRef = query(collection(db, 'applicants'), where('hrId', '==', user.id));
-      } else {
-        applicantsRef = query(collection(db, 'applicants'), where('userId', '==', user.id));
-      }
-
-      applicantsUnsubscribe = onSnapshot(
-        applicantsRef,
-        (snapshot) => {
-          setApplicants(snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id }) as Applicant));
-        },
-        (error) => {
-          console.error('Applicants listener error:', error);
-        }
-      );
-    }
-
-    return () => {
-      applicantsUnsubscribe();
-    };
-  }, [user?.id, user?.role]);
 
   const updateApplicantStatus = async (applicantId: string, status: Applicant['status'], progress: number) => {
     if (user) {
@@ -282,7 +249,7 @@ export function useApplicantsProvider(user: any, jobs: Job[]) {
       if (user.verificationStatus !== 'approved') {
         throw new Error('Verification Required: Your professional account must be verified by an Admin before you can apply for jobs.');
       }
-      const alreadyApplied = applicants.some(a => a.jobId === jobId && a.userId === user.id);
+      const alreadyApplied = useRealtimeStore.getState().applications.some(a => a.jobId === jobId && a.userId === user.id);
       if (alreadyApplied) {
         throw new Error('You have already applied for this job.');
       }
@@ -299,55 +266,30 @@ export function useApplicantsProvider(user: any, jobs: Job[]) {
 
         try {
           const jobData = jobs.find(j => j.id === jobId);
-          const viteKey = (import.meta as any).env?.VITE_OPENROUTER_API_KEY;
-          const apiKey = viteKey || process.env.OPENROUTER_API_KEY;
 
-          if (jobData && user.resume && apiKey && apiKey !== "undefined" && apiKey !== "MY_OPENROUTER_API_KEY") {
-            const OpenAI = (await import("openai")).default;
-            const prompt = `
-              Analyze the match between this candidate and job.
-              Job: ${jobData.title} at ${jobData.companyName}. 
-              Description: ${jobData.description}. 
-              Requirements: ${jobData.requirements}.
-              Target Graduation Batches: ${jobData.targetGraduationYears ? jobData.targetGraduationYears.join(', ') : 'Any'}.
-              
-              Candidate: ${user.name}. 
-              Summary: ${user.resume?.summary || ''}. 
-              Skills: ${user.resume?.skills ? user.resume.skills.join(', ') : ''}.
-              Experience: ${JSON.stringify(user.resume?.experience || [])}.
-              Education: ${JSON.stringify(user.resume?.education || [])}.
-              
-              Return ONLY a raw JSON object with:
-              1. matchScore (number, 0-100)
-              2. aiInsights (string, brief paragraph explaining the match)
-              3. suggestedQuestions (array of strings, 3 tailored interview questions)
-              Do not include markdown formatting like \`\`\`json.
-            `;
+          if (jobData && user.resume) {
+            const apiRes = await fetch(`${window.location.origin}/api/evaluate-match`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                job: jobData,
+                candidate: {
+                  name: user.name,
+                  resume: user.resume,
+                }
+              })
+            });
 
-            const openai = new OpenAI({
-              baseURL: "https://openrouter.ai/api/v1",
-              apiKey,
-              dangerouslyAllowBrowser: true,
-            });
-            const response = await openai.chat.completions.create({
-              model: "google/gemini-2.5-flash",
-              messages: [{ role: "user", content: prompt }],
-              response_format: { type: "json_object" },
-              max_tokens: 1000
-            });
-            
-            const content = response.choices[0].message.content || "";
-            const startIdx = content.indexOf('{');
-            const endIdx = content.lastIndexOf('}');
-            if (startIdx === -1 || endIdx === -1) {
-              throw new Error("Could not find JSON object in AI response");
+            if (apiRes.ok) {
+              const result = await apiRes.json();
+              matchScore = result.matchScore;
+              aiInsights = result.aiInsights;
+              suggestedQuestions = result.suggestedQuestions;
+            } else {
+              throw new Error(`Server returned status ${apiRes.status}`);
             }
-            const cleanContent = content.substring(startIdx, endIdx + 1);
-            const result = JSON.parse(cleanContent);
-            
-            matchScore = result.matchScore;
-            aiInsights = result.aiInsights;
-            suggestedQuestions = result.suggestedQuestions;
           } else {
             matchScore = Math.floor(Math.random() * 40) + 60;
           }
@@ -466,5 +408,5 @@ export function useApplicantsProvider(user: any, jobs: Job[]) {
     }
   };
 
-  return { applicants, updateApplicantStatus, addApplicantNote, editApplicantNote, deleteApplicantNote, rateApplicant, applyForJob, sendAssignment, submitAssignment };
+  return { updateApplicantStatus, addApplicantNote, editApplicantNote, deleteApplicantNote, rateApplicant, applyForJob, sendAssignment, submitAssignment };
 }

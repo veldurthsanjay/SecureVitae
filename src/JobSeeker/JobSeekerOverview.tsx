@@ -8,6 +8,7 @@ import { Card } from '../Shared/Card';
 import { Badge } from '../Shared/Badge';
 import { useAuth } from '../Shared/context/AuthContext';
 import { useToast } from '../Shared/context/ToastContext';
+import { useRealtimeStore } from '../Shared/store/useRealtimeStore';
 import { Button } from '../Shared/Button';
 import { calculateTrustScoreML } from '../Shared/lib/mlEngine';
 import { getJobRecommendations, getActivityBasedRecommendations } from '../Shared/lib/recommendationEngine';
@@ -20,7 +21,8 @@ import { CompanyLogo } from '../Shared/components/CompanyLogo';
 
 export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) => void }) {
   const navigate = useNavigate();
-  const { jobs, user, applicants, interviews } = useAuth();
+  const { jobs, user, interviews } = useAuth();
+  const applicants = useRealtimeStore(state => state.applications);
   const { warning: showToastWarning } = useToast();
   const [showSkillsGap, setShowSkillsGap] = useState(false);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);

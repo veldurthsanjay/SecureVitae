@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Shield, LogOut, Sun, Moon } from 'lucide-react';
-import { useAuth } from '../Shared/context/AuthContext';
+import { useAuth, type User } from '../Shared/context/AuthContext';
 import { useTheme } from '../Shared/context/ThemeContext';
 import { Button } from '../Shared/Button';
+import { logSecurityEvent } from '../Shared/lib/auditLogger';
 
 // Import new modular components
 import { AdminSidebar, AdminTab } from './components/AdminSidebar';
@@ -10,7 +11,7 @@ import { AdminOverview } from './components/AdminOverview';
 import { AdminVerifications } from './components/AdminVerifications';
 import { AdminUserDirectory } from './components/AdminUserDirectory';
 import { AdminJobRegistry } from './components/AdminJobRegistry';
-import { AdminActivityFeed } from './components/AdminActivityFeed';
+import { AdminAuditLogs } from './components/AdminAuditLogs';
 import { AdminReviews } from './components/AdminReviews';
 
 export default function AdminDashboard() {
@@ -36,7 +37,41 @@ export default function AdminDashboard() {
   const [isConfirmingLogout, setIsConfirmingLogout] = useState(false);
   
   // Navigation State
-  const [activeTab, setActiveTab] = useState<AdminTab>('overview');
+  const [activeTab, setActiveTab] = useState<AdminTab>(() => {
+    const hash = window.location.hash.slice(1);
+    const primaryTab = hash.split('/')[0] as AdminTab;
+    const validTabs: AdminTab[] = ['overview', 'users', 'jobs', 'activity', 'verifications', 'reviews'];
+    if (validTabs.includes(primaryTab)) return primaryTab;
+    return (localStorage.getItem('adminActiveTab') as AdminTab) || 'overview';
+  });
+
+  React.useEffect(() => {
+    const handleHashChange = () => {
+      const hash = window.location.hash.slice(1);
+      const tab = hash.split('/')[0] as AdminTab;
+      const validTabs: AdminTab[] = ['overview', 'users', 'jobs', 'activity', 'verifications', 'reviews'];
+      
+      if (validTabs.includes(tab)) {
+        setActiveTab(tab);
+      }
+    };
+
+    window.addEventListener('hashchange', handleHashChange);
+    // Align on mount
+    handleHashChange();
+
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
+  React.useEffect(() => {
+    localStorage.setItem('adminActiveTab', activeTab);
+    const currentHash = window.location.hash.slice(1);
+    const [currentTab] = currentHash.split('/');
+    
+    if (currentTab !== activeTab) {
+      window.location.hash = activeTab;
+    }
+  }, [activeTab]);
 
   if (loading || !user) {
     return (
@@ -76,6 +111,35 @@ export default function AdminDashboard() {
       </div>
     );
   }
+
+  const handleBlockUser = async (id: string, blocked: boolean) => {
+    const targetUser = allUsers.find(u => u.id === id);
+    await adminBlockUser(id, blocked);
+    logSecurityEvent(user, blocked ? 'ADMIN_USER_BLOCK' : 'ADMIN_USER_UNBLOCK', {
+      targetUserId: id,
+      targetUserEmail: targetUser?.email,
+      targetUserRole: targetUser?.role
+    });
+  };
+
+  const handleDeleteUser = async (targetUser: User) => {
+    await adminDeleteUser(targetUser);
+    logSecurityEvent(user, 'ADMIN_USER_DELETE', {
+      targetUserId: targetUser.id,
+      targetUserEmail: targetUser.email,
+      targetUserRole: targetUser.role
+    });
+  };
+
+  const handleUpdateVerificationStatus = async (id: string, status: 'approved' | 'rejected') => {
+    const targetUser = allUsers.find(u => u.id === id);
+    await updateVerificationStatus(id, status);
+    logSecurityEvent(user, status === 'approved' ? 'ADMIN_USER_VERIFY_APPROVE' : 'ADMIN_USER_VERIFY_REJECT', {
+      targetUserId: id,
+      targetUserEmail: targetUser?.email,
+      targetUserRole: targetUser?.role
+    });
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 transition-colors duration-200">
@@ -152,18 +216,18 @@ export default function AdminDashboard() {
               pendingJobSeekers={pendingJobSeekers}
               rejectedHRs={rejectedHRs}
               rejectedJobSeekers={rejectedJobSeekers}
-              updateVerificationStatus={updateVerificationStatus} 
+              updateVerificationStatus={handleUpdateVerificationStatus} 
               saveAiVerificationReport={saveAiVerificationReport}
             />
           )}
           {activeTab === 'users' && (
-            <AdminUserDirectory users={allUsers} adminBlockUser={adminBlockUser} adminDeleteUser={adminDeleteUser} />
+            <AdminUserDirectory users={allUsers} adminBlockUser={handleBlockUser} adminDeleteUser={handleDeleteUser} />
           )}
           {activeTab === 'jobs' && (
             <AdminJobRegistry jobs={jobs} deleteJob={deleteJob} />
           )}
           {activeTab === 'activity' && (
-            <AdminActivityFeed applicants={applicants} interviews={interviews} messages={messages} jobs={jobs} />
+            <AdminAuditLogs />
           )}
           {activeTab === 'reviews' && (
             <AdminReviews reviews={allReviews} deleteReview={deleteReview} />
