@@ -278,12 +278,12 @@ export default function LandingPage() {
     <div className="min-h-screen bg-white dark:bg-slate-950 flex flex-col items-center justify-start pt-2 md:pt-2 p-3 sm:p-4 lg:p-6 transition-colors duration-200">
 
       <div className="w-full max-w-5xl mx-auto">
-        {/* Top Branding Section - Aligned Top-Left */}
+        {/* Top Branding Section - Logo Left, Sign In Right */}
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, ease: "easeOut" }}
-          className="w-full flex justify-start mb-3 md:mb-4"
+          className="w-full flex justify-between items-center mb-3 md:mb-4"
         >
           <div className="flex items-center gap-3 md:gap-4 p-0">
             <div className="w-10 h-10 md:w-14 md:h-14 flex items-center justify-center p-0 rounded-lg md:rounded-xl overflow-hidden transition-transform duration-300 group-hover:scale-105">
@@ -297,6 +297,15 @@ export default function LandingPage() {
               SecureVitae
             </span>
           </div>
+
+          {/* Sign In button for returning users */}
+          <Link
+            to="/login"
+            className="flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-sm font-bold hover:border-emerald-500 hover:text-emerald-600 dark:hover:text-emerald-400 transition-all duration-200 shadow-sm hover:shadow-md"
+          >
+            Sign In
+            <ArrowRight size={14} className="opacity-60" />
+          </Link>
         </motion.div>
 
         <div className="md:hidden flex flex-col items-center space-y-8 sm:space-y-10">
