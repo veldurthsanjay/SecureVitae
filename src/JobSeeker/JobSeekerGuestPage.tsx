@@ -1,14 +1,16 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { TopNav } from '../Shared/desktop/TopNav';
 import { BottomNav } from '../Shared/mobile/BottomNav';
 import {
   Sparkles, ShieldCheck, Briefcase, CheckCircle2,
   Building2, Award, Calendar, Send,
-  ClipboardList, Target, ArrowRight, User, Eye
+  ClipboardList, Target, ArrowRight, User, Eye, MapPin
 } from 'lucide-react';
 import { Button } from '../Shared/Button';
 import { useNavigate } from 'react-router-dom';
+import { collectionGroup, query, where, getDocs } from 'firebase/firestore';
+import { db } from '../Shared/lib/firebase';
 
 const tabContent: Record<string, {
   heading: string;
@@ -78,6 +80,37 @@ export default function JobSeekerGuestPage() {
   const navigate = useNavigate();
   const content = tabContent[activeTab] || tabContent['dashboard'];
 
+  const [jobs, setJobs] = useState<any[]>([]);
+  const [jobsLoading, setJobsLoading] = useState(false);
+
+  useEffect(() => {
+    if (activeTab === 'jobs') {
+      setJobsLoading(true);
+      const jobsRef = collectionGroup(db, 'jobs');
+      const q = query(jobsRef, where('status', '==', 'open'), where('isVerified', '==', true));
+      getDocs(q)
+        .then((snapshot) => {
+          const fetchedJobs = snapshot.docs.map((doc) => {
+            const data = doc.data();
+            const pathParts = doc.ref.path.split('/');
+            const extractedCompanyId = pathParts.length >= 2 ? pathParts[1] : undefined;
+            return {
+              ...data,
+              id: doc.id,
+              companyId: data.companyId || extractedCompanyId,
+            };
+          });
+          setJobs(fetchedJobs);
+        })
+        .catch((err) => {
+          console.error("Failed to load guest jobs:", err);
+        })
+        .finally(() => {
+          setJobsLoading(false);
+        });
+    }
+  }, [activeTab]);
+
   return (
     <div className="min-h-screen bg-slate-50/30 dark:bg-slate-950 transition-colors duration-200">
       <TopNav
@@ -105,39 +138,123 @@ export default function JobSeekerGuestPage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
-              {content.features.map((f, i) => (
-                <motion.div
-                  key={f.title}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.06 }}
-                  className="flex flex-col gap-2 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 hover:border-emerald-400/40 dark:hover:border-emerald-700/40 hover:shadow-md transition-all duration-200"
-                >
-                  <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center shrink-0">
-                    <f.icon size={16} className="text-emerald-600 dark:text-emerald-400" />
+            {activeTab === 'jobs' ? (
+              <div className="space-y-6">
+                {jobsLoading ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+                    {[1, 2, 3].map((n) => (
+                      <div key={n} className="animate-pulse flex flex-col p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/80 h-[200px]">
+                        <div className="flex items-center gap-3 mb-4">
+                          <div className="w-10 h-10 rounded-xl bg-slate-200 dark:bg-slate-800"></div>
+                          <div className="flex-1 space-y-2">
+                            <div className="h-4 bg-slate-200 dark:bg-slate-800 rounded w-3/4"></div>
+                            <div className="h-3 bg-slate-200 dark:bg-slate-800 rounded w-1/2"></div>
+                          </div>
+                        </div>
+                        <div className="space-y-3 flex-1">
+                          <div className="h-3 bg-slate-200 dark:bg-slate-800 rounded w-5/6"></div>
+                          <div className="h-3 bg-slate-200 dark:bg-slate-800 rounded w-4/6"></div>
+                        </div>
+                        <div className="h-9 bg-slate-200 dark:bg-slate-800 rounded-xl w-full mt-4"></div>
+                      </div>
+                    ))}
                   </div>
-                  <div>
-                    <p className="text-[12px] font-bold text-slate-800 dark:text-slate-100 leading-tight mb-0.5">
-                      {f.title}
-                    </p>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
-                      {f.desc}
-                    </p>
+                ) : jobs.length === 0 ? (
+                  <div className="py-20 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm max-w-2xl mx-auto">
+                    <div className="w-16 h-16 bg-slate-50 dark:bg-slate-800 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                      <Briefcase className="text-slate-300 dark:text-slate-600" size={32} />
+                    </div>
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-1">No active listings</h3>
+                    <p className="text-slate-400 dark:text-slate-500 text-xs max-w-xs mx-auto mb-6">Verified employers are currently setting up their pipelines. Check back shortly!</p>
+                    <Button onClick={() => navigate('/signup')} className="font-bold text-xs py-2 px-6">
+                      Join SecureVitae
+                    </Button>
                   </div>
-                </motion.div>
-              ))}
-            </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {jobs.map((job) => (
+                      <div
+                        key={job.id}
+                        className="flex flex-col h-full p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/80 hover:border-emerald-400/40 hover:shadow-lg transition-all duration-300 relative group"
+                      >
+                        <div className="flex items-center gap-3 mb-4">
+                          <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-850 flex items-center justify-center shrink-0 text-emerald-500 font-bold border border-slate-200 dark:border-slate-700">
+                            {job.companyName?.charAt(0) || 'J'}
+                          </div>
+                          <div>
+                            <h4 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-emerald-500 transition-colors line-clamp-1">
+                              {job.title}
+                            </h4>
+                            <p className="text-xs text-emerald-600 dark:text-emerald-400 font-bold">{job.companyName}</p>
+                          </div>
+                        </div>
 
-            <div className="flex justify-center md:justify-start">
-              <Button
-                onClick={() => navigate('/signup')}
-                className="group flex items-center gap-2 px-10 py-3.5 text-base font-bold rounded-2xl shadow-lg shadow-emerald-600/20 active:scale-95 transition-all"
-              >
-                {content.cta}
-                <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
-              </Button>
-            </div>
+                        <div className="space-y-2 mb-6 flex-1">
+                          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                            <MapPin size={12} className="text-slate-400 shrink-0" />
+                            <span className="line-clamp-1">{job.location || 'Remote'}</span>
+                          </div>
+                          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                            <Briefcase size={12} className="text-slate-400 shrink-0" />
+                            <span>{job.experience || 'Entry Level'}</span>
+                          </div>
+                          {job.salary && (
+                            <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                              <span className="font-bold text-emerald-500 shrink-0">₹</span>
+                              <span>{job.salary}</span>
+                            </div>
+                          )}
+                        </div>
+
+                        <Button
+                          onClick={() => navigate('/signup')}
+                          className="w-full flex items-center justify-center gap-2 py-2 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white border-none cursor-pointer"
+                        >
+                          Quick Apply
+                          <ArrowRight size={14} />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
+                  {content.features.map((f, i) => (
+                    <motion.div
+                      key={f.title}
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: i * 0.06 }}
+                      className="flex flex-col gap-2 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 hover:border-emerald-400/40 dark:hover:border-emerald-700/40 hover:shadow-md transition-all duration-200"
+                    >
+                      <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center shrink-0">
+                        <f.icon size={16} className="text-emerald-600 dark:text-emerald-400" />
+                      </div>
+                      <div>
+                        <p className="text-[12px] font-bold text-slate-800 dark:text-slate-100 leading-tight mb-0.5">
+                          {f.title}
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                          {f.desc}
+                        </p>
+                      </div>
+                    </motion.div>
+                  ))}
+                </div>
+
+                <div className="flex justify-center md:justify-start">
+                  <Button
+                    onClick={() => navigate('/signup')}
+                    className="group flex items-center gap-2 px-10 py-3.5 text-base font-bold rounded-2xl shadow-lg shadow-emerald-600/20 active:scale-95 transition-all"
+                  >
+                    {content.cta}
+                    <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
+                  </Button>
+                </div>
+              </>
+            )}
           </motion.div>
         </AnimatePresence>
       </main>
