@@ -73,10 +73,10 @@ const HeroMockup = () => {
               setPhase(0);
             }}
             className={cn(
-              "flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold rounded-lg transition-all duration-300 cursor-pointer select-none",
+              "flex items-center gap-1.5 px-3.5 py-1.5 text-[11px] font-extrabold rounded-lg transition-all duration-300 cursor-pointer select-none",
               activeTab === 'seeker'
-                ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/30 scale-[1.02]"
-                : "text-slate-400 hover:text-slate-200 hover:bg-slate-700/60 active:scale-95"
+                ? "bg-slate-950 text-emerald-400 border border-slate-800 shadow-lg scale-[1.02]"
+                : "text-slate-450 hover:text-slate-200 hover:bg-slate-700/60 active:scale-95"
             )}
           >
             <UserCheck size={12} />
@@ -88,10 +88,10 @@ const HeroMockup = () => {
               setPhase(0);
             }}
             className={cn(
-              "flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold rounded-lg transition-all duration-300 cursor-pointer select-none",
+              "flex items-center gap-1.5 px-3.5 py-1.5 text-[11px] font-extrabold rounded-lg transition-all duration-300 cursor-pointer select-none",
               activeTab === 'recruiter'
-                ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/30 scale-[1.02]"
-                : "text-slate-400 hover:text-slate-200 hover:bg-slate-700/60 active:scale-95"
+                ? "bg-slate-950 text-emerald-400 border border-slate-800 shadow-lg scale-[1.02]"
+                : "text-slate-450 hover:text-slate-200 hover:bg-slate-700/60 active:scale-95"
             )}
           >
             <Building2 size={12} />
