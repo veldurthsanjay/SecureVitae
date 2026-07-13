@@ -311,140 +311,193 @@ const HeroMockup = () => {
 
                   {/* Body Content Area with 6 Fields */}
                   <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-[9px] flex-1 min-h-0 py-1">
-                    {!previewFilled ? (
-                      <>
-                        {/* Empty/Skeleton State */}
-                        <div className="space-y-1">
-                          <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Required Skills</span>
-                          <div className="w-full h-[32px] bg-slate-900/50 border border-dashed border-slate-800 rounded p-1.5 flex items-center gap-1">
-                            <span className="w-1 h-2.5 bg-emerald-400 animate-pulse rounded-sm" />
-                            <span className="text-[7.5px] text-slate-600 font-mono">Generating...</span>
-                          </div>
-                        </div>
+                    {/* 1. Required Skills */}
+                    <div className="space-y-1">
+                      <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Required Skills</span>
+                      <div className="w-full h-[32px] bg-slate-950/60 border border-slate-850 rounded p-1.5 flex items-center">
+                        <AnimatePresence mode="wait">
+                          {!previewFilled ? (
+                            <motion.div
+                              key="skills-loading"
+                              initial={{ opacity: 0 }}
+                              animate={{ opacity: 1 }}
+                              exit={{ opacity: 0 }}
+                              className="flex items-center gap-1"
+                            >
+                              <span className="w-1 h-2.5 bg-emerald-400 animate-pulse rounded-sm" />
+                              <span className="text-[7.5px] text-slate-650 font-mono">Generating...</span>
+                            </motion.div>
+                          ) : (
+                            <motion.div
+                              key="skills-data"
+                              initial={{ opacity: 0, scale: 0.95 }}
+                              animate={{ opacity: 1, scale: 1 }}
+                              className="flex flex-wrap gap-1"
+                            >
+                              {["React", "Node.js", "TypeScript", "Postgres"].map((s) => (
+                                <span key={s} className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 px-1.5 py-0.5 rounded text-[7.5px] font-bold">
+                                  {s}
+                                </span>
+                              ))}
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </div>
+                    </div>
 
-                        <div className="space-y-1">
-                          <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Target Education Level</span>
-                          <div className="w-full h-[32px] bg-slate-900/50 border border-dashed border-slate-800 rounded p-1.5 flex items-center">
-                            <div className="h-1 bg-slate-850 rounded animate-pulse w-2/3" />
-                          </div>
-                        </div>
+                    {/* 2. Target Education Level */}
+                    <div className="space-y-1">
+                      <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Target Education Level</span>
+                      <div className="w-full h-[32px] bg-slate-950/60 border border-slate-850 rounded p-1.5 flex items-center">
+                        <AnimatePresence mode="wait">
+                          {!previewFilled ? (
+                            <motion.div
+                              key="edu-loading"
+                              initial={{ opacity: 0 }}
+                              animate={{ opacity: 1 }}
+                              exit={{ opacity: 0 }}
+                              className="w-full"
+                            >
+                              <div className="h-1 bg-slate-850 rounded animate-pulse w-2/3" />
+                            </motion.div>
+                          ) : (
+                            <motion.p
+                              key="edu-data"
+                              initial={{ opacity: 0 }}
+                              animate={{ opacity: 1 }}
+                              className="font-extrabold text-slate-300 text-[8px] leading-none"
+                            >
+                              Bachelor's in CS or equivalent
+                            </motion.p>
+                          )}
+                        </AnimatePresence>
+                      </div>
+                    </div>
 
-                        <div className="col-span-2 space-y-1">
-                          <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Auto-generate Smart Screening Question</span>
-                          <div className="w-full h-[32px] bg-slate-900/50 border border-dashed border-slate-800 rounded p-1.5 flex items-center">
-                            <div className="h-1 bg-slate-850 rounded animate-pulse w-5/6" />
-                          </div>
-                        </div>
+                    {/* 3. Smart Screening Question */}
+                    <div className="col-span-2 space-y-1">
+                      <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Smart Screening Question</span>
+                      <div className="w-full h-[36px] bg-slate-950/60 border border-slate-850 rounded p-1.5 flex items-center">
+                        <AnimatePresence mode="wait">
+                          {!previewFilled ? (
+                            <motion.div
+                              key="question-loading"
+                              initial={{ opacity: 0 }}
+                              animate={{ opacity: 1 }}
+                              exit={{ opacity: 0 }}
+                              className="w-full"
+                            >
+                              <div className="h-1 bg-slate-850 rounded animate-pulse w-5/6" />
+                            </motion.div>
+                          ) : (
+                            <motion.p
+                              key="question-data"
+                              initial={{ opacity: 0 }}
+                              animate={{ opacity: 1 }}
+                              className="font-extrabold text-emerald-400 text-[8px] leading-snug italic"
+                            >
+                              "How do you optimize state management in a heavy React app?"
+                            </motion.p>
+                          )}
+                        </AnimatePresence>
+                      </div>
+                    </div>
 
-                        <div className="space-y-1">
-                          <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Job Responsibilities</span>
-                          <div className="w-full h-[42px] bg-slate-900/50 border border-dashed border-slate-800 rounded p-1.5 flex flex-col justify-around">
-                            <div className="h-0.5 bg-slate-850 rounded animate-pulse w-11/12" />
-                            <div className="h-0.5 bg-slate-850 rounded animate-pulse w-3/4" />
-                          </div>
-                        </div>
+                    {/* 4. Job Responsibilities */}
+                    <div className="space-y-1">
+                      <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Job Responsibilities</span>
+                      <div className="w-full h-[42px] bg-slate-950/60 border border-slate-850 rounded p-1.5 flex items-center">
+                        <AnimatePresence mode="wait">
+                          {!previewFilled ? (
+                            <motion.div
+                              key="resp-loading"
+                              initial={{ opacity: 0 }}
+                              animate={{ opacity: 1 }}
+                              exit={{ opacity: 0 }}
+                              className="w-full flex flex-col gap-1"
+                            >
+                              <div className="h-0.5 bg-slate-850 rounded animate-pulse w-11/12" />
+                              <div className="h-0.5 bg-slate-850 rounded animate-pulse w-3/4" />
+                            </motion.div>
+                          ) : (
+                            <motion.div
+                              key="resp-data"
+                              initial={{ opacity: 0 }}
+                              animate={{ opacity: 1 }}
+                              className="space-y-0.5 text-[7px] leading-tight font-semibold text-slate-400"
+                            >
+                              <p>• Develop responsive React UIs</p>
+                              <p>• Design scalable Node.js APIs</p>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </div>
+                    </div>
 
-                        <div className="space-y-1">
-                          <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Job Requirements</span>
-                          <div className="w-full h-[42px] bg-slate-900/50 border border-dashed border-slate-800 rounded p-1.5 flex flex-col justify-around">
-                            <div className="h-0.5 bg-slate-850 rounded animate-pulse w-5/6" />
-                            <div className="h-0.5 bg-slate-850 rounded animate-pulse w-2/3" />
-                          </div>
-                        </div>
+                    {/* 5. Job Requirements */}
+                    <div className="space-y-1">
+                      <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Job Requirements</span>
+                      <div className="w-full h-[42px] bg-slate-950/60 border border-slate-850 rounded p-1.5 flex items-center">
+                        <AnimatePresence mode="wait">
+                          {!previewFilled ? (
+                            <motion.div
+                              key="req-loading"
+                              initial={{ opacity: 0 }}
+                              animate={{ opacity: 1 }}
+                              exit={{ opacity: 0 }}
+                              className="w-full flex flex-col gap-1"
+                            >
+                              <div className="h-0.5 bg-slate-850 rounded animate-pulse w-5/6" />
+                              <div className="h-0.5 bg-slate-850 rounded animate-pulse w-2/3" />
+                            </motion.div>
+                          ) : (
+                            <motion.div
+                              key="req-data"
+                              initial={{ opacity: 0 }}
+                              animate={{ opacity: 1 }}
+                              className="space-y-0.5 text-[7px] leading-tight font-semibold text-slate-400"
+                            >
+                              <p>• 3+ years with JS/TS frameworks</p>
+                              <p>• Strong database query tuning</p>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </div>
+                    </div>
 
-                        <div className="col-span-2 space-y-1">
-                          <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Job Benefits</span>
-                          <div className="w-full h-[28px] bg-slate-900/50 border border-dashed border-slate-800 rounded p-1.5 flex items-center">
-                            <div className="h-1 bg-slate-850 rounded animate-pulse w-1/2" />
-                          </div>
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        {/* Autofilled Rich Visual Content */}
-                        <motion.div
-                          initial={{ opacity: 0, scale: 0.95 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          className="space-y-1"
-                        >
-                          <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Required Skills</span>
-                          <div className="flex flex-wrap gap-1">
-                            {["React", "Node.js", "TypeScript", "Postgres"].map((s) => (
-                              <span key={s} className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 px-1.5 py-0.5 rounded text-[7.5px] font-bold">
-                                {s}
+                    {/* 6. Job Benefits */}
+                    <div className="col-span-2 space-y-1">
+                      <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Job Benefits</span>
+                      <div className="w-full h-[28px] bg-slate-950/60 border border-slate-850 rounded p-1 flex items-center">
+                        <AnimatePresence mode="wait">
+                          {!previewFilled ? (
+                            <motion.div
+                              key="ben-loading"
+                              initial={{ opacity: 0 }}
+                              animate={{ opacity: 1 }}
+                              exit={{ opacity: 0 }}
+                              className="w-full"
+                            >
+                              <div className="h-0.5 bg-slate-850 rounded animate-pulse w-1/2" />
+                            </motion.div>
+                          ) : (
+                            <motion.div
+                              key="ben-data"
+                              initial={{ opacity: 0 }}
+                              animate={{ opacity: 1 }}
+                              className="flex gap-2"
+                            >
+                              <span className="bg-slate-900/60 border border-slate-805 px-2 py-0.5 rounded text-[7.5px] font-bold text-slate-300">
+                                🏠 Remote first
                               </span>
-                            ))}
-                          </div>
-                        </motion.div>
-
-                        <motion.div
-                          initial={{ opacity: 0, scale: 0.95 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          transition={{ delay: 0.1 }}
-                          className="space-y-1"
-                        >
-                          <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Target Education Level</span>
-                          <p className="font-extrabold text-slate-300 bg-slate-950/60 border border-slate-850 p-1.5 rounded text-[8px] leading-none">
-                            Bachelor's in CS or equivalent
-                          </p>
-                        </motion.div>
-
-                        <motion.div
-                          initial={{ opacity: 0, scale: 0.95 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          transition={{ delay: 0.2 }}
-                          className="col-span-2 space-y-0.5"
-                        >
-                          <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Smart Screening Question</span>
-                          <p className="font-extrabold text-emerald-400 bg-emerald-500/5 border border-emerald-500/20 p-1.5 rounded text-[8px] leading-snug italic">
-                            "How do you optimize state management in a heavy React app?"
-                          </p>
-                        </motion.div>
-
-                        <motion.div
-                          initial={{ opacity: 0, scale: 0.95 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          transition={{ delay: 0.3 }}
-                          className="space-y-1"
-                        >
-                          <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Job Responsibilities</span>
-                          <div className="bg-slate-950/60 border border-slate-850 p-1.5 rounded space-y-0.5 text-[7px] leading-tight font-semibold text-slate-400">
-                            <p>• Develop responsive React UIs</p>
-                            <p>• Design scalable Node.js APIs</p>
-                          </div>
-                        </motion.div>
-
-                        <motion.div
-                          initial={{ opacity: 0, scale: 0.95 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          transition={{ delay: 0.4 }}
-                          className="space-y-1"
-                        >
-                          <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Job Requirements</span>
-                          <div className="bg-slate-950/60 border border-slate-850 p-1.5 rounded space-y-0.5 text-[7px] leading-tight font-semibold text-slate-400">
-                            <p>• 3+ years with JS/TS frameworks</p>
-                            <p>• Strong database query tuning</p>
-                          </div>
-                        </motion.div>
-
-                        <motion.div
-                          initial={{ opacity: 0, scale: 0.95 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          transition={{ delay: 0.5 }}
-                          className="col-span-2 space-y-1"
-                        >
-                          <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Job Benefits</span>
-                          <div className="flex gap-2">
-                            <span className="bg-slate-950/60 border border-slate-850 px-2 py-0.5 rounded text-[7.5px] font-bold text-slate-300">
-                              🏠 Remote first
-                            </span>
-                            <span className="bg-slate-950/60 border border-slate-850 px-2 py-0.5 rounded text-[7.5px] font-bold text-slate-300">
-                              🏥 Medical coverage
-                            </span>
-                          </div>
-                        </motion.div>
-                      </>
-                    )}
+                              <span className="bg-slate-900/60 border border-slate-805 px-2 py-0.5 rounded text-[7.5px] font-bold text-slate-300">
+                                🏥 Medical coverage
+                              </span>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </div>
+                    </div>
                   </div>
 
                   {/* Publish button & click animation */}
