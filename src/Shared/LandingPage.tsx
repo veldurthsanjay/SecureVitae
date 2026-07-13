@@ -283,62 +283,74 @@ const HeroMockup = () => {
                   initial={{ opacity: 0, y: 5 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -5 }}
-                  className="space-y-2.5 text-left"
+                  className="space-y-2 text-left"
                 >
-                  {/* Job Title Header */}
-                  <div className="bg-slate-950/80 border border-slate-800 p-2.5 rounded-xl flex items-center justify-between">
-                    <div>
-                      <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-widest">Active Role</span>
-                      <p className="text-[10px] font-extrabold text-slate-200 mt-0.5">Full Stack Developer</p>
+                  {/* Step6Preview-style Header Card */}
+                  <div className="bg-slate-950/80 border border-slate-800 p-2.5 rounded-xl flex items-center justify-between gap-2.5">
+                    <div className="flex items-center gap-2">
+                      <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shadow shrink-0">
+                        <Building2 className="text-emerald-400 w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <h4 className="text-[10px] font-black text-slate-200 truncate leading-none">Full Stack Developer</h4>
+                        <p className="text-[7.5px] text-slate-500 mt-1 truncate">SecureVitae Hub • Remote-First</p>
+                      </div>
                     </div>
-                    <span className="text-[7.5px] font-black text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20 flex items-center gap-0.5">
-                      <Check size={8} /> Sourced Title
-                    </span>
+                    {/* Job Strength Indicator */}
+                    <div className="text-right shrink-0">
+                      <span className="text-[7px] font-black text-slate-500 uppercase tracking-wider block">Job Strength</span>
+                      <div className="flex items-center gap-1.5 mt-0.5">
+                        <div className="w-12 h-1.5 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+                          <div className="h-full w-[95%] bg-gradient-to-r from-emerald-500 to-emerald-400 rounded-full" />
+                        </div>
+                        <span className="text-[8px] font-black text-emerald-400">95%</span>
+                      </div>
+                    </div>
                   </div>
 
                   {/* AI Generated Content Container */}
-                  <div className="bg-slate-950/60 border border-slate-850 p-3 rounded-xl space-y-2.5">
+                  <div className="bg-slate-950/60 border border-slate-850 p-2.5 rounded-xl space-y-2">
                     {/* Skills & Education */}
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <span className="text-slate-500 text-[7px] uppercase font-black tracking-wider block mb-1">Required Skills (AI Generated)</span>
+                        <span className="text-slate-500 text-[6.5px] uppercase font-black tracking-wider block mb-1">Required Skills (AI Generated)</span>
                         <div className="flex flex-wrap gap-1">
-                          {['React', 'Node.js', 'PostgreSQL'].map(s => (
-                            <span key={s} className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-1.5 py-0.5 rounded text-[8px] font-bold">
+                          {['React', 'Node.js', 'PostgreSQL', 'TypeScript'].map(s => (
+                            <span key={s} className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-1.5 py-0.2 rounded-[3px] text-[7.5px] font-bold">
                               {s}
                             </span>
                           ))}
                         </div>
                       </div>
                       <div>
-                        <span className="text-slate-500 text-[7px] uppercase font-black tracking-wider block mb-1">Target Education Level</span>
-                        <p className="text-slate-300 font-extrabold text-[8.5px]">B.Tech/MCA in Computer Science</p>
+                        <span className="text-slate-500 text-[6.5px] uppercase font-black tracking-wider block mb-1">Target Education Level</span>
+                        <p className="text-slate-300 font-extrabold text-[8px] mt-0.5">B.Tech/MCA in Computer Science</p>
                       </div>
                     </div>
 
                     {/* Auto-generate smart screening questions */}
-                    <div>
-                      <span className="text-slate-500 text-[7px] uppercase font-black tracking-wider block mb-1 flex items-center gap-1">
-                        <Cpu size={8} className="text-emerald-400" /> Smart Screening Question (Auto-Generated)
+                    <div className="border-t border-slate-900 pt-1.5">
+                      <span className="text-slate-500 text-[6.5px] uppercase font-black tracking-wider block mb-1 flex items-center gap-1">
+                        <Cpu size={8} className="text-emerald-400 animate-pulse" /> Smart Screening Question (Auto-Generated)
                       </span>
-                      <p className="text-slate-300 italic text-[8px] bg-slate-900/60 p-2 rounded border border-slate-800">
+                      <p className="text-slate-300 italic text-[7.5px] bg-slate-900/60 p-1.5 rounded border border-slate-800 leading-snug">
                         "Explain how you design a fault-tolerant REST API under high concurrency."
                       </p>
                     </div>
 
                     {/* Responsibilities, Requirements & Benefits */}
-                    <div className="grid grid-cols-3 gap-2 border-t border-slate-900 pt-2 text-[7.5px] leading-tight">
+                    <div className="grid grid-cols-3 gap-2 border-t border-slate-900 pt-1.5 text-[7px] leading-snug">
                       <div>
                         <span className="text-slate-500 text-[6.5px] uppercase font-black block mb-0.5">Job Responsibilities</span>
-                        <p className="text-slate-350 font-semibold">Design robust backend services & build microfrontends.</p>
+                        <p className="text-slate-400 font-medium">• Design REST APIs<br />• Build React microfrontends</p>
                       </div>
                       <div>
                         <span className="text-slate-500 text-[6.5px] uppercase font-black block mb-0.5">Job Requirements</span>
-                        <p className="text-slate-350 font-semibold">3+ yrs hands-on with TypeScript, CI/CD, Unit Testing.</p>
+                        <p className="text-slate-400 font-medium">• 3+ yrs TS/Node<br />• Unit Testing & CI/CD</p>
                       </div>
                       <div>
                         <span className="text-slate-500 text-[6.5px] uppercase font-black block mb-0.5">Job Benefits</span>
-                        <p className="text-slate-350 font-semibold">Remote-first workspace, Health cover, Tech Stipend.</p>
+                        <p className="text-slate-400 font-medium">• Remote-first work<br />• Medical Cover & Stipend</p>
                       </div>
                     </div>
                   </div>
