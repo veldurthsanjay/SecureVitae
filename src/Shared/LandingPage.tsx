@@ -538,7 +538,7 @@ const HeroMockup = () => {
                     </div>
                     <div>
                       <p className="text-[10px] font-black text-emerald-400 leading-none">Job is Live & Sourcing candidates 🎉</p>
-                      <p className="text-[8px] text-slate-450 mt-1">Verified matches invited automatically</p>
+                      <p className="text-[8px] text-slate-450 mt-1">Verified candidates matched & ranked automatically</p>
                     </div>
                   </div>
 
