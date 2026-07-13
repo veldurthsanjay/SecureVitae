@@ -270,8 +270,8 @@ const HeroMockup = () => {
                     <div className="absolute inset-0 bg-gradient-to-r from-transparent via-emerald-500/5 to-transparent -translate-x-full animate-[shine_1.5s_infinite]" />
                     <div className="absolute inset-x-0 h-0.5 bg-emerald-500/80 shadow-md shadow-emerald-500/80 top-0 animate-[bounce_2s_infinite]" />
                     
-                    <div className="w-8 h-8 rounded-full bg-emerald-500/10 border border-emerald-500/40 flex items-center justify-center text-emerald-400 mb-3 animate-spin">
-                      <RefreshCw size={13} />
+                    <div className="w-8 h-8 rounded-full bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-center text-emerald-400 mb-3 animate-pulse shadow-[0_0_12px_rgba(16,185,129,0.3)]">
+                      <Sparkles size={14} className="text-emerald-400" />
                     </div>
                     <p className="text-[10px] font-black text-slate-200">Secure AI is generating the job post...</p>
                     <p className="text-[9px] text-emerald-400 mt-1.5 font-extrabold uppercase tracking-wider">
