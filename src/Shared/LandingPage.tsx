@@ -171,36 +171,30 @@ const HeroMockup = () => {
                     <div>
                       <h4 className="font-black text-slate-200 text-xs flex items-center gap-1.5 leading-none">
                         Neha S.
-                        <span className="bg-emerald-500/10 text-emerald-400 text-[8px] px-1.5 py-0.5 rounded-full border border-emerald-500/30 flex items-center gap-0.5">
-                          <ShieldCheck size={8} /> Verified Candidate
-                        </span>
                       </h4>
                       <p className="text-[9.5px] text-slate-400 mt-1 font-semibold">Product Designer · IIT Madras</p>
                     </div>
                   </div>
                   <span className="bg-emerald-500 text-slate-950 text-[9px] font-black px-2.5 py-0.5 rounded-full shadow-md flex items-center gap-0.5">
-                    <ShieldCheck size={10} /> 100% Trust Verified
+                    <ShieldCheck size={10} /> Verified Candidate
                   </span>
                 </div>
 
                 {/* Verified Badges Block (Maps directly to user queries) */}
-                <div className="grid grid-cols-3 gap-2 border-t border-slate-800 pt-3 text-[9px]">
-                  <div className="bg-slate-950/80 border border-emerald-500/20 rounded-lg p-2 text-center flex flex-col justify-center items-center gap-1">
+                <div className="grid grid-cols-3 gap-2 border-t border-slate-800 pt-3 text-[9.5px]">
+                  <div className="bg-slate-950/80 border border-emerald-500/20 rounded-lg p-2.5 text-center flex flex-col justify-center items-center gap-1.5">
                     <CheckCircle2 size={12} className="text-emerald-400" />
                     <span className="text-slate-300 font-extrabold">Work History</span>
-                    <span className="text-[7.5px] text-emerald-400/80">EPFO Verified ✓</span>
                   </div>
 
-                  <div className="bg-slate-950/80 border border-emerald-500/20 rounded-lg p-2 text-center flex flex-col justify-center items-center gap-1">
+                  <div className="bg-slate-950/80 border border-emerald-500/20 rounded-lg p-2.5 text-center flex flex-col justify-center items-center gap-1.5">
                     <CheckCircle2 size={12} className="text-emerald-400" />
                     <span className="text-slate-300 font-extrabold">Portfolio</span>
-                    <span className="text-[7.5px] text-emerald-400/80">Figma Scanned ✓</span>
                   </div>
 
-                  <div className="bg-slate-950/80 border border-emerald-500/20 rounded-lg p-2 text-center flex flex-col justify-center items-center gap-1">
+                  <div className="bg-slate-950/80 border border-emerald-500/20 rounded-lg p-2.5 text-center flex flex-col justify-center items-center gap-1.5">
                     <CheckCircle2 size={12} className="text-emerald-400" />
                     <span className="text-slate-300 font-extrabold">ID Verified</span>
-                    <span className="text-[7.5px] text-emerald-400/80">KYC Approved ✓</span>
                   </div>
                 </div>
               </div>
@@ -802,13 +796,13 @@ export default function LandingPage() {
                         {/* Verified Checklist Badges */}
                         <div className="flex flex-wrap gap-1 mt-2.5 pt-2 border-t border-emerald-550/10 dark:border-emerald-500/10">
                           <span className="text-[7.5px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/5 px-2 py-0.5 rounded flex items-center gap-0.5 border border-emerald-500/10">
-                            EPFO Verified ✓
+                            ✓ Work History
                           </span>
                           <span className="text-[7.5px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/5 px-2 py-0.5 rounded flex items-center gap-0.5 border border-emerald-500/10">
-                            Figma Scanned ✓
+                            ✓ Portfolio
                           </span>
                           <span className="text-[7.5px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/5 px-2 py-0.5 rounded flex items-center gap-0.5 border border-emerald-500/10">
-                            KYC Approved ✓
+                            ✓ ID Verified
                           </span>
                         </div>
                       </div>
@@ -834,13 +828,13 @@ export default function LandingPage() {
                         {/* Verified Checklist Badges */}
                         <div className="flex flex-wrap gap-1 mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800/80">
                           <span className="text-[7.5px] font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800/40 px-2 py-0.5 rounded flex items-center gap-0.5 border border-slate-200 dark:border-slate-800/60">
-                            EPFO Verified ✓
+                            ✓ Work History
                           </span>
                           <span className="text-[7.5px] font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800/40 px-2 py-0.5 rounded flex items-center gap-0.5 border border-slate-200 dark:border-slate-800/60">
-                            GitHub Scanned ✓
+                            ✓ GitHub Profile
                           </span>
                           <span className="text-[7.5px] font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800/40 px-2 py-0.5 rounded flex items-center gap-0.5 border border-slate-200 dark:border-slate-800/60">
-                            KYC Approved ✓
+                            ✓ ID Verified
                           </span>
                         </div>
                       </div>
