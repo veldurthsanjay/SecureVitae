@@ -488,10 +488,10 @@ const HeroMockup = () => {
                               className="flex gap-2"
                             >
                               <span className="bg-slate-900/60 border border-slate-805 px-2 py-0.5 rounded text-[7.5px] font-bold text-slate-300">
-                                🏠 Remote first
+                                Remote first
                               </span>
                               <span className="bg-slate-900/60 border border-slate-805 px-2 py-0.5 rounded text-[7.5px] font-bold text-slate-300">
-                                🏥 Medical coverage
+                                Medical coverage
                               </span>
                             </motion.div>
                           )}
