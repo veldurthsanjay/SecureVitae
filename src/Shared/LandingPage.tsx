@@ -11,6 +11,7 @@ const HeroMockup = () => {
   const [phase, setPhase] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
   const [typedPrompt, setTypedPrompt] = useState('');
+  const [previewFilled, setPreviewFilled] = useState(false);
 
   const fullPrompt = 'Full Stack Developer';
 
@@ -18,13 +19,25 @@ const HeroMockup = () => {
   useEffect(() => {
     if (activeTab !== 'recruiter' || !isPlaying) return;
 
-    const delays = [4200, 2600, 3800, 5000];
+    const delays = [4200, 2600, 6000, 5000];
     const timer = setTimeout(() => {
       setPhase((prev) => (prev + 1) % 4);
     }, delays[phase]);
 
     return () => clearTimeout(timer);
   }, [activeTab, phase, isPlaying]);
+
+  // Autofill transition for Preview phase (Step 3)
+  useEffect(() => {
+    if (phase !== 2) {
+      setPreviewFilled(false);
+      return;
+    }
+    const timer = setTimeout(() => {
+      setPreviewFilled(true);
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [phase]);
 
   // Typing effect simulation for Phase 0
   useEffect(() => {
@@ -283,92 +296,173 @@ const HeroMockup = () => {
                   initial={{ opacity: 0, y: 5 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -5 }}
-                  className="space-y-2 text-left"
+                  className="space-y-2 flex-1 flex flex-col justify-between min-h-[300px]"
                 >
-                  {/* Step6Preview-style Header Card */}
-                  <div className="bg-slate-950/80 border border-slate-800 p-2.5 rounded-xl flex items-center justify-between gap-2.5">
-                    <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shadow shrink-0">
-                        <Building2 className="text-emerald-400 w-4 h-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <h4 className="text-[10px] font-black text-slate-200 truncate leading-none">Full Stack Developer</h4>
-                        <p className="text-[7.5px] text-slate-500 mt-1 truncate">SecureVitae Hub • Remote-First</p>
-                      </div>
+                  {/* Top: Job Title - No wasted space */}
+                  <div className="flex items-center justify-between border-b border-slate-800 pb-1.5 shrink-0">
+                    <div>
+                      <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-widest block">Job Title</span>
+                      <h4 className="text-[11px] font-black text-slate-205 mt-0.5">Full Stack Developer</h4>
                     </div>
-                    {/* Job Strength Indicator */}
-                    <div className="text-right shrink-0">
-                      <span className="text-[7px] font-black text-slate-500 uppercase tracking-wider block">Job Strength</span>
-                      <div className="flex items-center gap-1.5 mt-0.5">
-                        <div className="w-12 h-1.5 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
-                          <div className="h-full w-[95%] bg-gradient-to-r from-emerald-500 to-emerald-400 rounded-full" />
-                        </div>
-                        <span className="text-[8px] font-black text-emerald-400">95%</span>
-                      </div>
-                    </div>
+                    <span className="text-[8px] font-black text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20 flex items-center gap-0.5">
+                      <Sparkles size={9} className="animate-pulse text-emerald-400" /> AI Copilot Generated
+                    </span>
                   </div>
 
-                  {/* AI Generated Content Container */}
-                  <div className="bg-slate-950/60 border border-slate-850 p-2.5 rounded-xl space-y-2">
-                    {/* Skills & Education */}
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <span className="text-slate-500 text-[6.5px] uppercase font-black tracking-wider block mb-1">Required Skills (AI Generated)</span>
-                        <div className="flex flex-wrap gap-1">
-                          {['React', 'Node.js', 'PostgreSQL', 'TypeScript'].map(s => (
-                            <span key={s} className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-1.5 py-0.2 rounded-[3px] text-[7.5px] font-bold">
-                              {s}
-                            </span>
-                          ))}
+                  {/* Body Content Area with 6 Fields */}
+                  <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-[9px] flex-1 min-h-0 py-1">
+                    {!previewFilled ? (
+                      <>
+                        {/* Empty/Skeleton State */}
+                        <div className="space-y-1">
+                          <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Required Skills</span>
+                          <div className="w-full h-[32px] bg-slate-900/50 border border-dashed border-slate-800 rounded p-1.5 flex items-center gap-1">
+                            <span className="w-1 h-2.5 bg-emerald-400 animate-pulse rounded-sm" />
+                            <span className="text-[7.5px] text-slate-600 font-mono">Generating...</span>
+                          </div>
                         </div>
-                      </div>
-                      <div>
-                        <span className="text-slate-500 text-[6.5px] uppercase font-black tracking-wider block mb-1">Target Education Level</span>
-                        <p className="text-slate-300 font-extrabold text-[8px] mt-0.5">B.Tech/MCA in Computer Science</p>
-                      </div>
-                    </div>
 
-                    {/* Auto-generate smart screening questions */}
-                    <div className="border-t border-slate-900 pt-1.5">
-                      <span className="text-slate-500 text-[6.5px] uppercase font-black tracking-wider block mb-1 flex items-center gap-1">
-                        <Cpu size={8} className="text-emerald-400 animate-pulse" /> Smart Screening Question (Auto-Generated)
-                      </span>
-                      <p className="text-slate-300 italic text-[7.5px] bg-slate-900/60 p-1.5 rounded border border-slate-800 leading-snug">
-                        "Explain how you design a fault-tolerant REST API under high concurrency."
-                      </p>
-                    </div>
+                        <div className="space-y-1">
+                          <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Target Education Level</span>
+                          <div className="w-full h-[32px] bg-slate-900/50 border border-dashed border-slate-800 rounded p-1.5 flex items-center">
+                            <div className="h-1 bg-slate-850 rounded animate-pulse w-2/3" />
+                          </div>
+                        </div>
 
-                    {/* Responsibilities, Requirements & Benefits */}
-                    <div className="grid grid-cols-3 gap-2 border-t border-slate-900 pt-1.5 text-[7px] leading-snug">
-                      <div>
-                        <span className="text-slate-500 text-[6.5px] uppercase font-black block mb-0.5">Job Responsibilities</span>
-                        <p className="text-slate-400 font-medium">• Design REST APIs<br />• Build React microfrontends</p>
-                      </div>
-                      <div>
-                        <span className="text-slate-500 text-[6.5px] uppercase font-black block mb-0.5">Job Requirements</span>
-                        <p className="text-slate-400 font-medium">• 3+ yrs TS/Node<br />• Unit Testing & CI/CD</p>
-                      </div>
-                      <div>
-                        <span className="text-slate-500 text-[6.5px] uppercase font-black block mb-0.5">Job Benefits</span>
-                        <p className="text-slate-400 font-medium">• Remote-first work<br />• Medical Cover & Stipend</p>
-                      </div>
-                    </div>
+                        <div className="col-span-2 space-y-1">
+                          <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Auto-generate Smart Screening Question</span>
+                          <div className="w-full h-[32px] bg-slate-900/50 border border-dashed border-slate-800 rounded p-1.5 flex items-center">
+                            <div className="h-1 bg-slate-850 rounded animate-pulse w-5/6" />
+                          </div>
+                        </div>
+
+                        <div className="space-y-1">
+                          <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Job Responsibilities</span>
+                          <div className="w-full h-[42px] bg-slate-900/50 border border-dashed border-slate-800 rounded p-1.5 flex flex-col justify-around">
+                            <div className="h-0.5 bg-slate-850 rounded animate-pulse w-11/12" />
+                            <div className="h-0.5 bg-slate-850 rounded animate-pulse w-3/4" />
+                          </div>
+                        </div>
+
+                        <div className="space-y-1">
+                          <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Job Requirements</span>
+                          <div className="w-full h-[42px] bg-slate-900/50 border border-dashed border-slate-800 rounded p-1.5 flex flex-col justify-around">
+                            <div className="h-0.5 bg-slate-850 rounded animate-pulse w-5/6" />
+                            <div className="h-0.5 bg-slate-850 rounded animate-pulse w-2/3" />
+                          </div>
+                        </div>
+
+                        <div className="col-span-2 space-y-1">
+                          <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Job Benefits</span>
+                          <div className="w-full h-[28px] bg-slate-900/50 border border-dashed border-slate-800 rounded p-1.5 flex items-center">
+                            <div className="h-1 bg-slate-850 rounded animate-pulse w-1/2" />
+                          </div>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        {/* Autofilled Rich Visual Content */}
+                        <motion.div
+                          initial={{ opacity: 0, scale: 0.95 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          className="space-y-1"
+                        >
+                          <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Required Skills</span>
+                          <div className="flex flex-wrap gap-1">
+                            {["React", "Node.js", "TypeScript", "Postgres"].map((s) => (
+                              <span key={s} className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 px-1.5 py-0.5 rounded text-[7.5px] font-bold">
+                                {s}
+                              </span>
+                            ))}
+                          </div>
+                        </motion.div>
+
+                        <motion.div
+                          initial={{ opacity: 0, scale: 0.95 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          transition={{ delay: 0.1 }}
+                          className="space-y-1"
+                        >
+                          <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Target Education Level</span>
+                          <p className="font-extrabold text-slate-300 bg-slate-950/60 border border-slate-850 p-1.5 rounded text-[8px] leading-none">
+                            Bachelor's in CS or equivalent
+                          </p>
+                        </motion.div>
+
+                        <motion.div
+                          initial={{ opacity: 0, scale: 0.95 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          transition={{ delay: 0.2 }}
+                          className="col-span-2 space-y-0.5"
+                        >
+                          <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Smart Screening Question</span>
+                          <p className="font-extrabold text-emerald-400 bg-emerald-500/5 border border-emerald-500/20 p-1.5 rounded text-[8px] leading-snug italic">
+                            "How do you optimize state management in a heavy React app?"
+                          </p>
+                        </motion.div>
+
+                        <motion.div
+                          initial={{ opacity: 0, scale: 0.95 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          transition={{ delay: 0.3 }}
+                          className="space-y-1"
+                        >
+                          <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Job Responsibilities</span>
+                          <div className="bg-slate-950/60 border border-slate-850 p-1.5 rounded space-y-0.5 text-[7px] leading-tight font-semibold text-slate-400">
+                            <p>• Develop responsive React UIs</p>
+                            <p>• Design scalable Node.js APIs</p>
+                          </div>
+                        </motion.div>
+
+                        <motion.div
+                          initial={{ opacity: 0, scale: 0.95 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          transition={{ delay: 0.4 }}
+                          className="space-y-1"
+                        >
+                          <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Job Requirements</span>
+                          <div className="bg-slate-950/60 border border-slate-850 p-1.5 rounded space-y-0.5 text-[7px] leading-tight font-semibold text-slate-400">
+                            <p>• 3+ years with JS/TS frameworks</p>
+                            <p>• Strong database query tuning</p>
+                          </div>
+                        </motion.div>
+
+                        <motion.div
+                          initial={{ opacity: 0, scale: 0.95 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          transition={{ delay: 0.5 }}
+                          className="col-span-2 space-y-1"
+                        >
+                          <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Job Benefits</span>
+                          <div className="flex gap-2">
+                            <span className="bg-slate-950/60 border border-slate-850 px-2 py-0.5 rounded text-[7.5px] font-bold text-slate-300">
+                              🏠 Remote first
+                            </span>
+                            <span className="bg-slate-950/60 border border-slate-850 px-2 py-0.5 rounded text-[7.5px] font-bold text-slate-300">
+                              🏥 Medical coverage
+                            </span>
+                          </div>
+                        </motion.div>
+                      </>
+                    )}
                   </div>
 
                   {/* Publish button & click animation */}
-                  <div className="relative pt-0.5">
-                    <button className="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-[9.5px] py-1.5 rounded-lg flex items-center justify-center gap-1 transition-all">
+                  <div className="relative pt-1 shrink-0">
+                    <button className="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-[9.5px] py-1.5 rounded-lg flex items-center justify-center gap-1 transition-all shadow-md shadow-emerald-500/10">
                       <Rocket size={10} /> Publish Job Post
                     </button>
                     {/* Simulated cursor clicking publish */}
-                    <motion.div
-                      initial={{ x: 130, y: 30, opacity: 0 }}
-                      animate={{ x: 75, y: -10, opacity: 1 }}
-                      transition={{ delay: 2.2, duration: 0.8, ease: "easeOut" }}
-                      className="absolute pointer-events-none"
-                    >
-                      <MousePointer2 size={13} className="drop-shadow-lg fill-white stroke-slate-950" />
-                    </motion.div>
+                    {previewFilled && (
+                      <motion.div
+                        initial={{ x: 130, y: 30, opacity: 0 }}
+                        animate={{ x: 75, y: -10, opacity: 1 }}
+                        transition={{ delay: 1.8, duration: 0.8, ease: "easeOut" }}
+                        className="absolute pointer-events-none"
+                      >
+                        <MousePointer2 size={13} className="drop-shadow-lg fill-white stroke-slate-950" />
+                      </motion.div>
+                    )}
                   </div>
                 </motion.div>
               )}
