@@ -283,42 +283,63 @@ const HeroMockup = () => {
                   initial={{ opacity: 0, y: 5 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -5 }}
-                  className="space-y-3"
+                  className="space-y-2.5 text-left"
                 >
-                  {/* Title Preview */}
+                  {/* Job Title Header */}
                   <div className="bg-slate-950/80 border border-slate-800 p-2.5 rounded-xl flex items-center justify-between">
                     <div>
-                      <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-widest">Job Title</span>
-                      <p className="text-[10px] font-extrabold text-slate-250 mt-0.5">Full Stack Developer</p>
+                      <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-widest">Active Role</span>
+                      <p className="text-[10px] font-extrabold text-slate-200 mt-0.5">Full Stack Developer</p>
                     </div>
                     <span className="text-[7.5px] font-black text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20 flex items-center gap-0.5">
-                      <Check size={8} /> Auto-filled
+                      <Check size={8} /> Sourced Title
                     </span>
                   </div>
 
-                  {/* Auto-filled field parameters */}
-                  <div className="grid grid-cols-2 gap-2 font-mono text-[9px]">
-                    <div className="bg-slate-950/60 border border-slate-855 p-2 rounded-lg">
-                      <span className="text-slate-500 text-[7px] uppercase font-black">Salary Benchmark</span>
-                      <p className="text-slate-200 font-extrabold mt-0.5">₹12L - ₹22L</p>
-                      <span className="text-emerald-400 text-[7px]">Verified Match ✓</span>
+                  {/* AI Generated Content Container */}
+                  <div className="bg-slate-950/60 border border-slate-850 p-3 rounded-xl space-y-2.5">
+                    {/* Skills & Education */}
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <span className="text-slate-500 text-[7px] uppercase font-black tracking-wider block mb-1">Required Skills (AI Generated)</span>
+                        <div className="flex flex-wrap gap-1">
+                          {['React', 'Node.js', 'PostgreSQL'].map(s => (
+                            <span key={s} className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-1.5 py-0.5 rounded text-[8px] font-bold">
+                              {s}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                      <div>
+                        <span className="text-slate-500 text-[7px] uppercase font-black tracking-wider block mb-1">Target Education Level</span>
+                        <p className="text-slate-300 font-extrabold text-[8.5px]">B.Tech/MCA in Computer Science</p>
+                      </div>
                     </div>
-                    <div className="bg-slate-950/60 border border-slate-855 p-2 rounded-lg">
-                      <span className="text-slate-500 text-[7px] uppercase font-black">Target Experience</span>
-                      <p className="text-slate-200 font-extrabold mt-0.5">2 - 5 Years</p>
-                      <span className="text-emerald-400 text-[7px]">Verified Match ✓</span>
-                    </div>
-                  </div>
 
-                  {/* Verification features auto-enabled */}
-                  <div className="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800 font-mono text-[8px] space-y-1">
-                    <div className="flex items-center justify-between text-slate-300">
-                      <span className="flex items-center gap-1.5"><Shield size={10} className="text-emerald-500" /> EPFO Employment Verification</span>
-                      <span className="text-emerald-400 font-black">ENABLED ✓</span>
+                    {/* Auto-generate smart screening questions */}
+                    <div>
+                      <span className="text-slate-500 text-[7px] uppercase font-black tracking-wider block mb-1 flex items-center gap-1">
+                        <Cpu size={8} className="text-emerald-400" /> Smart Screening Question (Auto-Generated)
+                      </span>
+                      <p className="text-slate-300 italic text-[8px] bg-slate-900/60 p-2 rounded border border-slate-800">
+                        "Explain how you design a fault-tolerant REST API under high concurrency."
+                      </p>
                     </div>
-                    <div className="flex items-center justify-between text-slate-300">
-                      <span className="flex items-center gap-1.5"><UserCheck size={10} className="text-emerald-500" /> Government ID Check</span>
-                      <span className="text-emerald-400 font-black">ENABLED ✓</span>
+
+                    {/* Responsibilities, Requirements & Benefits */}
+                    <div className="grid grid-cols-3 gap-2 border-t border-slate-900 pt-2 text-[7.5px] leading-tight">
+                      <div>
+                        <span className="text-slate-500 text-[6.5px] uppercase font-black block mb-0.5">Job Responsibilities</span>
+                        <p className="text-slate-350 font-semibold">Design robust backend services & build microfrontends.</p>
+                      </div>
+                      <div>
+                        <span className="text-slate-500 text-[6.5px] uppercase font-black block mb-0.5">Job Requirements</span>
+                        <p className="text-slate-350 font-semibold">3+ yrs hands-on with TypeScript, CI/CD, Unit Testing.</p>
+                      </div>
+                      <div>
+                        <span className="text-slate-500 text-[6.5px] uppercase font-black block mb-0.5">Job Benefits</span>
+                        <p className="text-slate-350 font-semibold">Remote-first workspace, Health cover, Tech Stipend.</p>
+                      </div>
                     </div>
                   </div>
 
