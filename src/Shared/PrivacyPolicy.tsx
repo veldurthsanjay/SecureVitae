@@ -27,8 +27,11 @@ export default function PrivacyPolicy() {
           <h1 className="text-4xl md:text-5xl font-black text-slate-900 dark:text-white mb-4 tracking-tight">
             Privacy Policy
           </h1>
-          <p className="text-slate-500 dark:text-slate-400 text-lg">
-            Last updated: March 31, 2026
+          <p className="text-slate-500 dark:text-slate-400 text-lg font-medium italic">
+            Empowering trust in the global hiring landscape.
+          </p>
+          <p className="text-slate-400 dark:text-slate-500 text-sm mt-2">
+            Last updated: July 13, 2026
           </p>
         </motion.div>
 

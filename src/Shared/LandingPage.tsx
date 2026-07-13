@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Shield, CheckCircle, Users, Lock, ArrowRight, UserCheck, Sparkles, Heart, Building2, Globe2, FileCheck, ShieldCheck, ShieldAlert, CheckCircle2, Wand2, MousePointer2, Zap, Activity, Calendar, Video, Eye, Plus, ChevronRight, Check, Terminal, Database, RefreshCw, Play, Pause, Rocket, Cpu, AlertCircle } from 'lucide-react';
+import { Shield, CheckCircle, Users, Lock, ArrowRight, UserCheck, Sparkles, Heart, Building2, Globe2, FileCheck, ShieldCheck, ShieldAlert, CheckCircle2, Wand2, MousePointer2, Zap, Activity, Calendar, Video, Eye, Plus, ChevronRight, Check, Terminal, Database, RefreshCw, Play, Pause, Rocket, Cpu, AlertCircle, Columns2 } from 'lucide-react';
 import { useAuth } from './context/AuthContext';
 import { Button } from './Button';
 import { cn } from './lib/utils';
@@ -64,21 +64,22 @@ const HeroMockup = () => {
       <div className="absolute bottom-1/4 right-1/4 w-40 h-40 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
 
       {/* Console Header Bar */}
-      <div className="flex items-center justify-center pb-3 border-b border-slate-800 mb-4 relative z-10 shrink-0">
+      <div className="flex items-center justify-center pb-4 border-b border-slate-800 mb-4 relative z-10 shrink-0">
         {/* Tab Toggle Selector */}
-        <div className="flex bg-slate-800/80 p-0.5 rounded-lg border border-slate-700">
+        <div className="flex bg-slate-800/60 p-1 rounded-xl border border-slate-700 gap-1">
           <button
             onClick={() => {
               setActiveTab('seeker');
               setPhase(0);
             }}
             className={cn(
-              "px-2.5 py-1 text-[9px] font-black rounded transition-all duration-300",
+              "flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold rounded-lg transition-all duration-300 cursor-pointer select-none",
               activeTab === 'seeker'
-                ? "bg-slate-950 text-emerald-400 shadow"
-                : "text-slate-400 hover:text-slate-200"
+                ? "bg-emerald-500 text-white shadow-md shadow-emerald-500/30 scale-[1.02]"
+                : "text-slate-400 hover:text-slate-200 hover:bg-slate-700/60 active:scale-95"
             )}
           >
+            <UserCheck size={12} />
             Candidate View
           </button>
           <button
@@ -87,12 +88,13 @@ const HeroMockup = () => {
               setPhase(0);
             }}
             className={cn(
-              "px-2.5 py-1 text-[9px] font-black rounded transition-all duration-300",
+              "flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold rounded-lg transition-all duration-300 cursor-pointer select-none",
               activeTab === 'recruiter'
-                ? "bg-slate-950 text-emerald-400 shadow"
-                : "text-slate-400 hover:text-slate-200"
+                ? "bg-emerald-500 text-white shadow-md shadow-emerald-500/30 scale-[1.02]"
+                : "text-slate-400 hover:text-slate-200 hover:bg-slate-700/60 active:scale-95"
             )}
           >
+            <Building2 size={12} />
             Recruiter View
           </button>
         </div>
@@ -388,9 +390,9 @@ const HeroMockup = () => {
                               key="question-data"
                               initial={{ opacity: 0 }}
                               animate={{ opacity: 1 }}
-                              className="font-extrabold text-emerald-400 text-[8px] leading-snug italic"
+                              className="font-extrabold text-emerald-400 text-[8px] leading-snug"
                             >
-                              "How do you optimize state management in a heavy React app?"
+                              How do you optimize state management in a heavy React app?
                             </motion.p>
                           )}
                         </AnimatePresence>
@@ -418,7 +420,7 @@ const HeroMockup = () => {
                               key="resp-data"
                               initial={{ opacity: 0 }}
                               animate={{ opacity: 1 }}
-                              className="space-y-0.5 text-[7px] leading-tight font-semibold text-slate-400"
+                              className="space-y-0.5 text-[7px] leading-tight font-semibold text-emerald-400"
                             >
                               <p>• Develop responsive React UIs</p>
                               <p>• Design scalable Node.js APIs</p>
@@ -449,7 +451,7 @@ const HeroMockup = () => {
                               key="req-data"
                               initial={{ opacity: 0 }}
                               animate={{ opacity: 1 }}
-                              className="space-y-0.5 text-[7px] leading-tight font-semibold text-slate-400"
+                              className="space-y-0.5 text-[7px] leading-tight font-semibold text-emerald-400"
                             >
                               <p>• 3+ years with JS/TS frameworks</p>
                               <p>• Strong database query tuning</p>
@@ -479,13 +481,16 @@ const HeroMockup = () => {
                               key="ben-data"
                               initial={{ opacity: 0 }}
                               animate={{ opacity: 1 }}
-                              className="flex gap-2"
+                              className="flex flex-wrap gap-1.5"
                             >
-                              <span className="bg-slate-900/60 border border-slate-805 px-2 py-0.5 rounded text-[7.5px] font-bold text-slate-300">
-                                Remote first
+                              <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 px-1.5 py-0.5 rounded text-[7.5px] font-bold">
+                                Health Insurance
                               </span>
-                              <span className="bg-slate-900/60 border border-slate-805 px-2 py-0.5 rounded text-[7.5px] font-bold text-slate-300">
-                                Medical coverage
+                              <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 px-1.5 py-0.5 rounded text-[7.5px] font-bold">
+                                Cab Facility / Transport
+                              </span>
+                              <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 px-1.5 py-0.5 rounded text-[7.5px] font-bold">
+                                Flexible Hours
                               </span>
                             </motion.div>
                           )}
@@ -634,12 +639,15 @@ export default function LandingPage() {
           </Link>
         </motion.div>
 
-        <div className="md:hidden flex flex-col items-center space-y-8 sm:space-y-10">
+        <div className="md:hidden flex flex-col items-center space-y-8 sm:space-y-10 mt-6 sm:mt-8">
 
           <div className="text-center mb-1">
             <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white leading-tight px-2 tracking-tight">
               Where <span className="text-emerald-600 dark:text-emerald-400">Verified Talent</span> Meets High-Trust <span className="text-emerald-600 dark:text-emerald-400">Hiring</span>.
             </h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-3 px-4 leading-relaxed font-medium">
+              Find jobs where your skills are verified, or hire background-checked candidates instantly. No fake postings, no screening noise.
+            </p>
           </div>
 
           {/* Quick User Journey Mockups */}
@@ -853,7 +861,7 @@ export default function LandingPage() {
                     { icon: ShieldCheck, text: "Pre-Screened", sub: "Skip the background check" },
                     { icon: Sparkles, text: "Smart Ranking", sub: "AI ranks best fit to top" },
                     { icon: Wand2, text: "AI Job Builder", sub: "Post a job in 30 seconds" },
-                    { icon: Lock, text: "Secure Hiring", sub: "Only verified team members" },
+                    { icon: Columns2, text: "Drag & Drop Pipeline", sub: "Move candidates across stages easily" },
                   ].map((item, i) => (
                     <motion.div
                       key={i}
@@ -924,9 +932,15 @@ export default function LandingPage() {
                     transition={{ duration: 0.3 }}
                     className="p-6 rounded-2xl bg-slate-50/50 dark:bg-slate-900/40 border border-slate-100 dark:border-slate-800/80 shadow-sm hover:border-emerald-500/20 transition-all flex flex-col justify-between"
                   >
-                    <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed mb-6">
-                      Applying to ghost jobs on other sites was exhausting. On SecureVitae, knowing every job is verified and active gives me the confidence to apply.
-                    </p>
+                    <div>
+                      <div className="flex items-center gap-0.5 mb-3">
+                        {[...Array(5)].map((_, i) => <span key={i} className="text-amber-400 text-sm">★</span>)}
+                      </div>
+                      <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed mb-6">
+                        <span className="text-emerald-400 text-2xl font-black leading-none mr-1">&ldquo;</span>
+                        Applying to ghost jobs on other sites was exhausting. On SecureVitae, knowing every job is verified and active gives me the confidence to apply.
+                      </p>
+                    </div>
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-900/40 flex items-center justify-center font-bold text-emerald-600 dark:text-emerald-400 text-sm">
                         AP
@@ -946,9 +960,15 @@ export default function LandingPage() {
                     transition={{ duration: 0.3, delay: 0.05 }}
                     className="p-6 rounded-2xl bg-slate-50/50 dark:bg-slate-900/40 border border-slate-100 dark:border-slate-800/80 shadow-sm hover:border-emerald-500/20 transition-all flex flex-col justify-between"
                   >
-                    <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed mb-6">
-                      The AI match score is incredibly accurate. It recommended design roles that fit my skills perfectly and saved me hours of searching.
-                    </p>
+                    <div>
+                      <div className="flex items-center gap-0.5 mb-3">
+                        {[...Array(5)].map((_, i) => <span key={i} className="text-amber-400 text-sm">★</span>)}
+                      </div>
+                      <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed mb-6">
+                        <span className="text-emerald-400 text-2xl font-black leading-none mr-1">&ldquo;</span>
+                        The AI match score is incredibly accurate. It recommended design roles that fit my skills perfectly and saved me hours of searching.
+                      </p>
+                    </div>
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-900/40 flex items-center justify-center font-bold text-emerald-600 dark:text-emerald-400 text-sm">
                         NS
@@ -970,9 +990,15 @@ export default function LandingPage() {
                     transition={{ duration: 0.3 }}
                     className="p-6 rounded-2xl bg-slate-50/50 dark:bg-slate-900/40 border border-slate-100 dark:border-slate-800/80 shadow-sm hover:border-emerald-500/20 transition-all flex flex-col justify-between"
                   >
-                    <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed mb-6">
-                      The AI Job Builder sets up posts in seconds, and graduation batch filters automatically screen out ineligible applicants.
-                    </p>
+                    <div>
+                      <div className="flex items-center gap-0.5 mb-3">
+                        {[...Array(5)].map((_, i) => <span key={i} className="text-amber-400 text-sm">★</span>)}
+                      </div>
+                      <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed mb-6">
+                        <span className="text-emerald-400 text-2xl font-black leading-none mr-1">&ldquo;</span>
+                        The AI Job Builder sets up posts in seconds, and graduation batch filters automatically screen out ineligible applicants.
+                      </p>
+                    </div>
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-900/40 flex items-center justify-center font-bold text-emerald-600 dark:text-emerald-400 text-sm">
                         VR
@@ -992,9 +1018,15 @@ export default function LandingPage() {
                     transition={{ duration: 0.3, delay: 0.05 }}
                     className="p-6 rounded-2xl bg-slate-50/50 dark:bg-slate-900/40 border border-slate-100 dark:border-slate-800/80 shadow-sm hover:border-emerald-500/20 transition-all flex flex-col justify-between"
                   >
-                    <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed mb-6">
-                      The hybrid AI match score ranks candidate applications with precision, letting us schedule verified interviews in just one click.
-                    </p>
+                    <div>
+                      <div className="flex items-center gap-0.5 mb-3">
+                        {[...Array(5)].map((_, i) => <span key={i} className="text-amber-400 text-sm">★</span>)}
+                      </div>
+                      <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed mb-6">
+                        <span className="text-emerald-400 text-2xl font-black leading-none mr-1">&ldquo;</span>
+                        The hybrid AI match score ranks candidate applications with precision, letting us schedule verified interviews in just one click.
+                      </p>
+                    </div>
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-900/40 flex items-center justify-center font-bold text-emerald-600 dark:text-emerald-400 text-sm">
                         MK
@@ -1011,7 +1043,6 @@ export default function LandingPage() {
           </div>
         </div>
 
-        {/* Footer Section */}
         {/* Footer Section */}
         <motion.footer
           initial={{ opacity: 0, y: 20 }}
@@ -1067,7 +1098,7 @@ export default function LandingPage() {
               <div className="flex flex-col gap-2.5 text-xs text-slate-600 dark:text-slate-400 font-bold uppercase tracking-wider">
                 <Link to="/privacy" className="hover:text-emerald-600 transition-colors">Privacy Policy</Link>
                 <Link to="/terms" className="hover:text-emerald-600 transition-colors">Terms of Service</Link>
-                <Link to="/terms" className="hover:text-emerald-600 transition-colors">Verification Guidelines</Link>
+                <Link to="/privacy" className="hover:text-emerald-600 transition-colors">Verification Guidelines</Link>
               </div>
             </div>
 

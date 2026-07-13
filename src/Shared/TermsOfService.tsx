@@ -30,6 +30,9 @@ export default function TermsOfService() {
           <p className="text-slate-500 dark:text-slate-400 text-lg font-medium italic">
             Empowering trust in the global hiring landscape.
           </p>
+          <p className="text-slate-400 dark:text-slate-500 text-sm mt-2">
+            Last updated: July 13, 2026
+          </p>
         </motion.div>
 
         <div className="space-y-12">
