@@ -608,7 +608,7 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-white dark:bg-slate-950 flex flex-col items-center justify-start pt-2 md:pt-2 p-3 sm:p-4 lg:p-6 transition-colors duration-200">
 
-      <div className="w-full max-w-5xl mx-auto">
+      <main className="w-full max-w-5xl mx-auto">
         {/* Top Branding Section - Logo Left, Sign In Right */}
         <motion.div
           initial={{ opacity: 0, y: -20 }}
@@ -1084,7 +1084,7 @@ export default function LandingPage() {
 
             {/* Product Column */}
             <div className="col-span-1 flex flex-col gap-3">
-              <h5 className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">Platform</h5>
+              <h3 className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">Platform</h3>
               <div className="flex flex-col gap-2.5 text-xs text-slate-600 dark:text-slate-400 font-bold uppercase tracking-wider">
                 <Link to="/login" className="hover:text-emerald-600 transition-colors">Apply for Jobs</Link>
                 <Link to="/login" className="hover:text-emerald-600 transition-colors">Hire Talent</Link>
@@ -1094,7 +1094,7 @@ export default function LandingPage() {
 
             {/* Trust & Legal Column */}
             <div className="col-span-1 flex flex-col gap-3">
-              <h5 className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">Trust & Legal</h5>
+              <h3 className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">Trust & Legal</h3>
               <div className="flex flex-col gap-2.5 text-xs text-slate-600 dark:text-slate-400 font-bold uppercase tracking-wider">
                 <Link to="/privacy" className="hover:text-emerald-600 transition-colors">Privacy Policy</Link>
                 <Link to="/terms" className="hover:text-emerald-600 transition-colors">Terms of Service</Link>
@@ -1104,7 +1104,7 @@ export default function LandingPage() {
 
             {/* Contact & Support Column */}
             <div className="col-span-2 md:col-span-1 flex flex-col gap-3">
-              <h5 className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">Support</h5>
+              <h3 className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">Support</h3>
               <div className="flex flex-col gap-2.5 text-xs text-slate-600 dark:text-slate-400 font-bold uppercase tracking-wider">
                 <Link to="/contact" className="hover:text-emerald-600 transition-colors">Contact Support</Link>
                 <a href="mailto:support@securevitae.in" className="hover:text-emerald-600 transition-colors">support@securevitae.in</a>
@@ -1127,7 +1127,7 @@ export default function LandingPage() {
           </div>
         </motion.footer>
 
-      </div>
+      </main>
     </div>
   );
 }
