@@ -64,11 +64,7 @@ const HeroMockup = () => {
       <div className="absolute bottom-1/4 right-1/4 w-40 h-40 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
 
       {/* Console Header Bar */}
-      <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-4 relative z-10 shrink-0">
-        <span className="text-[11px] font-black uppercase text-emerald-400 tracking-wider flex items-center gap-1.5">
-          <Zap size={11} className="fill-emerald-500/25 animate-pulse" /> Live Simulation Demo
-        </span>
-
+      <div className="flex items-center justify-center pb-3 border-b border-slate-800 mb-4 relative z-10 shrink-0">
         {/* Tab Toggle Selector */}
         <div className="flex bg-slate-800/80 p-0.5 rounded-lg border border-slate-700">
           <button
@@ -806,13 +802,13 @@ export default function LandingPage() {
                         {/* Verified Checklist Badges */}
                         <div className="flex flex-wrap gap-1 mt-2.5 pt-2 border-t border-emerald-550/10 dark:border-emerald-500/10">
                           <span className="text-[7.5px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/5 px-2 py-0.5 rounded flex items-center gap-0.5 border border-emerald-500/10">
-                            ✓ Work History
+                            EPFO Verified ✓
                           </span>
                           <span className="text-[7.5px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/5 px-2 py-0.5 rounded flex items-center gap-0.5 border border-emerald-500/10">
-                            ✓ Portfolio
+                            Figma Scanned ✓
                           </span>
                           <span className="text-[7.5px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/5 px-2 py-0.5 rounded flex items-center gap-0.5 border border-emerald-500/10">
-                            ✓ ID Verified
+                            KYC Approved ✓
                           </span>
                         </div>
                       </div>
@@ -838,13 +834,13 @@ export default function LandingPage() {
                         {/* Verified Checklist Badges */}
                         <div className="flex flex-wrap gap-1 mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800/80">
                           <span className="text-[7.5px] font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800/40 px-2 py-0.5 rounded flex items-center gap-0.5 border border-slate-200 dark:border-slate-800/60">
-                            ✓ Work History
+                            EPFO Verified ✓
                           </span>
                           <span className="text-[7.5px] font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800/40 px-2 py-0.5 rounded flex items-center gap-0.5 border border-slate-200 dark:border-slate-800/60">
-                            ✓ GitHub Profile
+                            GitHub Scanned ✓
                           </span>
                           <span className="text-[7.5px] font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800/40 px-2 py-0.5 rounded flex items-center gap-0.5 border border-slate-200 dark:border-slate-800/60">
-                            ✓ ID Verified
+                            KYC Approved ✓
                           </span>
                         </div>
                       </div>
