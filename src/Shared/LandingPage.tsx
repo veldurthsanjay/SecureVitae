@@ -75,7 +75,7 @@ const HeroMockup = () => {
             className={cn(
               "flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold rounded-lg transition-all duration-300 cursor-pointer select-none",
               activeTab === 'seeker'
-                ? "bg-emerald-500 text-white shadow-md shadow-emerald-500/30 scale-[1.02]"
+                ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/30 scale-[1.02]"
                 : "text-slate-400 hover:text-slate-200 hover:bg-slate-700/60 active:scale-95"
             )}
           >
@@ -90,7 +90,7 @@ const HeroMockup = () => {
             className={cn(
               "flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold rounded-lg transition-all duration-300 cursor-pointer select-none",
               activeTab === 'recruiter'
-                ? "bg-emerald-500 text-white shadow-md shadow-emerald-500/30 scale-[1.02]"
+                ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/30 scale-[1.02]"
                 : "text-slate-400 hover:text-slate-200 hover:bg-slate-700/60 active:scale-95"
             )}
           >
