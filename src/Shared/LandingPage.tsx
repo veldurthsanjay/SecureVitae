@@ -306,7 +306,7 @@ const HeroMockup = () => {
                     {/* 1. Required Skills */}
                     <div className="space-y-1">
                       <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Required Skills</span>
-                      <div className="w-full h-[32px] bg-slate-950/60 border border-slate-850 rounded p-1.5 flex items-center">
+                      <div className="w-full min-h-[32px] bg-slate-950/60 border border-slate-850 rounded p-1.5 flex items-center">
                         <AnimatePresence mode="wait">
                           {!previewFilled ? (
                             <motion.div
@@ -340,7 +340,7 @@ const HeroMockup = () => {
                     {/* 2. Target Education Level */}
                     <div className="space-y-1">
                       <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Target Education Level</span>
-                      <div className="w-full h-[32px] bg-slate-950/60 border border-slate-850 rounded p-1.5 flex items-center">
+                      <div className="w-full min-h-[32px] bg-slate-950/60 border border-slate-850 rounded p-1.5 flex items-center">
                         <AnimatePresence mode="wait">
                           {!previewFilled ? (
                             <motion.div
@@ -373,7 +373,7 @@ const HeroMockup = () => {
                     {/* 3. Smart Screening Question */}
                     <div className="col-span-2 space-y-1">
                       <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Smart Screening Question</span>
-                      <div className="w-full h-[36px] bg-slate-950/60 border border-slate-850 rounded p-1.5 flex items-center">
+                      <div className="w-full min-h-[36px] bg-slate-950/60 border border-slate-850 rounded p-1.5 flex items-center">
                         <AnimatePresence mode="wait">
                           {!previewFilled ? (
                             <motion.div
@@ -402,7 +402,7 @@ const HeroMockup = () => {
                     {/* 4. Job Responsibilities */}
                     <div className="space-y-1">
                       <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Job Responsibilities</span>
-                      <div className="w-full h-[42px] bg-slate-950/60 border border-slate-850 rounded p-1.5 flex items-center">
+                      <div className="w-full min-h-[42px] bg-slate-950/60 border border-slate-850 rounded p-1.5 flex items-center">
                         <AnimatePresence mode="wait">
                           {!previewFilled ? (
                             <motion.div
@@ -433,7 +433,7 @@ const HeroMockup = () => {
                     {/* 5. Job Requirements */}
                     <div className="space-y-1">
                       <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Job Requirements</span>
-                      <div className="w-full h-[42px] bg-slate-950/60 border border-slate-850 rounded p-1.5 flex items-center">
+                      <div className="w-full min-h-[42px] bg-slate-950/60 border border-slate-850 rounded p-1.5 flex items-center">
                         <AnimatePresence mode="wait">
                           {!previewFilled ? (
                             <motion.div
@@ -464,7 +464,7 @@ const HeroMockup = () => {
                     {/* 6. Job Benefits */}
                     <div className="col-span-2 space-y-1">
                       <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-wider block">Job Benefits</span>
-                      <div className="w-full h-[28px] bg-slate-950/60 border border-slate-850 rounded p-1 flex items-center">
+                      <div className="w-full min-h-[28px] bg-slate-950/60 border border-slate-850 rounded p-1.5 flex items-center">
                         <AnimatePresence mode="wait">
                           {!previewFilled ? (
                             <motion.div
