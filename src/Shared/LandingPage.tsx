@@ -555,7 +555,7 @@ const HeroMockup = () => {
                     </div>
 
                     <span className="bg-emerald-500/10 text-emerald-400 text-[8px] font-black px-2.5 py-1 rounded border border-emerald-500/25 shadow-sm shrink-0 animate-bounce">
-                      90x Faster ⚡
+                      90x Faster
                     </span>
                   </div>
                 </motion.div>
