@@ -361,14 +361,18 @@ const HeroMockup = () => {
                               <div className="h-1 bg-slate-850 rounded animate-pulse w-2/3" />
                             </motion.div>
                           ) : (
-                            <motion.p
+                            <motion.div
                               key="edu-data"
-                              initial={{ opacity: 0 }}
-                              animate={{ opacity: 1 }}
-                              className="font-extrabold text-slate-300 text-[8px] leading-none"
+                              initial={{ opacity: 0, scale: 0.95 }}
+                              animate={{ opacity: 1, scale: 1 }}
+                              className="flex flex-wrap gap-1"
                             >
-                              Bachelor's in CS or equivalent
-                            </motion.p>
+                              {["MCA", "BSC", "B.Tech CSE"].map((edu) => (
+                                <span key={edu} className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 px-1.5 py-0.5 rounded text-[7.5px] font-bold">
+                                  {edu}
+                                </span>
+                              ))}
+                            </motion.div>
                           )}
                         </AnimatePresence>
                       </div>
