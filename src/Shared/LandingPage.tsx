@@ -1,233 +1,385 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Shield, CheckCircle, Users, Lock, ArrowRight, UserCheck, Sparkles, Heart, Building2, Globe2, FileCheck, ShieldCheck, ShieldAlert, CheckCircle2, Wand2, MousePointer2, Zap, Activity, Calendar, Video, Eye } from 'lucide-react';
+import { Shield, CheckCircle, Users, Lock, ArrowRight, UserCheck, Sparkles, Heart, Building2, Globe2, FileCheck, ShieldCheck, ShieldAlert, CheckCircle2, Wand2, MousePointer2, Zap, Activity, Calendar, Video, Eye, Plus, ChevronRight, Check, Terminal, Database, RefreshCw, Play, Pause, Rocket, Cpu, AlertCircle } from 'lucide-react';
 import { useAuth } from './context/AuthContext';
 import { Button } from './Button';
 import { cn } from './lib/utils';
 
 const HeroMockup = () => {
   const [activeTab, setActiveTab] = useState<'seeker' | 'recruiter'>('seeker');
+  const [phase, setPhase] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(true);
+  const [typedPrompt, setTypedPrompt] = useState('');
+
+  const fullPrompt = 'Full Stack Developer';
+
+  // Autoplay loop with customized step delays
+  useEffect(() => {
+    if (activeTab !== 'recruiter' || !isPlaying) return;
+
+    const delays = [4200, 2600, 3800, 5000];
+    const timer = setTimeout(() => {
+      setPhase((prev) => (prev + 1) % 4);
+    }, delays[phase]);
+
+    return () => clearTimeout(timer);
+  }, [activeTab, phase, isPlaying]);
+
+  // Typing effect simulation for Phase 0
+  useEffect(() => {
+    if (activeTab !== 'recruiter' || phase !== 0) {
+      setTypedPrompt('');
+      return;
+    }
+    let currentIdx = 0;
+    const interval = setInterval(() => {
+      if (currentIdx < fullPrompt.length) {
+        setTypedPrompt(fullPrompt.substring(0, currentIdx + 1));
+        currentIdx++;
+      } else {
+        clearInterval(interval);
+      }
+    }, 60);
+    return () => clearTimeout(interval);
+  }, [phase, activeTab]);
 
   return (
-    <div className="relative w-full max-w-xl mx-auto bg-slate-50 dark:bg-slate-900/60 rounded-2xl border border-slate-200/50 dark:border-slate-800/60 shadow-xl p-4 sm:p-5 overflow-hidden flex flex-col">
+    <div className="relative w-full max-w-xl mx-auto bg-slate-900/90 dark:bg-slate-950/80 rounded-2xl border border-slate-800 shadow-2xl p-4 sm:p-5 overflow-hidden flex flex-col text-slate-100 min-h-[420px]">
       {/* Background ambient glowing gradient circles */}
-      <div className="absolute top-1/4 left-1/4 w-40 h-40 bg-emerald-500/10 rounded-full blur-3xl" />
-      <div className="absolute bottom-1/4 right-1/4 w-40 h-40 bg-teal-500/10 rounded-full blur-3xl" />
+      <div className="absolute top-1/4 left-1/4 w-40 h-40 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute bottom-1/4 right-1/4 w-40 h-40 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
 
-      {/* Mockup Toggle Selector */}
-      <div className="flex bg-slate-100 dark:bg-slate-950 p-1 rounded-xl mb-6 w-fit mx-auto border border-slate-200/30 dark:border-slate-800/40 relative z-10">
-        <button
-          onClick={() => setActiveTab('seeker')}
-          className={cn(
-            "px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all duration-300",
-            activeTab === 'seeker'
-              ? "bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-sm"
-              : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
-          )}
-        >
-          Job Seeker
-        </button>
-        <button
-          onClick={() => setActiveTab('recruiter')}
-          className={cn(
-            "px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all duration-300",
-            activeTab === 'recruiter'
-              ? "bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-sm"
-              : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
-          )}
-        >
-          Recruiter
-        </button>
+      {/* Console Header Bar */}
+      <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-4 relative z-10 shrink-0">
+        <span className="text-[11px] font-black uppercase text-emerald-400 tracking-wider flex items-center gap-1.5">
+          <Zap size={11} className="fill-emerald-500/25 animate-pulse" /> Live Simulation Demo
+        </span>
+
+        {/* Tab Toggle Selector */}
+        <div className="flex bg-slate-800/80 p-0.5 rounded-lg border border-slate-700">
+          <button
+            onClick={() => {
+              setActiveTab('seeker');
+              setPhase(0);
+            }}
+            className={cn(
+              "px-2.5 py-1 text-[9px] font-black rounded transition-all duration-300",
+              activeTab === 'seeker'
+                ? "bg-slate-950 text-emerald-400 shadow"
+                : "text-slate-400 hover:text-slate-200"
+            )}
+          >
+            Candidate View
+          </button>
+          <button
+            onClick={() => {
+              setActiveTab('recruiter');
+              setPhase(0);
+            }}
+            className={cn(
+              "px-2.5 py-1 text-[9px] font-black rounded transition-all duration-300",
+              activeTab === 'recruiter'
+                ? "bg-slate-950 text-emerald-400 shadow"
+                : "text-slate-400 hover:text-slate-200"
+            )}
+          >
+            Recruiter View
+          </button>
+        </div>
       </div>
 
-      {/* Mockup Display Area */}
-      <div className="relative h-[290px] sm:h-[310px] flex items-center justify-center z-10 w-full">
+      {/* Recruiter Tab Step Navigation */}
+      {activeTab === 'recruiter' && (
+        <div className="flex items-center justify-between bg-slate-950/60 border border-slate-800 rounded-lg p-1.5 mb-4 relative z-10 shrink-0">
+          <div className="flex items-center gap-1">
+            {[0, 1, 2, 3].map((step) => {
+              const labels = ["1. Title", "2. Secure AI", "3. Preview", "4. Live"];
+              const isActive = phase === step;
+              return (
+                <button
+                  key={step}
+                  onClick={() => setPhase(step)}
+                  className={cn(
+                    "text-[8px] sm:text-[9px] font-black px-2.5 py-0.5 rounded-md transition-all",
+                    isActive
+                      ? "bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20"
+                      : "text-slate-450 hover:text-slate-200 bg-slate-900/40"
+                  )}
+                >
+                  {labels[step]}
+                </button>
+              );
+            })}
+          </div>
+          <button
+            onClick={() => setIsPlaying(!isPlaying)}
+            className="p-1 rounded bg-slate-900 hover:bg-slate-850 text-slate-400 hover:text-slate-200 border border-slate-850"
+            title={isPlaying ? "Pause Auto-play" : "Resume Auto-play"}
+          >
+            {isPlaying ? <Pause size={9} /> : <Play size={9} />}
+          </button>
+        </div>
+      )}
+
+      {/* Content Area */}
+      <div className="relative flex-1 flex flex-col justify-center z-10 w-full min-h-0">
         <AnimatePresence mode="wait">
           {activeTab === 'seeker' ? (
             <motion.div
-              key="seeker-mockup"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.3 }}
-              className="flex flex-col gap-2.5 w-full h-full justify-center text-left"
+              key="seeker-mockup-console"
+              initial={{ opacity: 0, scale: 0.98 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.98 }}
+              transition={{ duration: 0.25 }}
+              className="flex flex-col gap-3.5 w-full py-1 text-left"
             >
-              {/* Unverified Candidate Card (Grey Theme) */}
-              <div className="bg-slate-100/70 dark:bg-slate-950/40 rounded-xl border border-slate-200 dark:border-slate-900 p-2.5 sm:p-3 flex flex-col justify-between">
-                <div>
-                  <div className="flex justify-between items-start mb-1.5">
-                    <div className="w-7 h-7 rounded-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center font-bold text-slate-500 text-[10px]">
-                      AS
-                    </div>
-                    <span className="bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-[8px] px-1.5 py-0.5 rounded font-bold uppercase">
-                      Unverified
-                    </span>
+              {/* Unverified Candidate Card */}
+              <div className="bg-slate-950/60 border border-slate-800 p-3 rounded-xl flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-full bg-slate-850 flex items-center justify-center font-bold text-slate-500 text-xs border border-slate-800">
+                    AS
                   </div>
-                  <h4 className="font-bold text-slate-700 dark:text-slate-300 text-[11px] mb-0">Amit S.</h4>
-                  <p className="text-[9px] text-slate-400 dark:text-slate-500 mb-1.5">Software Engineer</p>
-
-                  <div className="space-y-0.5 border-t border-slate-200/50 dark:border-slate-800/40 pt-1.5 text-[9px] text-slate-500">
-                    <div className="flex items-center gap-1.5 text-slate-400">
-                      <span className="w-1 h-1 rounded-full bg-slate-400" />
-                      Experience: Google (2 yrs)
-                    </div>
-                    <div className="flex items-center gap-1.5 text-slate-400">
-                      <span className="w-1 h-1 rounded-full bg-slate-400" />
-                      Education: IIT Madras
-                    </div>
+                  <div>
+                    <h4 className="font-extrabold text-[11px] text-slate-400 mb-0.5">Amit S. (Unverified Seeker)</h4>
+                    <p className="text-[9px] text-slate-500">Software Engineer · Google (2 yrs) · IIT Madras</p>
                   </div>
                 </div>
-                <div className="mt-2.5 pt-1.5 border-t border-slate-200/50 dark:border-slate-800/40 flex items-center justify-between text-[9px] font-bold text-slate-400">
-                  <span>Verification Status</span>
-                  <span className="flex items-center gap-1 text-slate-400 font-semibold">
-                    <span className="w-1 h-1 rounded-full bg-slate-400" /> Verification Pending
-                  </span>
-                </div>
+                <span className="text-[8px] font-black uppercase text-amber-500/90 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full flex items-center gap-1 shadow-sm shrink-0">
+                  <AlertCircle size={9} /> Pending Verification
+                </span>
               </div>
 
-              {/* Verified Candidate Card (Vibrant Green/Emerald Theme) */}
-              <div className="bg-gradient-to-br from-emerald-50 to-teal-50/30 dark:from-slate-900 dark:to-emerald-950/20 rounded-xl border-2 border-emerald-500 shadow-lg shadow-emerald-500/5 p-2.5 sm:p-3 flex flex-col justify-between relative overflow-hidden group">
-                <div className="absolute top-0 right-0 w-16 h-16 bg-emerald-500/10 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500" />
+              {/* Verified Seeker Card (Premium Showcase) */}
+              <div className="bg-gradient-to-br from-emerald-950/20 to-slate-950/90 border-2 border-emerald-500 rounded-xl p-3.5 relative overflow-hidden shadow-lg shadow-emerald-500/5 group">
+                <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/5 rounded-full blur-2xl" />
 
-                <div>
-                  <div className="flex justify-between items-start mb-1.5">
-                    <div className="w-7 h-7 rounded-full bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-500 flex items-center justify-center font-bold text-emerald-600 dark:text-emerald-400 text-[10px]">
+                <div className="flex items-start justify-between mb-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-full bg-emerald-500/10 border border-emerald-500/40 flex items-center justify-center font-extrabold text-emerald-400 text-xs shadow">
                       NS
                     </div>
-                    <span className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[8px] px-1.5 py-0.5 rounded-full font-black uppercase tracking-wider flex items-center gap-0.5 border border-emerald-500/20">
-                      <ShieldCheck size={8} /> Verified Seeker
-                    </span>
-                  </div>
-                  <h4 className="font-black text-slate-800 dark:text-slate-100 text-[11px] mb-0">Neha S.</h4>
-                  <p className="text-[9px] text-slate-500 dark:text-slate-400 font-semibold mb-1.5">Product Designer</p>
-
-                  <div className="space-y-1.5 border-t border-emerald-500/10 dark:border-emerald-500/20 pt-1.5 text-[9px]">
-                    <div className="flex items-center justify-between text-slate-700 dark:text-slate-300">
-                      <div className="flex items-center gap-1.5">
-                        <span className="w-1 h-1 rounded-full bg-emerald-500" />
-                        <span>Experience: Google (2 yrs)</span>
-                      </div>
-                      <span className="text-emerald-600 dark:text-emerald-400 font-black flex items-center gap-0.5">
-                        <CheckCircle2 size={10} /> Verified
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between text-slate-700 dark:text-slate-300">
-                      <div className="flex items-center gap-1.5">
-                        <span className="w-1 h-1 rounded-full bg-emerald-500" />
-                        <span>Education: IIT Madras</span>
-                      </div>
-                      <span className="text-emerald-600 dark:text-emerald-400 font-black flex items-center gap-0.5">
-                        <CheckCircle2 size={10} /> Verified
-                      </span>
+                    <div>
+                      <h4 className="font-black text-slate-200 text-xs flex items-center gap-1.5 leading-none">
+                        Neha S.
+                        <span className="bg-emerald-500/10 text-emerald-400 text-[8px] px-1.5 py-0.5 rounded-full border border-emerald-500/30 flex items-center gap-0.5">
+                          <ShieldCheck size={8} /> Verified Candidate
+                        </span>
+                      </h4>
+                      <p className="text-[9.5px] text-slate-400 mt-1 font-semibold">Product Designer · IIT Madras</p>
                     </div>
                   </div>
+                  <span className="bg-emerald-500 text-slate-950 text-[9px] font-black px-2.5 py-0.5 rounded-full shadow-md flex items-center gap-0.5">
+                    <ShieldCheck size={10} /> 100% Trust Verified
+                  </span>
                 </div>
 
-                <div className="mt-2.5 pt-1.5 border-t border-emerald-500/10 dark:border-emerald-500/20 flex items-center justify-between text-[9px] font-bold">
-                  <span className="text-slate-500 dark:text-slate-400">Trust Engine Status</span>
-                  <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-0.5 bg-emerald-500/10 px-1.5 py-0.5 rounded font-black">
-                    <ShieldCheck size={11} /> 100% Verified
-                  </span>
+                {/* Verified Badges Block (Maps directly to user queries) */}
+                <div className="grid grid-cols-3 gap-2 border-t border-slate-800 pt-3 text-[9px]">
+                  <div className="bg-slate-950/80 border border-emerald-500/20 rounded-lg p-2 text-center flex flex-col justify-center items-center gap-1">
+                    <CheckCircle2 size={12} className="text-emerald-400" />
+                    <span className="text-slate-300 font-extrabold">Work History</span>
+                    <span className="text-[7.5px] text-emerald-400/80">EPFO Verified ✓</span>
+                  </div>
+
+                  <div className="bg-slate-950/80 border border-emerald-500/20 rounded-lg p-2 text-center flex flex-col justify-center items-center gap-1">
+                    <CheckCircle2 size={12} className="text-emerald-400" />
+                    <span className="text-slate-300 font-extrabold">Portfolio</span>
+                    <span className="text-[7.5px] text-emerald-400/80">Figma Scanned ✓</span>
+                  </div>
+
+                  <div className="bg-slate-950/80 border border-emerald-500/20 rounded-lg p-2 text-center flex flex-col justify-center items-center gap-1">
+                    <CheckCircle2 size={12} className="text-emerald-400" />
+                    <span className="text-slate-300 font-extrabold">ID Verified</span>
+                    <span className="text-[7.5px] text-emerald-400/80">KYC Approved ✓</span>
+                  </div>
                 </div>
               </div>
             </motion.div>
           ) : (
             <motion.div
-              key="recruiter-mockup"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.3 }}
-              className="flex flex-col gap-2.5 w-full h-full justify-center text-left"
+              key="recruiter-mockup-console"
+              initial={{ opacity: 0, scale: 0.98 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.98 }}
+              transition={{ duration: 0.25 }}
+              className="w-full text-left"
             >
-              {/* Active Listing Card */}
-              <div className="bg-slate-100/70 dark:bg-slate-950/40 rounded-xl border border-slate-200 dark:border-slate-900 p-2.5 sm:p-3 flex justify-between items-center">
-                <div>
-                  <span className="text-[8px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Active Listing</span>
-                  <h4 className="font-bold text-slate-700 dark:text-slate-300 text-[11px] leading-tight">Senior Product Designer</h4>
-                </div>
-                <span className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[8px] px-2 py-0.5 rounded-full font-bold uppercase">
-                  5 Candidates
-                </span>
-              </div>
+              {/* Phase 0: Entering Job Title & Secure AI Trigger */}
+              {phase === 0 && (
+                <motion.div
+                  initial={{ opacity: 0, y: 5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -5 }}
+                  className="space-y-3.5 relative"
+                >
+                  <div className="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-2">
+                    <label className="text-[8.5px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Job Title
+                    </label>
+                    <div className="w-full px-3 py-2.5 bg-slate-900 border border-slate-800 rounded-xl font-bold text-[10px] text-slate-200 flex items-center justify-between">
+                      <span>
+                        {typedPrompt}
+                        <span className="inline-block w-1.5 h-3 bg-emerald-400 ml-0.5 animate-pulse rounded-sm" />
+                      </span>
+                    </div>
+                  </div>
 
-              {/* Applicant Pipeline Card (Emerald Theme) */}
-              <div className="bg-gradient-to-br from-emerald-50 to-teal-50/30 dark:from-slate-900 dark:to-emerald-950/20 rounded-xl border-2 border-emerald-500 shadow-lg shadow-emerald-500/5 p-2.5 sm:p-3 flex flex-col justify-between relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-16 h-16 bg-emerald-500/10 rounded-full blur-xl" />
+                  {/* Secure AI Button */}
+                  <div className="relative pt-1">
+                    <button className="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-[10.5px] py-2.5 rounded-xl shadow-lg shadow-emerald-500/10 flex items-center justify-center gap-2 border border-emerald-400/30 transition-all">
+                      <Sparkles size={11} className="text-slate-950 animate-pulse" />
+                      Secure AI
+                    </button>
 
-                <div>
-                  <div className="flex justify-between items-center mb-2 pb-1.5 border-b border-emerald-500/10 dark:border-emerald-500/20">
-                    <span className="text-[9px] font-black text-emerald-600 dark:text-emerald-400 tracking-wider flex items-center gap-1">
-                      <Users size={10} /> Applicant Tracking (AI Scored)
+                    {/* Animated Cursor simulation */}
+                    <motion.div
+                      initial={{ x: 130, y: 60, opacity: 0 }}
+                      animate={{ x: 70, y: -10, opacity: 1 }}
+                      transition={{ delay: 2.8, duration: 0.9, ease: "easeInOut" }}
+                      className="absolute pointer-events-none"
+                    >
+                      <MousePointer2 size={16} className="drop-shadow-lg fill-white stroke-slate-950 animate-bounce" />
+                    </motion.div>
+                  </div>
+                </motion.div>
+              )}
+
+              {/* Phase 1: Real-time Scanning */}
+              {phase === 1 && (
+                <motion.div
+                  initial={{ opacity: 0, y: 5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -5 }}
+                  className="space-y-3"
+                >
+                  <div className="bg-slate-950/80 border border-slate-855 p-4 rounded-xl flex flex-col items-center justify-center text-center py-7 relative overflow-hidden">
+                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-emerald-500/5 to-transparent -translate-x-full animate-[shine_1.5s_infinite]" />
+                    <div className="absolute inset-x-0 h-0.5 bg-emerald-500/80 shadow-md shadow-emerald-500/80 top-0 animate-[bounce_2s_infinite]" />
+                    
+                    <div className="w-8 h-8 rounded-full bg-emerald-500/10 border border-emerald-500/40 flex items-center justify-center text-emerald-400 mb-3 animate-spin">
+                      <RefreshCw size={13} />
+                    </div>
+                    <p className="text-[10px] font-black text-slate-200">Secure AI is generating the job post...</p>
+                    <p className="text-[9px] text-emerald-400 mt-1.5 font-extrabold uppercase tracking-wider">
+                      Secure AI making posts jobs in 30 seconds
+                    </p>
+                  </div>
+
+                  <div className="h-1.5 w-full bg-slate-855 rounded-full overflow-hidden">
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: "100%" }}
+                      transition={{ duration: 2.5, ease: "linear" }}
+                      className="h-full bg-emerald-500 rounded-full"
+                    />
+                  </div>
+                </motion.div>
+              )}
+
+              {/* Phase 2: Preview of Auto-Generated Inputs & Click Publish */}
+              {phase === 2 && (
+                <motion.div
+                  initial={{ opacity: 0, y: 5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -5 }}
+                  className="space-y-3"
+                >
+                  {/* Title Preview */}
+                  <div className="bg-slate-950/80 border border-slate-800 p-2.5 rounded-xl flex items-center justify-between">
+                    <div>
+                      <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-widest">Job Title</span>
+                      <p className="text-[10px] font-extrabold text-slate-250 mt-0.5">Full Stack Developer</p>
+                    </div>
+                    <span className="text-[7.5px] font-black text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20 flex items-center gap-0.5">
+                      <Check size={8} /> Auto-filled
                     </span>
-                    <span className="text-[8px] text-slate-400 dark:text-slate-500 font-bold uppercase">Pipeline</span>
                   </div>
 
-                  <div className="space-y-1.5">
-                    {/* Candidate 1 */}
-                    <div className="bg-white/80 dark:bg-slate-950/60 p-2 rounded-lg border border-slate-200/50 dark:border-slate-800/40 flex justify-between items-center transition-all hover:border-emerald-500/30">
-                      <div className="flex items-center gap-2">
-                        <div className="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 flex items-center justify-center font-bold text-emerald-600 dark:text-emerald-400 text-[8px] border border-emerald-500/30">
-                          NS
-                        </div>
-                        <div>
-                          <div className="font-bold text-[9px] text-slate-700 dark:text-slate-300 flex items-center gap-0.5">
-                            Neha S. <ShieldCheck size={8} className="text-emerald-500" />
-                          </div>
-                          <div className="text-[7.5px] text-slate-400 dark:text-slate-500">Match score: 98% (IIT M)</div>
-                        </div>
-                      </div>
-                      <span className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[7px] px-1.5 py-0.5 rounded font-black uppercase tracking-wider">
-                        Shortlisted
-                      </span>
+                  {/* Auto-filled field parameters */}
+                  <div className="grid grid-cols-2 gap-2 font-mono text-[9px]">
+                    <div className="bg-slate-950/60 border border-slate-855 p-2 rounded-lg">
+                      <span className="text-slate-500 text-[7px] uppercase font-black">Salary Benchmark</span>
+                      <p className="text-slate-200 font-extrabold mt-0.5">₹12L - ₹22L</p>
+                      <span className="text-emerald-400 text-[7px]">Verified Match ✓</span>
                     </div>
-
-                    {/* Candidate 2 */}
-                    <div className="bg-white/80 dark:bg-slate-950/60 p-2 rounded-lg border border-slate-200/50 dark:border-slate-800/40 flex justify-between items-center transition-all hover:border-emerald-500/30">
-                      <div className="flex items-center gap-2">
-                        <div className="w-5 h-5 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-bold text-slate-500 dark:text-slate-400 text-[8px] border border-slate-200 dark:border-slate-700">
-                          AS
-                        </div>
-                        <div>
-                          <div className="font-bold text-[9px] text-slate-600 dark:text-slate-400">
-                            Amit S.
-                          </div>
-                          <div className="text-[7.5px] text-slate-400 dark:text-slate-500">Match score: 72%</div>
-                        </div>
-                      </div>
-                      <span className="bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[7px] px-1.5 py-0.5 rounded font-black uppercase tracking-wider">
-                        Applied
-                      </span>
-                    </div>
-
-                    {/* Candidate 3 */}
-                    <div className="bg-white/80 dark:bg-slate-950/60 p-2 rounded-lg border border-slate-200/50 dark:border-slate-800/40 flex justify-between items-center transition-all hover:border-emerald-500/30">
-                      <div className="flex items-center gap-2">
-                        <div className="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 flex items-center justify-center font-bold text-emerald-600 dark:text-emerald-400 text-[8px] border border-emerald-500/30">
-                          RK
-                        </div>
-                        <div>
-                          <div className="font-bold text-[9px] text-slate-700 dark:text-slate-300 flex items-center gap-0.5">
-                            Rahul K. <ShieldCheck size={8} className="text-emerald-500" />
-                          </div>
-                          <div className="text-[7.5px] text-slate-400 dark:text-slate-500">Match score: 94% (Google)</div>
-                        </div>
-                      </div>
-                      <span className="bg-blue-500/10 text-blue-600 dark:text-blue-400 text-[7px] px-1.5 py-0.5 rounded font-black uppercase tracking-wider">
-                        Assignment
-                      </span>
+                    <div className="bg-slate-950/60 border border-slate-855 p-2 rounded-lg">
+                      <span className="text-slate-500 text-[7px] uppercase font-black">Target Experience</span>
+                      <p className="text-slate-200 font-extrabold mt-0.5">2 - 5 Years</p>
+                      <span className="text-emerald-400 text-[7px]">Verified Match ✓</span>
                     </div>
                   </div>
-                </div>
 
-                <div className="mt-2.5 pt-1.5 border-t border-emerald-500/10 dark:border-emerald-500/20 flex items-center justify-between text-[9px] font-bold">
-                  <span className="text-slate-500 dark:text-slate-400">Recruitment Velocity</span>
-                  <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-0.5 bg-emerald-500/10 px-1.5 py-0.5 rounded font-black">
-                    <ShieldCheck size={11} /> 3x Faster Hire
-                  </span>
-                </div>
-              </div>
+                  {/* Verification features auto-enabled */}
+                  <div className="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800 font-mono text-[8px] space-y-1">
+                    <div className="flex items-center justify-between text-slate-300">
+                      <span className="flex items-center gap-1.5"><Shield size={10} className="text-emerald-500" /> EPFO Employment Verification</span>
+                      <span className="text-emerald-400 font-black">ENABLED ✓</span>
+                    </div>
+                    <div className="flex items-center justify-between text-slate-300">
+                      <span className="flex items-center gap-1.5"><UserCheck size={10} className="text-emerald-500" /> Government ID Check</span>
+                      <span className="text-emerald-400 font-black">ENABLED ✓</span>
+                    </div>
+                  </div>
+
+                  {/* Publish button & click animation */}
+                  <div className="relative pt-0.5">
+                    <button className="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-[9.5px] py-1.5 rounded-lg flex items-center justify-center gap-1 transition-all">
+                      <Rocket size={10} /> Publish Job Post
+                    </button>
+                    {/* Simulated cursor clicking publish */}
+                    <motion.div
+                      initial={{ x: 130, y: 30, opacity: 0 }}
+                      animate={{ x: 75, y: -10, opacity: 1 }}
+                      transition={{ delay: 2.2, duration: 0.8, ease: "easeOut" }}
+                      className="absolute pointer-events-none"
+                    >
+                      <MousePointer2 size={13} className="drop-shadow-lg fill-white stroke-slate-950" />
+                    </motion.div>
+                  </div>
+                </motion.div>
+              )}
+
+              {/* Phase 3: Job is Live success screen */}
+              {phase === 3 && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.97 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.97 }}
+                  className="space-y-3.5"
+                >
+                  <div className="flex items-center gap-2.5 bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3">
+                    <div className="w-6 h-6 rounded-full bg-emerald-500 flex items-center justify-center text-slate-950 shrink-0 shadow">
+                      <CheckCircle2 size={12} />
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-black text-emerald-400 leading-none">Job is Live & Sourcing candidates 🎉</p>
+                      <p className="text-[8px] text-slate-450 mt-1">Verified matches invited automatically</p>
+                    </div>
+                  </div>
+
+                  {/* Speed metrics comparison */}
+                  <div className="bg-slate-950/80 rounded-xl border border-slate-800 p-3 flex items-center justify-between font-mono text-[9px]">
+                    <div className="flex flex-col">
+                      <span className="text-[7.5px] font-black text-emerald-400 uppercase tracking-widest flex items-center gap-0.5">
+                        <Zap size={8} className="fill-emerald-400/20" /> Secure AI
+                      </span>
+                      <span className="text-lg font-black text-slate-200 leading-none mt-1">30 Sec</span>
+                    </div>
+
+                    <div className="h-6 w-px bg-slate-800" />
+
+                    <div className="text-right">
+                      <span className="text-[7.5px] font-black text-slate-500 uppercase tracking-widest">Traditional</span>
+                      <p className="text-xs font-black text-slate-500 line-through mt-1 leading-none">45 Mins</p>
+                    </div>
+
+                    <span className="bg-emerald-500/10 text-emerald-400 text-[8px] font-black px-2.5 py-1 rounded border border-emerald-500/25 shadow-sm shrink-0 animate-bounce">
+                      90x Faster ⚡
+                    </span>
+                  </div>
+                </motion.div>
+              )}
             </motion.div>
           )}
         </AnimatePresence>
