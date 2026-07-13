@@ -537,8 +537,8 @@ const HeroMockup = () => {
                       <CheckCircle2 size={12} />
                     </div>
                     <div>
-                      <p className="text-[10px] font-black text-emerald-400 leading-none">Job is Live & Sourcing candidates</p>
-                      <p className="text-[8px] text-slate-450 mt-1">Top pre-verified talent invited instantly</p>
+                      <p className="text-[10px] font-black text-emerald-400 leading-none">Job is Live & Sourcing candidates 🎉</p>
+                      <p className="text-[8px] text-slate-450 mt-1">Verified matches invited automatically</p>
                     </div>
                   </div>
 
@@ -664,7 +664,7 @@ export default function LandingPage() {
               onClick={() => handleRoleSelection('jobseeker')}
             >
               Apply for Jobs
-              <Sparkles size={16} className="group-hover:scale-125 transition-transform duration-300 text-emerald-300 dark:text-emerald-400 fill-emerald-400/10 animate-pulse" />
+              <ArrowRight size={18} className="group-hover:translate-x-1.5 transition-transform duration-300" />
             </Button>
             <Button
               size="lg"
@@ -673,7 +673,7 @@ export default function LandingPage() {
               onClick={() => handleRoleSelection('hr')}
             >
               Post a Job (Hire)
-              <Sparkles size={16} className="group-hover:scale-125 transition-transform duration-300 text-emerald-500 dark:text-emerald-400 fill-emerald-500/10 animate-pulse" />
+              <ArrowRight size={18} className="group-hover:translate-x-1.5 transition-transform duration-300" />
             </Button>
           </div>
 
@@ -703,7 +703,7 @@ export default function LandingPage() {
                   onClick={() => handleRoleSelection('jobseeker')}
                 >
                   Apply for Jobs
-                  <Sparkles size={18} className="group-hover:scale-125 transition-transform duration-300 text-emerald-300 dark:text-emerald-400 fill-emerald-400/10 animate-pulse" />
+                  <ArrowRight size={20} className="group-hover:translate-x-1.5 transition-transform duration-300" />
                 </Button>
                 <Button
                   size="lg"
@@ -712,7 +712,7 @@ export default function LandingPage() {
                   onClick={() => handleRoleSelection('hr')}
                 >
                   Post a Job (Hire)
-                  <Sparkles size={18} className="group-hover:scale-125 transition-transform duration-300 text-emerald-500 dark:text-emerald-400 fill-emerald-500/10 animate-pulse" />
+                  <ArrowRight size={20} className="group-hover:translate-x-1.5 transition-transform duration-300" />
                 </Button>
               </div>
             </motion.div>
