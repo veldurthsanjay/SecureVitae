@@ -885,6 +885,46 @@ export default function LandingPage() {
 
 
 
+
+        {/* Trust & Motivation Banner */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6 }}
+          className="my-8 relative overflow-hidden rounded-2xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-sm"
+        >
+          {/* Ambient glow decoration */}
+          <div className="absolute top-1/2 left-1/4 w-32 h-32 bg-emerald-500/5 rounded-full blur-2xl pointer-events-none" />
+          
+          <div className="flex-1 space-y-3 text-left">
+            <div className="inline-flex items-center gap-1.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+              <ShieldCheck size={12} /> High-Trust Hiring
+            </div>
+            <h3 className="text-xl md:text-2xl font-black text-slate-900 dark:text-white leading-tight tracking-tight">
+              Trust is the ultimate accelerator of growth.
+            </h3>
+            <p className="text-xs md:text-sm text-slate-500 dark:text-slate-450 leading-relaxed font-medium">
+              We are building a future where credentials cannot be faked, ghost jobs do not exist, and every professional's achievements are verified and respected.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3 w-full md:w-auto shrink-0 font-mono">
+            <div className="bg-white dark:bg-slate-950/80 border border-slate-100 dark:border-slate-800 rounded-xl p-3 text-center min-w-[90px] shadow-sm">
+              <span className="text-lg md:text-xl font-black text-emerald-600 dark:text-emerald-400 block leading-none">100%</span>
+              <span className="text-[8px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider mt-1 block">Verified</span>
+            </div>
+            <div className="bg-white dark:bg-slate-950/80 border border-slate-100 dark:border-slate-800 rounded-xl p-3 text-center min-w-[90px] shadow-sm">
+              <span className="text-lg md:text-xl font-black text-emerald-600 dark:text-emerald-400 block leading-none">90x</span>
+              <span className="text-[8px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider mt-1 block">Faster</span>
+            </div>
+            <div className="bg-white dark:bg-slate-950/80 border border-slate-100 dark:border-slate-800 rounded-xl p-3 text-center min-w-[90px] shadow-sm">
+              <span className="text-lg md:text-xl font-black text-emerald-600 dark:text-emerald-400 block leading-none">0%</span>
+              <span className="text-[8px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider mt-1 block">Fake Jobs</span>
+            </div>
+          </div>
+        </motion.div>
+
         {/* Testimonials / Social Proof Section */}
         <div className="py-6 md:py-8 border-t border-slate-100 dark:border-slate-800/80 mt-4 w-full flex flex-col items-center">
           <div className="text-center max-w-3xl mx-auto mb-4">
