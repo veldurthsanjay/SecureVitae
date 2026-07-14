@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { UserCheck, Building2, AlertCircle, ShieldCheck, CheckCircle2, MousePointer2, Rocket, Zap, Play, Pause, Sparkles } from 'lucide-react';
+import { UserCheck, Building2, AlertCircle, ShieldCheck, CheckCircle2, MousePointer2, Rocket, Zap, Play, Pause, Sparkles, MapPin, Briefcase, Users } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
 export const HeroMockup = () => {
@@ -522,7 +522,7 @@ export const HeroMockup = () => {
                   initial={{ opacity: 0, scale: 0.97 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.97 }}
-                  className="space-y-3.5"
+                  className="space-y-3"
                 >
                   <div className="flex items-center gap-2.5 bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3">
                     <div className="w-6 h-6 rounded-full bg-emerald-500 flex items-center justify-center text-slate-950 shrink-0 shadow">
@@ -531,6 +531,37 @@ export const HeroMockup = () => {
                     <div>
                       <p className="text-[10px] font-black text-emerald-400 leading-none">Job is Live & Sourcing candidates</p>
                       <p className="text-[8px] text-slate-450 mt-1">Verified candidates matched & ranked automatically</p>
+                    </div>
+                  </div>
+
+                  {/* Dummy Job Card (Simulating the HR Jobs Tab) */}
+                  <div className="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3.5 text-left relative overflow-hidden">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex gap-3">
+                        <div className="w-8 h-8 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
+                          <img src="/assets/Vector.svg" alt="Company Logo" className="w-4 h-4 object-contain" />
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h4 className="font-extrabold text-[11px] text-slate-200 leading-none">Full Stack Developer</h4>
+                            <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 px-1.5 py-0.5 rounded text-[8px] font-bold uppercase leading-none">
+                              Active
+                            </span>
+                          </div>
+                          <p className="text-[9.5px] text-emerald-500 font-bold mt-1.5 leading-none">SecureVitae</p>
+                          <div className="flex flex-wrap gap-3 mt-2 text-[9px] text-slate-400 font-semibold">
+                            <span className="flex items-center gap-0.5"><MapPin size={10} className="text-slate-500" /> Bangalore (Hybrid)</span>
+                            <span className="flex items-center gap-0.5"><Briefcase size={10} className="text-slate-500" /> Full-time</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <span className="text-[7.5px] text-slate-500 uppercase tracking-widest block font-bold leading-none">Applicants</span>
+                        <div className="flex items-center justify-end gap-1 mt-1.5">
+                          <Users size={11} className="text-slate-500" />
+                          <span className="text-[10px] font-bold text-slate-350 leading-none">0</span>
+                        </div>
+                      </div>
                     </div>
                   </div>
 
