@@ -933,14 +933,14 @@ export default function LandingPage() {
                 className="flex-1 flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px] py-2.5 px-3 rounded-xl transition-all duration-200 shadow-md hover:shadow-lg active:scale-95 cursor-pointer whitespace-nowrap"
               >
                 <UserCheck size={12} />
-                I'm a Candidate
+                Join as Candidate
               </button>
               <button
                 onClick={() => handleRoleSelection('hr')}
                 className="flex-1 flex items-center justify-center gap-1.5 bg-slate-200 dark:bg-slate-800 hover:bg-slate-350 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-extrabold text-[11px] py-2.5 px-3 rounded-xl transition-all duration-250 active:scale-95 cursor-pointer border border-slate-300 dark:border-slate-700 whitespace-nowrap"
               >
                 <Building2 size={12} />
-                I'm a Recruiter
+                Join as Recruiter
               </button>
             </div>
           </div>
