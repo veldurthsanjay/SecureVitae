@@ -201,9 +201,20 @@ export const Step2Requirements: React.FC<StepProps> = ({ formData, handleInputCh
             className="bg-transparent outline-none text-sm flex-1 min-w-[200px] dark:text-slate-200 cursor-pointer font-bold text-slate-400"
           >
             <option value="" className="dark:bg-slate-900">+ Add Target Graduation Batch...</option>
-            {['2023', '2024', '2025', '2026', '2027', '2028', '2029'].map(year => (
-              <option key={year} value={year} className="dark:bg-slate-900">{year} Batch</option>
-            ))}
+            {(() => {
+              const current = new Date().getFullYear();
+              return [
+                current.toString(),
+                (current - 1).toString(),
+                (current - 2).toString(),
+                (current - 3).toString(),
+                (current + 1).toString(),
+                (current + 2).toString(),
+                (current + 3).toString()
+              ].map(year => (
+                <option key={year} value={year} className="dark:bg-slate-900">{year} Batch</option>
+              ));
+            })()}
           </select>
         </div>
         <p className="text-[10px] md:text-xs text-slate-400 dark:text-slate-500 font-medium leading-relaxed">

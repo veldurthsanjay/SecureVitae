@@ -120,9 +120,19 @@ export function JobsFilter({
             className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border-2 border-transparent focus:border-emerald-500 rounded-xl outline-none text-sm text-slate-900 dark:text-white appearance-none cursor-pointer"
           >
             <option value="">All Batches</option>
-            {['2023', '2024', '2025', '2026', '2027', '2028'].map(year => (
-              <option key={year} value={year}>{year} Batch</option>
-            ))}
+            {(() => {
+              const current = new Date().getFullYear();
+              return [
+                current.toString(),
+                (current - 1).toString(),
+                (current - 2).toString(),
+                (current - 3).toString(),
+                (current + 1).toString(),
+                (current + 2).toString()
+              ].map(year => (
+                <option key={year} value={year}>{year} Batch</option>
+              ));
+            })()}
           </select>
         </div>
       </div>

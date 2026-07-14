@@ -266,12 +266,23 @@ export function AICopilotSidebar({
                       </button>
                       <button
                         onClick={() => {
-                          const batchList = ['2024', '2025', '2026'];
+                          const current = new Date().getFullYear();
+                          const batchList = [
+                            (current - 2).toString(),
+                            (current - 1).toString(),
+                            current.toString()
+                          ];
                           onQuickCommand('targetGraduationYears', batchList);
                         }}
                         className="px-3 py-1.5 bg-slate-50 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/20 text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 text-xs font-bold border border-slate-100 dark:border-slate-800 hover:border-emerald-200 rounded-xl transition-all"
                       >
-                        🎓 Target 24/25/26 batches
+                        🎓 Target {(() => {
+                          const current = new Date().getFullYear();
+                          const y1 = (current - 2).toString().slice(-2);
+                          const y2 = (current - 1).toString().slice(-2);
+                          const y3 = current.toString().slice(-2);
+                          return `${y1}/${y2}/${y3}`;
+                        })()} batches
                       </button>
                     </>
                   )}
