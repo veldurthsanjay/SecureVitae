@@ -5,8 +5,13 @@ import { Mail, Lock, Eye, EyeOff, Loader2, ShieldAlert, UserCheck, Building2, Sh
 import { useAuth, checkIsEmailDisposable } from './context/AuthContext';
 import { Button } from './Button';
 import { Card } from './Card';
+import { SignupMarketingPanel as ImportedSignupMarketingPanel } from './components/auth/SignupMarketingPanel';
 
 function SignupMarketingPanel({ selectedRole }: { selectedRole: 'jobseeker' | 'hr' | null }) {
+  return <ImportedSignupMarketingPanel selectedRole={selectedRole} />;
+}
+
+function OldSignupMarketingPanel({ selectedRole }: { selectedRole: 'jobseeker' | 'hr' | null }) {
   return (
     <div className="w-full max-w-lg mx-auto flex flex-col items-stretch justify-start pt-4">
       <AnimatePresence mode="wait">

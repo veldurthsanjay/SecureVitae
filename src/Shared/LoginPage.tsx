@@ -5,8 +5,13 @@ import { Mail, Lock, Eye, EyeOff, Loader2, ShieldAlert, AlertOctagon, ShieldChec
 import { useAuth } from './context/AuthContext';
 import { Button } from './Button';
 import { Card } from './Card';
+import { LoginMarketingPanel as ImportedLoginMarketingPanel } from './components/auth/LoginMarketingPanel';
 
 function LoginMarketingPanel({ selectedRole }: { selectedRole: 'jobseeker' | 'hr' | null }) {
+  return <ImportedLoginMarketingPanel selectedRole={selectedRole} />;
+}
+
+function OldLoginMarketingPanel({ selectedRole }: { selectedRole: 'jobseeker' | 'hr' | null }) {
   return (
     <div className="w-full max-w-lg mx-auto flex flex-col items-stretch justify-start pt-4">
       <AnimatePresence mode="wait">
