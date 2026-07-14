@@ -996,7 +996,7 @@ export default function LandingPage() {
                       </div>
                       <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed mb-6">
                         <span className="text-emerald-400 text-2xl font-black leading-none mr-1">&ldquo;</span>
-                        The AI Job Builder sets up posts in seconds, and graduation batch filters automatically screen out ineligible applicants.
+                        The AI Job Builder sets up posts in seconds, and automated trust checks instantly validate candidates' work history and degrees.
                       </p>
                     </div>
                     <div className="flex items-center gap-3">
