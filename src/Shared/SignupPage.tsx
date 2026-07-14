@@ -89,17 +89,17 @@ function SignupMarketingPanel({ selectedRole }: { selectedRole: 'jobseeker' | 'h
             <div className="p-8 md:py-10 md:px-8 rounded-2xl bg-white/70 dark:bg-slate-900/60 border border-slate-100/80 dark:border-slate-800/80 shadow-2xl relative overflow-hidden backdrop-blur-md">
               {/* Subtle background glow */}
               <div className="absolute -right-20 -top-20 w-40 h-40 rounded-full bg-emerald-500/10 dark:bg-emerald-500/5 blur-3xl pointer-events-none" />
-              
+
               <p className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-widest mb-6 flex items-center gap-1.5">
                 <Sparkles size={12} className="animate-pulse" /> How it works
               </p>
-              
+
               <div className="relative pl-2 space-y-10">
                 {/* Vertical Connector Line */}
                 <div className="absolute left-[18px] top-3 bottom-3 w-0.5 bg-gradient-to-b from-emerald-500 via-emerald-400/50 to-slate-200 dark:to-slate-800" />
 
                 {/* Step 1 */}
-                <motion.div 
+                <motion.div
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.1 }}
@@ -119,7 +119,7 @@ function SignupMarketingPanel({ selectedRole }: { selectedRole: 'jobseeker' | 'h
                 </motion.div>
 
                 {/* Step 2 */}
-                <motion.div 
+                <motion.div
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.25 }}
@@ -141,7 +141,7 @@ function SignupMarketingPanel({ selectedRole }: { selectedRole: 'jobseeker' | 'h
                 </motion.div>
 
                 {/* Step 3 */}
-                <motion.div 
+                <motion.div
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.4 }}
@@ -161,7 +161,7 @@ function SignupMarketingPanel({ selectedRole }: { selectedRole: 'jobseeker' | 'h
                 </motion.div>
 
                 {/* Step 4 */}
-                <motion.div 
+                <motion.div
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.55 }}
@@ -209,17 +209,17 @@ function SignupMarketingPanel({ selectedRole }: { selectedRole: 'jobseeker' | 'h
             <div className="p-8 md:py-10 md:px-8 rounded-2xl bg-white/70 dark:bg-slate-900/60 border border-slate-100/80 dark:border-slate-800/80 shadow-2xl relative overflow-hidden backdrop-blur-md">
               {/* Subtle background glow */}
               <div className="absolute -right-20 -top-20 w-40 h-40 rounded-full bg-teal-500/10 dark:bg-teal-500/5 blur-3xl pointer-events-none" />
-              
+
               <p className="text-[10px] font-black text-teal-600 dark:text-teal-400 uppercase tracking-widest mb-6 flex items-center gap-1.5">
                 <Sparkles size={12} className="animate-pulse" /> How it works
               </p>
-              
+
               <div className="relative pl-2 space-y-10">
                 {/* Vertical Connector Line */}
                 <div className="absolute left-[18px] top-3 bottom-3 w-0.5 bg-gradient-to-b from-teal-500 via-teal-400/50 to-slate-200 dark:to-slate-800" />
 
                 {/* Step 1 */}
-                <motion.div 
+                <motion.div
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.1 }}
@@ -239,7 +239,7 @@ function SignupMarketingPanel({ selectedRole }: { selectedRole: 'jobseeker' | 'h
                 </motion.div>
 
                 {/* Step 2 */}
-                <motion.div 
+                <motion.div
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.25 }}
@@ -261,7 +261,7 @@ function SignupMarketingPanel({ selectedRole }: { selectedRole: 'jobseeker' | 'h
                 </motion.div>
 
                 {/* Step 3 */}
-                <motion.div 
+                <motion.div
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.4 }}
@@ -281,7 +281,7 @@ function SignupMarketingPanel({ selectedRole }: { selectedRole: 'jobseeker' | 'h
                 </motion.div>
 
                 {/* Step 4 */}
-                <motion.div 
+                <motion.div
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.55 }}
@@ -511,7 +511,7 @@ export default function SignupPage() {
                       ? 'Create your verified candidate profile'
                       : selectedRole === 'hr'
                         ? 'Start hiring verified talent today'
-                        : 'Select your account type to get started'}
+                        : 'Select your goal to get started'}
                   </p>
                 </div>
 
@@ -520,8 +520,8 @@ export default function SignupPage() {
                   <div className="mb-6 p-4 rounded-xl border border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/50 flex items-center justify-between transition-all duration-200">
                     <div className="flex items-center gap-3">
                       <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${selectedRole === 'jobseeker'
-                          ? 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400'
-                          : 'bg-teal-100 dark:bg-teal-950/40 text-teal-600 dark:text-teal-400'
+                        ? 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400'
+                        : 'bg-teal-100 dark:bg-teal-950/40 text-teal-600 dark:text-teal-400'
                         }`}>
                         {selectedRole === 'jobseeker' ? <UserCheck size={20} /> : <Building2 size={20} />}
                       </div>
@@ -548,8 +548,8 @@ export default function SignupPage() {
                         type="button"
                         onClick={() => handleRoleSelect('jobseeker')}
                         className={`flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all duration-200 ${selectedRole === 'jobseeker'
-                            ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30 shadow-md shadow-emerald-500/10'
-                            : 'border-slate-200 dark:border-slate-700 hover:border-emerald-300 dark:hover:border-emerald-800 hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                          ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30 shadow-md shadow-emerald-500/10'
+                          : 'border-slate-200 dark:border-slate-700 hover:border-emerald-300 dark:hover:border-emerald-800 hover:bg-slate-50 dark:hover:bg-slate-800/50'
                           }`}
                       >
                         <div className={`w-9 h-9 rounded-full flex items-center justify-center ${selectedRole === 'jobseeker' ? 'bg-emerald-500 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
@@ -567,8 +567,8 @@ export default function SignupPage() {
                         type="button"
                         onClick={() => handleRoleSelect('hr')}
                         className={`flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all duration-200 ${selectedRole === 'hr'
-                            ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30 shadow-md shadow-emerald-500/10'
-                            : 'border-slate-200 dark:border-slate-700 hover:border-emerald-300 dark:hover:border-emerald-800 hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                          ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30 shadow-md shadow-emerald-500/10'
+                          : 'border-slate-200 dark:border-slate-700 hover:border-emerald-300 dark:hover:border-emerald-800 hover:bg-slate-50 dark:hover:bg-slate-800/50'
                           }`}
                       >
                         <div className={`w-9 h-9 rounded-full flex items-center justify-center ${selectedRole === 'hr' ? 'bg-emerald-500 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
@@ -603,8 +603,8 @@ export default function SignupPage() {
                               animate={{ opacity: 1, y: 0 }}
                               exit={{ opacity: 0, y: -10 }}
                               className={`p-5 rounded-2xl text-sm border-2 flex gap-3 shadow-xl transition-all duration-300 ${error.includes('Administrative Notice')
-                                  ? 'bg-red-50/80 border-red-200/60 dark:bg-red-950/30 dark:border-red-900/40 shadow-red-500/10'
-                                  : 'bg-red-50 dark:bg-red-900/20 border-red-100 dark:border-red-900/40 text-red-700 dark:text-red-400'
+                                ? 'bg-red-50/80 border-red-200/60 dark:bg-red-950/30 dark:border-red-900/40 shadow-red-500/10'
+                                : 'bg-red-50 dark:bg-red-900/20 border-red-100 dark:border-red-900/40 text-red-700 dark:text-red-400'
                                 }`}
                             >
                               {error.includes('Administrative Notice') ? (
