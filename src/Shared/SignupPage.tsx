@@ -31,29 +31,35 @@ function SignupMarketingPanel({ selectedRole }: { selectedRole: 'jobseeker' | 'h
               </p>
             </div>
 
-            {/* Quick stats grid */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="p-4 rounded-2xl bg-white/50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800/80 shadow-sm">
-                <p className="text-2xl font-black text-slate-800 dark:text-white">4.8x</p>
-                <p className="text-xs font-medium text-slate-400 mt-1">More replies for verified candidates</p>
+            <div className="space-y-4">
+              <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm flex gap-4">
+                <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 shrink-0 h-10 w-10 flex items-center justify-center mt-0.5">
+                  <UserCheck size={20} />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-slate-800 dark:text-slate-200">Looking for a job?</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                    Sign up to track applications, update your profile, and apply to active openings.
+                  </p>
+                </div>
               </div>
-              <div className="p-4 rounded-2xl bg-white/50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800/80 shadow-sm">
-                <p className="text-2xl font-black text-slate-800 dark:text-white">18 Days</p>
-                <p className="text-xs font-medium text-slate-400 mt-1">Saved on background check delays</p>
+
+              <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm flex gap-4">
+                <div className="p-2.5 rounded-xl bg-teal-50 dark:bg-teal-950/40 text-teal-600 dark:text-teal-400 shrink-0 h-10 w-10 flex items-center justify-center mt-0.5">
+                  <Building2 size={20} />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-slate-800 dark:text-slate-200">Hiring?</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                    Sign up to post jobs, see candidate fit scores, and send digital offers.
+                  </p>
+                </div>
               </div>
             </div>
 
-            {/* Trust highlight banner */}
-            <div className="flex gap-4 p-4 rounded-2xl bg-emerald-50/30 dark:bg-emerald-950/10 border border-emerald-100/40 dark:border-emerald-900/20 items-start">
-              <div className="p-2 rounded-xl bg-emerald-500 text-white shrink-0 mt-0.5">
-                <ShieldCheck size={20} />
-              </div>
-              <div>
-                <p className="text-sm font-bold text-slate-800 dark:text-slate-200">100% Genuine Profiles</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                  Every degree and job listed is checked by our team before a candidate can apply.
-                </p>
-              </div>
+            <div className="flex items-center gap-2 text-xs font-bold text-slate-400 dark:text-slate-500">
+              <ShieldCheck size={14} className="text-emerald-500" />
+              <span>Secure & Encrypted Verification Process</span>
             </div>
           </motion.div>
         )}
