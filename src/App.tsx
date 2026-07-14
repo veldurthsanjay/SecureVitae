@@ -6,7 +6,6 @@ import { LoadingSpinner } from './Shared/LoadingSpinner';
 import { ScrollToTop } from './Shared/components/ScrollToTop';
 
 const LandingPage = lazy(() => import('./Shared/LandingPage'));
-const PortalEntryPage = lazy(() => import('./Shared/PortalEntryPage'));
 const LoginPage = lazy(() => import('./Shared/LoginPage'));
 const SignupPage = lazy(() => import('./Shared/SignupPage'));
 const JobSeekerDashboard = lazy(() => import('./JobSeeker/JobSeekerDashboard'));
