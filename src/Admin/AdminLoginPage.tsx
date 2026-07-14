@@ -226,7 +226,7 @@ export default function AdminLoginPage() {
             <img
               src="/assets/Vector.svg"
               alt="SecureVitae Logo"
-              className="w-full h-full object-contain scale-[1.2]"
+              className="w-full h-full object-contain"
               referrerPolicy="no-referrer"
             />
           </div>

@@ -64,11 +64,11 @@ export function TopNav({ onPostJob, activeTab, setActiveTab, onOpenMessages, onO
       {/* Left Section: Logo - Responsive width */}
       <div className="flex-shrink-0 flex items-center pr-2 md:w-48 lg:w-64">
         <div className="flex items-center gap-3 md:gap-4 cursor-pointer select-none group" onClick={() => setActiveTab('dashboard')}>
-          <div className="w-10 h-10 md:w-11 md:h-11 lg:w-12 lg:h-12 xl:w-13 xl:h-13 flex items-center justify-center p-0 rounded-lg md:rounded-xl overflow-hidden transition-transform duration-300 group-hover:scale-105 shrink-0">
+          <div className="w-8 h-8 md:w-9 md:h-9 flex items-center justify-center p-0 rounded-lg md:rounded-xl overflow-hidden transition-transform duration-300 group-hover:scale-105 shrink-0">
             <img 
               src="/assets/Vector.svg"
               alt="SecureVitae Logo" 
-              className="w-full h-full object-contain scale-[1.2]" 
+              className="w-full h-full object-contain" 
             />
           </div>
           <div className="flex flex-col min-w-0 ml-1">

@@ -407,11 +407,11 @@ export default function LoginPage() {
         className="md:hidden flex items-center gap-3 cursor-pointer group z-50 mb-6"
         onClick={() => navigate('/')}
       >
-        <div className="w-9 h-9 flex items-center justify-center p-0 rounded-lg overflow-hidden transition-transform duration-300 group-hover:scale-105">
+        <div className="w-8 h-8 flex items-center justify-center p-0 rounded-lg overflow-hidden transition-transform duration-300 group-hover:scale-105">
           <img
             src="/assets/Vector.svg"
             alt="SecureVitae Logo"
-            className="w-full h-full object-contain scale-[1.2]"
+            className="w-full h-full object-contain"
           />
         </div>
         <span className="text-lg font-black bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent tracking-tighter">
@@ -428,11 +428,11 @@ export default function LoginPage() {
             className="hidden md:flex items-center gap-3 cursor-pointer group z-50 mb-6"
             onClick={() => navigate('/')}
           >
-            <div className="w-10 h-10 md:w-14 md:h-14 flex items-center justify-center p-0 rounded-lg md:rounded-xl overflow-hidden transition-transform duration-300 group-hover:scale-105">
+            <div className="w-8 h-8 md:w-9 md:h-9 flex items-center justify-center p-0 rounded-lg md:rounded-xl overflow-hidden transition-transform duration-300 group-hover:scale-105">
               <img
                 src="/assets/Vector.svg"
                 alt="SecureVitae Logo"
-                className="w-full h-full object-contain scale-[1.2]"
+                className="w-full h-full object-contain"
               />
             </div>
             <span className="text-2xl font-black bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent tracking-tighter">

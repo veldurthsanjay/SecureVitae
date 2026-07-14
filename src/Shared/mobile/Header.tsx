@@ -28,11 +28,11 @@ export function Header({ onAdd, onOpenMessages, onOpenNotifications, activeTab, 
         className="flex items-center gap-3 cursor-pointer group"
         onClick={() => setActiveTab?.('dashboard')}
       >
-        <div className="w-9 h-9 flex items-center justify-center p-0 rounded-lg overflow-hidden transition-transform duration-300 group-hover:scale-105">
+        <div className="w-8 h-8 flex items-center justify-center p-0 rounded-lg overflow-hidden transition-transform duration-300 group-hover:scale-105">
           <img 
             src="/assets/Vector.svg" 
             alt="SecureVitae Logo" 
-            className="w-full h-full object-contain scale-[1.2]" 
+            className="w-full h-full object-contain" 
           />
         </div>
         <div className="flex flex-col">
