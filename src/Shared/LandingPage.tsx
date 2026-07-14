@@ -909,18 +909,39 @@ export default function LandingPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-3 gap-3 w-full md:w-auto shrink-0 font-mono">
-            <div className="bg-white dark:bg-slate-950/80 border border-slate-100 dark:border-slate-800 rounded-xl p-3 text-center min-w-[90px] shadow-sm">
-              <span className="text-lg md:text-xl font-black text-emerald-600 dark:text-emerald-400 block leading-none">100%</span>
-              <span className="text-[8px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider mt-1 block">Verified</span>
+          <div className="flex flex-col gap-3.5 w-full md:w-auto shrink-0">
+            {/* Stats Grid */}
+            <div className="grid grid-cols-3 gap-2.5 font-mono">
+              <div className="bg-white dark:bg-slate-950/80 border border-slate-100 dark:border-slate-800 rounded-xl p-2.5 text-center min-w-[85px] shadow-sm">
+                <span className="text-lg font-black text-emerald-600 dark:text-emerald-400 block leading-none">100%</span>
+                <span className="text-[8px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider mt-1 block">Verified</span>
+              </div>
+              <div className="bg-white dark:bg-slate-950/80 border border-slate-100 dark:border-slate-800 rounded-xl p-2.5 text-center min-w-[85px] shadow-sm">
+                <span className="text-lg font-black text-emerald-600 dark:text-emerald-400 block leading-none">90x</span>
+                <span className="text-[8px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider mt-1 block">Faster</span>
+              </div>
+              <div className="bg-white dark:bg-slate-950/80 border border-slate-100 dark:border-slate-800 rounded-xl p-2.5 text-center min-w-[85px] shadow-sm">
+                <span className="text-lg font-black text-emerald-600 dark:text-emerald-400 block leading-none">0%</span>
+                <span className="text-[8px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider mt-1 block">Fake Jobs</span>
+              </div>
             </div>
-            <div className="bg-white dark:bg-slate-950/80 border border-slate-100 dark:border-slate-800 rounded-xl p-3 text-center min-w-[90px] shadow-sm">
-              <span className="text-lg md:text-xl font-black text-emerald-600 dark:text-emerald-400 block leading-none">90x</span>
-              <span className="text-[8px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider mt-1 block">Faster</span>
-            </div>
-            <div className="bg-white dark:bg-slate-950/80 border border-slate-100 dark:border-slate-800 rounded-xl p-3 text-center min-w-[90px] shadow-sm">
-              <span className="text-lg md:text-xl font-black text-emerald-600 dark:text-emerald-400 block leading-none">0%</span>
-              <span className="text-[8px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider mt-1 block">Fake Jobs</span>
+
+            {/* CTA Actions */}
+            <div className="flex gap-2.5 w-full">
+              <button
+                onClick={() => handleRoleSelection('jobseeker')}
+                className="flex-1 flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px] py-2.5 px-3 rounded-xl transition-all duration-200 shadow-md hover:shadow-lg active:scale-95 cursor-pointer whitespace-nowrap"
+              >
+                <UserCheck size={12} />
+                I'm a Candidate
+              </button>
+              <button
+                onClick={() => handleRoleSelection('hr')}
+                className="flex-1 flex items-center justify-center gap-1.5 bg-slate-200 dark:bg-slate-800 hover:bg-slate-350 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-extrabold text-[11px] py-2.5 px-3 rounded-xl transition-all duration-250 active:scale-95 cursor-pointer border border-slate-300 dark:border-slate-700 whitespace-nowrap"
+              >
+                <Building2 size={12} />
+                I'm a Recruiter
+              </button>
             </div>
           </div>
         </motion.div>
