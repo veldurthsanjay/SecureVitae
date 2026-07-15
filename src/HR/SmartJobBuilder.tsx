@@ -587,6 +587,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
                         ...prev,
                         ...tpl
                       }));
+                      showToast('Template applied successfully!', 'success');
                     }}
                     onQuickCommand={(field, val) => {
                       setFormData(prev => ({
