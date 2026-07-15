@@ -33,7 +33,7 @@ export function AICopilotSidebar({
   const [messages, setMessages] = useState<Message[]>([
     {
       role: 'assistant',
-      content: `Hello! I'm SecureAI, your recruitment copilot. I can see you're drafting a **${formData.title || 'new role'}** job posting. Ask me anything to help refine the requirements, draft descriptions, or suggest screening questions!`
+      content: `Hello! I'm SecureAI, your recruitment copilot. I can see you're drafting a ${formData.title || 'new role'} job posting. Ask me anything to help refine the requirements, draft descriptions, or suggest screening questions!`
     }
   ]);
   const [input, setInput] = useState('');
@@ -55,7 +55,7 @@ export function AICopilotSidebar({
       ...prev,
       {
         role: 'assistant',
-        content: `Applied the **${data.title}** template! Let me know if you want me to write a job description or screening questions for this configuration.`
+        content: `Applied the ${data.title} template! Let me know if you want me to write a job description or screening questions for this configuration.`
       }
     ]);
   };
@@ -67,70 +67,70 @@ export function AICopilotSidebar({
     const mode = formData.workMode || "Remote/Hybrid";
     
     if (query.includes('question') || query.includes('screening') || query.includes('knockout')) {
-      return `### 📋 Suggested Screening Questions for **${title}** (${dept}):
+      return `📋 Suggested Screening Questions for ${title} (${dept}):
 
-1. **Yes/No:** Do you have at least 2 years of professional experience in this stack? *(Knockout)*
-2. **Multiple Choice:** What is your proficiency with core backend/frontend frameworks?
-   * A) Expert (3+ years)
-   * B) Intermediate (1-2 years)
-   * C) Beginner (<1 year)
-3. **Short Answer:** Briefly describe a complex feature or system you built recently.`;
+1. Yes/No: Do you have at least 2 years of professional experience in this stack? (Knockout)
+2. Multiple Choice: What is your proficiency with core backend/frontend frameworks?
+   - A) Expert (3+ years)
+   - B) Intermediate (1-2 years)
+   - C) Beginner (<1 year)
+3. Short Answer: Briefly describe a complex feature or system you built recently.`;
     }
     
     if (query.includes('description') || query.includes('about') || query.includes('write') || query.includes('responsibilities') || query.includes('draft')) {
-      return `### 📝 Suggested Job Description for **${title}** (${dept}):
+      return `📝 Suggested Job Description for ${title} (${dept}):
 
-**Role Overview:**
-We are looking for a skilled **${title}** to join our team. You will be responsible for developing high-quality applications, collaborating with product designers, and ensuring system performance.
+Role Overview:
+We are looking for a skilled ${title} to join our team. You will be responsible for developing high-quality applications, collaborating with product designers, and ensuring system performance.
 
-**Key Responsibilities:**
-* Design, build, and maintain efficient, reusable, and reliable code.
-* Collaborate with cross-functional teams to define and ship new features.
-* Identify bottlenecks and bugs, and devise solutions to mitigate these issues.
-* Help maintain code quality, organization, and automatization.`;
+Key Responsibilities:
+- Design, build, and maintain efficient, reusable, and reliable code.
+- Collaborate with cross-functional teams to define and ship new features.
+- Identify bottlenecks and bugs, and devise solutions to mitigate these issues.
+- Help maintain code quality, organization, and automatization.`;
     }
     
     if (query.includes('remote') || query.includes('hybrid') || query.includes('onsite') || query.includes('work mode')) {
-      return `### 🏠 Work Mode Guidance for **${title}**:
+      return `🏠 Work Mode Guidance for ${title}:
 
-Currently, your job is configured as **${mode}**. 
-* **Hybrid Tip:** Requiring 2 days in-office and 3 days remote is the sweet spot that attracts the most candidate sign-ups in tech.
-* **Remote Tip:** Make sure to clarify timezone requirements (e.g., IST overlap) and communication norms in the description.`;
+Currently, your job is configured as ${mode}. 
+- Hybrid Tip: Requiring 2 days in-office and 3 days remote is the sweet spot that attracts the most candidate sign-ups in tech.
+- Remote Tip: Make sure to clarify timezone requirements (e.g., IST overlap) and communication norms in the description.`;
     }
 
     if (query.includes('salary') || query.includes('lpa') || query.includes('budget') || query.includes('benchmark')) {
       const salMin = formData.salaryMin || '12';
       const salMax = formData.salaryMax || '24';
       const currency = formData.salaryCurrency || 'INR (₹)';
-      return `### 💰 Salary & Compensation Benchmark:
+      return `💰 Salary & Compensation Benchmark:
 
-Your budget is set to **${salMin} - ${salMax} ${currency} LPA**.
-* For a **${title}**, this is **highly competitive** and ranks in the top 20% of job listings, which should drive high applicant volume.
-* We recommend highlighting this transparently to increase application conversion rate by up to 35%.`;
+Your budget is set to ${salMin} - ${salMax} ${currency} LPA.
+- For a ${title}, this is highly competitive and ranks in the top 20% of job listings, which should drive high applicant volume.
+- We recommend highlighting this transparently to increase application conversion rate by up to 35%.`;
     }
 
     if (query.includes('notice') || query.includes('join')) {
-      return `### ⚡ Notice Period Recommendation:
+      return `⚡ Notice Period Recommendation:
 
-* Tech candidates with a **<30 days** notice period have a **4x higher onboarding rate**.
-* Consider enabling buyout options or offering joining bonuses if you need immediate joiners.`;
+- Tech candidates with a <30 days notice period have a 4x higher onboarding rate.
+- Consider enabling buyout options or offering joining bonuses if you need immediate joiners.`;
     }
 
     if (query.includes('skill') || query.includes('tech') || query.includes('stack')) {
       const skills = formData.requiredSkills?.join(', ') || 'none specified yet';
-      return `### 🛠️ Required Skills & Tech Stack:
+      return `🛠️ Required Skills & Tech Stack:
 
-Current required skills: **${skills}**.
-* Make sure you have at least 3 core technical skills listed so that our AI matching algorithm can successfully rank applicant profiles with high accuracy.`;
+Current required skills: ${skills}.
+- Make sure you have at least 3 core technical skills listed so that our AI matching algorithm can successfully rank applicant profiles with high accuracy.`;
     }
 
     if (query.includes('benefit') || query.includes('insurance') || query.includes('perk')) {
-      return `### 🏥 Recommended Benefits:
+      return `🏥 Recommended Benefits:
 
 To stand out, we suggest adding these benefits in Step 5:
-* Comprehensive health insurance for employees & dependents.
-* Flexible working hours / Core hours system.
-* Annual learning and development allowance.`;
+- Comprehensive health insurance for employees & dependents.
+- Flexible working hours / Core hours system.
+- Annual learning and development allowance.`;
     }
 
     return `I am here to help you build your ${title} posting!
