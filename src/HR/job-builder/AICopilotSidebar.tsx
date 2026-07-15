@@ -26,7 +26,7 @@ export function AICopilotSidebar({
   isGenerating,
   onStartAIGenerate,
 }: AICopilotSidebarProps) {
-  const [activeTab, setActiveTab] = useState<'copilot' | 'templates'>('copilot');
+  const [activeTab, setActiveTab] = useState<'copilot' | 'templates'>('templates');
   const [copiedTemplate, setCopiedTemplate] = useState<string | null>(null);
   
   // Chat States
@@ -133,15 +133,15 @@ To stand out, we suggest adding these benefits in Step 5:
 * Annual learning and development allowance.`;
     }
 
-    return `I am here to help you build your **${title}** posting!
+    return `I am here to help you build your ${title} posting!
 
 You can ask me questions like:
-* *"Suggest screening questions"*
-* *"Draft job description"*
-* *"Verify salary benchmark"*
-* *"Work mode guidelines"*
+- Suggest screening questions
+- Draft job description
+- Verify salary benchmark
+- Work mode guidelines
 
-Alternatively, you can switch to the **Templates** tab at the top to apply pre-made templates instantly!`;
+Alternatively, you can switch to the Template tab at the top to apply pre-made templates instantly!`;
   };
 
   const handleSendMessage = (textToSend: string) => {
@@ -168,24 +168,6 @@ Alternatively, you can switch to the **Templates** tab at the top to apply pre-m
       <div className="pt-0 pb-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-center shrink-0">
         <div className="flex gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl relative shrink-0">
           <button
-            onClick={() => setActiveTab('copilot')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-black relative flex items-center gap-1 z-10 transition-colors duration-200 ${
-              activeTab === 'copilot'
-                ? 'text-slate-900 dark:text-white'
-                : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'
-            }`}
-          >
-            {activeTab === 'copilot' && (
-              <motion.span
-                layoutId="activeTabPill"
-                className="absolute inset-0 bg-white dark:bg-slate-900 rounded-lg shadow-sm z-[-1]"
-                transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-              />
-            )}
-            <Sparkles size={12} />
-            Secure AI
-          </button>
-          <button
             onClick={() => setActiveTab('templates')}
             className={`px-3 py-1.5 rounded-lg text-xs font-black relative flex items-center gap-1 z-10 transition-colors duration-200 ${
               activeTab === 'templates'
@@ -202,6 +184,24 @@ Alternatively, you can switch to the **Templates** tab at the top to apply pre-m
             )}
             <BookOpen size={12} />
             Template
+          </button>
+          <button
+            onClick={() => setActiveTab('copilot')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-black relative flex items-center gap-1 z-10 transition-colors duration-200 ${
+              activeTab === 'copilot'
+                ? 'text-slate-900 dark:text-white'
+                : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'
+            }`}
+          >
+            {activeTab === 'copilot' && (
+              <motion.span
+                layoutId="activeTabPill"
+                className="absolute inset-0 bg-white dark:bg-slate-900 rounded-lg shadow-sm z-[-1]"
+                transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+              />
+            )}
+            <Sparkles size={12} />
+            Secure AI
           </button>
         </div>
       </div>
