@@ -186,14 +186,10 @@ export function DashboardOverview() {
     }
   };
 
-  // AI Recommended Sourcing Candidates (Fully Real-time with Fallbacks)
+  // AI Recommended Sourcing Candidates (Fully Real-time - No Mockups)
   const aiRecommendations = React.useMemo(() => {
     if (candidates.length === 0) {
-      return [
-        { id: 'rec-1', name: 'Aarav Mehta', role: 'Senior React Developer', match: 96, avatar: 'AM', skills: ['React', 'TypeScript', 'Next.js'], exp: '5 Years' },
-        { id: 'rec-2', name: 'Neha Gupta', role: 'UI/UX Product Designer', match: 94, avatar: 'NG', skills: ['Figma', 'Mobile Systems', 'Wireframing'], exp: '3 Years' },
-        { id: 'rec-3', name: 'Amit Patel', role: 'Node.js Backend Architect', match: 91, avatar: 'AP', skills: ['Node.js', 'Postgres', 'Docker'], exp: '7 Years' }
-      ];
+      return [];
     }
     
     return candidates.map(cand => {
@@ -239,14 +235,10 @@ export function DashboardOverview() {
     }).sort((a, b) => b.match - a.match);
   }, [candidates, jobs, user?.savedCandidateIds]);
 
-  // New Application Alerts (Fully Real-time with Fallbacks)
+  // New Application Alerts (Fully Real-time - No Mockups)
   const newAlerts = React.useMemo(() => {
     if (applications.length === 0) {
-      return [
-        { id: 'alert-1', name: 'Vikram Malhotra', role: 'React Developer', match: 98, avatar: 'VM', skills: ['React', 'Next.js', 'Redux'], exp: '4 Years' },
-        { id: 'alert-2', name: 'Meera Sen', role: 'Product Designer', match: 94, avatar: 'MS', skills: ['Figma', 'Design Systems', 'Prototyping'], exp: '3 Years' },
-        { id: 'alert-3', name: 'Karan Johar', role: 'Backend Architect', match: 91, avatar: 'KJ', skills: ['Node.js', 'Express', 'Redis'], exp: '6 Years' }
-      ];
+      return [];
     }
     
     return [...applications]
