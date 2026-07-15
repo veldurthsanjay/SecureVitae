@@ -33,6 +33,13 @@ export default function HRDashboard() {
   const [isMessagesOpen, setIsMessagesOpen] = React.useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = React.useState(false);
 
+  // Handle messages drawer event from nested child views
+  React.useEffect(() => {
+    const handleOpenMessages = () => setIsMessagesOpen(true);
+    window.addEventListener('open-messages-drawer', handleOpenMessages);
+    return () => window.removeEventListener('open-messages-drawer', handleOpenMessages);
+  }, []);
+
   // Synchronize state on browser hash change
   React.useEffect(() => {
     const handleHashChange = () => {

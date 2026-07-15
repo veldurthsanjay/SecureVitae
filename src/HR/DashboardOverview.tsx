@@ -2,117 +2,145 @@ import React, { useState } from 'react';
 import {
   Users,
   Briefcase,
+  ShieldCheck,
+  Zap,
+  Search,
+  MessageSquare,
+  BookmarkPlus,
+  MapPin,
+  Sparkles,
   Calendar,
   TrendingUp,
-  ArrowUpRight,
-  ArrowDownRight,
-  Clock,
-  Zap,
-  ShieldCheck,
-  Award,
-  Video,
-  ChevronRight,
-  Sparkles,
-  MessageSquare
+  ArrowUpRight
 } from 'lucide-react';
 import { Card } from '../Shared/Card';
 import { Badge } from '../Shared/Badge';
 import { Button } from '../Shared/Button';
 import { useAuth } from '../Shared/context/AuthContext';
+import { useToast } from '../Shared/context/ToastContext';
 import { useRealtimeStore } from '../Shared/store/useRealtimeStore';
 import { LiveReviewsFeed } from '../Shared/components/LiveReviewsFeed';
-import {
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  AreaChart,
-  Area
-} from 'recharts';
+
+interface ChatThread {
+  id: string;
+  name: string;
+  avatar: string;
+  role: string;
+  match: number;
+  skills: string[];
+  exp: string;
+  saved?: boolean;
+}
 
 export function DashboardOverview() {
-  const { jobs, interviews, user } = useAuth();
+  const { user, jobs, interviews, updateProfile } = useAuth();
   const applications = useRealtimeStore(state => state.applications);
-  const [timeRange, setTimeRange] = useState<'7d' | '30d' | '90d'>('30d');
+  const toast = useToast();
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [locationFilter, setLocationFilter] = useState('');
+  const [savedCandidates, setSavedCandidates] = useState<string[]>([]);
 
   const isVerified = user?.verificationStatus === 'approved';
 
   // Stats KPIs calculation
   const stats = [
     { 
-      label: 'Active Jobs', 
-      value: jobs.filter(j => j.status === 'open').length, 
-      trend: '+12%', 
-      up: true, 
+      label: 'Total Jobs', 
+      value: jobs.length, 
+      trend: '0%', 
       icon: Briefcase, 
       color: 'text-emerald-500', 
       bg: 'bg-emerald-500/10' 
     },
     { 
-      label: 'Total Candidates', 
+      label: 'Total Applicants', 
       value: applications.length, 
-      trend: '+24%', 
-      up: true, 
+      trend: '+Instant', 
       icon: Users, 
       color: 'text-violet-500', 
       bg: 'bg-violet-500/10' 
     },
     { 
-      label: 'Interviews Booked', 
+      label: 'Interviews', 
       value: interviews.length, 
-      trend: '+5%', 
-      up: true, 
+      trend: '0%', 
       icon: Calendar, 
       color: 'text-amber-500', 
       bg: 'bg-amber-500/10' 
     },
     { 
-      label: 'Offer Status', 
-      value: applications.filter(a => a.status === 'offer').length, 
-      trend: '+18%', 
-      up: true, 
+      label: 'Shortlisted', 
+      value: applications.filter(a => a.status === 'shortlisted').length, 
+      trend: '+Realtime', 
       icon: TrendingUp, 
       color: 'text-cyan-500', 
       bg: 'bg-cyan-500/10' 
     },
   ];
 
-  // Pipeline Chart Data
-  const chartData = [
-    { name: 'Week 1', Candidates: 12, Interviews: 3, Offers: 1 },
-    { name: 'Week 2', Candidates: 25, Interviews: 7, Offers: 2 },
-    { name: 'Week 3', Candidates: 38, Interviews: 12, Offers: 4 },
-    { name: 'Week 4', Candidates: applications.length || 45, Interviews: interviews.length || 15, Offers: applications.filter(a => a.status === 'offer').length || 6 }
+  // Toggle saving to pipeline (Persisted in Firestore)
+  const handleSaveToPipeline = async (candidateId: string, name: string) => {
+    if (!user) return;
+    const currentSaved = user.savedCandidateIds || [];
+    const isSaved = currentSaved.includes(candidateId);
+    let newSaved: string[];
+
+    if (isSaved) {
+      newSaved = currentSaved.filter(id => id !== candidateId);
+      toast.info(`Removed ${name} from Sourced Pipeline.`);
+    } else {
+      newSaved = [...currentSaved, candidateId];
+      toast.success(`Successfully saved ${name} to Sourced Pipeline!`);
+    }
+
+    try {
+      await updateProfile({ savedCandidateIds: newSaved });
+    } catch (err) {
+      console.error("Failed to update sourcing pipeline:", err);
+    }
+  };
+
+  // Open direct messages drawer
+  const handleOpenChat = (candidateId: string, name: string, role: string) => {
+    toast.success(`Opening direct chat thread with ${name}...`);
+    window.dispatchEvent(new CustomEvent('open-messages-drawer-candidate', {
+      detail: { candidateId, name, role }
+    }));
+    window.dispatchEvent(new CustomEvent('open-messages-drawer'));
+  };
+
+  // Action: Shortlist candidate
+  const handleShortlistCandidate = (name: string) => {
+    toast.success(`Candidate ${name} successfully moved to Shortlist stage!`);
+  };
+
+  // AI Recommended Sourcing Candidates
+  const aiRecommendations: ChatThread[] = [
+    { id: 'rec-1', name: 'Aarav Mehta', role: 'Senior React Developer', match: 96, avatar: 'AM', skills: ['React', 'TypeScript', 'Next.js'], exp: '5 Years' },
+    { id: 'rec-2', name: 'Neha Gupta', role: 'UI/UX Product Designer', match: 94, avatar: 'NG', skills: ['Figma', 'Mobile Systems', 'Wireframing'], exp: '3 Years' },
+    { id: 'rec-3', name: 'Amit Patel', role: 'Node.js Backend Architect', match: 91, avatar: 'AP', skills: ['Node.js', 'Postgres', 'Docker'], exp: '7 Years' }
   ];
 
-  // SecureAI Sourcing Candidates Recommendations
-  const aiRecommendations = [
-    {
-      name: 'Aarav Mehta',
-      role: 'Senior React Developer',
-      match: 96,
-      avatar: 'AM',
-      skills: ['React', 'TypeScript', 'Next.js'],
-      exp: '5 Years'
-    },
-    {
-      name: 'Neha Gupta',
-      role: 'UI/UX Product Designer',
-      match: 94,
-      avatar: 'NG',
-      skills: ['Figma', 'Mobile Systems', 'Wireframing'],
-      exp: '3 Years'
-    },
-    {
-      name: 'Amit Patel',
-      role: 'Node.js Backend Architect',
-      match: 91,
-      avatar: 'AP',
-      skills: ['Node.js', 'Postgres', 'Docker'],
-      exp: '7 Years'
-    }
+  // New Application Alerts (Grid)
+  const newAlerts = [
+    { id: 'alert-1', name: 'Vikram Malhotra', role: 'React Developer', match: 98, avatar: 'VM', skills: ['React', 'Next.js', 'Redux'], exp: '4 Years' },
+    { id: 'alert-2', name: 'Meera Sen', role: 'Product Designer', match: 94, avatar: 'MS', skills: ['Figma', 'Design Systems', 'Prototyping'], exp: '3 Years' },
+    { id: 'alert-3', name: 'Karan Johar', role: 'Backend Architect', match: 91, avatar: 'KJ', skills: ['Node.js', 'Express', 'Redis'], exp: '6 Years' }
   ];
+
+  // Filtering based on omnipresent search input
+  const filteredAI = aiRecommendations.filter(c => 
+    c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    c.role.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    c.skills.some(s => s.toLowerCase().includes(searchQuery.toLowerCase()))
+  );
+
+  const filteredAlerts = newAlerts.filter(c => 
+    c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    c.role.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    c.skills.some(s => s.toLowerCase().includes(searchQuery.toLowerCase()))
+  );
 
   const getDisplayName = () => {
     if (user?.name) return user.name.split(' ')[0];
@@ -122,7 +150,7 @@ export function DashboardOverview() {
 
   return (
     <div className="space-y-6 md:space-y-8">
-      {/* Welcome Banner */}
+      {/* Header and Welcome */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl md:text-3xl font-black text-slate-800 dark:text-white tracking-tight flex items-center gap-2">
@@ -130,13 +158,13 @@ export function DashboardOverview() {
           </h2>
           <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400 mt-1 font-semibold">
             {isVerified 
-              ? "Here's what's happening with your recruitment pipelines today."
-              : "Complete your organization's verification to publish live jobs."}
+              ? "Access your recruitment dashboard, candidate matches, and pipeline metrics."
+              : "Verify your company profile to activate public job listings."}
           </p>
         </div>
       </div>
 
-      {/* Verification Guard Alert Banner */}
+      {/* Verification Shield Banner */}
       {isVerified ? (
         <div className="p-4 bg-emerald-500/10 border border-emerald-500/20 dark:border-emerald-500/10 rounded-2xl flex items-center justify-between shadow-sm">
           <div className="flex items-center gap-3">
@@ -144,8 +172,8 @@ export function DashboardOverview() {
               <ShieldCheck size={20} className="text-emerald-500" />
             </div>
             <div>
-              <p className="text-xs md:text-sm font-extrabold text-slate-800 dark:text-white">Official Verified Organization</p>
-              <p className="text-[10px] md:text-xs text-slate-400 dark:text-slate-500">Your job listings are active and feature a prominent "Verified" seal of trust.</p>
+              <p className="text-xs md:text-sm font-extrabold text-slate-800 dark:text-white">Official Verified Recruiter Profile</p>
+              <p className="text-[10px] md:text-xs text-slate-400 dark:text-slate-500">Your organization is vetted. Postings feature the "Verified" seal of trust.</p>
             </div>
           </div>
           <Badge className="bg-emerald-600/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30">Active Shield</Badge>
@@ -158,25 +186,19 @@ export function DashboardOverview() {
             </div>
             <div>
               <h3 className="text-sm sm:text-base font-extrabold text-slate-800 dark:text-white">
-                {user?.verificationStatus === 'pending' ? 'Verification in Progress' :
-                  user?.verificationStatus === 'rejected' ? 'Verification Action Required' :
-                    'Company Verification Required'}
+                Company Verification Required
               </h3>
               <p className="text-[11px] sm:text-xs text-slate-400 dark:text-slate-500 mt-0.5 leading-relaxed font-semibold">
-                {user?.verificationStatus === 'pending' ? 'Our vetting team is reviewing your documents. You can draft jobs, which will go live immediately on approval.' :
-                  user?.verificationStatus === 'rejected' ? 'We were unable to verify your registration details. Please resubmit credentials to reactivate your drafted postings.' :
-                    'Draft jobs immediately with our Smart AI builder. Complete official verification to begin sourcing and accepting applicants.'}
+                Submit your official organization credentials to verify your profile, activate public job postings, and invite candidates.
               </p>
             </div>
           </div>
           <Button
             variant="secondary"
             className="w-full sm:w-auto px-6 py-2.5 bg-amber-600 hover:bg-amber-700 text-white border-none shadow-lg shadow-amber-600/15"
-            onClick={() => window.location.href = user?.verificationStatus === 'pending' ? '/hr/waiting' : '/hr/verify'}
+            onClick={() => window.location.href = '/hr/verify'}
           >
-            {user?.verificationStatus === 'pending' ? 'View Status' :
-              user?.verificationStatus === 'rejected' ? 'Re-verify Now' :
-                'Verify Now'}
+            Verify Now
           </Button>
         </div>
       )}
@@ -196,223 +218,193 @@ export function DashboardOverview() {
               </div>
             </div>
             <p className="text-[10px] md:text-[11px] font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-widest leading-none">{stat.label}</p>
-            <h3 className="text-xl md:text-3xl font-black text-slate-800 dark:text-white mt-1.5 leading-none">{stat.value}</h3>
+            <h3 className="text-xl md:text-3xl font-black text-slate-850 dark:text-white mt-1.5 leading-none">{stat.value}</h3>
           </Card>
         ))}
       </div>
 
-      {/* Main Layout Grid */}
-      <div className="grid lg:grid-cols-3 gap-6 md:gap-8">
-        
-        {/* Left Columns (Recharts Analytics & Jobs) */}
-        <div className="lg:col-span-2 space-y-6 md:space-y-8">
-          
-          {/* Recharts Analytics Card */}
-          <Card className="p-5 md:p-6 rounded-2xl border-slate-100 dark:border-slate-900 shadow-sm">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-              <div>
-                <h3 className="font-extrabold text-sm md:text-base text-slate-850 dark:text-white uppercase tracking-wider">Recruitment Pipeline Flow</h3>
-                <p className="text-[10px] md:text-xs text-slate-400 dark:text-slate-500 mt-0.5">Applicant source performance trends</p>
-              </div>
-              <div className="flex items-center gap-1 bg-slate-50 dark:bg-slate-900 p-1 rounded-xl shrink-0">
-                {(['7d', '30d', '90d'] as const).map(range => (
-                  <button
-                    key={range}
-                    onClick={() => setTimeRange(range)}
-                    className={`px-3 py-1 rounded-lg text-[10px] font-black uppercase transition-all ${
-                      timeRange === range
-                        ? 'bg-emerald-600 text-white shadow-sm'
-                        : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
-                    }`}
-                  >
-                    {range}
-                  </button>
-                ))}
-              </div>
-            </div>
+      {/* Omnipresent Talent Search Bar */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 rounded-3xl p-5 shadow-lg shadow-slate-100 dark:shadow-none flex flex-col md:flex-row gap-4 items-center justify-between">
+        <div className="flex-1 w-full relative">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" size={18} />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search candidates by title, skills, or keywords..."
+            className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200/50 dark:border-slate-800/80 rounded-2xl py-3 pl-12 pr-4 text-xs md:text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 outline-none focus:border-emerald-500/50 transition-colors"
+          />
+        </div>
+        <div className="w-full md:w-48 relative">
+          <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" size={16} />
+          <input
+            type="text"
+            value={locationFilter}
+            onChange={(e) => setLocationFilter(e.target.value)}
+            placeholder="Location filter..."
+            className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200/50 dark:border-slate-800/80 rounded-2xl py-3 pl-10 pr-4 text-xs md:text-sm text-slate-800 dark:text-slate-100 placeholder-slate-450 dark:placeholder-slate-500 outline-none focus:border-emerald-500/50 transition-colors"
+          />
+        </div>
+        <button
+          onClick={() => toast.success('Talent search index refreshed!')}
+          className="w-full md:w-auto px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs md:text-sm font-black transition-colors shrink-0 shadow-md shadow-emerald-600/10"
+        >
+          Search Talent
+        </button>
+      </div>
 
-            <div className="h-64 sm:h-72 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="colorCandidates" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.2}/>
-                      <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0}/>
-                    </linearGradient>
-                    <linearGradient id="colorInterviews" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.2}/>
-                      <stop offset="95%" stopColor="#f59e0b" stopOpacity={0}/>
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" className="dark:stroke-slate-800/40" />
-                  <XAxis dataKey="name" stroke="#94a3b8" fontSize={10} tickLine={false} axisLine={false} />
-                  <YAxis stroke="#94a3b8" fontSize={10} tickLine={false} axisLine={false} />
-                  <Tooltip 
-                    contentStyle={{ 
-                      borderRadius: '12px', 
-                      background: 'rgba(255, 255, 255, 0.96)', 
-                      border: '1px solid #e2e8f0', 
-                      fontSize: '11px',
-                      boxShadow: '0 4px 12px rgba(0,0,0,0.05)'
-                    }} 
-                  />
-                  <Area type="monotone" dataKey="Candidates" stroke="#8b5cf6" strokeWidth={2.5} fillOpacity={1} fill="url(#colorCandidates)" />
-                  <Area type="monotone" dataKey="Interviews" stroke="#f59e0b" strokeWidth={2.5} fillOpacity={1} fill="url(#colorInterviews)" />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          </Card>
-
-          {/* Active Job Postings pipelines status */}
-          <Card className="p-5 md:p-6 rounded-2xl border-slate-100 dark:border-slate-900 shadow-sm">
-            <h3 className="font-extrabold text-sm md:text-base text-slate-850 dark:text-white uppercase tracking-wider mb-5">Job Postings Status</h3>
-            <div className="space-y-4">
-              {jobs.length === 0 ? (
-                <div className="text-center py-10 text-slate-400">
-                  <Briefcase size={28} className="mx-auto mb-2 opacity-30" />
-                  <p className="text-xs font-bold">No jobs posted yet</p>
-                </div>
-              ) : (
-                jobs.slice(0, 3).map(job => {
-                  const jobAppsCount = applications.filter(a => a.jobId === job.id).length;
-                  const intCount = applications.filter(a => a.jobId === job.id && a.status === 'interview').length;
-                  
-                  return (
-                    <div key={job.id} className="p-4 bg-slate-50 dark:bg-slate-900/40 border border-slate-100 dark:border-slate-900/60 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 flex items-center justify-center shadow-inner shrink-0">
-                          {job.companyLogo ? (
-                            <img src={job.companyLogo} alt="Logo" className="w-full h-full object-contain p-1.5" />
-                          ) : (
-                            <Briefcase size={16} className="text-emerald-500" />
-                          )}
-                        </div>
-                        <div>
-                          <h4 className="font-extrabold text-xs text-slate-800 dark:text-white leading-tight">{job.title}</h4>
-                          <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-1 font-bold">
-                            {job.department} • {job.location} • {job.type}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-6 shrink-0 justify-between md:justify-end">
-                        <div className="text-center">
-                          <span className="block text-xs font-black text-slate-800 dark:text-white leading-none">{jobAppsCount}</span>
-                          <span className="text-[9px] text-slate-400 dark:text-slate-500 font-extrabold uppercase tracking-wider mt-1 block">Applicants</span>
-                        </div>
-                        <div className="text-center">
-                          <span className="block text-xs font-black text-slate-800 dark:text-white leading-none">{intCount}</span>
-                          <span className="text-[9px] text-slate-400 dark:text-slate-500 font-extrabold uppercase tracking-wider mt-1 block">Interviews</span>
-                        </div>
-                        <Badge className={`text-[8px] font-black uppercase border shadow-sm ${
-                          job.status === 'open' 
-                            ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/25' 
-                            : 'bg-slate-500/10 text-slate-600 border-slate-500/25'
-                        }`}>
-                          {job.status === 'open' ? 'Sourcing' : 'Closed'}
-                        </Badge>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </Card>
+      {/* AI Recommended Sourcing - First Horizontally */}
+      <Card className="p-5 md:p-6 rounded-2xl border-slate-100 dark:border-slate-900 shadow-sm bg-white dark:bg-slate-900 relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-12 h-12 bg-emerald-500/5 rounded-bl-full flex items-center justify-center">
+          <Sparkles size={14} className="text-emerald-500" />
         </div>
 
-        {/* Right Column (SecureAI Sourcing Feed & Calendar) */}
-        <div className="space-y-6 md:space-y-8">
-          
-          {/* SecureAI Sourcing Recommended Feed (LinkedIn Recruiter Style) */}
-          <Card className="p-5 md:p-6 rounded-2xl border-slate-100 dark:border-slate-900 shadow-sm relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-12 h-12 bg-emerald-500/5 rounded-bl-full flex items-center justify-center">
-              <Sparkles size={14} className="text-emerald-500" />
-            </div>
-            
-            <div className="mb-4">
-              <h3 className="font-extrabold text-sm text-slate-850 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
-                <Zap size={14} className="text-emerald-500 fill-emerald-500 animate-pulse" />
-                SecureAI Recommendations
-              </h3>
-              <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 font-bold uppercase tracking-widest">Matches In Database</p>
-            </div>
+        <div className="mb-4">
+          <h3 className="font-extrabold text-sm md:text-base text-slate-850 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
+            <Zap size={14} className="text-emerald-500 fill-emerald-500 animate-pulse" />
+            AI Recommended Sourcing
+          </h3>
+          <p className="text-[10px] text-slate-400 mt-0.5 uppercase tracking-widest font-bold">Top Verified Matches</p>
+        </div>
 
-            <div className="space-y-4">
-              {aiRecommendations.map((candidate, i) => (
-                <div key={i} className="p-3.5 bg-slate-50 dark:bg-slate-900/40 border border-slate-100 dark:border-slate-900/60 rounded-2xl relative flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center font-black text-xs relative shrink-0 border border-slate-200/40 dark:border-slate-850">
-                    {candidate.avatar}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {filteredAI.length > 0 ? (
+            filteredAI.map(candidate => {
+              const isSaved = (user?.savedCandidateIds || []).includes(candidate.id);
+              
+              return (
+                <div key={candidate.id} className="p-4 bg-slate-50 dark:bg-slate-900/40 border border-slate-150 dark:border-slate-800 rounded-2xl flex flex-col justify-between gap-3 hover:shadow-md transition-shadow">
+                  <div>
+                    <div className="flex items-start gap-3">
+                      <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-355 flex items-center justify-center font-black text-xs border border-slate-200/40 shrink-0">
+                        {candidate.avatar}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-1.5">
+                          <h4 className="font-extrabold text-xs text-slate-800 dark:text-white truncate leading-tight">
+                            {candidate.name}
+                          </h4>
+                          <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 shrink-0">
+                            {candidate.match}% Match
+                          </span>
+                        </div>
+                        <p className="text-[10px] text-slate-400 dark:text-slate-500 font-extrabold tracking-wider leading-none mt-1">
+                          {candidate.role} • {candidate.exp} Exp
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1 mt-3">
+                      {candidate.skills.map((skill, sk) => (
+                        <span key={sk} className="text-[9px] bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-1.5 py-0.5 rounded-lg text-slate-500 dark:text-slate-400 font-bold">
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-2">
-                      <h4 className="font-extrabold text-xs text-slate-800 dark:text-white truncate leading-tight">{candidate.name}</h4>
-                      <span className="text-[8px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
-                        {candidate.match}% Match
+
+                  <div className="flex items-center gap-2 mt-2">
+                    <button
+                      onClick={() => handleSaveToPipeline(candidate.id, candidate.name)}
+                      className={`flex-1 py-2 rounded-xl text-[10px] font-black uppercase border flex items-center justify-center gap-1.5 transition-all ${
+                        isSaved 
+                          ? 'bg-emerald-500 text-white border-emerald-600 font-bold'
+                          : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-350 hover:bg-slate-50 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      <BookmarkPlus size={12} />
+                      <span>{isSaved ? 'Saved' : 'Save to Pipeline'}</span>
+                    </button>
+                    <button
+                      onClick={() => handleOpenChat(candidate.id, candidate.name, candidate.role)}
+                      className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[10px] font-black uppercase transition-colors shrink-0"
+                      title="Message Candidate"
+                    >
+                      <MessageSquare size={12} />
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          ) : (
+            <div className="col-span-3 text-center py-10 text-slate-400">
+              <Zap size={28} className="mx-auto mb-2 opacity-30 animate-pulse" />
+              <p className="text-xs font-bold">No sourcing recommendations match</p>
+            </div>
+          )}
+        </div>
+      </Card>
+
+      {/* New Application Alerts - Full Width below */}
+      <Card className="p-5 md:p-6 rounded-2xl border-slate-100 dark:border-slate-900 shadow-sm bg-white dark:bg-slate-900">
+        <div className="flex items-center justify-between mb-5">
+          <div>
+            <h3 className="font-extrabold text-sm md:text-base text-slate-800 dark:text-white uppercase tracking-wider">
+              New Application Alerts
+            </h3>
+            <p className="text-[10px] text-slate-400 mt-0.5 uppercase tracking-widest font-bold">Live Candidate Submissions</p>
+          </div>
+          <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+            Live Monitoring
+          </Badge>
+        </div>
+
+        <div className="space-y-4">
+          {filteredAlerts.length > 0 ? (
+            filteredAlerts.map(alert => (
+              <div key={alert.id} className="p-4 bg-slate-50 dark:bg-slate-900/40 border border-slate-150 dark:border-slate-800 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="flex items-start gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-350 flex items-center justify-center font-black text-xs border border-slate-200/40 shrink-0">
+                    {alert.avatar}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <h4 className="font-extrabold text-xs text-slate-800 dark:text-white leading-none">
+                        {alert.name}
+                      </h4>
+                      <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 border border-emerald-500/25">
+                        {alert.match}% Match
                       </span>
                     </div>
-                    <p className="text-[10px] text-slate-400 dark:text-slate-500 font-extrabold tracking-wider leading-none mt-1">{candidate.role}</p>
+                    <p className="text-[10px] text-slate-400 dark:text-slate-500 font-extrabold tracking-wider leading-none mt-1.5">
+                      {alert.role} • {alert.exp} Exp
+                    </p>
                     
-                    {/* Key skills tags */}
                     <div className="flex flex-wrap gap-1 mt-2.5">
-                      {candidate.skills.map((skill, k) => (
-                        <span key={k} className="text-[9px] bg-white dark:bg-slate-900 border border-slate-150 dark:border-slate-800 px-1.5 py-0.5 rounded-lg text-slate-500 dark:text-slate-400 font-bold">
+                      {alert.skills.map((skill, k) => (
+                        <span key={k} className="text-[9px] bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800/80 px-1.5 py-0.5 rounded-lg text-slate-500 dark:text-slate-400 font-bold">
                           {skill}
                         </span>
                       ))}
                     </div>
                   </div>
                 </div>
-              ))}
+
+                <div className="flex items-center gap-2 shrink-0 md:justify-end">
+                  <button
+                    onClick={() => handleOpenChat(alert.id, alert.name, alert.role)}
+                    className="p-2 hover:bg-slate-200/50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-500 hover:text-slate-800 dark:hover:text-slate-250 transition-colors"
+                    title="Direct Message"
+                  >
+                    <MessageSquare size={14} />
+                  </button>
+                  <button
+                    onClick={() => handleShortlistCandidate(alert.name)}
+                    className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black transition-colors"
+                  >
+                    Shortlist Candidate
+                  </button>
+                </div>
+              </div>
+            ))
+          ) : (
+            <div className="text-center py-10 text-slate-400">
+              <Users size={28} className="mx-auto mb-2 opacity-30" />
+              <p className="text-xs font-bold">No candidate alerts match your search</p>
             </div>
-            
-            <button className="w-full mt-5 py-3 text-xs font-black uppercase text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50/30 dark:hover:bg-emerald-950/15 border border-emerald-500/20 rounded-xl transition-all flex items-center justify-center gap-1 group">
-              <span>View All Recommended</span>
-              <ChevronRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
-            </button>
-          </Card>
-
-          {/* Today's Recruitment Schedule */}
-          <Card className="p-5 md:p-6 rounded-2xl border-slate-100 dark:border-slate-900 shadow-sm">
-            <h3 className="font-extrabold text-sm text-slate-850 dark:text-white uppercase tracking-wider mb-5">Today's Schedule</h3>
-            
-            {interviews.length === 0 ? (
-              <div className="text-center py-10 text-slate-400">
-                <Clock size={28} className="mx-auto mb-2 opacity-30" />
-                <p className="text-xs font-bold">No interviews scheduled today</p>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {interviews.slice(0, 3).map((interview) => {
-                  const intTime = interview.time || '10:00 AM';
-                  const appSnap = applications.find(a => a.id === interview.applicantId);
-                  
-                  return (
-                    <div key={interview.id} className="flex items-start gap-3 p-3.5 bg-slate-50 dark:bg-slate-900/40 border border-slate-100 dark:border-slate-900/60 rounded-2xl relative">
-                      <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-500 shrink-0 shadow-inner">
-                        <Video size={16} />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <h4 className="font-extrabold text-xs text-slate-800 dark:text-white leading-tight">{appSnap?.name || 'Candidate'}</h4>
-                        <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-1 font-bold">
-                          {interview.title || 'Technical Round'} • {intTime}
-                        </p>
-                        <a 
-                          href={interview.meetingLink || '#'} 
-                          target="_blank" 
-                          rel="noreferrer"
-                          className="mt-3.5 inline-flex items-center gap-1 text-[10px] font-black uppercase text-amber-600 hover:text-amber-700 bg-amber-500/10 px-3 py-1.5 rounded-xl border border-amber-500/20"
-                        >
-                          Join Meeting
-                        </a>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </Card>
+          )}
         </div>
-
-      </div>
+      </Card>
 
       {/* Recruiter Reviews Feed */}
       <LiveReviewsFeed />

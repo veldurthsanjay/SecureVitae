@@ -28,7 +28,43 @@ export function MessagesDrawer({ isOpen, onClose }: MessagesDrawerProps) {
   const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [inputValue, setInputValue] = useState('');
+  const [activeSourcedThread, setActiveSourcedThread] = useState<ChatThread | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Handle opening drawer directly focused on a sourced candidate
+  useEffect(() => {
+    const handleOpenWithCandidate = (e: Event) => {
+      const customEvent = e as CustomEvent<{ candidateId: string; name: string; role: string }>;
+      if (customEvent.detail && customEvent.detail.candidateId) {
+        const { candidateId, name, role } = customEvent.detail;
+        
+        const realThreads = getThreads();
+        const exists = realThreads.some(t => t.id === candidateId);
+        
+        if (!exists) {
+          setActiveSourcedThread({
+            id: candidateId,
+            name: name,
+            avatar: name.substring(0, 2).toUpperCase(),
+            role: role || 'Sourced Match',
+            status: 'sourced',
+            statusColor: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20',
+            lastMessage: 'Starting a new conversation...',
+            timestamp: 'Now',
+            unread: false,
+            messages: []
+          });
+        } else {
+          setActiveSourcedThread(null);
+        }
+        
+        setActiveThreadId(candidateId);
+      }
+    };
+
+    window.addEventListener('open-messages-drawer-candidate', handleOpenWithCandidate);
+    return () => window.removeEventListener('open-messages-drawer-candidate', handleOpenWithCandidate);
+  }, [applications, messages]);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -130,7 +166,7 @@ export function MessagesDrawer({ isOpen, onClose }: MessagesDrawerProps) {
   };
 
   const realThreads = getThreads();
-  const threads = realThreads.length > 0 ? realThreads : [
+  let threads = realThreads.length > 0 ? realThreads : [
     {
       id: 'welcome-support',
       name: 'SecureVitae Support',
@@ -153,6 +189,10 @@ export function MessagesDrawer({ isOpen, onClose }: MessagesDrawerProps) {
       ]
     }
   ];
+
+  if (activeSourcedThread && !threads.some(t => t.id === activeSourcedThread.id)) {
+    threads = [activeSourcedThread, ...threads];
+  }
 
   const activeThread = threads.find(t => t.id === activeThreadId);
 
@@ -203,6 +243,7 @@ export function MessagesDrawer({ isOpen, onClose }: MessagesDrawerProps) {
         content: userText,
         read: false
       });
+      setActiveSourcedThread(null);
     } catch (err) {
       console.error("Failed to send real-time message:", err);
     }
