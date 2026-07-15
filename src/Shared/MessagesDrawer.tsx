@@ -85,18 +85,38 @@ export function MessagesDrawer({ isOpen, onClose }: MessagesDrawerProps) {
     if (!user) return [];
     
     if (user.role === 'hr') {
-      const uniqueCandidates = new Map<string, any>();
+      const uniqueContactIds = new Set<string>();
+      const appMap = new Map<string, any>();
+      
       applications.forEach(app => {
-        if (app.userId && !uniqueCandidates.has(app.userId)) {
-          uniqueCandidates.set(app.userId, app);
+        if (app.userId) {
+          uniqueContactIds.add(app.userId);
+          appMap.set(app.userId, app);
         }
       });
       
-      return Array.from(uniqueCandidates.values()).map(app => {
+      messages.forEach(m => {
+        if (m.senderId === user.id && m.receiverId && m.receiverId !== 'welcome-support') {
+          uniqueContactIds.add(m.receiverId);
+        } else if (m.receiverId === user.id && m.senderId && m.senderId !== 'welcome-support') {
+          uniqueContactIds.add(m.senderId);
+        }
+      });
+      
+      const mockSourcedCandidates: Record<string, { name: string; role: string; avatar: string }> = {
+        'rec-1': { name: 'Aarav Mehta', role: 'Senior React Developer', avatar: 'AM' },
+        'rec-2': { name: 'Neha Gupta', role: 'UI/UX Product Designer', avatar: 'NG' },
+        'rec-3': { name: 'Amit Patel', role: 'Node.js Backend Architect', avatar: 'AP' },
+      };
+
+      return Array.from(uniqueContactIds).map(contactId => {
+        const app = appMap.get(contactId);
+        const mockCandidate = mockSourcedCandidates[contactId];
+        
         const threadMessages = messages
           .filter(m => 
-            (m.senderId === user.id && m.receiverId === app.userId) ||
-            (m.senderId === app.userId && m.receiverId === user.id)
+            (m.senderId === user.id && m.receiverId === contactId) ||
+            (m.senderId === contactId && m.receiverId === user.id)
           )
           .sort((a, b) => {
             const timeA = a.timestamp?.toMillis ? a.timestamp.toMillis() : (a.timestamp?.seconds ? a.timestamp.seconds * 1000 : 0);
@@ -109,32 +129,63 @@ export function MessagesDrawer({ isOpen, onClose }: MessagesDrawerProps) {
           ? lastMsg.timestamp.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
           : '';
           
+        let name = 'Candidate';
+        let role = 'Sourced Match';
+        let avatar = 'C';
+        let status = 'sourced';
+        let statusColor = 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20';
+
+        if (app) {
+          name = app.name || 'Candidate';
+          role = app.jobTitle || 'Applicant';
+          avatar = (app.name || 'C').substring(0, 2).toUpperCase();
+          status = app.status || 'applied';
+          statusColor = getStatusColor(app.status || 'applied');
+        } else if (mockCandidate) {
+          name = mockCandidate.name;
+          role = mockCandidate.role;
+          avatar = mockCandidate.avatar;
+        }
+
         return {
-          id: app.userId,
-          name: app.name || 'Candidate',
-          avatar: (app.name || 'C').substring(0, 2).toUpperCase(),
-          role: app.jobTitle || 'Applicant',
-          status: app.status || 'applied',
-          statusColor: getStatusColor(app.status || 'applied'),
+          id: contactId,
+          name,
+          avatar,
+          role,
+          status,
+          statusColor,
           lastMessage: lastMsg?.content || 'No messages yet. Say hello!',
           timestamp: lastMsgTime || 'New',
-          unread: lastMsg ? (!lastMsg.read && lastMsg.senderId === app.userId) : false,
+          unread: lastMsg ? (!lastMsg.read && lastMsg.senderId === contactId) : false,
           messages: threadMessages
         };
       });
     } else if (user.role === 'jobseeker') {
-      const uniqueHrs = new Map<string, any>();
+      const uniqueContactIds = new Set<string>();
+      const appMap = new Map<string, any>();
+      
       applications.forEach(app => {
-        if (app.hrId && !uniqueHrs.has(app.hrId)) {
-          uniqueHrs.set(app.hrId, app);
+        if (app.hrId) {
+          uniqueContactIds.add(app.hrId);
+          appMap.set(app.hrId, app);
         }
       });
       
-      return Array.from(uniqueHrs.values()).map(app => {
+      messages.forEach(m => {
+        if (m.senderId === user.id && m.receiverId && m.receiverId !== 'welcome-support') {
+          uniqueContactIds.add(m.receiverId);
+        } else if (m.receiverId === user.id && m.senderId && m.senderId !== 'welcome-support') {
+          uniqueContactIds.add(m.senderId);
+        }
+      });
+
+      return Array.from(uniqueContactIds).map(contactId => {
+        const app = appMap.get(contactId);
+        
         const threadMessages = messages
           .filter(m => 
-            (m.senderId === user.id && m.receiverId === app.hrId) ||
-            (m.senderId === app.hrId && m.receiverId === user.id)
+            (m.senderId === user.id && m.receiverId === contactId) ||
+            (m.senderId === contactId && m.receiverId === user.id)
           )
           .sort((a, b) => {
             const timeA = a.timestamp?.toMillis ? a.timestamp.toMillis() : (a.timestamp?.seconds ? a.timestamp.seconds * 1000 : 0);
@@ -147,16 +198,30 @@ export function MessagesDrawer({ isOpen, onClose }: MessagesDrawerProps) {
           ? lastMsg.timestamp.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
           : '';
           
+        let name = 'Hiring Manager';
+        let role = 'Application Support';
+        let avatar = 'HM';
+        let status = 'applied';
+        let statusColor = getStatusColor('applied');
+
+        if (app) {
+          name = app.companyName || 'Hiring Manager';
+          role = app.jobTitle || 'Application Support';
+          avatar = (app.companyName || 'HM').substring(0, 2).toUpperCase();
+          status = app.status || 'applied';
+          statusColor = getStatusColor(app.status || 'applied');
+        }
+
         return {
-          id: app.hrId,
-          name: app.companyName || 'Hiring Manager',
-          avatar: (app.companyName || 'HM').substring(0, 2).toUpperCase(),
-          role: app.jobTitle || 'Application Support',
-          status: app.status || 'applied',
-          statusColor: getStatusColor(app.status || 'applied'),
+          id: contactId,
+          name,
+          avatar,
+          role,
+          status,
+          statusColor,
           lastMessage: lastMsg?.content || 'No messages yet. Say hello!',
           timestamp: lastMsgTime || 'New',
-          unread: lastMsg ? (!lastMsg.read && lastMsg.senderId === app.hrId) : false,
+          unread: lastMsg ? (!lastMsg.read && lastMsg.senderId === contactId) : false,
           messages: threadMessages
         };
       });
@@ -243,7 +308,6 @@ export function MessagesDrawer({ isOpen, onClose }: MessagesDrawerProps) {
         content: userText,
         read: false
       });
-      setActiveSourcedThread(null);
     } catch (err) {
       console.error("Failed to send real-time message:", err);
     }

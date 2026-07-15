@@ -39,7 +39,7 @@ export function DashboardOverview() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [locationFilter, setLocationFilter] = useState('');
-  const [savedCandidates, setSavedCandidates] = useState<string[]>([]);
+  const [activeTab, setActiveTab] = useState<'all' | 'saved'>('all');
 
   const isVerified = user?.verificationStatus === 'approved';
 
@@ -135,6 +135,10 @@ export function DashboardOverview() {
     c.role.toLowerCase().includes(searchQuery.toLowerCase()) ||
     c.skills.some(s => s.toLowerCase().includes(searchQuery.toLowerCase()))
   );
+
+  const displayedAI = activeTab === 'all'
+    ? filteredAI
+    : filteredAI.filter(candidate => (user?.savedCandidateIds || []).includes(candidate.id));
 
   const filteredAlerts = newAlerts.filter(c => 
     c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -259,17 +263,49 @@ export function DashboardOverview() {
           <Sparkles size={14} className="text-emerald-500" />
         </div>
 
-        <div className="mb-4">
-          <h3 className="font-extrabold text-sm md:text-base text-slate-850 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
-            <Zap size={14} className="text-emerald-500 fill-emerald-500 animate-pulse" />
-            AI Recommended Sourcing
-          </h3>
-          <p className="text-[10px] text-slate-400 mt-0.5 uppercase tracking-widest font-bold">Top Verified Matches</p>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 className="font-extrabold text-sm md:text-base text-slate-850 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
+              <Zap size={14} className="text-emerald-500 fill-emerald-500 animate-pulse" />
+              AI Recommended Sourcing
+            </h3>
+            <p className="text-[10px] text-slate-400 mt-0.5 uppercase tracking-widest font-bold">Top Verified Matches</p>
+          </div>
+
+          <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-950 p-1 rounded-xl shrink-0 border border-slate-200/40 dark:border-slate-800">
+            <button
+              onClick={() => setActiveTab('all')}
+              className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all ${
+                activeTab === 'all'
+                  ? 'bg-emerald-600 text-white shadow-sm'
+                  : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-200'
+              }`}
+            >
+              All Matches
+            </button>
+            <button
+              onClick={() => setActiveTab('saved')}
+              className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all flex items-center gap-1.5 ${
+                activeTab === 'saved'
+                  ? 'bg-emerald-600 text-white shadow-sm'
+                  : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-200'
+              }`}
+            >
+              <span>Saved Pipeline</span>
+              <span className={`px-1.5 py-0.5 rounded text-[8px] font-black ${
+                activeTab === 'saved'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+              }`}>
+                {(user?.savedCandidateIds || []).length}
+              </span>
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {filteredAI.length > 0 ? (
-            filteredAI.map(candidate => {
+          {displayedAI.length > 0 ? (
+            displayedAI.map(candidate => {
               const isSaved = (user?.savedCandidateIds || []).includes(candidate.id);
               
               return (
@@ -327,9 +363,18 @@ export function DashboardOverview() {
               );
             })
           ) : (
-            <div className="col-span-3 text-center py-10 text-slate-400">
-              <Zap size={28} className="mx-auto mb-2 opacity-30 animate-pulse" />
-              <p className="text-xs font-bold">No sourcing recommendations match</p>
+            <div className="col-span-3 text-center py-12 text-slate-400 dark:text-slate-500 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl bg-slate-50/50 dark:bg-slate-950/20">
+              <Zap size={28} className="mx-auto mb-2 text-emerald-500/60 animate-pulse" />
+              <p className="text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                {activeTab === 'saved' 
+                  ? "Sourced pipeline is empty" 
+                  : "No sourcing recommendations match"}
+              </p>
+              <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-1">
+                {activeTab === 'saved'
+                  ? "Mark candidates with 'Save to Pipeline' to bookmark them here."
+                  : "Try adjusting your search filters above."}
+              </p>
             </div>
           )}
         </div>
