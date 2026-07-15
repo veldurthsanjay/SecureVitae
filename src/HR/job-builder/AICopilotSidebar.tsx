@@ -165,7 +165,7 @@ Alternatively, you can switch to the **Templates** tab at the top to apply pre-m
   return (
     <div className="h-full flex flex-col bg-transparent w-full min-h-0">
       {/* Header */}
-      <div className="py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-center shrink-0">
+      <div className="pt-0 pb-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-center shrink-0">
         <div className="flex gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl relative shrink-0">
           <button
             onClick={() => setActiveTab('copilot')}
