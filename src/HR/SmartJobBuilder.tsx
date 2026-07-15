@@ -13,6 +13,7 @@ import {
   Clock,
   ShieldAlert,
   Sparkles,
+  BookOpen,
   X,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -568,7 +569,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
                 <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4 mb-4 shrink-0">
                   <span className="font-extrabold text-sm text-slate-800 dark:text-white uppercase tracking-wider flex items-center gap-2">
                     <Sparkles className="text-emerald-500 animate-pulse animate-bounce" size={16} />
-                    SecureAI Assistant
+                    SECUREAI ASSISTANT
                   </span>
                   <button
                     onClick={() => setShowCopilot(false)}
