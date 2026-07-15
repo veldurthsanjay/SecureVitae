@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Users,
   Briefcase,
@@ -41,6 +41,26 @@ export function DashboardOverview() {
   const [searchQuery, setSearchQuery] = useState('');
   const [locationFilter, setLocationFilter] = useState('');
   const [activeTab, setActiveTab] = useState<'all' | 'saved'>('all');
+  const [candidates, setCandidates] = useState<any[]>([]);
+
+  useEffect(() => {
+    const fetchCandidates = async () => {
+      try {
+        const { collection, getDocs, query, where } = await import('firebase/firestore');
+        const { db } = await import('../Shared/lib/firebase');
+        const q = query(collection(db, 'users'), where('role', '==', 'jobseeker'));
+        const querySnapshot = await getDocs(q);
+        const list = querySnapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data()
+        }));
+        setCandidates(list);
+      } catch (err) {
+        console.error("Error fetching jobseekers:", err);
+      }
+    };
+    fetchCandidates();
+  }, []);
 
   const isVerified = user?.verificationStatus === 'approved';
 
@@ -115,45 +135,50 @@ export function DashboardOverview() {
   const handleShortlistCandidate = async (alertId: string, alertName: string, alertRole: string, alertSkills: string[], alertMatch: number) => {
     if (!user) return;
     
-    const existing = applications.find(a => a.name === alertName);
+    const isMock = alertId.startsWith('alert-');
     
     try {
-      if (existing) {
-        await updateStatus(existing.id, 'shortlisted', 40, user, jobs);
-        toast.success(`Candidate ${alertName} promoted to Shortlisted stage!`);
+      if (!isMock) {
+        await updateStatus(alertId, 'shortlisted', 40, user, jobs);
+        toast.success(`Candidate ${alertName} successfully promoted to Shortlist stage!`);
       } else {
-        // Create a new real application in Firestore
-        const targetJob = jobs[0];
-        const jobId = targetJob?.id || 'job-mock-id';
-        const jobTitle = targetJob?.title || alertRole;
-        const companyName = targetJob?.companyName || user.company || 'SecureVitae';
-        
-        const { collection, addDoc, Timestamp } = await import('firebase/firestore');
-        const { db } = await import('../Shared/lib/firebase');
-        
-        await addDoc(collection(db, 'applicants'), {
-          jobId,
-          hrId: user.id,
-          userId: alertId, // use alert-id as mock userId
-          name: alertName,
-          email: `${alertName.toLowerCase().replace(/\s+/g, '')}@example.com`,
-          phone: '+1 (555) 019-2831',
-          location: 'Remote',
-          jobTitle,
-          companyName,
-          currentTitle: alertRole,
-          coverLetter: 'Hi, I am interested in this position. Please view my verified credentials.',
-          skills: alertSkills,
-          experience: [{ title: alertRole, company: 'Previous Corp', description: 'Developed high-performance systems.' }],
-          education: [{ school: 'University of Engineering', degree: 'Bachelor of Science', year: '2021' }],
-          status: 'shortlisted',
-          progress: 40,
-          appliedAt: Timestamp.now(),
-          matchScore: alertMatch,
-          aiInsights: 'High relevance match based on skills and experience verification.'
-        });
-        
-        toast.success(`Successfully shortlisted ${alertName}! They are now in your Applicants pipeline.`);
+        const existing = applications.find(a => a.name === alertName);
+        if (existing) {
+          await updateStatus(existing.id, 'shortlisted', 40, user, jobs);
+          toast.success(`Candidate ${alertName} promoted to Shortlisted stage!`);
+        } else {
+          const targetJob = jobs[0];
+          const jobId = targetJob?.id || 'job-mock-id';
+          const jobTitle = targetJob?.title || alertRole;
+          const companyName = targetJob?.companyName || user.company || 'SecureVitae';
+          
+          const { collection, addDoc, Timestamp } = await import('firebase/firestore');
+          const { db } = await import('../Shared/lib/firebase');
+          
+          await addDoc(collection(db, 'applicants'), {
+            jobId,
+            hrId: user.id,
+            userId: alertId,
+            name: alertName,
+            email: `${alertName.toLowerCase().replace(/\s+/g, '')}@example.com`,
+            phone: '+1 (555) 019-2831',
+            location: 'Remote',
+            jobTitle,
+            companyName,
+            currentTitle: alertRole,
+            coverLetter: 'Hi, I am interested in this position. Please view my verified credentials.',
+            skills: alertSkills,
+            experience: [{ title: alertRole, company: 'Previous Corp', description: 'Developed high-performance systems.' }],
+            education: [{ school: 'University of Engineering', degree: 'Bachelor of Science', year: '2021' }],
+            status: 'shortlisted',
+            progress: 40,
+            appliedAt: Timestamp.now(),
+            matchScore: alertMatch,
+            aiInsights: 'High relevance match based on skills and experience verification.'
+          });
+          
+          toast.success(`Successfully shortlisted ${alertName}! They are now in your Applicants pipeline.`);
+        }
       }
     } catch (err: any) {
       console.error("Failed to shortlist candidate:", err);
@@ -161,19 +186,85 @@ export function DashboardOverview() {
     }
   };
 
-  // AI Recommended Sourcing Candidates
-  const aiRecommendations: ChatThread[] = [
-    { id: 'rec-1', name: 'Aarav Mehta', role: 'Senior React Developer', match: 96, avatar: 'AM', skills: ['React', 'TypeScript', 'Next.js'], exp: '5 Years' },
-    { id: 'rec-2', name: 'Neha Gupta', role: 'UI/UX Product Designer', match: 94, avatar: 'NG', skills: ['Figma', 'Mobile Systems', 'Wireframing'], exp: '3 Years' },
-    { id: 'rec-3', name: 'Amit Patel', role: 'Node.js Backend Architect', match: 91, avatar: 'AP', skills: ['Node.js', 'Postgres', 'Docker'], exp: '7 Years' }
-  ];
+  // AI Recommended Sourcing Candidates (Fully Real-time with Fallbacks)
+  const aiRecommendations = React.useMemo(() => {
+    if (candidates.length === 0) {
+      return [
+        { id: 'rec-1', name: 'Aarav Mehta', role: 'Senior React Developer', match: 96, avatar: 'AM', skills: ['React', 'TypeScript', 'Next.js'], exp: '5 Years' },
+        { id: 'rec-2', name: 'Neha Gupta', role: 'UI/UX Product Designer', match: 94, avatar: 'NG', skills: ['Figma', 'Mobile Systems', 'Wireframing'], exp: '3 Years' },
+        { id: 'rec-3', name: 'Amit Patel', role: 'Node.js Backend Architect', match: 91, avatar: 'AP', skills: ['Node.js', 'Postgres', 'Docker'], exp: '7 Years' }
+      ];
+    }
+    
+    return candidates.map(cand => {
+      let bestMatch = 70;
+      let matchedJobTitle = cand.headline || cand.resume?.experience?.[0]?.title || 'Software Specialist';
+      
+      if (jobs && jobs.length > 0) {
+        jobs.forEach(job => {
+          const jobSkills = job.skillsRequired || [];
+          const candidateSkills = cand.resume?.skills || [];
+          const shared = jobSkills.filter((s: string) => 
+            candidateSkills.some((cs: string) => cs.toLowerCase().includes(s.toLowerCase()))
+          );
+          
+          let score = 65;
+          if (jobSkills.length > 0) {
+            score += Math.round((shared.length / jobSkills.length) * 30);
+          }
+          if (score > bestMatch) {
+            bestMatch = score;
+            matchedJobTitle = job.title;
+          }
+        });
+      }
+      
+      const avatarLetters = (cand.name || cand.email || 'C')
+        .split(' ')
+        .map((n: string) => n[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase();
 
-  // New Application Alerts (Grid)
-  const newAlerts = [
-    { id: 'alert-1', name: 'Vikram Malhotra', role: 'React Developer', match: 98, avatar: 'VM', skills: ['React', 'Next.js', 'Redux'], exp: '4 Years' },
-    { id: 'alert-2', name: 'Meera Sen', role: 'Product Designer', match: 94, avatar: 'MS', skills: ['Figma', 'Design Systems', 'Prototyping'], exp: '3 Years' },
-    { id: 'alert-3', name: 'Karan Johar', role: 'Backend Architect', match: 91, avatar: 'KJ', skills: ['Node.js', 'Express', 'Redis'], exp: '6 Years' }
-  ];
+      return {
+        id: cand.id,
+        name: cand.name || 'Candidate',
+        role: cand.headline || cand.resume?.experience?.[0]?.title || 'Professional',
+        match: bestMatch,
+        avatar: avatarLetters || 'C',
+        skills: cand.resume?.skills?.slice(0, 3) || ['Vetted Credentials'],
+        exp: cand.resume?.experience?.[0]?.duration || cand.yearsOfExperience || '2+ Years',
+        saved: (user?.savedCandidateIds || []).includes(cand.id)
+      };
+    }).sort((a, b) => b.match - a.match);
+  }, [candidates, jobs, user?.savedCandidateIds]);
+
+  // New Application Alerts (Fully Real-time with Fallbacks)
+  const newAlerts = React.useMemo(() => {
+    if (applications.length === 0) {
+      return [
+        { id: 'alert-1', name: 'Vikram Malhotra', role: 'React Developer', match: 98, avatar: 'VM', skills: ['React', 'Next.js', 'Redux'], exp: '4 Years' },
+        { id: 'alert-2', name: 'Meera Sen', role: 'Product Designer', match: 94, avatar: 'MS', skills: ['Figma', 'Design Systems', 'Prototyping'], exp: '3 Years' },
+        { id: 'alert-3', name: 'Karan Johar', role: 'Backend Architect', match: 91, avatar: 'KJ', skills: ['Node.js', 'Express', 'Redis'], exp: '6 Years' }
+      ];
+    }
+    
+    return [...applications]
+      .sort((a, b) => {
+        const timeA = a.appliedAt?.toMillis ? a.appliedAt.toMillis() : 0;
+        const timeB = b.appliedAt?.toMillis ? b.appliedAt.toMillis() : 0;
+        return timeB - timeA;
+      })
+      .map(app => ({
+        id: app.id,
+        name: app.name || 'Applicant',
+        role: app.jobTitle || 'Candidate',
+        match: app.matchScore || 85,
+        avatar: (app.name || 'A').substring(0, 2).toUpperCase(),
+        skills: app.skills?.slice(0, 3) || ['Verified Skills'],
+        exp: app.yearsOfExperience ? `${app.yearsOfExperience} Years` : '1+ Years'
+      }));
+  }, [applications]);
 
   // Filtering based on omnipresent search input
   const filteredAI = aiRecommendations.filter(c => 
