@@ -561,7 +561,7 @@ export default function LandingPage() {
             <div className="flex flex-col sm:flex-row items-center gap-2 text-center sm:text-left">
               <span>© 2026 SecureVitae. All rights reserved.</span>
               <span className="hidden sm:inline text-slate-300 dark:text-slate-800">|</span>
-              <span>Founded by <span className="text-slate-800 dark:text-slate-300 font-extrabold">Veldurthi Sanjay</span></span>
+              <span>Founded by <span className="text-slate-800 dark:text-slate-300 font-extrabold">Sanjay Veldurthi</span></span>
             </div>
             <div className="flex items-center gap-1.5">
               <span>Made with</span>
