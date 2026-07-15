@@ -186,6 +186,7 @@ export default function LandingPage() {
                 {[
                   { icon: ShieldCheck, text: "Verified Jobs" },
                   { icon: Sparkles, text: "Match Scores" },
+                  { icon: Wand2, text: "AI Resume Builder", mobileOnly: true },
                   { icon: Zap, text: "Instant Apply" },
                   { icon: Eye, text: "Live Tracking" },
                   { icon: Video, text: "Direct Interviews" }
@@ -196,7 +197,10 @@ export default function LandingPage() {
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
                     transition={{ duration: 0.5, delay: i * 0.03 }}
-                    className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm hover:border-emerald-500/30 hover:shadow-md transition-all group flex flex-col items-center justify-center text-center min-h-[90px]"
+                    className={cn(
+                      "p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm hover:border-emerald-500/30 hover:shadow-md transition-all group flex flex-col items-center justify-center text-center min-h-[90px]",
+                      item.mobileOnly && "md:hidden"
+                    )}
                   >
                     <item.icon size={20} className="text-emerald-500 mb-2 group-hover:scale-110 transition-transform" />
                     <h4 className="font-bold text-sm text-slate-800 dark:text-slate-100 leading-snug">{item.text}</h4>
