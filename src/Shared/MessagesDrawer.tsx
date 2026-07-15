@@ -1,16 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, MessageSquare, ArrowLeft, Send, Search, CheckCheck } from 'lucide-react';
+import { useAuth } from './context/AuthContext';
+import { useRealtimeStore } from './store/useRealtimeStore';
 
 interface MessagesDrawerProps {
   isOpen: boolean;
   onClose: () => void;
-}
-
-interface Message {
-  sender: 'user' | 'candidate';
-  text: string;
-  time: string;
 }
 
 interface ChatThread {
@@ -18,131 +14,198 @@ interface ChatThread {
   name: string;
   avatar: string;
   role: string;
-  status: 'Interview' | 'Applied' | 'Offered' | 'Reviewing';
+  status: string;
   statusColor: string;
   lastMessage: string;
   timestamp: string;
   unread: boolean;
-  messages: Message[];
+  messages: any[];
 }
 
-const INITIAL_THREADS: ChatThread[] = [
-  {
-    id: 'rahul',
-    name: 'Rahul Sharma',
-    avatar: 'RS',
-    role: 'Senior React Developer',
-    status: 'Interview',
-    statusColor: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
-    lastMessage: 'Yes, tomorrow 3 PM works perfectly for me!',
-    timestamp: '12:40 PM',
-    unread: true,
-    messages: [
-      { sender: 'candidate', text: 'Hi, I wanted to follow up on my application status.', time: '12:30 PM' },
-      { sender: 'user', text: 'Hello Rahul! Your technical evaluation looks great. Can we schedule a brief Google Meet interview?', time: '12:35 PM' },
-      { sender: 'candidate', text: 'Yes, tomorrow 3 PM works perfectly for me!', time: '12:40 PM' }
-    ]
-  },
-  {
-    id: 'priya',
-    name: 'Priya Patel',
-    avatar: 'PP',
-    role: 'Product Designer',
-    status: 'Reviewing',
-    statusColor: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
-    lastMessage: 'I have attached my updated Figma portfolio link.',
-    timestamp: '10:15 AM',
-    unread: false,
-    messages: [
-      { sender: 'user', text: 'Hi Priya, could you share some mobile app design case studies from your portfolio?', time: '10:02 AM' },
-      { sender: 'candidate', text: 'I have attached my updated Figma portfolio link.', time: '10:15 AM' }
-    ]
-  },
-  {
-    id: 'david',
-    name: 'David Kim',
-    avatar: 'DK',
-    role: 'Backend Architect',
-    status: 'Offered',
-    statusColor: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
-    lastMessage: 'Thank you! I am reviewing the offer letter details.',
-    timestamp: 'Yesterday',
-    unread: false,
-    messages: [
-      { sender: 'user', text: 'Hi David, we have sent over the formal offer letter to your email. Excited to have you join us!', time: 'Yesterday' },
-      { sender: 'candidate', text: 'Thank you! I am reviewing the offer letter details.', time: 'Yesterday' }
-    ]
-  }
-];
-
 export function MessagesDrawer({ isOpen, onClose }: MessagesDrawerProps) {
-  const [threads, setThreads] = useState<ChatThread[]>(INITIAL_THREADS);
+  const { user, messages, sendMessage } = useAuth();
+  const { applications } = useRealtimeStore();
   const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [inputValue, setInputValue] = useState('');
-  const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'interview':
+        return 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20';
+      case 'reviewing':
+      case 'viewed':
+      case 'shortlisted':
+        return 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20';
+      case 'offer':
+        return 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20';
+      default:
+        return 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20';
+    }
+  };
+
+  const getThreads = (): ChatThread[] => {
+    if (!user) return [];
+    
+    if (user.role === 'hr') {
+      const uniqueCandidates = new Map<string, any>();
+      applications.forEach(app => {
+        if (app.userId && !uniqueCandidates.has(app.userId)) {
+          uniqueCandidates.set(app.userId, app);
+        }
+      });
+      
+      return Array.from(uniqueCandidates.values()).map(app => {
+        const threadMessages = messages
+          .filter(m => 
+            (m.senderId === user.id && m.receiverId === app.userId) ||
+            (m.senderId === app.userId && m.receiverId === user.id)
+          )
+          .sort((a, b) => {
+            const timeA = a.timestamp?.toMillis ? a.timestamp.toMillis() : (a.timestamp?.seconds ? a.timestamp.seconds * 1000 : 0);
+            const timeB = b.timestamp?.toMillis ? b.timestamp.toMillis() : (b.timestamp?.seconds ? b.timestamp.seconds * 1000 : 0);
+            return timeA - timeB;
+          });
+          
+        const lastMsg = threadMessages[threadMessages.length - 1];
+        const lastMsgTime = lastMsg?.timestamp?.toDate 
+          ? lastMsg.timestamp.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          : '';
+          
+        return {
+          id: app.userId,
+          name: app.name || 'Candidate',
+          avatar: (app.name || 'C').substring(0, 2).toUpperCase(),
+          role: app.jobTitle || 'Applicant',
+          status: app.status || 'applied',
+          statusColor: getStatusColor(app.status || 'applied'),
+          lastMessage: lastMsg?.content || 'No messages yet. Say hello!',
+          timestamp: lastMsgTime || 'New',
+          unread: lastMsg ? (!lastMsg.read && lastMsg.senderId === app.userId) : false,
+          messages: threadMessages
+        };
+      });
+    } else if (user.role === 'jobseeker') {
+      const uniqueHrs = new Map<string, any>();
+      applications.forEach(app => {
+        if (app.hrId && !uniqueHrs.has(app.hrId)) {
+          uniqueHrs.set(app.hrId, app);
+        }
+      });
+      
+      return Array.from(uniqueHrs.values()).map(app => {
+        const threadMessages = messages
+          .filter(m => 
+            (m.senderId === user.id && m.receiverId === app.hrId) ||
+            (m.senderId === app.hrId && m.receiverId === user.id)
+          )
+          .sort((a, b) => {
+            const timeA = a.timestamp?.toMillis ? a.timestamp.toMillis() : (a.timestamp?.seconds ? a.timestamp.seconds * 1000 : 0);
+            const timeB = b.timestamp?.toMillis ? b.timestamp.toMillis() : (b.timestamp?.seconds ? b.timestamp.seconds * 1000 : 0);
+            return timeA - timeB;
+          });
+          
+        const lastMsg = threadMessages[threadMessages.length - 1];
+        const lastMsgTime = lastMsg?.timestamp?.toDate 
+          ? lastMsg.timestamp.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          : '';
+          
+        return {
+          id: app.hrId,
+          name: app.companyName || 'Hiring Manager',
+          avatar: (app.companyName || 'HM').substring(0, 2).toUpperCase(),
+          role: app.jobTitle || 'Application Support',
+          status: app.status || 'applied',
+          statusColor: getStatusColor(app.status || 'applied'),
+          lastMessage: lastMsg?.content || 'No messages yet. Say hello!',
+          timestamp: lastMsgTime || 'New',
+          unread: lastMsg ? (!lastMsg.read && lastMsg.senderId === app.hrId) : false,
+          messages: threadMessages
+        };
+      });
+    }
+    
+    return [];
+  };
+
+  const realThreads = getThreads();
+  const threads = realThreads.length > 0 ? realThreads : [
+    {
+      id: 'welcome-support',
+      name: 'SecureVitae Support',
+      avatar: 'SV',
+      role: 'Support Bot',
+      status: 'offered',
+      statusColor: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+      lastMessage: 'Welcome to real-time messaging! Live chat feeds automatically open here when candidates apply to jobs.',
+      timestamp: 'Online',
+      unread: false,
+      messages: [
+        {
+          id: 'welcome-1',
+          senderId: 'welcome-support',
+          receiverId: user?.id || 'guest',
+          content: 'Hello! Welcome to SecureVitae real-time messaging. Direct chat threads will appear here automatically as candidates submit applications for your job postings.',
+          timestamp: { toDate: () => new Date() },
+          read: true
+        }
+      ]
+    }
+  ];
 
   const activeThread = threads.find(t => t.id === activeThreadId);
 
   // Auto scroll
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [activeThread?.messages, isTyping]);
+  }, [activeThread?.messages]);
 
-  // Mark read when thread is opened
-  useEffect(() => {
-    if (activeThreadId) {
-      setThreads(prev => prev.map(t => t.id === activeThreadId ? { ...t, unread: false } : t));
-    }
-  }, [activeThreadId]);
-
-  const handleSendMessage = (e: React.FormEvent) => {
+  const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputValue.trim() || !activeThreadId) return;
+    if (!inputValue.trim() || !activeThreadId || !user) return;
 
     const userText = inputValue.trim();
-    const currentTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-    // Append user message
-    setThreads(prev => prev.map(t => {
-      if (t.id === activeThreadId) {
-        return {
-          ...t,
-          lastMessage: userText,
-          timestamp: 'Just now',
-          messages: [...t.messages, { sender: 'user', text: userText, time: currentTime }]
-        };
-      }
-      return t;
-    }));
     setInputValue('');
 
-    // Simulate candidate reply
-    setIsTyping(true);
-    setTimeout(() => {
-      let replyText = 'Thanks for reaching out! I will look into this and get back to you shortly.';
-      if (activeThreadId === 'rahul') {
-        replyText = 'Awesome, sounds good! I will look forward to the Google Meet calendar invite.';
-      } else if (activeThreadId === 'priya') {
-        replyText = 'Great! Please let me know if you would like me to present my portfolio prototypes on a quick call.';
-      } else if (activeThreadId === 'david') {
-        replyText = 'I have reviewed the offer details and they look perfect. I am signing and sending it back now!';
-      }
+    if (activeThreadId === 'welcome-support') {
+      // Local Support Chat simulation
+      const timestampMock = { toDate: () => new Date() };
+      activeThread.messages.push({
+        id: `user-msg-${Date.now()}`,
+        senderId: user.id,
+        receiverId: 'welcome-support',
+        content: userText,
+        timestamp: timestampMock,
+        read: true
+      });
+      
+      setTimeout(() => {
+        activeThread.messages.push({
+          id: `bot-msg-${Date.now()}`,
+          senderId: 'welcome-support',
+          receiverId: user.id,
+          content: 'This support channel is currently online. Your real candidates will appear in this inbox list instantly once they submit an application on the platform!',
+          timestamp: { toDate: () => new Date() },
+          read: true
+        });
+        // Force state update to re-render local chat list
+        setInputValue(' ');
+        setTimeout(() => setInputValue(''), 10);
+      }, 800);
+      return;
+    }
 
-      setThreads(prev => prev.map(t => {
-        if (t.id === activeThreadId) {
-          return {
-            ...t,
-            lastMessage: replyText,
-            timestamp: 'Just now',
-            messages: [...t.messages, { sender: 'candidate', text: replyText, time: currentTime }]
-          };
-        }
-        return t;
-      }));
-      setIsTyping(false);
-    }, 1500);
+    try {
+      await sendMessage({
+        senderId: user.id,
+        receiverId: activeThreadId,
+        content: userText,
+        read: false
+      });
+    } catch (err) {
+      console.error("Failed to send real-time message:", err);
+    }
   };
 
   const filteredThreads = threads.filter(t => 
@@ -235,7 +298,7 @@ export function MessagesDrawer({ isOpen, onClose }: MessagesDrawerProps) {
                         placeholder="Search candidate or role..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl py-2 pl-9 pr-4 text-xs text-slate-850 dark:text-slate-105 placeholder-slate-400 dark:placeholder-slate-500 outline-none focus:border-emerald-500/50 transition-colors"
+                        className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl py-2 pl-9 pr-4 text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 outline-none focus:border-emerald-500/50 transition-colors"
                       />
                     </div>
 
@@ -253,7 +316,7 @@ export function MessagesDrawer({ isOpen, onClose }: MessagesDrawerProps) {
                             }`}
                           >
                             <div className="flex items-start gap-3 min-w-0">
-                              <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-655 dark:text-slate-350 flex items-center justify-center font-black text-xs relative shrink-0 border border-slate-200/40 dark:border-slate-800">
+                              <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-350 flex items-center justify-center font-black text-xs relative shrink-0 border border-slate-200/40 dark:border-slate-800">
                                 {thread.avatar}
                                 {thread.unread && (
                                   <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-500 border-2 border-white dark:border-slate-950 rounded-full" />
@@ -300,46 +363,40 @@ export function MessagesDrawer({ isOpen, onClose }: MessagesDrawerProps) {
                   >
                     {/* Chat Bubble Container */}
                     <div className="flex-1 overflow-y-auto p-4 space-y-3.5 scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-800 scrollbar-track-transparent">
-                      {activeThread.messages.map((msg, index) => (
-                        <div
-                          key={index}
-                          className={`flex items-end gap-2.5 ${msg.sender === 'user' ? 'flex-row-reverse' : ''}`}
-                        >
-                          <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[9px] font-black shrink-0 ${
-                            msg.sender === 'user'
-                              ? 'bg-emerald-600 text-white'
-                              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/40 dark:border-slate-800'
-                          }`}>
-                            {msg.sender === 'user' ? 'HR' : activeThread.avatar}
-                          </div>
-                          <div className="flex flex-col gap-1 max-w-[78%]">
-                            <div className={`rounded-2xl px-3.5 py-2 text-xs leading-relaxed ${
-                              msg.sender === 'user'
-                                ? 'bg-emerald-600 text-white rounded-br-none'
-                                : 'bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-200 border border-slate-200/10 dark:border-slate-900 rounded-bl-none'
-                            }`}>
-                              <p className="whitespace-pre-line font-medium">{msg.text}</p>
-                            </div>
-                            <span className={`text-[8px] text-slate-400 dark:text-slate-500 font-bold flex items-center gap-1 ${msg.sender === 'user' ? 'justify-end' : ''}`}>
-                              {msg.time}
-                              {msg.sender === 'user' && <CheckCheck size={10} className="text-emerald-500" />}
-                            </span>
-                          </div>
-                        </div>
-                      ))}
+                      {activeThread.messages.map((msg, index) => {
+                        const isSenderUser = msg.senderId === user?.id;
+                        const msgTime = msg.timestamp?.toDate 
+                          ? msg.timestamp.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                          : '';
 
-                      {isTyping && (
-                        <div className="flex items-end gap-2.5">
-                          <div className="w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center text-[9px] font-black border border-slate-200/40 dark:border-slate-800 shrink-0">
-                            {activeThread.avatar}
+                        return (
+                          <div
+                            key={msg.id || index}
+                            className={`flex items-end gap-2.5 ${isSenderUser ? 'flex-row-reverse' : ''}`}
+                          >
+                            <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[9px] font-black shrink-0 ${
+                              isSenderUser
+                                ? 'bg-emerald-600 text-white'
+                                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-350 border border-slate-200/40 dark:border-slate-800'
+                            }`}>
+                              {isSenderUser ? 'You' : activeThread.avatar}
+                            </div>
+                            <div className="flex flex-col gap-1 max-w-[78%]">
+                              <div className={`rounded-2xl px-3.5 py-2 text-xs leading-relaxed ${
+                                isSenderUser
+                                  ? 'bg-emerald-600 text-white rounded-br-none'
+                                  : 'bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-200 border border-slate-200/10 dark:border-slate-900 rounded-bl-none'
+                              }`}>
+                                <p className="whitespace-pre-line font-medium">{msg.content}</p>
+                              </div>
+                              <span className={`text-[8px] text-slate-400 dark:text-slate-500 font-bold flex items-center gap-1 ${isSenderUser ? 'justify-end' : ''}`}>
+                                {msgTime}
+                                {isSenderUser && <CheckCheck size={10} className="text-emerald-500" />}
+                              </span>
+                            </div>
                           </div>
-                          <div className="bg-slate-100 dark:bg-slate-900 border border-slate-200/10 dark:border-slate-900 rounded-2xl rounded-bl-none px-4 py-2.5 flex items-center gap-1.5">
-                            <div className="w-1.5 h-1.5 bg-slate-400 dark:bg-slate-500 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                            <div className="w-1.5 h-1.5 bg-slate-400 dark:bg-slate-500 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                            <div className="w-1.5 h-1.5 bg-slate-400 dark:bg-slate-500 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
-                          </div>
-                        </div>
-                      )}
+                        );
+                      })}
                       <div ref={messagesEndRef} />
                     </div>
 
@@ -355,7 +412,7 @@ export function MessagesDrawer({ isOpen, onClose }: MessagesDrawerProps) {
                         />
                         <button
                           type="submit"
-                          disabled={!inputValue.trim() || isTyping}
+                          disabled={!inputValue.trim()}
                           className="w-9 h-9 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:hover:bg-emerald-600 text-white flex items-center justify-center transition-all shrink-0 shadow-md shadow-emerald-600/10"
                         >
                           <Send size={14} />
