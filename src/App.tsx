@@ -4,6 +4,8 @@ import { AuthProvider, useAuth } from './Shared/context/AuthContext';
 import { ThemeProvider } from './Shared/context/ThemeContext';
 import { LoadingSpinner } from './Shared/LoadingSpinner';
 import { ScrollToTop } from './Shared/components/ScrollToTop';
+import { ErrorBoundary } from './Shared/components/ErrorBoundary';
+import { useAnalytics } from './Shared/hooks/useAnalytics';
 
 const LandingPage = lazy(() => import('./Shared/LandingPage'));
 const LoginPage = lazy(() => import('./Shared/LoginPage'));
@@ -23,6 +25,7 @@ const PrivacyPolicy = lazy(() => import('./Shared/PrivacyPolicy'));
 const TermsOfService = lazy(() => import('./Shared/TermsOfService'));
 const ContactPage = lazy(() => import('./Shared/ContactPage'));
 const AuthActionPage = lazy(() => import('./Shared/AuthActionPage'));
+const NotFoundPage = lazy(() => import('./Shared/NotFoundPage'));
 
 function ProtectedRoute({ children, role }: { children: React.ReactNode; role?: string }) {
   const { user, loading } = useAuth();
@@ -105,16 +108,24 @@ import { OfflineOverlay } from './Shared/OfflineOverlay';
 import { useNetworkStatus } from './Shared/hooks/useNetworkStatus';
 import { ToastProvider } from './Shared/context/ToastContext';
 
+// Inner component so it can use router hooks (must be inside <Router>)
+function AnalyticsTracker() {
+  useAnalytics();
+  return null;
+}
+
 export default function App() {
   const isOffline = useNetworkStatus();
 
   return (
+    <ErrorBoundary>
     <ThemeProvider>
       <ToastProvider>
         <AuthProvider>
           <OfflineOverlay isOffline={isOffline} />
           <Router>
             <ScrollToTop />
+            <AnalyticsTracker />
             <Suspense fallback={<LoadingSpinner fullscreen label="Loading SecureVitae..." />}>
               <Routes>
                 {/* Auth Action URL (Handles Firebase Email Links) */}
@@ -186,13 +197,14 @@ export default function App() {
                   </ProtectedRoute>
                 } />
 
-                {/* Fallback */}
-                <Route path="*" element={<Navigate to="/" />} />
+                {/* 404 — Not Found */}
+                <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </Suspense>
           </Router>
         </AuthProvider>
       </ToastProvider>
     </ThemeProvider>
+    </ErrorBoundary>
   );
 }

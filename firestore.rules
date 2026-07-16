@@ -21,7 +21,8 @@ service cloud.firestore {
 
     // Users collection
     match /users/{userId} {
-      allow read: if signedIn(); // Users can see names/profiles for discovery
+      // Only owner, HR users, or admin can read profiles (not public)
+      allow read: if isOwner(userId) || getRole() == 'hr' || getRole() == 'admin';
       allow write: if isOwner(userId) || getRole() == 'admin';
       
       // Allow HR to manage their own jobs and subcollections

@@ -1,0 +1,51 @@
+{
+  "name": "SecureVitae™ - Trusted Hiring Ecosystem",
+  "short_name": "SecureVitae",
+  "description": "India's Trusted Hiring Ecosystem. Verified credentials, background-checked talent.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#10b981",
+  "orientation": "portrait-primary",
+  "lang": "en-IN",
+  "categories": ["business", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "/favicon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/assets/og-image.png",
+      "sizes": "1200x630",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "SecureVitae HR Dashboard"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "HR Dashboard",
+      "short_name": "HR",
+      "description": "Go to your HR hiring dashboard",
+      "url": "/hr/dashboard",
+      "icons": [{ "src": "/favicon.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Job Seeker Dashboard",
+      "short_name": "Jobs",
+      "description": "Browse and apply for verified jobs",
+      "url": "/job-seeker/dashboard",
+      "icons": [{ "src": "/favicon.png", "sizes": "192x192" }]
+    }
+  ]
+}
