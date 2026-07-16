@@ -7,11 +7,64 @@ import { Button } from './Button';
 export default function ContactPage() {
   const navigate = useNavigate();
   const [formState, setFormState] = useState<'idle' | 'sending' | 'sent'>('idle');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [subject, setSubject] = useState('General Inquiry');
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormState('sending');
-    setTimeout(() => setFormState('sent'), 1500);
+    setError(null);
+
+    // Route dynamically based on user category choice
+    const toEmail = (subject === 'Account Verification' || subject === 'Technical Support')
+      ? 'support@securevitae.in'
+      : 'contact@securevitae.in';
+
+    const htmlContent = `
+      <div style="font-family: system-ui, sans-serif; line-height: 1.6; color: #1e293b; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px;">
+        <h2 style="color: #059669; border-bottom: 2px solid #f1f5f9; padding-bottom: 12px; margin-top: 0; font-weight: 800; letter-spacing: -0.025em;">New Contact Form submission</h2>
+        <p style="margin: 16px 0 8px 0;"><strong>From Name:</strong> ${name}</p>
+        <p style="margin: 0 0 16px 0;"><strong>Reply Email:</strong> <a href="mailto:${email}" style="color: #059669; font-weight: 600;">${email}</a></p>
+        <p style="margin: 0 0 24px 0;"><strong>Category Selected:</strong> <span style="background-color: #f1f5f9; padding: 4px 8px; border-radius: 6px; font-size: 13px; font-weight: 700; color: #475569;">${subject}</span></p>
+        <div style="background-color: #f8fafc; padding: 20px; border-radius: 10px; border: 1px solid #f1f5f9;">
+          <p style="margin: 0; font-weight: 500; color: #334155; white-space: pre-wrap;">${message}</p>
+        </div>
+      </div>
+    `;
+
+    try {
+      const envUrl = (import.meta as any).env?.VITE_API_BASE_URL;
+      const apiBase = envUrl || (window.location.hostname === 'localhost' && window.location.port !== '3000' ? 'http://localhost:3000' : '');
+
+      const response = await fetch(`${apiBase}/api/send-email`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          to: toEmail,
+          subject: `[Contact Form] ${subject} - ${name}`,
+          html: htmlContent,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to send email. Please check server logs.');
+      }
+
+      setFormState('sent');
+      setName('');
+      setEmail('');
+      setSubject('General Inquiry');
+      setMessage('');
+    } catch (err: any) {
+      console.error(err);
+      setError(err.message || 'Something went wrong. Please try again.');
+      setFormState('idle');
+    }
   };
 
   return (
@@ -62,12 +115,19 @@ export default function ContactPage() {
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-5">
+                  {error && (
+                    <div className="p-4 rounded-xl bg-red-50 dark:bg-red-950/20 border border-red-150 dark:border-red-900/30 text-xs font-bold text-red-600 dark:text-red-400">
+                      {error}
+                    </div>
+                  )}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <div className="space-y-1.5">
                       <label className="text-xs font-bold text-slate-500 dark:text-slate-400 ml-0.5 uppercase tracking-wide">Name</label>
                       <input
                         required
                         type="text"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
                         placeholder="Alex Johnson"
                         className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500/50 text-slate-900 dark:text-white transition-all text-sm"
                       />
@@ -77,6 +137,8 @@ export default function ContactPage() {
                       <input
                         required
                         type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
                         placeholder="alex@securevitae.in"
                         className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500/50 text-slate-900 dark:text-white transition-all text-sm"
                       />
@@ -84,17 +146,23 @@ export default function ContactPage() {
                   </div>
                   <div className="space-y-1.5">
                     <label className="text-xs font-bold text-slate-500 dark:text-slate-400 ml-0.5 uppercase tracking-wide">Subject</label>
-                    <select className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500/50 text-slate-900 dark:text-white transition-all text-sm appearance-none">
-                      <option>General Inquiry</option>
-                      <option>Account Verification</option>
-                      <option>Technical Support</option>
-                      <option>Partnership</option>
+                    <select
+                      value={subject}
+                      onChange={(e) => setSubject(e.target.value)}
+                      className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500/50 text-slate-900 dark:text-white transition-all text-sm"
+                    >
+                      <option value="General Inquiry">General Inquiry</option>
+                      <option value="Account Verification">Account Verification</option>
+                      <option value="Technical Support">Technical Support</option>
+                      <option value="Partnership">Partnership</option>
                     </select>
                   </div>
                   <div className="space-y-1.5">
                     <label className="text-xs font-bold text-slate-500 dark:text-slate-400 ml-0.5 uppercase tracking-wide">Message</label>
                     <textarea
                       required
+                      value={message}
+                      onChange={(e) => setMessage(e.target.value)}
                       placeholder="Enter your message..."
                       rows={4}
                       className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500/50 text-slate-900 dark:text-white transition-all text-sm resize-none"
