@@ -548,10 +548,16 @@ export default function LandingPage() {
 
             {/* Contact & Support Column */}
             <div className="col-span-2 md:col-span-1 flex flex-col gap-3">
-              <h3 className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">Support</h3>
-              <div className="flex flex-col gap-2.5 text-xs text-slate-600 dark:text-slate-400 font-bold uppercase tracking-wider">
-                <Link to="/contact" className="hover:text-emerald-600 transition-colors">Contact Support</Link>
-                <a href="mailto:support@securevitae.in" className="hover:text-emerald-600 transition-colors">support@securevitae.in</a>
+              <h3 className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">Contact</h3>
+              <div className="flex flex-col gap-3 text-xs text-slate-600 dark:text-slate-400">
+                <div className="flex flex-col">
+                  <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-550 leading-tight">General Inquiry</span>
+                  <a href="mailto:contact@securevitae.in" className="hover:text-emerald-600 transition-colors font-bold mt-0.5 break-all">contact@securevitae.in</a>
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-550 leading-tight">Support, Privacy & Verify</span>
+                  <a href="mailto:support@securevitae.in" className="hover:text-emerald-600 transition-colors font-bold mt-0.5 break-all">support@securevitae.in</a>
+                </div>
               </div>
             </div>
           </div>
