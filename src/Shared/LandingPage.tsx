@@ -65,7 +65,7 @@ export default function LandingPage() {
               />
             </div>
             <span className="text-xl md:text-3xl font-black bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent tracking-tighter">
-              SecureVitae
+              SecureVitae™
             </span>
           </div>
 

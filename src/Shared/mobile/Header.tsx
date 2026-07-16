@@ -37,7 +37,7 @@ export function Header({ onAdd, onOpenMessages, onOpenNotifications, activeTab, 
         </div>
         <div className="flex flex-col">
           <span className="font-black text-lg leading-none tracking-tighter bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent drop-shadow-sm">
-            SecureVitae
+            SecureVitae™
           </span>
           <span className="text-[9px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-[0.2em] mt-1 flex items-center gap-1">
             <span className="w-1 h-1 rounded-full bg-emerald-500" />

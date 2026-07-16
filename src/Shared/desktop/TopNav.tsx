@@ -73,7 +73,7 @@ export function TopNav({ onPostJob, activeTab, setActiveTab, onOpenMessages, onO
           </div>
           <div className="flex flex-col min-w-0 ml-1">
             <h1 className="text-sm md:text-xl lg:text-2xl xl:text-[26px] font-black tracking-tighter leading-none bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent transition-all duration-300">
-              SecureVitae
+              SecureVitae™
             </h1>
             <p className="text-[7px] md:text-[10px] lg:text-xs xl:text-[13px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-[0.25em] mt-1 flex items-center gap-1.5 transition-all duration-300">
               <span className="w-1 h-1 rounded-full bg-emerald-500" />
