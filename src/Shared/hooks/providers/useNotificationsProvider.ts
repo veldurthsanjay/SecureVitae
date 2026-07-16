@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { collection, onSnapshot, addDoc, doc, updateDoc, writeBatch, Timestamp } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 
@@ -14,6 +14,8 @@ export interface Notification {
 
 export function useNotificationsProvider(user: any) {
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  // Track IDs we've already shown a push notification for
+  const shownIdsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     if (!user) {
@@ -36,14 +38,39 @@ export function useNotificationsProvider(user: any) {
           } as Notification;
         });
 
-        // Sort by timestamp (newest first)
-        setNotifications(
-          loaded.sort((a, b) => {
-            const timeA = a.timestamp?.toMillis?.() || 0;
-            const timeB = b.timestamp?.toMillis?.() || 0;
-            return timeB - timeA;
-          })
-        );
+        const sorted = loaded.sort((a, b) => {
+          const timeA = a.timestamp?.toMillis?.() || 0;
+          const timeB = b.timestamp?.toMillis?.() || 0;
+          return timeB - timeA;
+        });
+
+        setNotifications(sorted);
+
+        // Fire native OS push notification for each genuinely new unread notification
+        if ('Notification' in window && Notification.permission === 'granted') {
+          sorted.forEach((notif) => {
+            if (!notif.read && !shownIdsRef.current.has(notif.id)) {
+              shownIdsRef.current.add(notif.id);
+              // Only alert for notifications received in the last 30 seconds
+              const age = Date.now() - (notif.timestamp?.toMillis?.() || 0);
+              if (age < 30_000) {
+                navigator.serviceWorker?.ready
+                  .then((reg) => reg.showNotification(`SecureVitae™ — ${notif.title}`, {
+                    body: notif.message,
+                    icon: '/favicon.png',
+                    badge: '/favicon.png',
+                    tag: notif.id,
+                    data: { link: notif.link || '/' },
+                  }))
+                  .catch(() => {
+                    // Fallback to basic Notification API
+                    try { new Notification(`SecureVitae™ — ${notif.title}`, { body: notif.message, icon: '/favicon.png' }); }
+                    catch { /* not available */ }
+                  });
+              }
+            }
+          });
+        }
       },
       (error) => {
         const ignored = ['permission-denied', 'failed-precondition', 'unimplemented'];

@@ -13,6 +13,7 @@ import { BottomNav } from '../Shared/mobile/BottomNav';
 import { useNavigate } from 'react-router-dom';
 import { ShieldCheck, Sparkles, PartyPopper, CheckCircle } from 'lucide-react';
 import { Button } from '../Shared/Button';
+import { NotificationPermissionBanner } from '../Shared/components/NotificationPermissionBanner';
 
 export default function JobSeekerDashboard() {
   const { user, markVerificationCelebrationSeen } = useAuth();
@@ -116,7 +117,12 @@ export default function JobSeekerDashboard() {
         onOpenMessages={() => setIsMessagesOpen(true)}
         onOpenNotifications={() => setIsNotificationsOpen(true)}
       />
-      
+
+      {/* Push Notification Permission Banner — shows once per session */}
+      <div className="fixed top-16 md:top-[84px] lg:top-[88px] xl:top-[94px] left-0 right-0 z-40">
+        <NotificationPermissionBanner userId={user?.id ?? null} />
+      </div>
+
       <main className="max-w-7xl mx-auto p-4 md:p-8 pb-24 md:pb-8 pt-20 md:pt-28">
         <motion.div
           key={activeTab}

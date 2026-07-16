@@ -80,3 +80,27 @@ self.addEventListener('fetch', (event) => {
   // Default: network only (for dynamic content)
   event.respondWith(fetch(request));
 });
+
+// Handle notification clicks — open app and navigate to the linked page
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+
+  const link = event.notification.data?.link || '/';
+
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      // If app is already open, focus it and navigate
+      for (const client of clientList) {
+        if (client.url.includes(self.location.origin) && 'focus' in client) {
+          client.focus();
+          client.navigate(link);
+          return;
+        }
+      }
+      // Otherwise open a new window
+      if (clients.openWindow) {
+        return clients.openWindow(link);
+      }
+    })
+  );
+});

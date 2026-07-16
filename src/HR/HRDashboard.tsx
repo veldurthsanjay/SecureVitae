@@ -13,6 +13,7 @@ import { InterviewCommandCenter } from './Interviews/InterviewCommandCenter';
 import { MessagesDrawer } from '../Shared/MessagesDrawer';
 import { NotificationsDrawer } from '../Shared/NotificationsDrawer';
 import { BottomNav } from '../Shared/mobile/BottomNav';
+import { NotificationPermissionBanner } from '../Shared/components/NotificationPermissionBanner';
 
 export default function HRDashboard() {
   const { addJob, user } = useAuth();
@@ -154,6 +155,11 @@ export default function HRDashboard() {
         onOpenMessages={() => setIsMessagesOpen(true)}
         onOpenNotifications={() => setIsNotificationsOpen(true)}
       />
+
+      {/* Push Notification Permission Banner — shows once per session */}
+      <div className="fixed top-16 md:top-[84px] lg:top-[88px] xl:top-[94px] left-0 right-0 z-40">
+        <NotificationPermissionBanner userId={user?.id ?? null} />
+      </div>
       
       <main className="max-w-7xl mx-auto p-4 md:p-8 pb-24 md:pb-8 min-h-[calc(100vh-80px)] pt-20 md:pt-28">
         <AnimatePresence mode="wait">
