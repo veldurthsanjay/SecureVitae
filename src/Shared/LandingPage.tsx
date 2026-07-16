@@ -65,7 +65,7 @@ export default function LandingPage() {
               />
             </div>
             <span className="text-xl md:text-3xl font-black bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent tracking-tighter">
-              SecureVitae™
+              SecureVitae
             </span>
           </div>
 
@@ -559,7 +559,7 @@ export default function LandingPage() {
           {/* Bottom Copyright Bar */}
           <div className="border-t border-slate-100 dark:border-slate-800/80 pt-4 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">
             <div className="flex flex-col sm:flex-row items-center gap-2 text-center sm:text-left">
-              <span>© 2026 SecureVitae. All rights reserved.</span>
+              <span>© 2026 SecureVitae™. All rights reserved.</span>
               <span className="hidden sm:inline text-slate-300 dark:text-slate-800">|</span>
               <span>Founded by <span className="text-slate-800 dark:text-slate-300 font-extrabold">Sanjay Veldurthi</span></span>
             </div>

@@ -453,7 +453,7 @@ export default function SignupPage() {
           />
         </div>
         <span className="text-lg font-black bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent tracking-tighter">
-          SecureVitae™
+          SecureVitae
         </span>
       </motion.div>
 
@@ -474,7 +474,7 @@ export default function SignupPage() {
               />
             </div>
             <span className="text-2xl font-black bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent tracking-tighter">
-              SecureVitae™
+              SecureVitae
             </span>
           </motion.div>
 

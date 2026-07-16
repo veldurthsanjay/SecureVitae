@@ -24,7 +24,7 @@ export function SignupMarketingPanel({ selectedRole }: SignupMarketingPanelProps
                 Verified Hiring Platform
               </span>
               <h2 className="text-3xl font-black tracking-tight text-slate-800 dark:text-white leading-tight">
-                Welcome to <span className="bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent">SecureVitae™</span>
+                Welcome to <span className="bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent">SecureVitae</span>
               </h2>
               <p className="text-slate-500 dark:text-slate-400 text-sm leading-relaxed">
                 India's first verified talent portal. We check candidate profiles so companies can hire with complete trust.
