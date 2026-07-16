@@ -542,7 +542,7 @@ export default function LandingPage() {
               <div className="flex flex-col gap-2.5 text-xs text-slate-600 dark:text-slate-400 font-bold uppercase tracking-wider">
                 <Link to="/privacy" className="hover:text-emerald-600 transition-colors">Privacy Policy</Link>
                 <Link to="/terms" className="hover:text-emerald-600 transition-colors">Terms of Service</Link>
-                <Link to="/contact" className="hover:text-emerald-600 transition-colors">Support</Link>
+                <Link to="/contact" className="hover:text-emerald-600 transition-colors">Contact Support</Link>
               </div>
             </div>
 
