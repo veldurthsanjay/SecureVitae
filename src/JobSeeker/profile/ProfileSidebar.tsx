@@ -1,9 +1,12 @@
-import { Mail, Phone, MapPin, Link as LinkIcon, ShieldCheck, FileText, Eye, LogOut, Sun, Moon } from 'lucide-react';
+import React, { useState } from 'react';
+import { Mail, Phone, MapPin, Link as LinkIcon, ShieldCheck, FileText, Eye, LogOut, Sun, Moon, Sparkles } from 'lucide-react';
 import { Card } from '../../Shared/Card';
 import { Button } from '../../Shared/Button';
 import { useAuth } from '../../Shared/context/AuthContext';
 import { useTheme } from '../../Shared/context/ThemeContext';
 import { cn } from '../../Shared/lib/utils';
+import { ResumeBuilder } from './ResumeBuilder';
+import { motion, AnimatePresence } from 'motion/react';
 
 interface ProfileSidebarProps {
   setIsEditing: (val: boolean) => void;
@@ -15,6 +18,7 @@ interface ProfileSidebarProps {
 export function ProfileSidebar({ setIsEditing, totalApps, profileStrength, userSkillsCount }: ProfileSidebarProps) {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const [showBuilder, setShowBuilder] = useState(false);
   
   return (
     <div className="space-y-6">
@@ -127,42 +131,61 @@ export function ProfileSidebar({ setIsEditing, totalApps, profileStrength, userS
       <Card className="p-6 border-emerald-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl">
         <h4 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider mb-4">Resume</h4>
         {user?.resume?.resumeFileName ? (
-          <div className="group relative p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-dashed border-emerald-200 dark:border-emerald-800 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center text-emerald-600">
-              <FileText size={20} />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-bold text-slate-900 dark:text-white truncate">{user.resume.resumeFileName}</p>
-              <p className="text-[10px] text-slate-400">Primary Resume</p>
+          <div className="space-y-3">
+            <div className="group relative p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-dashed border-emerald-200 dark:border-emerald-800 flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center text-emerald-600">
+                <FileText size={20} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-bold text-slate-900 dark:text-white truncate">{user.resume.resumeFileName}</p>
+                <p className="text-[10px] text-slate-400">Primary Resume</p>
+              </div>
+              <button
+                onClick={() => {
+                  const resumeUrl = user.resume?.resumeUrl || user.resume?.resumeBase64;
+                  if (resumeUrl) {
+                    if (resumeUrl.startsWith('data:')) {
+                      const win = window.open();
+                      win?.document.write(`<iframe src="${resumeUrl}" frameborder="0" style="border:0; top:0px; left:0px; bottom:0px; right:0px; width:100%; height:100%;" allowfullscreen></iframe>`);
+                    } else {
+                      window.open(resumeUrl, '_blank');
+                    }
+                  }
+                }}
+                className="p-2 bg-white dark:bg-slate-800 rounded-lg shadow-sm text-emerald-600 hover:bg-emerald-50 transition-colors"
+                title="View Resume"
+              >
+                <Eye size={16} />
+              </button>
             </div>
             <button
-              onClick={() => {
-                const resumeUrl = user.resume?.resumeUrl || user.resume?.resumeBase64;
-                if (resumeUrl) {
-                  if (resumeUrl.startsWith('data:')) {
-                    const win = window.open();
-                    win?.document.write(`<iframe src="${resumeUrl}" frameborder="0" style="border:0; top:0px; left:0px; bottom:0px; right:0px; width:100%; height:100%;" allowfullscreen></iframe>`);
-                  } else {
-                    window.open(resumeUrl, '_blank');
-                  }
-                }
-              }}
-              className="p-2 bg-white dark:bg-slate-800 rounded-lg shadow-sm text-emerald-600 hover:bg-emerald-50 transition-colors"
-              title="View Resume"
+              onClick={() => setShowBuilder(true)}
+              className="w-full flex items-center justify-center gap-2 py-2.5 text-xs font-bold text-emerald-600 bg-emerald-500/10 hover:bg-emerald-500/15 rounded-xl border border-emerald-500/20 transition-all uppercase tracking-wider"
             >
-              <Eye size={16} />
+              <Sparkles size={14} className="animate-pulse text-emerald-500" />
+              Build with SecureAI
             </button>
           </div>
         ) : (
           <div className="text-center p-6 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">
             <FileText size={24} className="mx-auto mb-2 text-slate-300" />
             <p className="text-xs text-slate-400">No resume uploaded</p>
-            <button
-              onClick={() => setIsEditing(true)}
-              className="text-xs font-bold text-emerald-600 mt-2 hover:underline"
-            >
-              Upload Now
-            </button>
+            <div className="flex flex-col gap-2 mt-4">
+              <button
+                onClick={() => setIsEditing(true)}
+                className="text-xs font-bold text-slate-700 dark:text-slate-300 hover:underline"
+              >
+                Upload Now
+              </button>
+              <div className="text-[9px] text-slate-400 font-bold uppercase tracking-widest">or</div>
+              <button
+                onClick={() => setShowBuilder(true)}
+                className="w-full flex items-center justify-center gap-2 py-2 text-xs font-bold text-emerald-600 bg-emerald-500/10 hover:bg-emerald-500/15 rounded-xl border border-emerald-500/20 transition-all uppercase tracking-wider"
+              >
+                <Sparkles size={14} className="animate-pulse text-emerald-500" />
+                Build with SecureAI
+              </button>
+            </div>
           </div>
         )}
       </Card>
@@ -199,6 +222,12 @@ export function ProfileSidebar({ setIsEditing, totalApps, profileStrength, userS
           </button>
         </div>
       </Card>
+
+      <AnimatePresence>
+        {showBuilder && (
+          <ResumeBuilder onClose={() => setShowBuilder(false)} />
+        )}
+      </AnimatePresence>
     </div>
   );
 }
