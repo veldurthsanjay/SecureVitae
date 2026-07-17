@@ -20,12 +20,12 @@ export function ProfileSidebar({ setIsEditing, totalApps, profileStrength, userS
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [showBuilder, setShowBuilder] = useState(false);
-  const [showVerifyModal, setShowVerifyModal] = useState(false);
   const navigate = useNavigate();
 
   const handleResumeAction = (action: 'upload' | 'build') => {
     if (user?.verificationStatus !== 'approved') {
-      setShowVerifyModal(true);
+      const isPending = user?.verificationStatus === 'pending';
+      navigate(isPending ? '/jobseeker/waiting' : '/jobseeker/verify');
       return;
     }
     if (action === 'upload') {
@@ -33,12 +33,6 @@ export function ProfileSidebar({ setIsEditing, totalApps, profileStrength, userS
     } else {
       setShowBuilder(true);
     }
-  };
-
-  const confirmNavigation = () => {
-    setShowVerifyModal(false);
-    const isPending = user?.verificationStatus === 'pending';
-    navigate(isPending ? '/jobseeker/waiting' : '/jobseeker/verify');
   };
   
   return (
@@ -247,48 +241,6 @@ export function ProfileSidebar({ setIsEditing, totalApps, profileStrength, userS
       <AnimatePresence>
         {showBuilder && (
           <ResumeBuilder onClose={() => setShowBuilder(false)} />
-        )}
-      </AnimatePresence>
-
-      {/* Verification Warning Modal */}
-      <AnimatePresence>
-        {showVerifyModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="relative max-w-sm w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl p-6 text-center"
-            >
-              {/* Shield Icon Accent */}
-              <div className="mx-auto w-12 h-12 bg-amber-50 dark:bg-amber-900/10 border border-amber-100 dark:border-amber-800/30 rounded-2xl flex items-center justify-center mb-4">
-                <ShieldCheck className="w-6 h-6 text-amber-500" />
-              </div>
-
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">
-                Verification Required
-              </h3>
-              <p className="text-xs text-slate-550 dark:text-slate-400 mb-6 leading-relaxed">
-                To build your resume or upload document files, we must first verify your professional background. This ensures absolute credential trust for employers.
-              </p>
-
-              <div className="flex gap-3">
-                <Button
-                  variant="outline"
-                  onClick={() => setShowVerifyModal(false)}
-                  className="flex-1 rounded-xl py-2.5 text-xs font-bold dark:border-slate-800 h-10"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  onClick={confirmNavigation}
-                  className="flex-1 rounded-xl py-2.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white border-none h-10"
-                >
-                  {user?.verificationStatus === 'pending' ? 'Check Progress' : 'Verify Now'}
-                </Button>
-              </div>
-            </motion.div>
-          </div>
         )}
       </AnimatePresence>
     </div>
