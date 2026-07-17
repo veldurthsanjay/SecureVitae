@@ -6,6 +6,7 @@ import { useAuth } from './context/AuthContext';
 import { Button } from './Button';
 import { Card } from './Card';
 import { LoginMarketingPanel as ImportedLoginMarketingPanel } from './components/auth/LoginMarketingPanel';
+import { trackEvent } from './hooks/useAnalytics';
 
 function LoginMarketingPanel({ selectedRole }: { selectedRole: 'jobseeker' | 'hr' | null }) {
   return <ImportedLoginMarketingPanel selectedRole={selectedRole} />;
@@ -358,6 +359,7 @@ export default function LoginPage() {
     try {
       const loggedInUser = await loginWithGoogle();
       if (loggedInUser) {
+        trackEvent('login', { method: 'google', role: loggedInUser.role || 'none' });
         handleRedirection(loggedInUser);
       }
     } catch (err: any) {
@@ -375,6 +377,7 @@ export default function LoginPage() {
     setIsSubmitting(true);
     try {
       await resetPassword(email);
+      trackEvent('password_reset_request');
       setResetSuccess(`Verification link sent to ${email}. Please check your inbox and spam folder.`);
       setIsResetMode(false);
     } catch (err: any) {
@@ -394,6 +397,7 @@ export default function LoginPage() {
     try {
       const loggedInUser = await login(email, password);
       if (loggedInUser) {
+        trackEvent('login', { method: 'email', role: loggedInUser.role || 'none' });
         handleRedirection(loggedInUser);
       }
     } catch (err: any) {

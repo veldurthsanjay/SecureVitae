@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { uploadFile } from '../lib/cloudinaryService';
+import { trackEvent } from './useAnalytics';
 import { COMMON_SKILLS } from '../../HR/job-builder/constants';
 
 export interface ScreeningQuestion {
@@ -778,6 +779,13 @@ export function useApplyEngine(job: Job) {
           answer: answers[i] || '',
           isKnockout: q.isKnockout
         })),
+      });
+
+      trackEvent('job_applied', {
+        jobId: job.id,
+        jobTitle: job.title,
+        companyName: job.companyName,
+        matchScore
       });
 
       setSuccess(true);

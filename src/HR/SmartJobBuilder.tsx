@@ -23,6 +23,7 @@ import { FeedbackModal } from '../Shared/components/FeedbackModal';
 import { detectFraudPattern } from '../Shared/lib/mlEngine';
 import { AlertTriangle } from 'lucide-react';
 import { useToast } from '../Shared/context/ToastContext';
+import { trackEvent } from '../Shared/hooks/useAnalytics';
 import { Card } from '../Shared/Card';
 import { Button } from '../Shared/Button';
 import { cn } from '../Shared/lib/utils';
@@ -212,6 +213,12 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
     try {
       setIsPublishing(true);
       await addJob(jobData);
+      trackEvent('job_published', {
+        title: jobData.title,
+        companyName: jobData.companyName,
+        experienceLevel: jobData.experienceLevel,
+        openings: jobData.openings
+      });
       const vStatus = user?.verificationStatus || 'none';
       if (vStatus === 'approved') {
         setShowFeedback(true);

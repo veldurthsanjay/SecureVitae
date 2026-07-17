@@ -6,6 +6,7 @@ import { useAuth, checkIsEmailDisposable } from './context/AuthContext';
 import { Button } from './Button';
 import { Card } from './Card';
 import { SignupMarketingPanel as ImportedSignupMarketingPanel } from './components/auth/SignupMarketingPanel';
+import { trackEvent } from './hooks/useAnalytics';
 
 function SignupMarketingPanel({ selectedRole }: { selectedRole: 'jobseeker' | 'hr' | null }) {
   return <ImportedSignupMarketingPanel selectedRole={selectedRole} />;
@@ -363,6 +364,7 @@ export default function SignupPage() {
     try {
       const loggedInUser = await loginWithGoogle();
       if (loggedInUser) {
+        trackEvent('signup', { method: 'google', role: selectedRole || 'none' });
         handleRedirection(loggedInUser);
       }
     } catch (err: any) {
@@ -408,6 +410,7 @@ export default function SignupPage() {
     try {
       const newUser = await signup(email, password);
       if (newUser) {
+        trackEvent('signup', { method: 'email', role: selectedRole || 'none' });
         // After successful email signup, always go to verification.
         navigate('/verify-email');
       }
@@ -429,6 +432,7 @@ export default function SignupPage() {
     try {
       await loginWithGoogle();
       await addPasswordToAccount(password);
+      trackEvent('signup_link_google', { role: selectedRole || 'none' });
       navigate('/');
     } catch (err: any) {
       setError(err.message || 'Failed to verify and link account');
