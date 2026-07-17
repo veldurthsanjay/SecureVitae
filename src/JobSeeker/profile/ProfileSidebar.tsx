@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Mail, Phone, MapPin, Link as LinkIcon, ShieldCheck, FileText, Eye, LogOut, Sun, Moon, Sparkles } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { Card } from '../../Shared/Card';
 import { Button } from '../../Shared/Button';
 import { useAuth } from '../../Shared/context/AuthContext';
@@ -19,6 +20,20 @@ export function ProfileSidebar({ setIsEditing, totalApps, profileStrength, userS
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [showBuilder, setShowBuilder] = useState(false);
+  const navigate = useNavigate();
+
+  const handleResumeAction = (action: 'upload' | 'build') => {
+    if (user?.verificationStatus !== 'approved') {
+      const isPending = user?.verificationStatus === 'pending';
+      navigate(isPending ? '/jobseeker/waiting' : '/jobseeker/verify');
+      return;
+    }
+    if (action === 'upload') {
+      setIsEditing(true);
+    } else {
+      setShowBuilder(true);
+    }
+  };
   
   return (
     <div className="space-y-6">
@@ -159,7 +174,7 @@ export function ProfileSidebar({ setIsEditing, totalApps, profileStrength, userS
               </button>
             </div>
             <button
-              onClick={() => setShowBuilder(true)}
+              onClick={() => handleResumeAction('build')}
               className="w-full flex items-center justify-center gap-2 py-2.5 text-xs font-bold text-emerald-600 bg-emerald-500/10 hover:bg-emerald-500/15 rounded-xl border border-emerald-500/20 transition-all uppercase tracking-wider"
             >
               <Sparkles size={14} className="animate-pulse text-emerald-500" />
@@ -172,14 +187,14 @@ export function ProfileSidebar({ setIsEditing, totalApps, profileStrength, userS
             <p className="text-xs text-slate-400">No resume uploaded</p>
             <div className="flex flex-col gap-2 mt-4">
               <button
-                onClick={() => setIsEditing(true)}
+                onClick={() => handleResumeAction('upload')}
                 className="text-xs font-bold text-slate-700 dark:text-slate-300 hover:underline"
               >
                 Upload Now
               </button>
               <div className="text-[9px] text-slate-400 font-bold uppercase tracking-widest">or</div>
               <button
-                onClick={() => setShowBuilder(true)}
+                onClick={() => handleResumeAction('build')}
                 className="w-full flex items-center justify-center gap-2 py-2 text-xs font-bold text-emerald-600 bg-emerald-500/10 hover:bg-emerald-500/15 rounded-xl border border-emerald-500/20 transition-all uppercase tracking-wider"
               >
                 <Sparkles size={14} className="animate-pulse text-emerald-500" />

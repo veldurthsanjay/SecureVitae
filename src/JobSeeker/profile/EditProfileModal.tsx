@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, Save, Lock, FileText, Plus, Trash2, Upload, ChevronDown, Info, AlertCircle } from 'lucide-react';
+import { X, Save, Lock, FileText, Plus, Trash2, Upload, ChevronDown, Info } from 'lucide-react';
 import { Button } from '../../Shared/Button';
 import { useToast } from '../../Shared/context/ToastContext';
 import { uploadFile } from '../../Shared/lib/cloudinaryService';
@@ -98,9 +98,9 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
     // Basic verification check
     if (user?.verifiedFields?.includes(fieldName)) return true;
     
-    // Minimalist Professional verification fields (locked until approved)
-    const professionalFields = ['linkedin', 'github', 'portfolio', 'education', 'certifications'];
-    if (professionalFields.includes(fieldName) && user?.verificationStatus === 'pending') {
+    // Vetted and credentials fields are completely locked if user is not verified (pending, none, rejected)
+    const professionalFields = ['linkedin', 'github', 'portfolio', 'education', 'certifications', 'experience'];
+    if (professionalFields.includes(fieldName) && user?.verificationStatus !== 'approved') {
       return true;
     }
     
@@ -241,7 +241,7 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
 
           {/* Scrollable Content */}
           <div className="flex-1 overflow-y-auto px-6 md:px-10 space-y-6 py-2 min-h-0 custom-scrollbar">
-            {user?.verifiedFields?.length > 0 && (
+            {(user?.verifiedFields?.length > 0 || user?.verificationStatus !== 'approved') && (
               <motion.div 
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -252,11 +252,14 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
                 </div>
                 <div>
                   <h4 className="text-sm font-bold text-amber-900 dark:text-amber-100 flex items-center gap-2">
-                    Verified Information is Protected
+                    {user?.verificationStatus !== 'approved' ? 'Profile Credentials Locked' : 'Verified Information is Protected'}
                   </h4>
                   <p className="text-xs text-amber-700 dark:text-amber-300 mt-1 leading-relaxed">
-                    Fields marked with a <Lock size={10} className="inline mb-0.5" /> are locked to maintain your verified credibility. 
-                    If you need to update these details, please contact <a href="mailto:support@securevitae.in" className="font-bold underline hover:text-amber-600 transition-colors">support@securevitae.in</a>.
+                    {user?.verificationStatus !== 'approved' ? (
+                      <span>Your professional credentials (experience, education, certifications, and social links) are locked because your profile is not yet verified. Please complete verification to unlock editing capability.</span>
+                    ) : (
+                      <span>Fields marked with a <Lock size={10} className="inline mb-0.5" /> are locked to maintain your verified credibility. If you need to update these details, please contact <a href="mailto:support@securevitae.in" className="font-bold underline hover:text-amber-600 transition-colors">support@securevitae.in</a>.</span>
+                    )}
                   </p>
                 </div>
               </motion.div>
@@ -436,9 +439,11 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
                 <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
                   Experience {isFieldVerified('experience') && <Lock size={12} className="text-emerald-500" />}
                 </label>
-                <button onClick={addExperience} className="text-emerald-600 hover:text-emerald-700 flex items-center gap-1 text-xs font-bold">
-                  <Plus size={14} /> Add Experience
-                </button>
+                {!isFieldVerified('experience') && (
+                  <button onClick={addExperience} className="text-emerald-600 hover:text-emerald-700 flex items-center gap-1 text-xs font-bold">
+                    <Plus size={14} /> Add Experience
+                  </button>
+                )}
               </div>
               {(formData.resume?.experience || []).map((exp, idx) => {
                 const isExistingAndVerified = idx < initialExpCount.current && isFieldVerified('experience');
@@ -573,9 +578,11 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
                 <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
                   Education {isFieldVerified('education') && <Lock size={12} className="text-emerald-500" />}
                 </label>
-                <button onClick={addEducation} className="text-emerald-600 hover:text-emerald-700 flex items-center gap-1 text-xs font-bold">
-                  <Plus size={14} /> Add Education
-                </button>
+                {!isFieldVerified('education') && (
+                  <button onClick={addEducation} className="text-emerald-600 hover:text-emerald-700 flex items-center gap-1 text-xs font-bold">
+                    <Plus size={14} /> Add Education
+                  </button>
+                )}
               </div>
               {(formData.resume?.education || []).map((edu, idx) => {
                 const isExistingAndVerified = idx < initialEduCount.current && isFieldVerified('education');
@@ -711,9 +718,11 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
                 <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
                   Certifications {isFieldVerified('certifications') && <Lock size={12} className="text-emerald-500" />}
                 </label>
-                <button onClick={addCertification} className="text-emerald-600 hover:text-emerald-700 flex items-center gap-1 text-xs font-bold">
-                  <Plus size={14} /> Add Certification
-                </button>
+                {!isFieldVerified('certifications') && (
+                  <button onClick={addCertification} className="text-emerald-600 hover:text-emerald-700 flex items-center gap-1 text-xs font-bold">
+                    <Plus size={14} /> Add Certification
+                  </button>
+                )}
               </div>
               {(formData.resume?.certifications || []).map((cert, idx) => {
                 const isExistingAndVerified = idx < initialCertCount.current && isFieldVerified('certifications');
@@ -941,33 +950,23 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
           </div>
 
           {/* Footer */}
-          <div className="p-5 md:p-6 border-t border-slate-100 dark:border-slate-800 shrink-0 flex flex-col gap-4 bg-white dark:bg-slate-900">
-            {user?.verificationStatus === 'approved' && (
-              <div className="flex items-start gap-2.5 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400">
-                <AlertCircle size={16} className="shrink-0 mt-0.5" />
-                <p className="text-[10px] leading-relaxed font-bold">
-                  ⚠️ WARNING: Saving edits to your name, contact details, experiences, or education will revert your profile verification status back to unverified. You will need to re-verify these new details.
-                </p>
-              </div>
-            )}
-            <div className="flex flex-col sm:flex-row gap-3">
-              <Button
-                variant="outline"
-                onClick={onClose}
-                className="flex-1 py-2.5 md:py-3 rounded-xl font-bold dark:border-slate-800 order-2 sm:order-1"
-              >
-                Cancel
-              </Button>
-              <Button
-                onClick={handleSave}
-                loading={isSaving}
-                disabled={isSaving}
-                className="flex-1 py-2.5 md:py-3 rounded-xl font-bold shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 order-1 sm:order-2"
-              >
-                <Save size={20} />
-                Save Changes
-              </Button>
-            </div>
+          <div className="p-5 md:p-6 pt-3 border-t border-slate-100 dark:border-slate-800 shrink-0 flex flex-col sm:flex-row gap-3 bg-white dark:bg-slate-900">
+            <Button
+              variant="outline"
+              onClick={onClose}
+              className="flex-1 py-2.5 md:py-3 rounded-xl font-bold dark:border-slate-800 order-2 sm:order-1"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSave}
+              loading={isSaving}
+              disabled={isSaving}
+              className="flex-1 py-2.5 md:py-3 rounded-xl font-bold shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 order-1 sm:order-2"
+            >
+              <Save size={20} />
+              Save Changes
+            </Button>
           </div>
         </div>
       </motion.div>

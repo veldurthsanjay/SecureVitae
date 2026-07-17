@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   X, Shield, Sparkles, FileText, Download, Save, Plus, Trash2, 
-  Briefcase, GraduationCap, Code, Award, FileCode, CheckCircle, Edit, ExternalLink, AlertCircle
+  Briefcase, GraduationCap, Code, Award, FileCode, CheckCircle, Edit, ExternalLink
 } from 'lucide-react';
 import { useAuth } from '../../Shared/context/AuthContext';
 import { useToast } from '../../Shared/context/ToastContext';
@@ -306,17 +306,6 @@ export function ResumeBuilder({ onClose }: ResumeBuilderProps) {
           
           {/* LEFT: EDITING WORKSPACE PANEL */}
           <div className={`flex-1 md:flex-initial md:w-[45%] h-full overflow-y-auto p-6 space-y-8 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50 no-scrollbar ${activePreviewTab === 'edit' ? 'block' : 'hidden md:block'}`}>
-            {user?.verificationStatus === 'approved' && (
-              <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400">
-                <AlertCircle size={16} className="shrink-0 mt-0.5" />
-                <div>
-                  <p className="text-[10px] font-black uppercase tracking-wider mb-0.5">Vetted Account Warning</p>
-                  <p className="text-[10px] leading-relaxed font-bold opacity-80">
-                    Saving edits to your credentials will reset your verification status to unverified. Re-verification will be required.
-                  </p>
-                </div>
-              </div>
-            )}
             
             {/* Header selection block */}
             <div className="space-y-4">
