@@ -50,7 +50,7 @@ export function NotificationPermissionBanner({ userId }: Props) {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -20 }}
           transition={{ duration: 0.35, ease: 'easeOut' }}
-          className="mx-4 mt-3 mb-1 rounded-xl border border-emerald-500/20 bg-gradient-to-r from-emerald-500/10 to-teal-500/10 backdrop-blur-sm p-3 flex items-center gap-3"
+          className="w-full rounded-2xl border border-emerald-500/20 bg-gradient-to-r from-emerald-500/10 to-teal-500/10 backdrop-blur-sm p-4 flex items-center gap-3"
         >
           {justGranted ? (
             <>
