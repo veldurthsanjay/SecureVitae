@@ -31,7 +31,6 @@ export default function JobSeekerVerificationPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploadingExperience, setIsUploadingExperience] = useState(false);
   const [isUploadingCertification, setIsUploadingCertification] = useState(false);
-  const [hasStarted, setHasStarted] = useState(false);
 
   const [formData, setFormData] = useState({
     fullName: user?.name || '',
@@ -96,103 +95,6 @@ export default function JobSeekerVerificationPage() {
       setIsSubmitting(false);
     }
   };
-
-  if (!hasStarted) {
-    return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4 sm:p-6 relative overflow-hidden transition-colors duration-200">
-        {/* Background decoration */}
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-emerald-500/5 rounded-full blur-3xl" />
-          <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-teal-500/5 rounded-full blur-3xl" />
-        </div>
-
-        <motion.div
-          initial={{ opacity: 0, scale: 0.96 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ type: 'spring', duration: 0.5 }}
-          className="relative z-10 max-w-lg w-full animate-fade-in"
-        >
-          <Card className="bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800/80 backdrop-blur-md p-8 sm:p-10 rounded-[2rem] shadow-2xl flex flex-col items-center">
-            {/* Shield Check Icon */}
-            <div className="p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-3xl mb-6">
-              <ShieldCheck className="w-10 h-10 text-emerald-600 dark:text-emerald-400" />
-            </div>
-
-            <h1 className="text-2xl font-black text-slate-900 dark:text-white mb-2.5 text-center tracking-tight leading-none uppercase">
-              Unlock Verified Talent Status
-            </h1>
-            <p className="text-xs text-slate-505 dark:text-slate-405 text-center max-w-sm leading-relaxed mb-8 font-medium">
-              Verify your professional credentials to join our High-Trust Talent Network. Build credibility with recruiters and get priority visibility.
-            </p>
-
-            {/* Why Verify list */}
-            <div className="space-y-4 w-full mb-8">
-              {[
-                { 
-                  title: 'Recruiter Verified Badge', 
-                  desc: 'Vetted profiles receive the emerald checkmark next to their name and on exports.', 
-                  icon: ShieldCheck, 
-                  iconColor: 'text-emerald-500' 
-                },
-                { 
-                  title: '3x Hiring Priority Visibility', 
-                  desc: 'Verified candidate cards appear higher in recruiter dashboard matching alerts.', 
-                  icon: UserCheck, 
-                  iconColor: 'text-blue-500' 
-                },
-                { 
-                  title: 'Timeline Locking & Protection', 
-                  desc: 'Vetted jobs/degrees are secured, preventing changes without re-verification.', 
-                  icon: Briefcase, 
-                  iconColor: 'text-amber-500' 
-                }
-              ].map((item, idx) => (
-                <div key={idx} className="flex gap-3">
-                  <div className={`p-2 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700/50 h-9 w-9 shrink-0 flex items-center justify-center ${item.iconColor}`}>
-                    <item.icon className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-black text-slate-900 dark:text-white leading-tight uppercase tracking-wider">{item.title}</h4>
-                    <p className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug font-medium">{item.desc}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* What you need notice */}
-            <div className="w-full p-4 bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 rounded-2xl mb-8 flex gap-3">
-              <Info className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-              <div>
-                <h5 className="text-[10px] font-black text-slate-950 dark:text-white uppercase tracking-wider">What you will need:</h5>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1 leading-snug font-semibold">
-                  • Professional LinkedIn link<br />
-                  • Vetted certification URL or Degree proof<br />
-                  • Document proof of experience (Offer letter / Paystub)
-                </p>
-              </div>
-            </div>
-
-            {/* Two CTA Buttons */}
-            <div className="flex flex-col sm:flex-row gap-3 w-full">
-              <Button
-                variant="outline"
-                onClick={() => navigate('/job-seeker/dashboard')}
-                className="flex-1 py-3 rounded-xl font-bold text-xs h-11 dark:border-slate-800"
-              >
-                Skip for Now
-              </Button>
-              <Button
-                onClick={() => setHasStarted(true)}
-                className="flex-1 py-3 rounded-xl font-bold text-xs h-11 bg-emerald-600 hover:bg-emerald-700 text-white shadow-xl shadow-emerald-500/10 border-none animate-pulse-subtle"
-              >
-                Start Verification
-              </Button>
-            </div>
-          </Card>
-        </motion.div>
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center p-4 sm:p-6 lg:p-8 pt-20 pb-20">
