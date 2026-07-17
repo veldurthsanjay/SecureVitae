@@ -386,6 +386,9 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
               <h2 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white">Smart Job Builder</h2>
             </div>
             <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400">Create a high-impact job posting in minutes</p>
+            <p className="text-[10px] md:hidden font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mt-1">
+              Step {currentStep} of 6: {steps[currentStep - 1].title}
+            </p>
           </div>
         </div>
         <div className="hidden md:flex items-center gap-2">
