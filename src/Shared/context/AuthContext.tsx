@@ -1105,6 +1105,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (user) {
       try {
         let filteredData = { ...data };
+        if (user.role === 'jobseeker' && user.verificationStatus === 'approved') {
+          const hasVettedChanges = 
+            filteredData.name !== undefined || 
+            filteredData.phone !== undefined || 
+            filteredData.location !== undefined || 
+            filteredData.linkedin !== undefined || 
+            filteredData.github !== undefined || 
+            filteredData.portfolio !== undefined || 
+            filteredData.resume !== undefined;
+
+          if (hasVettedChanges) {
+            filteredData.verificationStatus = 'none';
+            filteredData.verifiedFields = [];
+          }
+        }
+
         if (user.role !== 'admin' && user.verifiedFields) {
           user.verifiedFields.forEach(field => {
             delete (filteredData as any)[field];

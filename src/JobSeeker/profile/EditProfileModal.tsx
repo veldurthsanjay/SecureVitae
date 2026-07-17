@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, Save, Lock, FileText, Plus, Trash2, Upload, ChevronDown, Info } from 'lucide-react';
+import { X, Save, Lock, FileText, Plus, Trash2, Upload, ChevronDown, Info, AlertCircle } from 'lucide-react';
 import { Button } from '../../Shared/Button';
 import { useToast } from '../../Shared/context/ToastContext';
 import { uploadFile } from '../../Shared/lib/cloudinaryService';
@@ -941,23 +941,33 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
           </div>
 
           {/* Footer */}
-          <div className="p-5 md:p-6 pt-3 border-t border-slate-100 dark:border-slate-800 shrink-0 flex flex-col sm:flex-row gap-3 bg-white dark:bg-slate-900">
-            <Button
-              variant="outline"
-              onClick={onClose}
-              className="flex-1 py-2.5 md:py-3 rounded-xl font-bold dark:border-slate-800 order-2 sm:order-1"
-            >
-              Cancel
-            </Button>
-            <Button
-              onClick={handleSave}
-              loading={isSaving}
-              disabled={isSaving}
-              className="flex-1 py-2.5 md:py-3 rounded-xl font-bold shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 order-1 sm:order-2"
-            >
-              <Save size={20} />
-              Save Changes
-            </Button>
+          <div className="p-5 md:p-6 border-t border-slate-100 dark:border-slate-800 shrink-0 flex flex-col gap-4 bg-white dark:bg-slate-900">
+            {user?.verificationStatus === 'approved' && (
+              <div className="flex items-start gap-2.5 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400">
+                <AlertCircle size={16} className="shrink-0 mt-0.5" />
+                <p className="text-[10px] leading-relaxed font-bold">
+                  ⚠️ WARNING: Saving edits to your name, contact details, experiences, or education will revert your profile verification status back to unverified. You will need to re-verify these new details.
+                </p>
+              </div>
+            )}
+            <div className="flex flex-col sm:flex-row gap-3">
+              <Button
+                variant="outline"
+                onClick={onClose}
+                className="flex-1 py-2.5 md:py-3 rounded-xl font-bold dark:border-slate-800 order-2 sm:order-1"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleSave}
+                loading={isSaving}
+                disabled={isSaving}
+                className="flex-1 py-2.5 md:py-3 rounded-xl font-bold shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 order-1 sm:order-2"
+              >
+                <Save size={20} />
+                Save Changes
+              </Button>
+            </div>
           </div>
         </div>
       </motion.div>
