@@ -87,34 +87,25 @@ export function TopNav({ onPostJob, activeTab, setActiveTab, onOpenMessages, onO
       </div>
  
       {/* Center Section: Navigation - Hidden on mobile, shown on desktop */}
-      <nav className="hidden md:flex items-center justify-center gap-1 flex-1 overflow-x-auto no-scrollbar px-2 scroll-smooth overscroll-x-contain">
+      <nav className="hidden md:flex items-center justify-center gap-2 flex-1 overflow-x-auto no-scrollbar px-2 scroll-smooth overscroll-x-contain">
         {navItems.map((item) => (
           <button
             key={item.id}
             onClick={() => setActiveTab(item.id)}
             className={cn(
-              "flex flex-col items-center justify-center px-3 md:px-4 py-1.5 md:py-2 rounded-xl transition-all duration-200 group relative min-w-[64px] md:min-w-[80px] shrink-0",
+              "flex flex-col items-center justify-center px-4 md:px-5 py-2 rounded-2xl transition-all duration-200 active:scale-95 relative min-w-[72px] md:min-w-[88px] shrink-0 gap-1",
               activeTab === item.id 
-                ? "text-emerald-600" 
-                : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-extrabold" 
+                : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-50/60 dark:hover:bg-slate-800/30 font-medium"
             )}
           >
             <item.icon 
               className={cn(
-                "w-4 h-4 md:w-5 md:h-5 lg:w-[22px] lg:h-[22px] xl:w-6 xl:h-6 mb-0.5 md:mb-1 transition-transform duration-300 group-hover:scale-110", 
-                activeTab === item.id ? "text-emerald-600" : "text-slate-500 dark:text-slate-400"
+                "w-4 h-4 md:w-5 md:h-5 lg:w-[20px] lg:h-[20px] xl:w-[22px] xl:h-[22px] transition-transform duration-200", 
+                activeTab === item.id ? "scale-105 text-emerald-600 dark:text-emerald-400" : "text-slate-500 dark:text-slate-400"
               )} 
             />
-            <div className="relative">
-              <span className="text-[9px] md:text-[11px] lg:text-xs xl:text-[13px] font-bold tracking-tight whitespace-nowrap transition-all duration-300">{item.label}</span>
-              {activeTab === item.id && (
-                <motion.div 
-                  layoutId="activeTabUnderline"
-                  className="absolute -bottom-1 left-0 right-0 h-0.5 bg-emerald-600 rounded-full"
-                  transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
-                />
-              )}
-            </div>
+            <span className="text-[10px] md:text-[11px] lg:text-xs tracking-tight whitespace-nowrap">{item.label}</span>
           </button>
         ))}
       </nav>
