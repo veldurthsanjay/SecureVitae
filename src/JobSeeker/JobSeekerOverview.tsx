@@ -70,7 +70,7 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className={`p-4 rounded-2xl border flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm ${
+          className={`p-4 rounded-2xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm ${
             user.verificationStatus === 'pending' || !user.verificationStatus || user.verificationStatus === 'none'
               ? 'bg-amber-50 border-amber-100 dark:bg-amber-900/10 dark:border-amber-800'
               : user.verificationStatus === 'rejected'
@@ -78,14 +78,14 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
                 : 'bg-emerald-50 border-emerald-100 dark:bg-emerald-900/10 dark:border-emerald-800'
           }`}
         >
-          <div className="flex items-center gap-4">
-            <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${
+          <div className="flex items-start gap-4 w-full">
+            <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 mt-0.5 sm:mt-0 ${
               user.verificationStatus === 'pending' || !user.verificationStatus || user.verificationStatus === 'none' ? 'bg-amber-100 text-amber-600' : 
               user.verificationStatus === 'rejected' ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-600'
             }`}>
               <ShieldCheck size={24} />
             </div>
-            <div>
+            <div className="flex-1 min-w-0 text-left">
               <div className="flex items-center gap-2">
                 <h4 className={`font-bold text-sm ${
                   user.verificationStatus === 'rejected' ? 'text-rose-900 dark:text-rose-200' : 'text-amber-900 dark:text-amber-200'
