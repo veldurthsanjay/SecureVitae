@@ -63,20 +63,20 @@ export function NotificationPermissionBanner({ userId }: Props) {
             </div>
           ) : (
             <>
-              {/* Dismiss button: top right on mobile (absolute), inline on desktop */}
+              {/* Dismiss button: top right on mobile (absolute, edges attached), inline on desktop */}
               <button
                 onClick={handleDismiss}
-                className="absolute top-4 right-4 sm:relative sm:top-0 sm:right-0 p-1.5 text-slate-300 hover:text-white dark:text-slate-400 dark:hover:text-slate-200 transition-colors rounded-lg bg-slate-800/10 hover:bg-slate-800/30 sm:bg-transparent sm:hover:bg-transparent sm:order-last shrink-0"
+                className="absolute top-0 right-0 sm:relative sm:top-0 sm:right-0 p-3.5 text-slate-350 hover:text-white dark:text-slate-400 dark:hover:text-slate-200 transition-colors rounded-tr-2xl rounded-bl-2xl bg-slate-800/15 hover:bg-slate-800/30 sm:bg-transparent sm:hover:bg-transparent sm:rounded-none sm:order-last shrink-0"
                 aria-label="Dismiss"
               >
-                <X className="w-4 h-4 md:w-5 md:h-5" />
+                <X size={18} className="sm:w-5 sm:h-5" />
               </button>
 
               <div className="flex items-start sm:items-center gap-4 w-full">
                 <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 bg-emerald-500/15 text-emerald-400 mt-0.5 sm:mt-0">
                   <Bell size={24} />
                 </div>
-                <div className="flex-1 min-w-0 text-left pr-6 sm:pr-0">
+                <div className="flex-1 min-w-0 text-left pr-10 sm:pr-0">
                   <p className="text-sm font-semibold text-slate-100 leading-tight">
                     Stay on top of applications
                   </p>
