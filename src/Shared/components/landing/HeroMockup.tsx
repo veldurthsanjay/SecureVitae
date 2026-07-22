@@ -143,40 +143,45 @@ export const HeroMockup = () => {
               className="flex flex-col gap-3.5 w-full py-1 text-left"
             >
               {/* Unverified Candidate Card */}
-              <div className="bg-slate-950/60 border border-slate-800 p-3 rounded-xl flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-slate-850 flex items-center justify-center font-bold text-slate-500 text-xs border border-slate-800">
-                    AS
-                  </div>
-                  <div>
-                    <h4 className="font-extrabold text-[11px] text-slate-400 mb-0.5">Amit S. (Unverified Seeker)</h4>
-                    <p className="text-[9px] text-slate-500">Software Engineer · Google (2 yrs) · IIT Madras</p>
-                  </div>
+              <div className="bg-slate-950/60 border border-slate-800 p-3 rounded-xl flex items-start gap-3">
+                <div className="w-8 h-8 rounded-full bg-slate-850 flex items-center justify-center font-bold text-slate-500 text-xs border border-slate-800 shrink-0">
+                  AS
                 </div>
-                <span className="text-[8px] font-black uppercase text-amber-500/90 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full flex items-center gap-1 shadow-sm shrink-0 whitespace-nowrap">
-                  <AlertCircle size={9} /> Pending Verification
-                </span>
+                <div className="flex-1 flex flex-col min-w-0">
+                  <div className="flex items-center justify-between gap-2 w-full">
+                    <h4 className="font-extrabold text-[11px] text-slate-400 leading-none">
+                      Amit S. (Unverified Seeker)
+                    </h4>
+                    <span className="text-[8px] font-black uppercase text-amber-500/90 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full flex items-center gap-1 shadow-sm shrink-0 whitespace-nowrap">
+                      <AlertCircle size={9} /> Pending Verification
+                    </span>
+                  </div>
+                  <p className="text-[9.5px] text-slate-500 mt-2 font-semibold text-left">
+                    Software Engineer · Google (2 yrs) · IIT Madras
+                  </p>
+                </div>
               </div>
 
               {/* Verified Seeker Card (Premium Showcase) */}
               <div className="bg-gradient-to-br from-emerald-950/20 to-slate-950/90 border-2 border-emerald-500 rounded-xl p-3.5 relative overflow-hidden shadow-lg shadow-emerald-500/5 group">
                 <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/5 rounded-full blur-2xl" />
-
-                <div className="flex items-start justify-between mb-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-emerald-500/10 border border-emerald-500/40 flex items-center justify-center font-extrabold text-emerald-400 text-xs shadow">
-                      NS
-                    </div>
-                    <div>
-                      <h4 className="font-black text-slate-200 text-xs flex items-center gap-1.5 leading-none">
+                <div className="flex items-start gap-3 mb-3">
+                  <div className="w-9 h-9 rounded-full bg-emerald-500/10 border border-emerald-500/40 flex items-center justify-center font-extrabold text-emerald-400 text-xs shadow shrink-0">
+                    NS
+                  </div>
+                  <div className="flex-1 flex flex-col min-w-0">
+                    <div className="flex items-center justify-between gap-2 w-full">
+                      <h4 className="font-black text-slate-200 text-xs leading-none">
                         Neha S.
                       </h4>
-                      <p className="text-[9.5px] text-slate-400 mt-1 font-semibold">Product Designer · IIT Madras</p>
+                      <span className="bg-emerald-500 text-slate-950 text-[9px] font-black px-2.5 py-0.5 rounded-full shadow-md flex items-center gap-0.5 whitespace-nowrap shrink-0">
+                        <ShieldCheck size={10} /> Verified Candidate
+                      </span>
                     </div>
+                    <p className="text-[9.5px] text-slate-400 mt-2 font-semibold text-left">
+                      Product Designer · IIT Madras
+                    </p>
                   </div>
-                  <span className="bg-emerald-500 text-slate-950 text-[9px] font-black px-2.5 py-0.5 rounded-full shadow-md flex items-center gap-0.5 whitespace-nowrap shrink-0">
-                    <ShieldCheck size={10} /> Verified Candidate
-                  </span>
                 </div>
 
                 {/* Verified Badges Block (Maps directly to user queries) */}
