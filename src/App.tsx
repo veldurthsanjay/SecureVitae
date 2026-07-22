@@ -32,7 +32,7 @@ function ProtectedRoute({ children, role }: { children: React.ReactNode; role?: 
   const { user, loading } = useAuth();
   const isOffline = useNetworkStatus();
 
-  if (loading) return <LoadingSpinner fullscreen label="Verifying Session" />;
+  if (loading) return <DashboardSkeleton />;
   if (isOffline) return <>{children}</>; // Stay on current page if offline
 
   if (!user) return <Navigate to="/login" />;
@@ -68,7 +68,7 @@ function HRRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   const isOffline = useNetworkStatus();
 
-  if (loading) return <LoadingSpinner fullscreen label="Verifying HR Credentials" />;
+  if (loading) return <DashboardSkeleton />;
   if (isOffline) return <>{children}</>; // Stay on current page if offline
   
   if (!user) return <Navigate to="/login" />;
@@ -79,7 +79,7 @@ function HRRoute({ children }: { children: React.ReactNode }) {
 
 function PublicRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
-  if (loading) return <LoadingSpinner fullscreen label="Verifying Access" />;
+  if (loading) return <DashboardSkeleton />;
   
   if (user) {
     if (!user.role) {
@@ -127,7 +127,7 @@ export default function App() {
           <Router>
             <ScrollToTop />
             <AnalyticsTracker />
-            <Suspense fallback={<LoadingSpinner fullscreen label="Loading SecureVitae..." />}>
+            <Suspense fallback={<DashboardSkeleton />}>
               <Routes>
                 {/* Auth Action URL (Handles Firebase Email Links) */}
                 <Route path="/auth/action" element={<AuthActionPage />} />
