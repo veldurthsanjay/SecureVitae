@@ -306,6 +306,7 @@ export default function LandingPage() {
                     { icon: Sparkles, text: "Smart Ranking", sub: "AI ranks best fit to top" },
                     { icon: Wand2, text: "AI Job Builder", sub: "Post a job in 30 seconds" },
                     { icon: Columns2, text: "Drag & Drop Pipeline", sub: "Move candidates across stages easily" },
+                    { icon: Calendar, text: "Auto Scheduler", sub: "Schedule interviews in one click", mobileOnly: true },
                   ].map((item, i) => (
                     <motion.div
                       key={i}
@@ -313,8 +314,11 @@ export default function LandingPage() {
                       whileInView={{ opacity: 1, y: 0 }}
                       viewport={{ once: true }}
                       transition={{ duration: 0.5, delay: i * 0.05 }}
-                      className={`p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm hover:border-emerald-500/30 hover:shadow-md transition-all group flex flex-col gap-1 ${i === 4 ? 'col-span-2' : ''
-                        }`}
+                      className={cn(
+                        "p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm hover:border-emerald-500/30 hover:shadow-md transition-all group flex flex-col gap-1",
+                        item.mobileOnly && "md:hidden",
+                        i === 4 && "md:col-span-2"
+                      )}
                     >
                       <item.icon size={16} className="text-emerald-500 group-hover:scale-110 transition-transform" />
                       <h4 className="font-bold text-xs text-slate-800 dark:text-slate-100 leading-snug">{item.text}</h4>
