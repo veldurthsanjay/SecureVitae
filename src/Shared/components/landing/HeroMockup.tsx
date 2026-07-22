@@ -153,7 +153,7 @@ export const HeroMockup = () => {
                     <p className="text-[9px] text-slate-500">Software Engineer · Google (2 yrs) · IIT Madras</p>
                   </div>
                 </div>
-                <span className="text-[8px] font-black uppercase text-amber-500/90 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full flex items-center gap-1 shadow-sm shrink-0">
+                <span className="text-[8px] font-black uppercase text-amber-500/90 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full flex items-center gap-1 shadow-sm shrink-0 whitespace-nowrap">
                   <AlertCircle size={9} /> Pending Verification
                 </span>
               </div>
@@ -174,7 +174,7 @@ export const HeroMockup = () => {
                       <p className="text-[9.5px] text-slate-400 mt-1 font-semibold">Product Designer · IIT Madras</p>
                     </div>
                   </div>
-                  <span className="bg-emerald-500 text-slate-950 text-[9px] font-black px-2.5 py-0.5 rounded-full shadow-md flex items-center gap-0.5">
+                  <span className="bg-emerald-500 text-slate-950 text-[9px] font-black px-2.5 py-0.5 rounded-full shadow-md flex items-center gap-0.5 whitespace-nowrap shrink-0">
                     <ShieldCheck size={10} /> Verified Candidate
                   </span>
                 </div>
