@@ -110,9 +110,7 @@ export default function JobSeekerDashboard() {
       />
       <main className="max-w-7xl mx-auto p-4 md:p-8 pb-24 md:pb-8 pt-20 md:pt-28">
         {/* Push Notification Permission Banner — shows once per session */}
-        <div className="mb-6">
-          <NotificationPermissionBanner userId={user?.id ?? null} />
-        </div>
+        <NotificationPermissionBanner userId={user?.id ?? null} />
         <motion.div
           key={activeTab}
           initial={{ opacity: 0, y: 10 }}
