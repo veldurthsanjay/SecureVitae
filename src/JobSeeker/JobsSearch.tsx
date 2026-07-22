@@ -408,7 +408,7 @@ export function JobsSearch() {
 
         {user?.verificationStatus !== 'approved' && (
           <div className="p-5 bg-amber-50/50 dark:bg-amber-900/10 border border-amber-100 dark:border-amber-800/30 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="flex items-start gap-4 text-left w-full">
+            <div className="flex items-start gap-4 text-left w-full sm:w-auto sm:flex-1">
               <div className="w-12 h-12 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
                 <ShieldCheck size={24} className="text-amber-600 dark:text-amber-400" />
               </div>
@@ -436,7 +436,7 @@ export function JobsSearch() {
               </div>
             </div>
             <Button 
-              className="w-full sm:w-auto px-10 py-2.5 bg-amber-600 hover:bg-amber-700 text-white border-none shadow-lg shadow-amber-600/20 font-bold uppercase tracking-widest text-[10px]"
+              className="w-full sm:w-auto shrink-0 whitespace-nowrap px-8 py-2.5 bg-amber-600 hover:bg-amber-700 text-white border-none shadow-lg shadow-amber-600/20 font-bold uppercase tracking-widest text-[10px]"
               onClick={() => navigate(user?.verificationStatus === 'pending' ? '/jobseeker/waiting' : '/jobseeker/verify')}
             >
               {user?.verificationStatus === 'rejected' ? 'Re-verify' : 'Verify Now'}
