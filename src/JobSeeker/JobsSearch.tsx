@@ -14,6 +14,7 @@ import { JobApplicationModal } from '../Shared/JobApplicationModal';
 import { extractFeatures, calculateCosineSimilarity } from '../Shared/lib/mlEngine';
 import { JobsFilter } from './components/JobsFilter';
 import { CompanyLogo } from '../Shared/components/CompanyLogo';
+import { Skeleton } from '../Shared/components/Skeleton';
 import { LOCATIONS, ROLES } from '../Shared/data/searchData';
 
 // --- Helper Component: TagInput with Autocomplete ---
@@ -279,6 +280,13 @@ export function JobsSearch() {
   const [activeSearchLocations, setActiveSearchLocations] = useState<string[]>([]);
   const [activeSearchExperience, setActiveSearchExperience] = useState<string>('');
 
+  const [isSearching, setIsSearching] = useState(true);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setIsSearching(false), 450);
+    return () => clearTimeout(timer);
+  }, []);
+
   const [viewMode, setViewMode] = useState<'explore' | 'saved'>('explore');
   const hasSearched = activeSearchRoles.length > 0 || activeSearchLocations.length > 0;
   const [showFilters, setShowFilters] = useState(false);
@@ -296,14 +304,14 @@ export function JobsSearch() {
   });
 
   const triggerSearch = () => {
+    setIsSearching(true);
     setActiveSearchRoles(searchRoles);
     setActiveSearchLocations(searchLocations);
     setActiveSearchExperience(searchExperience);
     setSearchRoles([]);
     setSearchLocations([]);
-    // Don't clear experience immediately so user sees what they selected
-    // Smooth scroll to results
     window.scrollTo({ top: 400, behavior: 'smooth' });
+    setTimeout(() => setIsSearching(false), 450);
   };
 
   const filteredJobs = jobs.filter(job => {
@@ -575,7 +583,36 @@ export function JobsSearch() {
       </div>
 
       {/* Job Grid */}
-      {filteredJobs.length === 0 ? (
+      {isSearching ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
+          {[1, 2, 3].map((n) => (
+            <div key={n} className="p-6 md:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800 shadow-sm flex flex-col gap-5">
+              <div className="flex justify-between items-start">
+                <div className="flex items-center gap-4 w-full">
+                  <Skeleton variant="rectangular" width={56} height={56} className="rounded-2xl" />
+                  <div className="flex flex-col gap-2">
+                    <Skeleton variant="rectangular" width={100} height={16} />
+                    <Skeleton variant="rectangular" width={60} height={10} />
+                  </div>
+                </div>
+              </div>
+              <div className="flex flex-col gap-2">
+                <Skeleton variant="text" />
+                <Skeleton variant="text" width="60%" />
+              </div>
+              <div className="flex flex-col gap-3.5 my-3">
+                <Skeleton variant="rectangular" width="90%" height={16} />
+                <Skeleton variant="rectangular" width="70%" height={16} />
+                <Skeleton variant="rectangular" width="50%" height={16} />
+              </div>
+              <div className="flex flex-col gap-3 mt-auto border-t border-slate-50 dark:border-slate-800 pt-6">
+                <Skeleton variant="rectangular" width="100%" height={40} className="rounded-2xl" />
+                <Skeleton variant="rectangular" width="100%" height={42} className="rounded-2xl" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : filteredJobs.length === 0 ? (
         <div className="py-32 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
           <div className="w-20 h-20 bg-slate-50 dark:bg-slate-800 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-sm">
             <Briefcase className="text-slate-200 dark:text-slate-700" size={40} />
