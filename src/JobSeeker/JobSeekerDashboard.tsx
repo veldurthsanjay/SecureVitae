@@ -10,7 +10,7 @@ import { ProfileManager } from './ProfileManager';
 import { MessagesDrawer } from '../Shared/MessagesDrawer';
 import { NotificationsDrawer } from '../Shared/NotificationsDrawer';
 import { BottomNav } from '../Shared/mobile/BottomNav';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { ShieldCheck, Sparkles, PartyPopper, CheckCircle } from 'lucide-react';
 import { Button } from '../Shared/Button';
 import { NotificationPermissionBanner } from '../Shared/components/NotificationPermissionBanner';
@@ -18,46 +18,43 @@ import { NotificationPermissionBanner } from '../Shared/components/NotificationP
 export default function JobSeekerDashboard() {
   const { user, markVerificationCelebrationSeen } = useAuth();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = React.useState(() => {
-    const hash = window.location.hash.slice(1);
-    const primaryTab = hash.split('/')[0];
+  const { pathname } = useLocation();
+
+  const activeTab = React.useMemo(() => {
+    const parts = pathname.split('/');
+    const tab = parts[3]; // "/job-seeker/dashboard/jobs" -> parts are ["", "job-seeker", "dashboard", "jobs"]
     const validTabs = ['dashboard', 'jobs', 'applications', 'companies', 'profile'];
-    if (validTabs.includes(primaryTab)) return primaryTab;
-    return localStorage.getItem('jobSeekerActiveTab') || 'dashboard';
-  });
+    if (validTabs.includes(tab)) return tab;
+    return 'dashboard';
+  }, [pathname]);
+
+  const setActiveTab = (tab: string) => {
+    navigate(`/job-seeker/dashboard/${tab}`);
+  };
+
   const [showCelebration, setShowCelebration] = React.useState(false);
 
-  // Removed forced redirect to waiting page to allow 'Back to Dashboard' nav to work
-  // Verification status is handled by individual component gating
+  React.useEffect(() => {
+    const parts = pathname.split('/');
+    const tab = parts[3];
+    const validTabs = ['dashboard', 'jobs', 'applications', 'companies', 'profile'];
+    if (!tab || !validTabs.includes(tab)) {
+      navigate('/job-seeker/dashboard/dashboard', { replace: true });
+    }
+  }, [pathname, navigate]);
 
   React.useEffect(() => {
-    const handleHashChange = () => {
-      const hash = window.location.hash.slice(1);
-      const parts = hash.split('/');
-      const tab = parts[0];
-      const validTabs = ['dashboard', 'jobs', 'applications', 'companies', 'profile'];
-      
-      if (validTabs.includes(tab)) {
-        setActiveTab(tab);
-      }
-    };
-
-    window.addEventListener('hashchange', handleHashChange);
-    // Align on mount
-    handleHashChange();
-
-    const handleNavJobs = () => { window.location.hash = 'jobs'; };
-    const handleNavApps = () => { window.location.hash = 'applications'; };
+    const handleNavJobs = () => { navigate('/job-seeker/dashboard/jobs'); };
+    const handleNavApps = () => { navigate('/job-seeker/dashboard/applications'); };
     
     window.addEventListener('navigate-to-jobs', handleNavJobs);
     window.addEventListener('navigate-to-applications', handleNavApps);
     
     return () => {
-      window.removeEventListener('hashchange', handleHashChange);
       window.removeEventListener('navigate-to-jobs', handleNavJobs);
       window.removeEventListener('navigate-to-applications', handleNavApps);
     };
-  }, []);
+  }, [navigate]);
 
   React.useEffect(() => {
     if (user?.verificationStatus === 'approved' && !user.hasSeenVerificationCelebration) {
@@ -80,12 +77,6 @@ export default function JobSeekerDashboard() {
 
   React.useEffect(() => {
     localStorage.setItem('jobSeekerActiveTab', activeTab);
-    const currentHash = window.location.hash.slice(1);
-    const [currentTab] = currentHash.split('/');
-    
-    if (currentTab !== activeTab) {
-      window.location.hash = activeTab;
-    }
   }, [activeTab]);
 
   const [isMessagesOpen, setIsMessagesOpen] = React.useState(false);

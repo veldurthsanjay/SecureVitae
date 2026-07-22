@@ -114,7 +114,7 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
           </div>
           <Button
             size="sm"
-            className={`rounded-xl px-6 py-2.5 font-bold whitespace-nowrap shadow-sm ${
+            className={`w-full sm:w-auto rounded-xl px-6 py-2.5 font-bold whitespace-nowrap shadow-sm ${
               user.verificationStatus === 'pending' ? 'bg-blue-600 hover:bg-blue-700' : 
               user.verificationStatus === 'rejected' ? 'bg-rose-600 hover:bg-rose-700' : 'bg-amber-600 hover:bg-amber-700'
             }`}

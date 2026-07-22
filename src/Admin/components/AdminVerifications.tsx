@@ -48,8 +48,8 @@ export function AdminVerifications({
       }
 
       const openai = new OpenAI({
-        baseURL: 'https://openrouter.ai/api/v1',
-        apiKey: viteKey,
+        baseURL: 'https://securevitae-ai-proxy.veldurthsanjay.workers.dev',
+        apiKey: 'secure_proxy_activated',
         dangerouslyAllowBrowser: true,
       });
 

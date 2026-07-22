@@ -248,7 +248,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
       }
 
       const prompt = `Generate professional job details for a "${formData.title}" role. 
-      Organization type: ${formData.organizationType}.
+      Organization type: ${formData.companyType}.
       Please provide:
       1. Required skills (as an array of strings, 5-8 skills)
       2. Key responsibilities (detailed, professional, bullet points)
@@ -258,11 +258,25 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
       6. Suggested education level(s) (e.g. Bachelor's Degree, MCA). Provide multiple if relevant.
       7. Suitable "department" mapping (MUST exactly match one of: Engineering, Design, Product, Marketing, Sales, Customer Success, HR, Finance, Operations, Legal, Quality Assurance, Research & Development, Support, Other)
       8. Suitable "industry" mapping (MUST exactly match one of: IT & Software, SaaS, E-commerce, BFSI, Healthcare, EdTech, FinTech, Manufacturing, Automobile, Real Estate, Logistics, Entertainment, Other)
-      Return ONLY a raw JSON object with keys: requiredSkills (array of strings), responsibilities (string), requirements (string), experienceMin (string), experienceMax (string), experienceLevel (string), education (array of strings), department (string), industry (string). Do not include markdown formatting like \`\`\`json.`;
+      9. Suitable "targetGraduationYears" as an array of strings. Suggest graduation batches from the last three years from the present year 2026 (i.e. ["2023", "2024", "2025"]).
+      10. Required "languages" as an array of objects with 'name' and 'proficiency' properties (e.g. [{"name": "English", "proficiency": "Fluent"}, {"name": "Hindi", "proficiency": "Conversational"}]).
+      11. An example "aboutCompany" description (brief, professional paragraph, e.g. "We are a high-growth tech organization building secure enterprise tools...").
+      12. Suggested "openings" (string representing number, e.g. "3").
+      13. Suggested "shiftTiming" (MUST match one of: Day Shift, Night Shift, Rotational, Flexible, Split Shift).
+      14. Suggested "interviewType" (MUST match one of: Virtual / Online, Face-to-Face, Telephonic, Hybrid / Multiple Rounds).
+      15. Suggested "noticePeriod" (e.g. "Immediately", "15 Days", "30 Days").
+      16. Suggested "joiningTimeline" (MUST match one of: Immediately, 15 Days, 30 Days, 45 Days, 60 Days, 90 Days).
+      17. "genderPreference" (must be: Any, Male, Female). Default to "Any".
+      18. Suggested "benefits" (array of strings selected from: Health Insurance, Paid Time Off, Work from Home / Remote, Flexible Hours, Performance Bonus, Learning Stipend, Free Meals / Vouchers, Night Shift Allowance, Cab Facility / Transport, Relocation Assistance, Internet Reimbursement).
+      19. Suggested salary range "salaryMin" and "salaryMax" in LPA (numbers as strings, e.g. salaryMin: "6", salaryMax: "12").
+      20. Suggested "workMode" (MUST match one of: On-site, Remote, Hybrid).
+      21. Suggested job "type" (MUST match one of: Full-time, Part-time, Contract, Internship, Freelance).
+      22. Suggested "city" (MUST match one of: Mumbai, Delhi, Bangalore, Hyderabad, Ahmedabad, Chennai, Kolkata, Surat, Pune, Jaipur, Remote).
+      Return ONLY a raw JSON object with keys: requiredSkills (array of strings), responsibilities (string), requirements (string), experienceMin (string), experienceMax (string), experienceLevel (string), education (array of strings), department (string), industry (string), targetGraduationYears (array of strings), languages (array of objects), aboutCompany (string), openings (string), shiftTiming (string), interviewType (string), noticePeriod (string), joiningTimeline (string), genderPreference (string), benefits (array of strings), salaryMin (string), salaryMax (string), workMode (string), type (string), city (string). Do not include markdown formatting like \`\`\`json.`;
 
       const openai = new OpenAI({
-        baseURL: "https://openrouter.ai/api/v1",
-        apiKey,
+        baseURL: "https://securevitae-ai-proxy.veldurthsanjay.workers.dev",
+        apiKey: "secure_proxy_activated",
         dangerouslyAllowBrowser: true,
       });
 
@@ -294,6 +308,25 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
         education: Array.isArray(data.education)
           ? data.education
           : (typeof data.education === 'string' ? data.education.split(',').map((s: string) => s.trim()) : []),
+        targetGraduationYears: Array.isArray(data.targetGraduationYears) && data.targetGraduationYears.length > 0
+          ? data.targetGraduationYears
+          : ["2023", "2024", "2025"],
+        languages: Array.isArray(data.languages) && data.languages.length > 0
+          ? data.languages
+          : [{ name: 'English', proficiency: 'Fluent' }, { name: 'Hindi', proficiency: 'Conversational' }],
+        aboutCompany: data.aboutCompany || prev.aboutCompany,
+        openings: data.openings || '2',
+        shiftTiming: data.shiftTiming || 'Flexible',
+        interviewType: data.interviewType || 'Virtual / Online',
+        noticePeriod: data.noticePeriod || 'Immediately',
+        joiningTimeline: data.joiningTimeline || 'Immediately',
+        genderPreference: data.genderPreference || 'Any',
+        benefits: Array.isArray(data.benefits) ? data.benefits : [],
+        salaryMin: data.salaryMin || '',
+        salaryMax: data.salaryMax || '',
+        workMode: data.workMode || 'Remote',
+        type: data.type || 'Full-time',
+        city: data.city || 'Remote',
       }));
     } catch (error: any) {
       console.error("AI Generation failed:", error);
@@ -320,8 +353,8 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
       }
 
       const openai = new OpenAI({
-        baseURL: "https://openrouter.ai/api/v1",
-        apiKey,
+        baseURL: "https://securevitae-ai-proxy.veldurthsanjay.workers.dev",
+        apiKey: "secure_proxy_activated",
         dangerouslyAllowBrowser: true,
       });
 
@@ -392,7 +425,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
             <div className="flex items-center gap-3">
               <h2 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white">Smart Job Builder</h2>
             </div>
-            <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400">Create a high-impact job posting in minutes</p>
+            <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400">Create a high-impact job posting in seconds</p>
             <p className="text-[10px] md:hidden font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mt-1">
               Step {currentStep} of 6: {steps[currentStep - 1].title}
             </p>

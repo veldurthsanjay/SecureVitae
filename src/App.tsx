@@ -156,7 +156,7 @@ export default function App() {
 
                 {/* Job Seeker Flow */}
                 <Route path="/jobseeker/guest" element={<JobSeekerGuestPage />} />
-                <Route path="/job-seeker/dashboard" element={
+                <Route path="/job-seeker/dashboard/*" element={
                   <ProtectedRoute role="jobseeker">
                     <JobSeekerDashboard />
                   </ProtectedRoute>
@@ -184,7 +184,7 @@ export default function App() {
                     <HRWaitingPage />
                   </ProtectedRoute>
                 } />
-                <Route path="/hr/dashboard" element={
+                <Route path="/hr/dashboard/*" element={
                   <HRRoute>
                     <HRDashboard />
                   </HRRoute>

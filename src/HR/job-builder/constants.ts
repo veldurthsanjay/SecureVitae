@@ -98,7 +98,10 @@ export const ROLES_TEMPLATES = {
     openings: "3",
     workMode: "On-site",
     type: "Full-time",
-    noticePeriod: "Immediately"
+    noticePeriod: "Immediately",
+    targetGraduationYears: ["2023", "2024", "2025"],
+    languages: [{ name: 'English', proficiency: 'Fluent' }, { name: 'Hindi', proficiency: 'Conversational' }],
+    aboutCompany: "We are an innovative product engineering company building highly-vetted tech platforms. We value code excellence, fast shipping, and technical ownership."
   },
   pm: {
     title: "Associate Product Manager (APM)",
@@ -120,7 +123,10 @@ export const ROLES_TEMPLATES = {
     openings: "2",
     workMode: "On-site",
     type: "Full-time",
-    noticePeriod: "Immediately"
+    noticePeriod: "Immediately",
+    targetGraduationYears: ["2023", "2024", "2025"],
+    languages: [{ name: 'English', proficiency: 'Fluent' }, { name: 'Hindi', proficiency: 'Conversational' }],
+    aboutCompany: "We are a user-first SaaS platform dedicated to streamlining workflow automation. We run an agile cross-functional squad focused on customer centric growth."
   },
   da: {
     title: "Data Analyst",
@@ -142,7 +148,10 @@ export const ROLES_TEMPLATES = {
     openings: "4",
     workMode: "On-site",
     type: "Full-time",
-    noticePeriod: "Immediately"
+    noticePeriod: "Immediately",
+    targetGraduationYears: ["2023", "2024", "2025"],
+    languages: [{ name: 'English', proficiency: 'Fluent' }, { name: 'Hindi', proficiency: 'Conversational' }],
+    aboutCompany: "We are an analytics-focused education technology enterprise analyzing consumer metrics and user behaviors to maximize learning outcomes."
   },
   uiux: {
     title: "UI/UX Designer",
@@ -164,7 +173,10 @@ export const ROLES_TEMPLATES = {
     openings: "2",
     workMode: "On-site",
     type: "Full-time",
-    noticePeriod: "Immediately"
+    noticePeriod: "Immediately",
+    targetGraduationYears: ["2023", "2024", "2025"],
+    languages: [{ name: 'English', proficiency: 'Fluent' }, { name: 'Hindi', proficiency: 'Conversational' }],
+    aboutCompany: "We are a design-led product lab scaling interactive client applications. We believe that stunning interfaces coupled with sleek user dynamics drive user retention."
   },
   devops: {
     title: "DevOps & SRE Engineer",
@@ -186,7 +198,10 @@ export const ROLES_TEMPLATES = {
     openings: "2",
     workMode: "On-site",
     type: "Full-time",
-    noticePeriod: "Immediately"
+    noticePeriod: "Immediately",
+    targetGraduationYears: ["2023", "2024", "2025"],
+    languages: [{ name: 'English', proficiency: 'Fluent' }, { name: 'Hindi', proficiency: 'Conversational' }],
+    aboutCompany: "We operate a critical software security infrastructure company building multi-cloud deployment platforms. Continuous availability and robust telemetry are our key focus."
   },
   qa: {
     title: "QA Automation Engineer",
@@ -208,7 +223,10 @@ export const ROLES_TEMPLATES = {
     openings: "3",
     workMode: "On-site",
     type: "Full-time",
-    noticePeriod: "Immediately"
+    noticePeriod: "Immediately",
+    targetGraduationYears: ["2023", "2024", "2025"],
+    languages: [{ name: 'English', proficiency: 'Fluent' }, { name: 'Hindi', proficiency: 'Conversational' }],
+    aboutCompany: "We are a high-volume fintech platform processing digital payments. Quality engineering, automation test pipelines, and zero-defect tolerances are core to our stack."
   },
   hr: {
     title: "Technical Recruiter / HR Specialist",
@@ -230,7 +248,10 @@ export const ROLES_TEMPLATES = {
     openings: "1",
     workMode: "On-site",
     type: "Full-time",
-    noticePeriod: "Immediately"
+    noticePeriod: "Immediately",
+    targetGraduationYears: ["2023", "2024", "2025"],
+    languages: [{ name: 'English', proficiency: 'Fluent' }, { name: 'Hindi', proficiency: 'Conversational' }],
+    aboutCompany: "We are a premier technical recruiting firm scaling engineering and product teams for top tier early stage and growth startups."
   },
   sales: {
     title: "Business Development Representative (BDR)",
@@ -252,7 +273,10 @@ export const ROLES_TEMPLATES = {
     openings: "5",
     workMode: "On-site",
     type: "Full-time",
-    noticePeriod: "Immediately"
+    noticePeriod: "Immediately",
+    targetGraduationYears: ["2023", "2024", "2025"],
+    languages: [{ name: 'English', proficiency: 'Fluent' }, { name: 'Hindi', proficiency: 'Conversational' }],
+    aboutCompany: "We are a high-performing enterprise CRM platform automating business pipelines. We value cold-calling resilience, relationship management, and sales target achievements."
   }
 };
 

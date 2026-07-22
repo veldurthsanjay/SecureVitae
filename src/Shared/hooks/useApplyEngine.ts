@@ -638,8 +638,8 @@ export function useApplyEngine(job: Job) {
       try {
         const OpenAI = (await import("openai")).default;
         const openai = new OpenAI({
-          baseURL: "https://openrouter.ai/api/v1",
-          apiKey: viteKey,
+          baseURL: "https://securevitae-ai-proxy.veldurthsanjay.workers.dev",
+          apiKey: "secure_proxy_activated",
           dangerouslyAllowBrowser: true
         });
         const prompt = `Draft a very short (100 words), enthusiastic cover letter for ${name || 'the candidate'} applying as ${job.title} at ${job.companyName}. Mention their skills: ${skills.join(', ')}. Return only the letter directly.`;

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../Shared/context/AuthContext';
 import { useToast } from '../Shared/context/ToastContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { TopNav } from '../Shared/desktop/TopNav';
 import { DashboardOverview } from './DashboardOverview';
 import { JobsManagement } from './JobsManagement';
@@ -19,17 +19,23 @@ export default function HRDashboard() {
   const { addJob, user } = useAuth();
   const { error: showToastError } = useToast();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = React.useState(() => {
-    const hash = window.location.hash.slice(1);
-    const primaryTab = hash.split('/')[0];
-    const validTabs = ['dashboard', 'jobs', 'applicants', 'interviews', 'profile'];
-    if (validTabs.includes(primaryTab)) return primaryTab;
-    return localStorage.getItem('hrActiveTab') || 'dashboard';
-  });
+  const { pathname } = useLocation();
 
-  const [isPosting, setIsPosting] = React.useState(() => {
-    return window.location.hash.startsWith('#jobs/post');
-  });
+  const { activeTab, isPosting } = React.useMemo(() => {
+    const parts = pathname.split('/');
+    const tab = parts[3]; // "/hr/dashboard/jobs/post" -> parts are ["", "hr", "dashboard", "jobs", "post"]
+    const sub = parts[4];
+    const validTabs = ['dashboard', 'jobs', 'applicants', 'interviews', 'profile'];
+    
+    return {
+      activeTab: validTabs.includes(tab) ? tab : 'dashboard',
+      isPosting: tab === 'jobs' && sub === 'post'
+    };
+  }, [pathname]);
+
+  const setActiveTab = (tab: string) => {
+    navigate(`/hr/dashboard/${tab}`);
+  };
 
   const [isMessagesOpen, setIsMessagesOpen] = React.useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = React.useState(false);
@@ -41,58 +47,30 @@ export default function HRDashboard() {
     return () => window.removeEventListener('open-messages-drawer', handleOpenMessages);
   }, []);
 
-  // Synchronize state on browser hash change
   React.useEffect(() => {
-    const handleHashChange = () => {
-      const hash = window.location.hash.slice(1);
-      const parts = hash.split('/');
-      const tab = parts[0];
-      const validTabs = ['dashboard', 'jobs', 'applicants', 'interviews', 'profile'];
-      
-      if (validTabs.includes(tab)) {
-        setActiveTab(tab);
-        if (tab === 'jobs') {
-          setIsPosting(parts[1] === 'post');
-        }
-      }
-    };
+    const parts = pathname.split('/');
+    const tab = parts[3];
+    const validTabs = ['dashboard', 'jobs', 'applicants', 'interviews', 'profile'];
+    if (!tab || !validTabs.includes(tab)) {
+      navigate('/hr/dashboard/dashboard', { replace: true });
+    }
+  }, [pathname, navigate]);
 
-    window.addEventListener('hashchange', handleHashChange);
-    // Align on mount
-    handleHashChange();
-
-    return () => window.removeEventListener('hashchange', handleHashChange);
-  }, []);
-
-  // Update hash when activeTab or isPosting changes
   React.useEffect(() => {
     localStorage.setItem('hrActiveTab', activeTab);
-    const currentHash = window.location.hash.slice(1);
-    const [currentTab, currentSub] = currentHash.split('/');
-    
-    const targetSub = activeTab === 'jobs' && isPosting ? 'post' : '';
-    if (currentTab !== activeTab || currentSub !== targetSub) {
-      if (activeTab === 'jobs' && isPosting) {
-        window.location.hash = 'jobs/post';
-      } else {
-        window.location.hash = activeTab;
-      }
-    }
-  }, [activeTab, isPosting]);
+  }, [activeTab]);
 
   const handlePostJob = async (jobData: any) => {
     try {
       await addJob(jobData);
-      setIsPosting(false);
-      setActiveTab('jobs');
+      navigate('/hr/dashboard/jobs');
     } catch (err: any) {
       showToastError('Failed to post job: ' + err.message);
     }
   };
 
   const handlePostJobClick = () => {
-    setActiveTab('jobs');
-    setIsPosting(true);
+    navigate('/hr/dashboard/jobs/post');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -113,7 +91,7 @@ export default function HRDashboard() {
                   transition={{ duration: 0.3 }}
                 >
                   <SmartJobBuilder 
-                    onClose={() => setIsPosting(false)} 
+                    onClose={() => navigate('/hr/dashboard/jobs')} 
                     onPublish={handlePostJob} 
                   />
                 </motion.div>

@@ -15,8 +15,10 @@ export default function HRWaitingPage() {
     if (user?.verificationStatus === 'approved') {
       localStorage.removeItem('hrVerificationExpiry');
       navigate('/hr/dashboard');
+    } else if (user && (user.verificationStatus === 'none' || user.verificationStatus === 'rejected' || !user.companyDetails)) {
+      navigate('/hr/verify');
     }
-  }, [user?.verificationStatus, navigate]);
+  }, [user, navigate]);
 
   useEffect(() => {
     let expiry = localStorage.getItem('hrVerificationExpiry');
@@ -53,7 +55,13 @@ export default function HRWaitingPage() {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  if (!user?.companyDetails) return null;
+  if (!user?.companyDetails || user.verificationStatus !== 'pending') {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 text-slate-500 text-sm font-semibold">
+        Redirecting to company verification setup...
+      </div>
+    );
+  }
 
   // Calculate verification percentage and progress ring parameters
   const percent = Math.min(100, Math.floor(((300 - timeLeft) / 300) * 100));
