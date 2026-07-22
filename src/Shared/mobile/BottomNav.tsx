@@ -42,29 +42,26 @@ export function BottomNav({ activeTab, setActiveTab, onOpenMessages, isGuest = f
     : (user?.role === 'hr' ? hrNavItems : jobSeekerNavItems);
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white/85 dark:bg-slate-900/85 backdrop-blur-lg border-t border-slate-200/60 dark:border-slate-800/60 px-4 py-2 flex items-center justify-around z-50 pb-safe shadow-[0_-8px_30px_rgba(0,0,0,0.03)] dark:shadow-[0_-8px_30px_rgba(0,0,0,0.25)] transition-all duration-200">
+    <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-lg border-t border-slate-200/50 dark:border-slate-800/50 px-3 py-2 flex items-center justify-around z-50 pb-safe shadow-[0_-8px_30px_rgb(0,0,0,0.03)] dark:shadow-[0_-8px_30px_rgba(0,0,0,0.3)] transition-all duration-300">
       {navItems.map((item) => (
         <button
           key={item.id}
           onClick={() => setActiveTab(item.id)}
           className={cn(
-            "flex flex-col items-center justify-center py-1.5 px-3 rounded-2xl transition-all duration-200 relative min-w-[64px] active:scale-95 active:bg-slate-100/50 dark:active:bg-slate-800/50",
+            "flex flex-col items-center justify-center py-1.5 px-3 rounded-2xl transition-all duration-200 active:scale-90 relative min-w-[64px] gap-0.5",
             activeTab === item.id 
-              ? "text-emerald-600 dark:text-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/20" 
-              : "text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-400"
+              ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-extrabold" 
+              : "text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-400 font-medium"
           )}
         >
           <item.icon 
-            size={20} 
+            size={18} 
             className={cn(
-              "mb-1 transition-transform duration-200", 
+              "transition-transform duration-200", 
               activeTab === item.id ? "scale-105 text-emerald-600 dark:text-emerald-400" : "text-slate-400 dark:text-slate-500"
             )} 
           />
-          <span className="text-[9px] font-bold tracking-wider uppercase">{item.label}</span>
-          {activeTab === item.id && (
-            <div className="absolute bottom-0.5 w-1 h-1 bg-emerald-600 dark:bg-emerald-400 rounded-full" />
-          )}
+          <span className="text-[10px] tracking-tight">{item.label}</span>
         </button>
       ))}
     </nav>
