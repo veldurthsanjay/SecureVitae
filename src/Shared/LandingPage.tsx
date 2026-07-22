@@ -182,30 +182,104 @@ export default function LandingPage() {
                 </h3>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-                {[
-                  { icon: ShieldCheck, text: "Verified Jobs" },
-                  { icon: Sparkles, text: "Match Scores" },
-                  { icon: Wand2, text: "AI Resume Builder", mobileOnly: true },
-                  { icon: Zap, text: "Instant Apply" },
-                  { icon: Eye, text: "Live Tracking" },
-                  { icon: Video, text: "Direct Interviews" }
-                ].map((item, i) => (
-                  <motion.div
-                    key={i}
-                    initial={{ opacity: 0, y: 15 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.5, delay: i * 0.03 }}
-                    className={cn(
-                      "p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm hover:border-emerald-500/30 hover:shadow-md transition-all group flex flex-col items-center justify-center text-center min-h-[90px]",
-                      item.mobileOnly && "md:hidden"
-                    )}
-                  >
-                    <item.icon size={20} className="text-emerald-500 mb-2 group-hover:scale-110 transition-transform" />
-                    <h4 className="font-bold text-sm text-slate-800 dark:text-slate-100 leading-snug">{item.text}</h4>
-                  </motion.div>
-                ))}
+              {/* Job Seeker Decision-Point Comparison */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+                {/* Left: Visual comparison mockup */}
+                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm p-4 flex flex-col justify-between">
+                  <div>
+                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">AI-Matched Job Recommendations</p>
+                    <div className="space-y-3">
+                      {/* Job 1 — Top Match */}
+                      <div className="flex flex-col p-3 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border-2 border-emerald-500 shadow-sm shadow-emerald-500/10">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-7 h-7 rounded-xl bg-slate-900 dark:bg-slate-800 border border-slate-800 flex items-center justify-center font-bold text-emerald-500 text-[10px] shrink-0">G</div>
+                            <div>
+                              <div className="font-bold text-[10px] text-slate-800 dark:text-slate-100 flex items-center gap-1">
+                                Product Designer <ShieldCheck size={9} className="text-emerald-500" />
+                              </div>
+                              <div className="text-[8.5px] text-slate-500">Google · Remote · ₹18L - ₹24L</div>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <span className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[7px] px-1.5 py-0.5 rounded font-black uppercase border border-emerald-500/20 flex items-center gap-0.5 whitespace-nowrap">
+                              98% Match
+                            </span>
+                          </div>
+                        </div>
+                        {/* Job Benefit Tags */}
+                        <div className="flex flex-wrap gap-1 mt-2.5 pt-2 border-t border-emerald-500/10">
+                          <span className="text-[7.5px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/5 px-2 py-0.5 rounded border border-emerald-500/10 whitespace-nowrap">
+                            ✓ Verified Salary
+                          </span>
+                          <span className="text-[7.5px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/5 px-2 py-0.5 rounded border border-emerald-500/10 whitespace-nowrap">
+                            ✓ Direct Interview
+                          </span>
+                          <span className="text-[7.5px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/5 px-2 py-0.5 rounded border border-emerald-500/10 whitespace-nowrap">
+                            ✓ 1-Click Apply
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Job 2 — Mid Match */}
+                      <div className="flex flex-col p-3 rounded-xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-7 h-7 rounded-xl bg-slate-900 dark:bg-slate-800 border border-slate-855 flex items-center justify-center font-bold text-blue-500 text-[10px] shrink-0">S</div>
+                            <div>
+                              <div className="font-bold text-[10px] text-slate-800 dark:text-slate-100 flex items-center gap-1">
+                                UI Engineer <ShieldCheck size={9} className="text-emerald-500" />
+                              </div>
+                              <div className="text-[8.5px] text-slate-500">Stripe · Hybrid (Bangalore) · ₹22L+</div>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <span className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-[7px] px-1.5 py-0.5 rounded font-bold uppercase border border-slate-200 dark:border-slate-700 whitespace-nowrap">
+                              65% Match
+                            </span>
+                          </div>
+                        </div>
+                        {/* Job Benefit Tags */}
+                        <div className="flex flex-wrap gap-1 mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800/80">
+                          <span className="text-[7.5px] font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800/40 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-800 whitespace-nowrap">
+                            ✓ Work History Match
+                          </span>
+                          <span className="text-[7.5px] font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800/40 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-800 whitespace-nowrap">
+                            ✓ Hybrid Perks
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="pt-3 text-[9px] text-slate-400 dark:text-slate-500 text-center border-t border-slate-100 dark:border-slate-800/80 mt-4">
+                    AI matches automatically based on verified credentials.
+                  </div>
+                </div>
+
+                {/* Right: Seeker Benefit tiles */}
+                <div className="grid grid-cols-2 gap-2.5">
+                  {[
+                    { icon: ShieldCheck, text: "Verified Jobs", sub: "Say goodbye to fake job postings" },
+                    { icon: Sparkles, text: "Match Scores", sub: "See match percentage instantly" },
+                    { icon: Wand2, text: "AI Resume Builder", sub: "Auto-generate resumes from profile" },
+                    { icon: Zap, text: "Instant Apply", sub: "Apply with single verified tap" },
+                    { icon: Eye, text: "Live Tracking", sub: "Know when your application is viewed" },
+                    { icon: Video, text: "Direct Interview", sub: "Fast-track pipeline access" },
+                  ].map((item, i) => (
+                    <motion.div
+                      key={i}
+                      initial={{ opacity: 0, y: 15 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true }}
+                      transition={{ duration: 0.5, delay: i * 0.05 }}
+                      className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm hover:border-emerald-500/30 hover:shadow-md transition-all group flex flex-col gap-1"
+                    >
+                      <item.icon size={16} className="text-emerald-500 group-hover:scale-110 transition-transform" />
+                      <h4 className="font-bold text-xs text-slate-800 dark:text-slate-100 leading-snug">{item.text}</h4>
+                      <p className="text-[10px] text-slate-400 dark:text-slate-500 leading-normal">{item.sub}</p>
+                    </motion.div>
+                  ))}
+                </div>
               </div>
             </div>
 
