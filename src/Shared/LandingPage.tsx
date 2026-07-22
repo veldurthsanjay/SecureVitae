@@ -261,7 +261,7 @@ export default function LandingPage() {
                   {[
                     { icon: ShieldCheck, text: "Verified Jobs", sub: "Say goodbye to fake job postings" },
                     { icon: Sparkles, text: "Match Scores", sub: "See match percentage instantly" },
-                    { icon: Wand2, text: "AI Resume Builder", sub: "Build & export verified PDF resumes" },
+                    { icon: Wand2, text: "AI Resume Parser", sub: "Upload resume to instantly extract skills and autofill profile" },
                     { icon: Zap, text: "Instant Apply", sub: "Apply with single verified tap" },
                     { icon: Eye, text: "Live Tracking", sub: "Know when your application is viewed" },
                     { icon: Video, text: "Direct Interview", sub: "Fast-track pipeline access" },
@@ -275,7 +275,7 @@ export default function LandingPage() {
                       className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm hover:border-emerald-500/30 hover:shadow-md transition-all group flex flex-col gap-1"
                     >
                       <item.icon size={16} className="text-emerald-500 group-hover:scale-110 transition-transform" />
-                      <h4 className="font-bold text-xs text-slate-800 dark:text-slate-100 leading-snug">{item.text}</h4>
+                      <h4 className="font-bold text-xs text-slate-800 dark:text-slate-100 leading-snug whitespace-nowrap">{item.text}</h4>
                       <p className="text-[10px] text-slate-400 dark:text-slate-500 leading-normal">{item.sub}</p>
                     </motion.div>
                   ))}
@@ -391,7 +391,7 @@ export default function LandingPage() {
                       className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm hover:border-emerald-500/30 hover:shadow-md transition-all group flex flex-col gap-1"
                     >
                       <item.icon size={16} className="text-emerald-500 group-hover:scale-110 transition-transform" />
-                      <h4 className="font-bold text-xs text-slate-800 dark:text-slate-100 leading-snug">{item.text}</h4>
+                      <h4 className="font-bold text-xs text-slate-800 dark:text-slate-100 leading-snug whitespace-nowrap">{item.text}</h4>
                       <p className="text-[10px] text-slate-400 dark:text-slate-500">{item.sub}</p>
                     </motion.div>
                   ))}
