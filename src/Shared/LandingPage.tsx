@@ -210,13 +210,13 @@ export default function LandingPage() {
                         {/* Job Benefit Tags */}
                         <div className="flex flex-wrap gap-1 mt-2.5 pt-2 border-t border-emerald-500/10">
                           <span className="text-[7.5px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/5 px-2 py-0.5 rounded border border-emerald-500/10 whitespace-nowrap">
-                            ✓ Verified Salary
+                            ✓ Role Match
                           </span>
                           <span className="text-[7.5px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/5 px-2 py-0.5 rounded border border-emerald-500/10 whitespace-nowrap">
-                            ✓ Direct Interview
+                            ✓ Skills Match
                           </span>
                           <span className="text-[7.5px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/5 px-2 py-0.5 rounded border border-emerald-500/10 whitespace-nowrap">
-                            ✓ 1-Click Apply
+                            ✓ Location Match
                           </span>
                         </div>
                       </div>
@@ -242,10 +242,10 @@ export default function LandingPage() {
                         {/* Job Benefit Tags */}
                         <div className="flex flex-wrap gap-1 mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800/80">
                           <span className="text-[7.5px] font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800/40 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-800 whitespace-nowrap">
-                            ✓ Work History Match
+                            ✓ Role Match
                           </span>
                           <span className="text-[7.5px] font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800/40 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-800 whitespace-nowrap">
-                            ✓ Hybrid Perks
+                            ✓ Experience Match
                           </span>
                         </div>
                       </div>
