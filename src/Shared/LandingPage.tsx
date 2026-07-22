@@ -549,7 +549,7 @@ export default function LandingPage() {
             {/* Contact & Support Column */}
             <div className="col-span-2 md:col-span-1 flex flex-col gap-3">
               <h3 className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">Contact</h3>
-              <div className="flex flex-col gap-3 text-xs text-slate-600 dark:text-slate-400">
+              <div className="grid grid-cols-2 sm:flex sm:flex-col gap-4 sm:gap-3 text-xs text-slate-600 dark:text-slate-400">
                 <div className="flex flex-col">
                   <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-550 leading-tight">General Inquiry</span>
                   <a href="mailto:contact@securevitae.in" className="hover:text-emerald-600 transition-colors font-bold mt-0.5 break-all">contact@securevitae.in</a>
