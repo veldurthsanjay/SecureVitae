@@ -261,7 +261,7 @@ export default function LandingPage() {
                   {[
                     { icon: ShieldCheck, text: "Verified Jobs", sub: "Say goodbye to fake job postings" },
                     { icon: Sparkles, text: "Match Scores", sub: "See match percentage instantly" },
-                    { icon: Wand2, text: "AI Resume Builder", sub: "Auto-generate resumes from profile" },
+                    { icon: Wand2, text: "AI Resume Builder", sub: "Build & export verified PDF resumes" },
                     { icon: Zap, text: "Instant Apply", sub: "Apply with single verified tap" },
                     { icon: Eye, text: "Live Tracking", sub: "Know when your application is viewed" },
                     { icon: Video, text: "Direct Interview", sub: "Fast-track pipeline access" },
