@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { AuthProvider, useAuth } from './Shared/context/AuthContext';
 import { ThemeProvider } from './Shared/context/ThemeContext';
 import { LoadingSpinner } from './Shared/LoadingSpinner';
+import { DashboardSkeleton } from './Shared/components/DashboardSkeleton';
 import { ScrollToTop } from './Shared/components/ScrollToTop';
 import { ErrorBoundary } from './Shared/components/ErrorBoundary';
 import { useAnalytics } from './Shared/hooks/useAnalytics';
@@ -158,7 +159,9 @@ export default function App() {
                 <Route path="/jobseeker/guest" element={<JobSeekerGuestPage />} />
                 <Route path="/job-seeker/dashboard/*" element={
                   <ProtectedRoute role="jobseeker">
-                    <JobSeekerDashboard />
+                    <Suspense fallback={<DashboardSkeleton />}>
+                      <JobSeekerDashboard />
+                    </Suspense>
                   </ProtectedRoute>
                 } />
                 <Route path="/jobseeker/verify" element={
@@ -186,7 +189,9 @@ export default function App() {
                 } />
                 <Route path="/hr/dashboard/*" element={
                   <HRRoute>
-                    <HRDashboard />
+                    <Suspense fallback={<DashboardSkeleton />}>
+                      <HRDashboard />
+                    </Suspense>
                   </HRRoute>
                 } />
 
