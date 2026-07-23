@@ -166,7 +166,7 @@ export default function LandingPage() {
         <div className="py-6 md:py-8 border-t border-slate-100 dark:border-slate-800/80 mt-4">
           <div className="text-center max-w-3xl mx-auto mb-6">
             <h2 className="text-xl md:text-3xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">
-              Why <span className="text-emerald-600 dark:text-emerald-400">Verified Teams & Candidates</span> Choose Us
+              Why <span className="text-emerald-600 dark:text-emerald-400">Teams & Talent</span> Choose Us
             </h2>
           </div>
 
@@ -261,9 +261,9 @@ export default function LandingPage() {
                   {[
                     { icon: ShieldCheck, text: "Verified Jobs", sub: "Say goodbye to fake job postings" },
                     { icon: Sparkles, text: "Match Scores", sub: "See match percentage instantly" },
-                    { icon: Wand2, text: "AI Resume Parser", sub: "Upload resume to instantly extract skills and autofill profile" },
+                    { icon: Wand2, text: "AI Resume Parser", sub: "Upload once. AI fills everything." },
                     { icon: Zap, text: "Instant Apply", sub: "Apply with single verified tap" },
-                    { icon: Eye, text: "Live Tracking", sub: "Know when your application is viewed" },
+                    { icon: Eye, text: "Live Tracking", sub: "Know when your application is shortlisted" },
                     { icon: Video, text: "Direct Interview", sub: "Fast-track pipeline access" },
                   ].map((item, i) => (
                     <motion.div
