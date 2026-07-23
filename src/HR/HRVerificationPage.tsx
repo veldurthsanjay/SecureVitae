@@ -164,7 +164,7 @@ export default function HRVerificationPage() {
           </p>
         </div>
 
-        <Card className="p-5 sm:p-6 lg:p-8 border-t-4 border-t-emerald-500 dark:border-t-emerald-600 bg-white dark:bg-slate-900 transition-colors duration-200">
+        <Card className="px-4 py-5 sm:p-6 lg:p-8 border-t-4 border-t-emerald-500 dark:border-t-emerald-600 bg-white dark:bg-slate-900 transition-colors duration-200">
           
           <div className="mb-8 p-6 bg-emerald-50/50 dark:bg-emerald-900/10 border border-emerald-100 dark:border-emerald-800/30 rounded-2xl">
             <div className="flex gap-4 mb-4">

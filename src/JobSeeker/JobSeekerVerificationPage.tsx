@@ -122,7 +122,7 @@ export default function JobSeekerVerificationPage() {
           </div>
         </div>
 
-        <Card className="px-6 py-6 sm:px-10 sm:py-10 border-slate-200 dark:border-slate-800 shadow-xl bg-white dark:bg-slate-900 rounded-3xl overflow-hidden relative">
+        <Card className="px-4 py-6 sm:px-10 sm:py-10 border-slate-200 dark:border-slate-800 shadow-xl bg-white dark:bg-slate-900 rounded-3xl overflow-hidden relative">
           {/* Transparency Block - Styled Like HR Page */}
           <div className="mb-8 -mt-2 p-5 sm:p-6 bg-emerald-50/50 dark:bg-emerald-900/10 border border-emerald-100 dark:border-emerald-800/30 rounded-2xl relative overflow-hidden group">
             <div className="flex gap-4 mb-4 relative z-10">
@@ -215,8 +215,8 @@ export default function JobSeekerVerificationPage() {
               
               {/* Experience Grouped / Fresher Pathway */}
               <div className="space-y-6 bg-slate-50/50 dark:bg-slate-800/50 p-6 sm:p-8 rounded-3xl border border-slate-100 dark:border-slate-800 md:col-span-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-3 w-full sm:w-auto">
                     <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
                       <Briefcase size={16} className={formData.latestExperience.isFresher ? 'text-purple-600' : 'text-amber-600'} /> 
                       {formData.latestExperience.isFresher ? 'Educational Verification' : 'Latest Professional Experience'}
