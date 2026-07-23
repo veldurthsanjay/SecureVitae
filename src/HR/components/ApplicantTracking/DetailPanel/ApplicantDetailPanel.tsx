@@ -205,13 +205,13 @@ export function ApplicantDetailPanel({
           {/* Right Side: Tabbed Details & Review Panel */}
           <div className="flex flex-col h-full min-h-0 bg-white dark:bg-slate-900">
             {/* Tab Navigation */}
-            <div className="flex border-b border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-950/20 shrink-0 px-2 sm:px-4">
+            <div className="flex border-b border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-950/20 shrink-0 px-2 sm:px-4 overflow-x-auto no-scrollbar flex-nowrap">
               {(['overview', 'aimatch', 'technical', 'notes'] as const).map((tab) => (
                 <button
                   key={tab}
                   onClick={() => onTabChange(tab)}
                   className={cn(
-                    "px-4 py-3.5 text-xs font-bold uppercase tracking-wider relative transition-all border-b-2 border-transparent cursor-pointer",
+                    "px-4 py-3.5 text-xs font-bold uppercase tracking-wider relative transition-all border-b-2 border-transparent cursor-pointer shrink-0",
                     panelTab === tab
                       ? "text-emerald-600 dark:text-emerald-400 border-emerald-500"
                       : "text-slate-400 hover:text-slate-700 dark:hover:text-slate-300"

@@ -227,39 +227,41 @@ export function ApplicationsTracker() {
                               </Badge>
                             </div>
 
-                            <div className="flex items-center justify-between relative gap-1 px-4">
-                              {/* Background Line */}
-                              <div className="absolute top-[18px] left-8 right-8 h-[4px] bg-slate-200/50 dark:bg-slate-800/50 z-0 rounded-full" />
+                            <div className="w-full overflow-x-auto no-scrollbar pb-2">
+                              <div className="flex items-center justify-between relative gap-1 px-4 min-w-[500px] md:min-w-0">
+                                {/* Background Line */}
+                                <div className="absolute top-[18px] left-8 right-8 h-[4px] bg-slate-200/50 dark:bg-slate-800/50 z-0 rounded-full" />
 
-                              {/* Progress Line */}
-                              <motion.div
-                                initial={{ width: 0 }}
-                                animate={{ width: `calc(${(stepIndex / (PIPELINE_STEPS.length - 1)) * 100}% - 16px)` }}
-                                className="absolute top-[18px] left-8 h-[4px] bg-emerald-500 z-0 rounded-full shadow-[0_0_12px_rgba(16,185,129,0.5)]"
-                              />
+                                {/* Progress Line */}
+                                <motion.div
+                                  initial={{ width: 0 }}
+                                  animate={{ width: `calc(${(stepIndex / (PIPELINE_STEPS.length - 1)) * 100}% - 16px)` }}
+                                  className="absolute top-[18px] left-8 h-[4px] bg-emerald-500 z-0 rounded-full shadow-[0_0_12px_rgba(16,185,129,0.5)]"
+                                />
 
-                              {PIPELINE_STEPS.map((step, idx) => {
-                                const done = idx <= stepIndex;
-                                const current = idx === stepIndex;
-                                return (
-                                  <div key={step.id} className="flex flex-col items-center gap-3 relative z-10">
-                                    <div className={cn(
-                                      "w-9 h-9 sm:w-10 sm:h-10 rounded-2xl flex items-center justify-center transition-all duration-500 border-2",
-                                      done && !current ? "bg-emerald-600 border-emerald-600 text-white shadow-lg shadow-emerald-500/20" :
-                                        current ? "bg-emerald-600 border-emerald-400 text-white ring-4 ring-emerald-100 dark:ring-emerald-900/20 shadow-xl shadow-emerald-500/30" :
-                                          "bg-white dark:bg-slate-900 text-slate-300 dark:text-slate-600 border-slate-100 dark:border-slate-800"
-                                    )}>
-                                      <step.icon size={current ? 18 : 16} />
+                                {PIPELINE_STEPS.map((step, idx) => {
+                                  const done = idx <= stepIndex;
+                                  const current = idx === stepIndex;
+                                  return (
+                                    <div key={step.id} className="flex flex-col items-center gap-3 relative z-10">
+                                      <div className={cn(
+                                        "w-9 h-9 sm:w-10 sm:h-10 rounded-2xl flex items-center justify-center transition-all duration-500 border-2",
+                                        done && !current ? "bg-emerald-600 border-emerald-600 text-white shadow-lg shadow-emerald-500/20" :
+                                          current ? "bg-emerald-600 border-emerald-400 text-white ring-4 ring-emerald-100 dark:ring-emerald-900/20 shadow-xl shadow-emerald-500/30" :
+                                            "bg-white dark:bg-slate-900 text-slate-300 dark:text-slate-600 border-slate-100 dark:border-slate-800"
+                                      )}>
+                                        <step.icon size={current ? 18 : 16} />
+                                      </div>
+                                      <span className={cn(
+                                        "text-[9px] font-black uppercase tracking-tighter whitespace-nowrap",
+                                        done ? "text-emerald-600" : "text-slate-400"
+                                      )}>
+                                        {step.label}
+                                      </span>
                                     </div>
-                                    <span className={cn(
-                                      "text-[9px] font-black uppercase tracking-tighter whitespace-nowrap",
-                                      done ? "text-emerald-600" : "text-slate-400"
-                                    )}>
-                                      {step.label}
-                                    </span>
-                                  </div>
-                                );
-                              })}
+                                  );
+                                })}
+                              </div>
                             </div>
                           </div>
                         )}

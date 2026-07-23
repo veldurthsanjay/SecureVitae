@@ -554,7 +554,7 @@ export function DashboardOverview() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0 md:justify-end">
+                <div className="flex items-center gap-2 shrink-0 w-full md:w-auto md:justify-end">
                   <button
                     onClick={() => handleOpenChat(alert.id, alert.name, alert.role)}
                     className="p-2 hover:bg-slate-200/50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-500 hover:text-slate-800 dark:hover:text-slate-250 transition-colors"
@@ -564,7 +564,7 @@ export function DashboardOverview() {
                   </button>
                   <button
                     onClick={() => handleShortlistCandidate(alert.id, alert.name, alert.role, alert.skills, alert.match)}
-                    className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black transition-colors"
+                    className="flex-1 md:flex-none px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black transition-colors text-center"
                   >
                     Shortlist Candidate
                   </button>

@@ -212,7 +212,7 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
         initial={{ scale: 0.9, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.9, opacity: 0 }}
-        className="relative w-full max-w-4xl max-h-[90vh] bg-white dark:bg-slate-900 rounded-3xl shadow-2xl overflow-hidden flex flex-col"
+        className="relative w-full max-w-4xl max-h-[95vh] sm:max-h-[90vh] bg-white dark:bg-slate-900 rounded-3xl shadow-2xl overflow-hidden flex flex-col"
       >
         <AnimatePresence>
           {showSuccess && (
@@ -240,7 +240,7 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
           </div>
 
           {/* Scrollable Content */}
-          <div className="flex-1 overflow-y-auto px-6 md:px-10 space-y-6 py-2 min-h-0 custom-scrollbar">
+          <div className="flex-1 overflow-y-auto px-4 sm:px-6 md:px-10 space-y-6 py-2 min-h-0 custom-scrollbar">
             {(user?.verifiedFields?.length > 0 || user?.verificationStatus !== 'approved') && (
               <motion.div 
                 initial={{ opacity: 0, y: -10 }}

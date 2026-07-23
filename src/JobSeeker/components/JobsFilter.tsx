@@ -28,7 +28,7 @@ export function JobsFilter({
   salaryRanges
 }: JobsFilterProps) {
   return (
-    <Card className="p-6 md:p-8 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl shadow-xl">
+    <Card className="p-4 md:p-8 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl shadow-xl">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         {/* ML Relevance Slider */}
         <div className="space-y-4">

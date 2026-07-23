@@ -124,12 +124,12 @@ export function JobsManagement({ onPostJob }: { onPostJob: () => void }) {
 
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 w-full lg:w-auto">
 
           <Button
             variant={showFilters ? "primary" : "outline"}
             onClick={() => setShowFilters(!showFilters)}
-            className="rounded-2xl px-6 py-3 flex items-center gap-2 font-bold"
+            className="flex-1 lg:flex-none rounded-2xl px-6 py-3 flex items-center justify-center gap-2 font-bold"
           >
             <Filter size={20} />
             Filters
@@ -137,7 +137,7 @@ export function JobsManagement({ onPostJob }: { onPostJob: () => void }) {
 
           <Button
             onClick={onPostJob}
-            className="rounded-2xl px-6 py-3 flex items-center gap-2 font-bold"
+            className="flex-1 lg:flex-none rounded-2xl px-6 py-3 flex items-center justify-center gap-2 font-bold"
           >
             <Plus size={20} />
             Post Job
