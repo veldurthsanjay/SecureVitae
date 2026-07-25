@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { Button } from '../Shared/Button';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../Shared/context/AuthContext';
 
 const tabContent: Record<string, {
   heading: string;
@@ -76,7 +77,10 @@ const tabContent: Record<string, {
 export default function JobSeekerGuestPage() {
   const [activeTab, setActiveTab] = useState('dashboard');
   const navigate = useNavigate();
+  const { jobs } = useAuth();
   const content = tabContent[activeTab] || tabContent['dashboard'];
+  
+  const realOpenJobs = jobs.filter(j => j.status === 'open');
 
   return (
     <div className="min-h-screen bg-slate-50/30 dark:bg-slate-950 transition-colors duration-200">
@@ -156,66 +160,71 @@ export default function JobSeekerGuestPage() {
             </div>
           </motion.div>
         </AnimatePresence>
-
-        {/* Static Locked Premium Matches (FOMO) */}
+        {/* Real Job Matches Feed (High Trust) */}
         <div className="mt-16 pt-12 border-t border-slate-100 dark:border-slate-800">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-10 h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
-              <Lock size={20} className="animate-pulse" />
-            </div>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
             <div className="text-left">
-              <h3 className="text-lg font-black text-slate-800 dark:text-white uppercase tracking-wider flex items-center gap-2 leading-none">
-                Premium Matches Waiting For You
+              <span className="px-2.5 py-1 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-black uppercase tracking-wider rounded-md border border-emerald-500/20">
+                100% Free Forever for Seekers
+              </span>
+              <h3 className="text-lg font-black text-slate-800 dark:text-white uppercase tracking-wider mt-2.5">
+                Active Verified Jobs
               </h3>
-              <p className="text-[10px] text-slate-400 dark:text-slate-500 uppercase tracking-widest font-black mt-1 leading-none">Locked Opportunities</p>
+              <p className="text-[10px] text-slate-450 dark:text-slate-500 uppercase tracking-widest font-black mt-1">
+                No fake listings. Real roles from pre-verified companies.
+              </p>
             </div>
+            <Button
+              onClick={() => navigate('/signup')}
+              variant="outline"
+              className="text-xs font-black uppercase tracking-wider shrink-0"
+            >
+              Sign Up to Apply (Free)
+            </Button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {[
-              { company: "Google", role: "Product Designer", match: "98", salary: "₹18L - ₹24L", tags: ["Role Match", "Skills Match"] },
-              { company: "Stripe", role: "UI Engineer", match: "94", salary: "₹22L+", tags: ["Role Match", "Experience Match"] },
-              { company: "Microsoft", role: "Senior Developer", match: "91", salary: "₹35L+", tags: ["Skills Match", "Experience Match"] }
-            ].map((mockJob, idx) => (
-              <div key={idx} className="relative p-5 bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 rounded-2xl hover:shadow-lg transition-all group overflow-hidden select-none">
-                {/* Blur overlay */}
-                <div className="absolute inset-0 bg-slate-50/20 dark:bg-slate-950/20 backdrop-blur-[2.5px] z-10 flex flex-col items-center justify-center p-4">
-                  <div className="w-10 h-10 rounded-xl bg-slate-900/90 dark:bg-slate-950/90 flex items-center justify-center text-emerald-400 mb-2 border border-slate-800 shadow-md">
-                    <Lock size={16} />
-                  </div>
-                  <button 
-                    onClick={() => navigate('/signup')} 
-                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[10px] font-black uppercase tracking-wider shadow-md active:scale-95 transition-all"
-                  >
-                    Unlock & Apply
-                  </button>
-                </div>
-
-                {/* Card Content (blurred slightly behind overlay) */}
-                <div className="opacity-40 text-left">
-                  <div className="flex justify-between items-start gap-2 mb-2">
-                    <div className="min-w-0">
-                      <h4 className="font-extrabold text-sm text-slate-850 dark:text-white leading-tight truncate">
-                        {mockJob.role}
-                      </h4>
-                      <p className="text-[10px] text-slate-400 font-extrabold mt-0.5 truncate">{mockJob.company} • {mockJob.salary}</p>
+          {realOpenJobs.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {realOpenJobs.slice(0, 3).map((job, idx) => (
+                <div key={idx} className="relative p-5 bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 rounded-2xl flex flex-col justify-between hover:shadow-md transition-all text-left">
+                  <div>
+                    <div className="flex justify-between items-start gap-2 mb-2">
+                      <div className="min-w-0">
+                        <h4 className="font-extrabold text-sm text-slate-800 dark:text-white leading-tight truncate">
+                          {job.title}
+                        </h4>
+                        <p className="text-[10px] text-slate-400 font-extrabold mt-0.5 truncate">
+                          {job.companyName || 'Verified Employer'} • {job.location || 'Remote'}
+                        </p>
+                      </div>
                     </div>
-                    <span className="text-[9px] font-black bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-1.5 py-0.5 rounded border border-emerald-500/20 shrink-0">
-                      {mockJob.match}% Match
-                    </span>
+                    {job.skills && job.skills.length > 0 && (
+                      <div className="flex flex-wrap gap-1 mt-3">
+                        {job.skills.slice(0, 3).map((skill, sIdx) => (
+                          <span key={sIdx} className="text-[9px] bg-slate-50 dark:bg-slate-850 border border-slate-105 dark:border-slate-800 px-1.5 py-0.5 rounded text-slate-500 font-bold whitespace-nowrap">
+                            {skill}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
-
-                  <div className="flex flex-wrap gap-1 mt-4">
-                    {mockJob.tags.map((tag, t) => (
-                      <span key={t} className="text-[9px] bg-slate-50 dark:bg-slate-850 border border-slate-100 dark:border-slate-800/80 px-1.5 py-0.5 rounded text-slate-500 font-bold whitespace-nowrap">
-                        ✓ {tag}
-                      </span>
-                    ))}
+                  <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
+                    <span className="text-[10px] font-extrabold text-emerald-600 dark:text-emerald-400">
+                      ✓ Verified Role
+                    </span>
+                    <button onClick={() => navigate('/signup')} className="text-[10px] font-black uppercase tracking-wider text-slate-500 hover:text-slate-800 dark:hover:text-slate-250 flex items-center gap-1">
+                      Apply Now <ArrowRight size={10} />
+                    </button>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          ) : (
+            <div className="p-8 text-center bg-slate-50/50 dark:bg-slate-900/30 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl text-slate-400">
+              <Briefcase size={28} className="mx-auto mb-2 opacity-30" />
+              <p className="text-xs font-bold">New verified listings are being added. Check back shortly!</p>
+            </div>
+          )}
         </div>
       </main>
 

@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { Button } from '../Shared/Button';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../Shared/context/AuthContext';
 
 const tabContent: Record<string, {
   heading: string;
@@ -77,7 +78,10 @@ const tabContent: Record<string, {
 export default function HRGuestPage() {
   const [activeTab, setActiveTab] = useState('dashboard');
   const navigate = useNavigate();
+  const { allUsers } = useAuth();
   const content = tabContent[activeTab] || tabContent['dashboard'];
+
+  const verifiedSeekersCount = allUsers.filter(u => u.role === 'jobseeker' && u.verificationStatus === 'approved').length;
 
   return (
     <div className="min-h-screen bg-slate-50/30 dark:bg-slate-950 transition-colors duration-200">
@@ -158,64 +162,63 @@ export default function HRGuestPage() {
           </motion.div>
         </AnimatePresence>
 
-        {/* Static Locked Premium Matches (FOMO) */}
+        {/* Real Network Value Feed (High Trust) */}
         <div className="mt-16 pt-12 border-t border-slate-100 dark:border-slate-800">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-10 h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
-              <Lock size={20} className="animate-pulse" />
-            </div>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
             <div className="text-left">
-              <h3 className="text-lg font-black text-slate-850 dark:text-white uppercase tracking-wider flex items-center gap-2 leading-none">
-                Pre-Screened Top Matches Available
+              <span className="px-2.5 py-1 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-black uppercase tracking-wider rounded-md border border-emerald-500/20">
+                Free for Early Recruiters
+              </span>
+              <h3 className="text-lg font-black text-slate-800 dark:text-white uppercase tracking-wider mt-2.5">
+                Pre-Verified Talent Stream
               </h3>
-              <p className="text-[10px] text-slate-400 dark:text-slate-500 uppercase tracking-widest font-black mt-1 leading-none">Locked Talent Pipeline</p>
+              <p className="text-[10px] text-slate-450 dark:text-slate-500 uppercase tracking-widest font-black mt-1">
+                Connect with background-checked developers, designers, and managers.
+              </p>
             </div>
+            <Button
+              onClick={() => navigate('/signup')}
+              variant="outline"
+              className="text-xs font-black uppercase tracking-wider shrink-0"
+            >
+              Start Sourcing (Free)
+            </Button>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {[
-              { name: "Neha S.", title: "Product Designer", match: "98", exp: "2 yrs", company: "Google", tags: ["Figma", "UI/UX", "System Design"] },
-              { name: "Amit S.", title: "Software Engineer", match: "95", exp: "3 yrs", company: "Stripe", tags: ["React", "TypeScript", "Node.js"] },
-              { name: "Rohan M.", title: "ML Engineer", match: "92", exp: "4 yrs", company: "Microsoft", tags: ["Python", "PyTorch", "MLOps"] }
-            ].map((mockTalent, idx) => (
-              <div key={idx} className="relative p-5 bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 rounded-2xl hover:shadow-lg transition-all group overflow-hidden select-none">
-                {/* Blur overlay */}
-                <div className="absolute inset-0 bg-slate-50/20 dark:bg-slate-950/20 backdrop-blur-[2.5px] z-10 flex flex-col items-center justify-center p-4">
-                  <div className="w-10 h-10 rounded-xl bg-slate-900/90 dark:bg-slate-950/90 flex items-center justify-center text-emerald-400 mb-2 border border-slate-800 shadow-md">
-                    <Lock size={16} />
-                  </div>
-                  <button 
-                    onClick={() => navigate('/signup')} 
-                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[10px] font-black uppercase tracking-wider shadow-md active:scale-95 transition-all"
-                  >
-                    Unlock & Contact
-                  </button>
-                </div>
-
-                {/* Card Content (blurred slightly behind overlay) */}
-                <div className="opacity-40 text-left">
-                  <div className="flex justify-between items-start gap-2 mb-2">
-                    <div className="min-w-0">
-                      <h4 className="font-extrabold text-sm text-slate-850 dark:text-white leading-tight truncate">
-                        {mockTalent.name}
-                      </h4>
-                      <p className="text-[10px] text-slate-400 font-extrabold mt-0.5 truncate">{mockTalent.title} • {mockTalent.exp} ({mockTalent.company})</p>
-                    </div>
-                    <span className="text-[9px] font-black bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-1.5 py-0.5 rounded border border-emerald-500/20 shrink-0">
-                      {mockTalent.match}% Match
-                    </span>
-                  </div>
-
-                  <div className="flex flex-wrap gap-1 mt-4">
-                    {mockTalent.tags.map((tag, t) => (
-                      <span key={t} className="text-[9px] bg-slate-50 dark:bg-slate-850 border border-slate-100 dark:border-slate-800/80 px-1.5 py-0.5 rounded text-slate-500 font-bold whitespace-nowrap">
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                </div>
+            <div className="p-5 bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 rounded-2xl text-left">
+              <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 flex items-center justify-center text-emerald-600 dark:text-emerald-400 mb-3">
+                <ShieldCheck size={18} />
               </div>
-            ))}
+              <h4 className="font-extrabold text-sm text-slate-800 dark:text-white">Zero Fake Profiles</h4>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-normal">
+                Every candidate is identity-verified via LinkedIn and professional registries before applying.
+              </p>
+            </div>
+
+            <div className="p-5 bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 rounded-2xl text-left">
+              <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 flex items-center justify-center text-indigo-600 dark:text-indigo-400 mb-3">
+                <Wand2 size={18} />
+              </div>
+              <h4 className="font-extrabold text-sm text-slate-800 dark:text-white">Real Match Metrics</h4>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-normal">
+                No keyword-stuffing. Our ML engine matches candidate CV skills directly against your job parameters.
+              </p>
+            </div>
+
+            <div className="p-5 bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 rounded-2xl text-left">
+              <div className="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-950/40 flex items-center justify-center text-rose-600 dark:text-rose-450 mb-3">
+                <Users size={18} />
+              </div>
+              <h4 className="font-extrabold text-sm text-slate-800 dark:text-white">Active Candidate Base</h4>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-normal font-medium">
+                {verifiedSeekersCount > 0 ? (
+                  <span>Currently hosting <strong className="text-emerald-600 dark:text-emerald-400">{verifiedSeekersCount} pre-verified candidates</strong> ready to interview.</span>
+                ) : (
+                  <span>High-trust professional network grows daily with active seekers.</span>
+                )}
+              </p>
+            </div>
           </div>
         </div>
       </main>
