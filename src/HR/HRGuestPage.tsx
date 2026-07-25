@@ -6,7 +6,7 @@ import {
   Wand2, Users, ShieldCheck,
   Briefcase, Trash2, Eye, Search,
   Calendar, Clock, User, Building2,
-  ArrowRight
+  ArrowRight, ArrowLeft
 } from 'lucide-react';
 import { Button } from '../Shared/Button';
 import { useNavigate } from 'react-router-dom';
@@ -89,6 +89,16 @@ export default function HRGuestPage() {
       />
 
       <main className="max-w-5xl mx-auto px-4 md:px-8 pb-28 md:pb-10 pt-24 md:pt-32">
+        <div className="mb-6 flex justify-start">
+          <button
+            onClick={() => navigate(-1)}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:border-emerald-200 dark:hover:border-emerald-800/50 transition-all shadow-sm cursor-pointer"
+            title="Go Back"
+          >
+            <ArrowLeft size={16} />
+            <span className="text-xs font-bold">Go Back</span>
+          </button>
+        </div>
         <AnimatePresence mode="wait">
           <motion.div
             key={activeTab}
@@ -130,7 +140,7 @@ export default function HRGuestPage() {
               ))}
             </div>
 
-            <div className="flex flex-col items-center md:items-start gap-2.5">
+            <div className="flex justify-center md:justify-start">
               <Button
                 onClick={() => navigate('/signup')}
                 className="group flex items-center gap-2 px-10 py-3.5 text-base font-bold rounded-2xl shadow-lg shadow-emerald-600/20 active:scale-95 transition-all"
@@ -138,9 +148,6 @@ export default function HRGuestPage() {
                 {content.cta}
                 <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
               </Button>
-              <span className="text-[10px] font-extrabold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest flex items-center gap-1.5 mt-1 animate-pulse">
-                ⚡ 140+ top-ranked professionals verified today
-              </span>
             </div>
           </motion.div>
         </AnimatePresence>
