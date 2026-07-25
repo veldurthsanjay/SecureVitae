@@ -6,10 +6,13 @@ import {
   Wand2, Users, ShieldCheck,
   Briefcase, Trash2, Eye, Search,
   Calendar, Clock, User, Building2,
-  ArrowRight
+  ArrowRight, Sparkles
 } from 'lucide-react';
 import { Button } from '../Shared/Button';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../Shared/context/AuthContext';
+import { db } from '../Shared/lib/firebase';
+import { doc, updateDoc } from 'firebase/firestore';
 
 const tabContent: Record<string, {
   heading: string;
@@ -77,7 +80,59 @@ const tabContent: Record<string, {
 export default function HRGuestPage() {
   const [activeTab, setActiveTab] = useState('dashboard');
   const navigate = useNavigate();
+  const { login, signup } = useAuth();
+  const [isDemoLoading, setIsDemoLoading] = useState(false);
   const content = tabContent[activeTab] || tabContent['dashboard'];
+
+  const handleDemoAccess = async () => {
+    setIsDemoLoading(true);
+    const email = 'demo.recruiter@securevitae.in';
+    const password = 'DemoPassword123!';
+    try {
+      await login(email, password);
+      navigate('/hr/dashboard');
+    } catch (err: any) {
+      const errMsg = err.message || '';
+      if (
+        errMsg.includes('user-not-found') || 
+        errMsg.includes('not found') || 
+        errMsg.includes('invalid-credential') || 
+        errMsg.includes('password') ||
+        errMsg.includes('wrong-password')
+      ) {
+        try {
+          sessionStorage.setItem('sv_pending_role', 'hr');
+          const newUser = await signup(email, password, 'hr');
+          if (newUser) {
+            const userRef = doc(db, 'users', newUser.id);
+            await updateDoc(userRef, {
+              name: 'Sarah Jenkins',
+              verificationStatus: 'approved',
+              companyDetails: {
+                companyName: 'Stripe, Inc.',
+                cin: 'U72200MH2023PTC123456',
+                officialEmail: 'sarah.j@stripe.com',
+                hrRole: 'Head of Technical Recruiting',
+                website: 'https://stripe.com',
+                linkedin: 'https://linkedin.com/company/stripe',
+                workEmail: 'sarah.j@stripe.com',
+                location: 'San Francisco, CA',
+                logoImage: 'https://images.unsplash.com/photo-1599305445671-ac291c95aba9?w=100&h=100&fit=crop',
+              }
+            });
+          }
+          navigate('/hr/dashboard');
+        } catch (signupErr) {
+          console.error("Demo Recruiter signup fallback failed:", signupErr);
+          navigate('/signup');
+        }
+      } else {
+        navigate('/signup');
+      }
+    } finally {
+      setIsDemoLoading(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-slate-50/30 dark:bg-slate-950 transition-colors duration-200">
@@ -89,6 +144,43 @@ export default function HRGuestPage() {
       />
 
       <main className="max-w-5xl mx-auto px-4 md:px-8 pb-28 md:pb-10 pt-24 md:pt-32">
+        {/* Amazon/Google PM Onboarding Hook & Attention Section */}
+        <div className="mb-10 p-6 sm:p-8 bg-gradient-to-br from-emerald-500/10 to-teal-500/5 dark:from-emerald-500/5 dark:to-teal-500/5 border border-emerald-500/20 dark:border-emerald-500/10 rounded-3xl text-left relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/5 dark:bg-emerald-400/5 rounded-full blur-3xl -z-10" />
+          
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
+            <div className="space-y-3 max-w-2xl">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-black uppercase tracking-wider">
+                <Sparkles size={12} className="fill-emerald-500/10" /> Recruiter Live Sandbox
+              </span>
+              <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-800 dark:text-white leading-tight tracking-tight">
+                Zero Screening Noise. Instant Trust.
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 font-semibold leading-relaxed">
+                Source candidate applications with pre-verified skillsets, company background checks, and automated AI match scoring. Try out our live recruiter sandbox dashboard instantly.
+              </p>
+            </div>
+            
+            <button
+              onClick={handleDemoAccess}
+              disabled={isDemoLoading}
+              className="flex items-center justify-center gap-2 px-6 py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm uppercase tracking-wider rounded-2xl shadow-xl shadow-emerald-500/20 transition-all active:scale-[0.98] shrink-0 cursor-pointer w-full md:w-auto"
+            >
+              {isDemoLoading ? (
+                <>
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  Launching Sandbox...
+                </>
+              ) : (
+                <>
+                  Try Recruiter Demo
+                  <ArrowRight size={16} />
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
         <AnimatePresence mode="wait">
           <motion.div
             key={activeTab}
@@ -130,14 +222,31 @@ export default function HRGuestPage() {
               ))}
             </div>
 
-            <div className="flex justify-center md:justify-start">
+            <div className="flex flex-col items-center md:items-start gap-3">
               <Button
-                onClick={() => navigate('/signup')}
-                className="group flex items-center gap-2 px-10 py-3.5 text-base font-bold rounded-2xl shadow-lg shadow-emerald-600/20 active:scale-95 transition-all"
+                onClick={handleDemoAccess}
+                disabled={isDemoLoading}
+                className="group flex items-center gap-2 px-10 py-3.5 text-base font-bold rounded-2xl shadow-lg shadow-emerald-600/20 active:scale-95 transition-all w-full md:w-auto justify-center"
               >
-                {content.cta}
-                <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
+                {isDemoLoading ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                    Launching Real Dashboard...
+                  </>
+                ) : (
+                  <>
+                    {content.cta} (Try Sandbox Demo)
+                    <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
+                  </>
+                )}
               </Button>
+              <button
+                type="button"
+                onClick={() => navigate('/signup')}
+                className="text-xs text-slate-400 hover:text-emerald-600 font-extrabold uppercase tracking-wider transition-colors cursor-pointer bg-transparent border-none mt-1"
+              >
+                Want to register a real account instead? Register Now ↗
+              </button>
             </div>
           </motion.div>
         </AnimatePresence>
