@@ -99,7 +99,7 @@ export function ProfileManager() {
         <Button
           size="lg"
           onClick={() => setIsEditing(true)}
-          className="w-full sm:w-auto gap-2.5 rounded-xl shadow-xl shadow-emerald-500/10 px-8 py-3 font-bold"
+          className="hidden sm:flex gap-2.5 rounded-xl shadow-xl shadow-emerald-500/10 px-8 py-3 font-bold"
         >
           <Edit2 size={20} />
           Edit Profile

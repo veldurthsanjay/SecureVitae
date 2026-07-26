@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Mail, Phone, MapPin, Link as LinkIcon, ShieldCheck, FileText, Eye, LogOut, Sun, Moon, Sparkles } from 'lucide-react';
+import { Mail, Phone, MapPin, Link as LinkIcon, ShieldCheck, FileText, Eye, LogOut, Sun, Moon, Sparkles, Edit2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '../../Shared/Card';
 import { Button } from '../../Shared/Button';
@@ -81,6 +81,17 @@ export function ProfileSidebar({ setIsEditing, totalApps, profileStrength, userS
           )}
         </div>
       </Card>
+
+      {/* Edit Profile Button - Mobile Only (Before Profile Insights) */}
+      <div className="sm:hidden">
+        <Button
+          onClick={() => setIsEditing(true)}
+          className="w-full gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 shadow-md shadow-emerald-600/20 flex items-center justify-center text-sm"
+        >
+          <Edit2 size={16} />
+          Edit Profile
+        </Button>
+      </div>
 
       {/* Profile Insights */}
       <Card className="p-4 md:p-6 border-orange-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-xl">
