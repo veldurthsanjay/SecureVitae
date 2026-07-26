@@ -1,5 +1,5 @@
 import React from 'react';
-import { Award, TrendingUp, GraduationCap, BadgeCheck } from 'lucide-react';
+import { Award, TrendingUp, GraduationCap, BadgeCheck, FileText } from 'lucide-react';
 
 interface OverviewTabProps {
   yearsOfExpValue: string;
@@ -12,6 +12,7 @@ interface OverviewTabProps {
   experienceValue: any[];
   educationValue: any[];
   certificationsValue: any[];
+  summaryValue?: string;
 }
 
 export function OverviewTab({
@@ -24,7 +25,8 @@ export function OverviewTab({
   skillsValue,
   experienceValue,
   educationValue,
-  certificationsValue
+  certificationsValue,
+  summaryValue
 }: OverviewTabProps) {
   return (
     <div className="space-y-8 animate-in fade-in duration-200">
@@ -55,6 +57,18 @@ export function OverviewTab({
           <p className="font-bold text-slate-800 dark:text-white text-xs sm:text-sm">{locationValue}</p>
         </div>
       </div>
+
+      {/* Professional Summary */}
+      {summaryValue && (
+        <section className="p-4 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-100 dark:border-slate-800/40">
+          <h4 className="text-sm font-bold text-slate-800 dark:text-white mb-2 flex items-center gap-1.5">
+            <FileText size={16} className="text-emerald-500" /> Professional Summary
+          </h4>
+          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
+            {summaryValue}
+          </p>
+        </section>
+      )}
 
       {/* Skills */}
       <section>

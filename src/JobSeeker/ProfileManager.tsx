@@ -138,18 +138,36 @@ export function ProfileManager() {
 
           {/* Summary Section */}
           <Card className="p-4 sm:p-6 lg:p-8 border-emerald-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-orange-50 dark:bg-orange-900/20 flex items-center justify-center text-orange-600">
-                <FileText size={20} />
+            <div className="flex items-center justify-between gap-4 mb-6">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-orange-50 dark:bg-orange-900/20 flex items-center justify-center text-orange-600 shrink-0">
+                  <FileText size={20} />
+                </div>
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white">Professional Summary</h3>
               </div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white">Professional Summary</h3>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsEditing(true)}
+                className="gap-1.5 text-xs font-bold shrink-0"
+              >
+                <Edit2 size={14} /> {user?.resume?.summary ? 'Edit Summary' : 'Add Summary'}
+              </Button>
             </div>
             {user?.resume?.summary ? (
               <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
                 {user.resume.summary}
               </p>
             ) : (
-              <p className="text-sm text-slate-400 italic">No summary provided. Consider adding one to stand out.</p>
+              <div className="text-center py-6 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl bg-slate-50/50 dark:bg-slate-950/20">
+                <p className="text-xs text-slate-400 font-bold mb-2">No professional summary added yet.</p>
+                <button
+                  onClick={() => setIsEditing(true)}
+                  className="text-xs font-bold text-emerald-600 hover:text-emerald-700 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Edit2 size={12} /> Add Professional Summary
+                </button>
+              </div>
             )}
           </Card>
 

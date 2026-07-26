@@ -90,7 +90,7 @@ export function NotificationPermissionBanner({ userId }: Props) {
                 <button
                   onClick={handleEnable}
                   disabled={loading}
-                  className="w-full sm:w-auto px-4 py-2.5 sm:py-1.5 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-white text-xs font-bold sm:font-semibold rounded-xl sm:rounded-lg transition-all duration-200 hover:scale-[1.02] sm:hover:scale-105 active:scale-95 flex items-center justify-center"
+                  className="w-full sm:w-auto px-6 py-2.5 sm:px-6 sm:py-2.5 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-white text-xs sm:text-sm font-bold rounded-xl transition-all duration-200 hover:scale-[1.02] sm:hover:scale-105 active:scale-95 flex items-center justify-center shadow-md shadow-emerald-500/20"
                 >
                   {loading ? (
                     'Enabling…'

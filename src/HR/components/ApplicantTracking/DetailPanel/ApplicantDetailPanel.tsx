@@ -236,6 +236,7 @@ export function ApplicantDetailPanel({
                   experienceValue={experienceValue}
                   educationValue={educationValue}
                   certificationsValue={certificationsValue}
+                  summaryValue={selectedApplicant?.summary || selectedUser?.resume?.summary || ''}
                 />
               )}
               {panelTab === 'aimatch' && (
