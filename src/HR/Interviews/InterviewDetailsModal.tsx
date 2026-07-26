@@ -168,15 +168,6 @@ export function InterviewDetailsModal({ interview, applicant, onClose }: Props) 
                 )}
               </div>
 
-              {applicant?.summary && (
-                <div className="pt-6 border-t border-slate-200 dark:border-slate-800">
-                  <h3 className="font-bold text-slate-900 dark:text-white uppercase tracking-wider text-xs mb-2">Professional Summary</h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                    {applicant.summary}
-                  </p>
-                </div>
-              )}
-
               {applicant?.experience && (
                 <div className="space-y-6 pt-6 border-t border-slate-200 dark:border-slate-800">
                   <h3 className="font-bold text-slate-900 dark:text-white uppercase tracking-wider text-xs">Profile Verification</h3>

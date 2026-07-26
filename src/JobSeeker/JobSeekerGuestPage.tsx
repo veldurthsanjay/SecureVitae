@@ -5,7 +5,7 @@ import { BottomNav } from '../Shared/mobile/BottomNav';
 import {
   Sparkles, ShieldCheck, Briefcase, CheckCircle2,
   Building2, Award, Calendar, Send,
-  ClipboardList, Target, ArrowRight, User, Eye, ArrowLeft
+  ClipboardList, Target, ArrowRight, User, Eye
 } from 'lucide-react';
 import { Button } from '../Shared/Button';
 import { useNavigate } from 'react-router-dom';
@@ -88,16 +88,6 @@ export default function JobSeekerGuestPage() {
       />
 
       <main className="max-w-5xl mx-auto px-4 md:px-8 pb-28 md:pb-10 pt-24 md:pt-32">
-        <div className="mb-6 flex justify-start">
-          <button
-            onClick={() => navigate(-1)}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:border-emerald-200 dark:hover:border-emerald-800/50 transition-all shadow-sm cursor-pointer"
-            title="Go Back"
-          >
-            <ArrowLeft size={16} />
-            <span className="text-xs font-bold">Go Back</span>
-          </button>
-        </div>
         <AnimatePresence mode="wait">
           <motion.div
             key={activeTab}
