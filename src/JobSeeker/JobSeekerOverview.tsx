@@ -65,6 +65,38 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
 
   return (
     <div className="space-y-6 md:space-y-8 pb-4">
+      {/* Welcome Header & Profile Strength (Top) */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-6">
+        <div>
+          <h2 className="text-xl md:text-4xl font-bold text-slate-900 dark:text-white">
+            Welcome back, {user?.name?.split(' ')?.[0] || 'User'}!
+          </h2>
+          <p className="text-xs md:text-base text-slate-500 dark:text-slate-400 mt-1">
+            {profileStrength === 100
+              ? 'Your profile is 100% complete! You are ready for top opportunities.'
+              : profileStrength >= 70 && !(user.resume?.experience?.length)
+                ? `Almost there! Add your experience to reach 100%. ${profileStrength}% done.`
+                : profileStrength >= 70 && !(user.resume?.resumeFileName)
+                  ? `Great profile! Upload your resume to stand out. ${profileStrength}% done.`
+                  : `Complete your profile to increase visibility. ${profileStrength}% done.`}
+          </p>
+        </div>
+        <div className="flex items-center gap-3 p-1.5 bg-white dark:bg-slate-900 border border-purple-100 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden w-full md:w-auto md:min-w-[240px]">
+          <div className="px-3 py-2 flex-1">
+            <p className="text-[10px] md:text-xs font-bold text-slate-400 uppercase tracking-widest leading-none mb-1.5">Profile Strength</p>
+            <div className="flex items-center gap-3">
+              <div className="flex-1 h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden min-w-[100px] md:min-w-[140px]">
+                <div className="h-full bg-emerald-500 rounded-full transition-all duration-1000" style={{ width: `${profileStrength}%` }} />
+              </div>
+              <span className="text-xs md:text-sm font-black text-emerald-600 shrink-0">{profileStrength}%</span>
+            </div>
+          </div>
+          <Button size="sm" className="rounded-xl px-4 md:px-5 py-2.5 h-auto text-xs font-bold shadow-lg shadow-purple-600/10 shrink-0" onClick={() => onNavigate('profile')}>
+            Complete
+          </Button>
+        </div>
+      </div>
+
       {/* Verification Status Nudge (Consistent with JobsSearch) */}
       {user?.role === 'jobseeker' && user.verificationStatus !== 'approved' && (
         <motion.div
@@ -124,38 +156,6 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
           </Button>
         </motion.div>
       )}
-
-      {/* Welcome Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-6">
-        <div>
-          <h2 className="text-xl md:text-4xl font-bold text-slate-900 dark:text-white">
-            Welcome back, {user?.name?.split(' ')?.[0] || 'User'}!
-          </h2>
-          <p className="text-xs md:text-base text-slate-500 dark:text-slate-400 mt-1">
-            {profileStrength === 100
-              ? 'Your profile is 100% complete! You are ready for top opportunities.'
-              : profileStrength >= 70 && !(user.resume?.experience?.length)
-                ? `Almost there! Add your experience to reach 100%. ${profileStrength}% done.`
-                : profileStrength >= 70 && !(user.resume?.resumeFileName)
-                  ? `Great profile! Upload your resume to stand out. ${profileStrength}% done.`
-                  : `Complete your profile to increase visibility. ${profileStrength}% done.`}
-          </p>
-        </div>
-        <div className="flex items-center gap-3 p-1.5 bg-white dark:bg-slate-900 border border-purple-100 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden w-full md:w-auto md:min-w-[240px]">
-          <div className="px-3 py-2 flex-1">
-            <p className="text-[10px] md:text-xs font-bold text-slate-400 uppercase tracking-widest leading-none mb-1.5">Profile Strength</p>
-            <div className="flex items-center gap-3">
-              <div className="flex-1 h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden min-w-[100px] md:min-w-[140px]">
-                <div className="h-full bg-emerald-500 rounded-full transition-all duration-1000" style={{ width: `${profileStrength}%` }} />
-              </div>
-              <span className="text-xs md:text-sm font-black text-emerald-600 shrink-0">{profileStrength}%</span>
-            </div>
-          </div>
-          <Button size="sm" className="rounded-xl px-4 md:px-5 py-2.5 h-auto text-xs font-bold shadow-lg shadow-purple-600/10 shrink-0" onClick={() => onNavigate('profile')}>
-            Complete
-          </Button>
-        </div>
-      </div>
 
       <div className="space-y-6">
         {/* NEW: AI-Powered Activity Section */}
