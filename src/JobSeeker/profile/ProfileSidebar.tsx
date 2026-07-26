@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Mail, Phone, MapPin, Link as LinkIcon, ShieldCheck, FileText, Eye, LogOut, Sun, Moon, Sparkles, Edit2 } from 'lucide-react';
+import { Mail, Phone, MapPin, Link as LinkIcon, ShieldCheck, FileText, Eye, LogOut, Sun, Moon, Sparkles, Edit2, Clock, ShieldAlert, Shield } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '../../Shared/Card';
 import { Button } from '../../Shared/Button';
@@ -42,9 +42,23 @@ export function ProfileSidebar({ setIsEditing, totalApps, profileStrength, userS
           <div className="w-full h-full rounded-2xl bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center text-4xl font-bold text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-800 shadow-inner">
             {user?.name?.[0]?.toUpperCase() || 'U'}
           </div>
-          <div className="absolute -bottom-2 -right-2 w-10 h-10 bg-emerald-600 rounded-xl flex items-center justify-center border-4 border-white dark:border-slate-900 text-white shadow-lg">
-            <ShieldCheck size={20} />
-          </div>
+          {user?.verificationStatus === 'approved' ? (
+            <div className="absolute -bottom-2 -right-2 w-10 h-10 bg-emerald-600 rounded-xl flex items-center justify-center border-4 border-white dark:border-slate-900 text-white shadow-lg" title="Verified Professional">
+              <ShieldCheck size={20} />
+            </div>
+          ) : user?.verificationStatus === 'pending' ? (
+            <div className="absolute -bottom-2 -right-2 w-10 h-10 bg-amber-500 rounded-xl flex items-center justify-center border-4 border-white dark:border-slate-900 text-white shadow-lg" title="Verification Pending">
+              <Clock size={18} />
+            </div>
+          ) : user?.verificationStatus === 'rejected' ? (
+            <div className="absolute -bottom-2 -right-2 w-10 h-10 bg-rose-600 rounded-xl flex items-center justify-center border-4 border-white dark:border-slate-900 text-white shadow-lg" title="Verification Action Required">
+              <ShieldAlert size={18} />
+            </div>
+          ) : (
+            <div className="absolute -bottom-2 -right-2 w-10 h-10 bg-slate-200 dark:bg-slate-800 rounded-xl flex items-center justify-center border-4 border-white dark:border-slate-900 text-slate-400 dark:text-slate-500 shadow-sm" title="Unverified Profile">
+              <Shield size={18} />
+            </div>
+          )}
         </div>
         <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-1">{user?.name}</h3>
         <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">{user?.headline || <span className="italic text-slate-300">Add a headline in Edit Profile</span>}</p>
