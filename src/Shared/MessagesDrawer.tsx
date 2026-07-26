@@ -230,30 +230,52 @@ export function MessagesDrawer({ isOpen, onClose }: MessagesDrawerProps) {
     return [];
   };
 
-  const realThreads = getThreads();
-  let threads = realThreads.length > 0 ? realThreads : [
+  const [supportMessages, setSupportMessages] = useState<any[]>([
     {
-      id: 'welcome-support',
-      name: 'SecureVitae Support',
-      avatar: 'SV',
-      role: 'Support Bot',
-      status: 'offered',
-      statusColor: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
-      lastMessage: 'Welcome to real-time messaging! Live chat feeds automatically open here when candidates apply to jobs.',
-      timestamp: 'Online',
-      unread: false,
-      messages: [
-        {
-          id: 'welcome-1',
-          senderId: 'welcome-support',
-          receiverId: user?.id || 'guest',
-          content: 'Hello! Welcome to SecureVitae real-time messaging. Direct chat threads will appear here automatically as candidates submit applications for your job postings.',
-          timestamp: { toDate: () => new Date() },
-          read: true
-        }
-      ]
+      id: 'welcome-1',
+      senderId: 'welcome-support',
+      receiverId: 'user',
+      content: 'Hello! 👋 Welcome to SecureVitae Support. How can I assist you today with applications, profile verification, or recruitment?',
+      timestamp: { toDate: () => new Date() },
+      read: true
     }
-  ];
+  ]);
+
+  const getBotResponse = (userMsg: string): string => {
+    const text = userMsg.toLowerCase().trim();
+    if (text.includes('hi') || text.includes('hello') || text.includes('hey') || text.includes('hii')) {
+      return "Hello! 👋 I'm the SecureVitae AI Assistant. How can I assist you with your applications, verification, or recruitment today?";
+    }
+    if (text.includes('verif')) {
+      return "To get verified, click on 'Verify Now' on your dashboard banner or navigate to Profile section. Upload your credentials for quick admin review!";
+    }
+    if (text.includes('apply') || text.includes('job')) {
+      return "You can apply to jobs using 1-Click Apply on the Jobs Search page. Real-time chat feeds with employers activate as soon as you apply!";
+    }
+    if (text.includes('resume')) {
+      return "Upload your resume in PDF format or use our built-in AI Resume Builder in your Profile page to auto-generate verified skill profiles!";
+    }
+    if (text.includes('who') || text.includes('help') || text.includes('support')) {
+      return "I am SecureVitae Support Bot! I can guide you through job applications, account verification, resume creation, and employer messaging.";
+    }
+    return `Thank you for your message! Our support system has received your query: "${userMsg}". Real employer and candidate messages will appear in this inbox in real time!`;
+  };
+
+  const supportThread: ChatThread = {
+    id: 'welcome-support',
+    name: 'SecureVitae Support',
+    avatar: 'SV',
+    role: 'Support Bot',
+    status: 'online',
+    statusColor: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+    lastMessage: supportMessages[supportMessages.length - 1]?.content || 'Online Support Assistant',
+    timestamp: 'Online',
+    unread: false,
+    messages: supportMessages
+  };
+
+  const realThreads = getThreads();
+  let threads = [supportThread, ...realThreads];
 
   if (activeSourcedThread && !threads.some(t => t.id === activeSourcedThread.id)) {
     threads = [activeSourcedThread, ...threads];
@@ -264,7 +286,7 @@ export function MessagesDrawer({ isOpen, onClose }: MessagesDrawerProps) {
   // Auto scroll
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [activeThread?.messages]);
+  }, [activeThread?.messages, supportMessages]);
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -274,30 +296,28 @@ export function MessagesDrawer({ isOpen, onClose }: MessagesDrawerProps) {
     setInputValue('');
 
     if (activeThreadId === 'welcome-support') {
-      // Local Support Chat simulation
-      const timestampMock = { toDate: () => new Date() };
-      activeThread.messages.push({
+      const userMsg = {
         id: `user-msg-${Date.now()}`,
         senderId: user.id,
         receiverId: 'welcome-support',
         content: userText,
-        timestamp: timestampMock,
+        timestamp: { toDate: () => new Date() },
         read: true
-      });
-      
+      };
+
+      setSupportMessages(prev => [...prev, userMsg]);
+
       setTimeout(() => {
-        activeThread.messages.push({
+        const botReply = {
           id: `bot-msg-${Date.now()}`,
           senderId: 'welcome-support',
           receiverId: user.id,
-          content: 'This support channel is currently online. Your real candidates will appear in this inbox list instantly once they submit an application on the platform!',
+          content: getBotResponse(userText),
           timestamp: { toDate: () => new Date() },
           read: true
-        });
-        // Force state update to re-render local chat list
-        setInputValue(' ');
-        setTimeout(() => setInputValue(''), 10);
-      }, 800);
+        };
+        setSupportMessages(prev => [...prev, botReply]);
+      }, 500);
       return;
     }
 
