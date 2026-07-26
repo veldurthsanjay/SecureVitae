@@ -442,40 +442,55 @@ export default function SignupPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-emerald-50/30 via-white to-teal-50/20 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 flex flex-col p-4 md:p-8 transition-colors duration-200">
-      {/* Top Header Row with Back Button and Logo */}
+      {/* Top-Left Back Button (Icon Only) */}
+      <button
+        onClick={() => navigate('/')}
+        className="fixed top-4 left-4 z-[60] p-2.5 rounded-full bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 hover:border-emerald-300 dark:hover:border-emerald-700 transition-all shadow-sm group cursor-pointer"
+        aria-label="Back"
+        title="Back"
+      >
+        <ArrowLeft size={18} className="group-hover:-translate-x-0.5 transition-transform" />
+      </button>
+
+      {/* Top Branding - Mobile Only (at draw place) */}
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-6xl mx-auto flex items-center justify-between mb-8 z-50 shrink-0"
+        className="md:hidden flex items-center gap-3 cursor-pointer group z-50 mb-6 pl-12"
+        onClick={() => navigate('/')}
       >
-        <button
-          onClick={() => navigate(-1)}
-          className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-all shadow-sm backdrop-blur-sm cursor-pointer"
-          title="Go Back"
-        >
-          <ArrowLeft size={16} />
-          <span className="text-xs font-bold">Go Back</span>
-        </button>
-
-        <div
-          className="flex items-center gap-2.5 cursor-pointer group"
-          onClick={() => navigate('/')}
-        >
-          <div className="w-8 h-8 flex items-center justify-center p-0 rounded-lg overflow-hidden transition-transform duration-300 group-hover:scale-105">
-            <img
-              src="/assets/Vector.svg"
-              alt="SecureVitae Logo"
-              className="w-full h-full object-contain"
-            />
-          </div>
-          <span className="text-base font-black bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent tracking-tighter">
-            SecureVitae
-          </span>
+        <div className="w-8 h-8 flex items-center justify-center p-0 rounded-lg overflow-hidden transition-transform duration-300 group-hover:scale-105">
+          <img
+            src="/assets/Vector.svg"
+            alt="SecureVitae Logo"
+            className="w-full h-full object-contain"
+          />
         </div>
+        <span className="text-lg font-black bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent tracking-tighter">
+          SecureVitae
+        </span>
       </motion.div>
 
       <div className="flex-1 flex items-start md:items-center justify-center pt-6 md:pt-0">
         <div className="w-full max-w-6xl mx-auto">
+          {/* Integrated Branding Section - Desktop Only */}
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="hidden md:flex items-center gap-3 cursor-pointer group z-50 mb-6"
+            onClick={() => navigate('/')}
+          >
+            <div className="w-8 h-8 md:w-9 md:h-9 flex items-center justify-center p-0 rounded-lg md:rounded-xl overflow-hidden transition-transform duration-300 group-hover:scale-105">
+              <img
+                src="/assets/Vector.svg"
+                alt="SecureVitae Logo"
+                className="w-full h-full object-contain"
+              />
+            </div>
+            <span className="text-2xl font-black bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent tracking-tighter">
+              SecureVitae
+            </span>
+          </motion.div>
 
           <div className="grid md:grid-cols-2 gap-10 md:gap-16 items-start">
             <motion.div
