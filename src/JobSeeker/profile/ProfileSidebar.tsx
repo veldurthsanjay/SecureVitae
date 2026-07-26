@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
-import { Mail, Phone, MapPin, Link as LinkIcon, ShieldCheck, FileText, Eye, LogOut, Sun, Moon, Sparkles, Edit2, Clock, ShieldAlert, Shield } from 'lucide-react';
+import { Mail, Phone, MapPin, Link as LinkIcon, ShieldCheck, FileText, Eye, LogOut, Sun, Moon, Sparkles, Edit2, Camera, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '../../Shared/Card';
 import { Button } from '../../Shared/Button';
 import { useAuth } from '../../Shared/context/AuthContext';
 import { useTheme } from '../../Shared/context/ThemeContext';
+import { useToast } from '../../Shared/context/ToastContext';
+import { uploadFile } from '../../Shared/lib/cloudinaryService';
 import { cn } from '../../Shared/lib/utils';
 import { ResumeBuilder } from './ResumeBuilder';
 import { motion, AnimatePresence } from 'motion/react';
@@ -17,10 +19,33 @@ interface ProfileSidebarProps {
 }
 
 export function ProfileSidebar({ setIsEditing, totalApps, profileStrength, userSkillsCount }: ProfileSidebarProps) {
-  const { user, logout } = useAuth();
+  const { user, logout, updateProfile } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const { success: showToastSuccess, error: showToastError } = useToast();
   const [showBuilder, setShowBuilder] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const navigate = useNavigate();
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 5 * 1024 * 1024) {
+      showToastError('File too large. Maximum allowed size is 5MB.');
+      return;
+    }
+
+    setUploadingPhoto(true);
+    try {
+      const url = await uploadFile(file);
+      await updateProfile({ photoUrl: url });
+      showToastSuccess('Profile photo updated successfully!');
+    } catch (err: any) {
+      showToastError('Failed to upload profile photo: ' + err.message);
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
 
   const handleResumeAction = (action: 'upload' | 'build') => {
     if (user?.verificationStatus !== 'approved') {
@@ -38,27 +63,44 @@ export function ProfileSidebar({ setIsEditing, totalApps, profileStrength, userS
   return (
     <div className="space-y-6">
       <Card className="p-6 sm:p-8 text-center border-purple-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl">
-        <div className="relative w-32 h-32 mx-auto mb-6">
-          <div className="w-full h-full rounded-2xl bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center text-4xl font-bold text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-800 shadow-inner">
-            {user?.name?.[0]?.toUpperCase() || 'U'}
+        <div className="relative w-32 h-32 mx-auto mb-6 group">
+          <div className="w-full h-full rounded-2xl bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center text-4xl font-bold text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-800 shadow-inner overflow-hidden">
+            {user?.photoUrl || (user as any)?.profileImage ? (
+              <img 
+                src={user.photoUrl || (user as any).profileImage} 
+                alt={user?.name || 'Profile'} 
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              user?.name?.[0]?.toUpperCase() || 'U'
+            )}
           </div>
-          {user?.verificationStatus === 'approved' ? (
-            <div className="absolute -bottom-2 -right-2 w-10 h-10 bg-emerald-600 rounded-xl flex items-center justify-center border-4 border-white dark:border-slate-900 text-white shadow-lg" title="Verified Professional">
+
+          {/* Verified Shield Badge - ONLY AFTER VERIFICATION IS APPROVED */}
+          {user?.verificationStatus === 'approved' && (
+            <div className="absolute -bottom-2 -right-2 w-10 h-10 bg-emerald-600 rounded-xl flex items-center justify-center border-4 border-white dark:border-slate-900 text-white shadow-lg z-20" title="Verified Professional">
               <ShieldCheck size={20} />
             </div>
-          ) : user?.verificationStatus === 'pending' ? (
-            <div className="absolute -bottom-2 -right-2 w-10 h-10 bg-amber-500 rounded-xl flex items-center justify-center border-4 border-white dark:border-slate-900 text-white shadow-lg" title="Verification Pending">
-              <Clock size={18} />
-            </div>
-          ) : user?.verificationStatus === 'rejected' ? (
-            <div className="absolute -bottom-2 -right-2 w-10 h-10 bg-rose-600 rounded-xl flex items-center justify-center border-4 border-white dark:border-slate-900 text-white shadow-lg" title="Verification Action Required">
-              <ShieldAlert size={18} />
-            </div>
-          ) : (
-            <div className="absolute -bottom-2 -right-2 w-10 h-10 bg-slate-200 dark:bg-slate-800 rounded-xl flex items-center justify-center border-4 border-white dark:border-slate-900 text-slate-400 dark:text-slate-500 shadow-sm" title="Unverified Profile">
-              <Shield size={18} />
-            </div>
           )}
+
+          {/* Upload Profile Photo Overlay */}
+          <label className="absolute inset-0 bg-slate-900/50 rounded-2xl flex flex-col items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer z-10 backdrop-blur-[2px]">
+            {uploadingPhoto ? (
+              <Loader2 className="animate-spin text-white" size={24} />
+            ) : (
+              <>
+                <Camera size={24} />
+                <span className="text-[10px] font-extrabold mt-1 uppercase tracking-wider">Change Photo</span>
+              </>
+            )}
+            <input 
+              type="file" 
+              accept="image/*" 
+              onChange={handlePhotoUpload} 
+              className="hidden" 
+              disabled={uploadingPhoto}
+            />
+          </label>
         </div>
         <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-1">{user?.name}</h3>
         <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">{user?.headline || <span className="italic text-slate-300">Add a headline in Edit Profile</span>}</p>
