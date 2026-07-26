@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Mail, Phone, MapPin, Link as LinkIcon, ShieldCheck, FileText, Eye, LogOut, Sun, Moon, Sparkles, Edit2, Camera, Loader2 } from 'lucide-react';
+import { Mail, Phone, MapPin, Link as LinkIcon, ShieldCheck, FileText, Eye, LogOut, Sun, Moon, Sparkles, Edit2, Camera, Loader2, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '../../Shared/Card';
 import { Button } from '../../Shared/Button';
@@ -47,6 +47,17 @@ export function ProfileSidebar({ setIsEditing, totalApps, profileStrength, userS
     }
   };
 
+  const handleRemovePhoto = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      await updateProfile({ photoUrl: '' });
+      showToastSuccess('Profile photo removed!');
+    } catch (err: any) {
+      showToastError('Failed to remove photo: ' + err.message);
+    }
+  };
+
   const handleResumeAction = (action: 'upload' | 'build') => {
     if (user?.verificationStatus !== 'approved') {
       const isPending = user?.verificationStatus === 'pending';
@@ -60,12 +71,14 @@ export function ProfileSidebar({ setIsEditing, totalApps, profileStrength, userS
     }
   };
   
+  const hasPhoto = Boolean(user?.photoUrl || (user as any)?.profileImage);
+
   return (
     <div className="space-y-6">
       <Card className="p-6 sm:p-8 text-center border-purple-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl">
         <div className="relative w-32 h-32 mx-auto mb-6 group">
           <div className="w-full h-full rounded-2xl bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center text-4xl font-bold text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-800 shadow-inner overflow-hidden">
-            {user?.photoUrl || (user as any)?.profileImage ? (
+            {hasPhoto ? (
               <img 
                 src={user.photoUrl || (user as any).profileImage} 
                 alt={user?.name || 'Profile'} 
@@ -83,24 +96,37 @@ export function ProfileSidebar({ setIsEditing, totalApps, profileStrength, userS
             </div>
           )}
 
-          {/* Upload Profile Photo Overlay */}
-          <label className="absolute inset-0 bg-slate-900/50 rounded-2xl flex flex-col items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer z-10 backdrop-blur-[2px]">
+          {/* Upload / Remove Profile Photo Overlay */}
+          <div className="absolute inset-0 bg-slate-900/60 rounded-2xl flex flex-col items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity z-10 backdrop-blur-[2px] p-2 gap-2">
             {uploadingPhoto ? (
               <Loader2 className="animate-spin text-white" size={24} />
             ) : (
               <>
-                <Camera size={24} />
-                <span className="text-[10px] font-extrabold mt-1 uppercase tracking-wider">Change Photo</span>
+                <label className="flex items-center gap-1.5 px-3 py-1.5 bg-white/20 hover:bg-white/30 rounded-lg text-xs font-bold transition-all cursor-pointer w-full justify-center">
+                  <Camera size={14} />
+                  <span>{hasPhoto ? 'Change' : 'Upload Photo'}</span>
+                  <input 
+                    type="file" 
+                    accept="image/*" 
+                    onChange={handlePhotoUpload} 
+                    className="hidden" 
+                    disabled={uploadingPhoto}
+                  />
+                </label>
+
+                {hasPhoto && (
+                  <button
+                    onClick={handleRemovePhoto}
+                    className="flex items-center gap-1.5 px-3 py-1 bg-red-500/30 hover:bg-red-500/50 text-red-200 rounded-lg text-[10px] font-bold transition-all w-full justify-center cursor-pointer"
+                    title="Remove Photo"
+                  >
+                    <Trash2 size={12} />
+                    <span>Remove</span>
+                  </button>
+                )}
               </>
             )}
-            <input 
-              type="file" 
-              accept="image/*" 
-              onChange={handlePhotoUpload} 
-              className="hidden" 
-              disabled={uploadingPhoto}
-            />
-          </label>
+          </div>
         </div>
         <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-1">{user?.name}</h3>
         <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">{user?.headline || <span className="italic text-slate-300">Add a headline in Edit Profile</span>}</p>
