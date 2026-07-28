@@ -13,11 +13,11 @@ export function CloudflareTurnstile({ onSuccess, statusText = 'Verifying...' }: 
         
         {/* SecureVitae Official Brand Logo */}
         <div className="flex items-center justify-center gap-3 mb-2">
-          <div className="w-14 h-14 rounded-2xl overflow-hidden flex items-center justify-center border border-emerald-500/20 bg-emerald-50/50 dark:bg-emerald-950/20 shadow-md p-1.5 shrink-0">
+          <div className="w-14 h-14 rounded-2xl overflow-hidden flex items-center justify-center border border-emerald-500/20 bg-emerald-50/50 dark:bg-emerald-950/20 shadow-md p-1 shrink-0">
             <img 
-              src="/apple-touch-icon.png" 
+              src="/assets/Vector.svg" 
               alt="SecureVitae Logo" 
-              className="w-full h-full object-contain rounded-xl"
+              className="w-full h-full object-contain"
             />
           </div>
           <span className="text-3xl font-black bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent tracking-tighter">
