@@ -46,17 +46,17 @@ export default function LandingPage() {
   }, [user, navigate]);
 
   return (
-    <div className="min-h-screen bg-white dark:bg-slate-950 flex flex-col items-center justify-start pt-2 md:pt-2 p-3 sm:p-4 lg:p-6 transition-colors duration-200">
+    <div className="min-h-screen bg-white dark:bg-slate-950 flex flex-col items-center justify-start transition-colors duration-200">
 
-      <main className="w-full max-w-5xl mx-auto">
-        {/* Top Branding Section - Logo Left, Sign In Right */}
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease: "easeOut" }}
-          className="w-full flex justify-between items-center mb-3 md:mb-4"
-        >
-          <div className="flex items-center gap-2.5 md:gap-3 p-0">
+      {/* Top Fixed Header - Pinned to Viewport Top with Glassmorphism */}
+      <motion.header
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.8, ease: "easeOut" }}
+        className="fixed top-0 left-0 right-0 z-50 w-full bg-white/85 dark:bg-slate-950/85 backdrop-blur-md border-b border-slate-200/70 dark:border-slate-800/70 shadow-sm transition-all duration-200"
+      >
+        <div className="w-full max-w-5xl mx-auto px-4 py-3 flex justify-between items-center">
+          <Link to="/" className="flex items-center gap-2.5 md:gap-3 p-0 group">
             <div className="w-8 h-8 md:w-9 md:h-9 flex items-center justify-center p-0 rounded-lg md:rounded-xl overflow-hidden transition-transform duration-300 group-hover:scale-105">
               <img
                 src="/assets/Vector.svg"
@@ -67,17 +67,21 @@ export default function LandingPage() {
             <span className="text-xl md:text-3xl font-black bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent tracking-tighter">
               SecureVitae
             </span>
-          </div>
+          </Link>
 
           {/* Sign In button for returning users */}
           <Link
             to="/login"
-            className="flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-sm font-bold hover:border-emerald-500 hover:text-emerald-600 dark:hover:text-emerald-400 transition-all duration-200 shadow-sm hover:shadow-md"
+            className="group flex items-center gap-2 px-5 py-2 rounded-full border border-emerald-500 bg-transparent text-emerald-600 dark:text-emerald-400 text-sm font-bold hover:bg-emerald-600 hover:text-white dark:hover:bg-emerald-500 dark:hover:text-white transition-all duration-300 shadow-sm hover:shadow-md hover:border-transparent"
           >
             Sign In
-            <ArrowRight size={14} className="opacity-60" />
+            <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
           </Link>
-        </motion.div>
+        </div>
+      </motion.header>
+
+      {/* Main Content Area with top padding for fixed header */}
+      <main className="w-full max-w-5xl mx-auto pt-20 pb-8 px-3 sm:px-4 lg:px-6">
 
         <div className="md:hidden flex flex-col items-center space-y-8 sm:space-y-10 mt-6 sm:mt-8">
 

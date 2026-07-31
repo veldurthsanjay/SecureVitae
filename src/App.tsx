@@ -7,6 +7,8 @@ import { DashboardSkeleton } from './Shared/components/DashboardSkeleton';
 import { ScrollToTop } from './Shared/components/ScrollToTop';
 import { ErrorBoundary } from './Shared/components/ErrorBoundary';
 import { useAnalytics } from './Shared/hooks/useAnalytics';
+import { FloatingSupportWidget } from './Shared/components/FloatingSupportWidget';
+import { PostHogProvider } from './Shared/components/PostHogProvider';
 
 const LandingPage = lazy(() => import('./Shared/LandingPage'));
 const LoginPage = lazy(() => import('./Shared/LoginPage'));
@@ -120,96 +122,99 @@ export default function App() {
 
   return (
     <ErrorBoundary>
-    <ThemeProvider>
-      <ToastProvider>
-        <AuthProvider>
-          <OfflineOverlay isOffline={isOffline} />
-          <Router>
-            <ScrollToTop />
-            <AnalyticsTracker />
-            <Suspense fallback={<DashboardSkeleton />}>
-              <Routes>
-                {/* Auth Action URL (Handles Firebase Email Links) */}
-                <Route path="/auth/action" element={<AuthActionPage />} />
+      <ThemeProvider>
+        <ToastProvider>
+          <AuthProvider>
+            <PostHogProvider>
+              <OfflineOverlay isOffline={isOffline} />
+              <Router>
+                <ScrollToTop />
+                <AnalyticsTracker />
+                <Suspense fallback={<DashboardSkeleton />}>
+                  <Routes>
+                    {/* Auth Action URL (Handles Firebase Email Links) */}
+                    <Route path="/auth/action" element={<AuthActionPage />} />
 
-                {/* Public Routes - Guarded against logged-in users */}
-                <Route path="/" element={
-                  <PublicRoute>
-                    <LandingPage />
-                  </PublicRoute>
-                } />
+                    {/* Public Routes - Guarded against logged-in users */}
+                    <Route path="/" element={
+                      <PublicRoute>
+                        <LandingPage />
+                      </PublicRoute>
+                    } />
 
-                <Route path="/login" element={
-                  <PublicRoute>
-                    <LoginPage />
-                  </PublicRoute>
-                } />
-                <Route path="/signup" element={
-                  <PublicRoute>
-                    <SignupPage />
-                  </PublicRoute>
-                } />
-                <Route path="/verify-email" element={<EmailVerificationPage />} />
-                <Route path="/admin-login" element={<AdminLoginPage />} />
-                <Route path="/privacy" element={<PrivacyPolicy />} />
-                <Route path="/terms" element={<TermsOfService />} />
-                <Route path="/contact" element={<ContactPage />} />
+                    <Route path="/login" element={
+                      <PublicRoute>
+                        <LoginPage />
+                      </PublicRoute>
+                    } />
+                    <Route path="/signup" element={
+                      <PublicRoute>
+                        <SignupPage />
+                      </PublicRoute>
+                    } />
+                    <Route path="/verify-email" element={<EmailVerificationPage />} />
+                    <Route path="/admin-login" element={<AdminLoginPage />} />
+                    <Route path="/privacy" element={<PrivacyPolicy />} />
+                    <Route path="/terms" element={<TermsOfService />} />
+                    <Route path="/contact" element={<ContactPage />} />
 
-                {/* Job Seeker Flow */}
-                <Route path="/jobseeker/guest" element={<JobSeekerGuestPage />} />
-                <Route path="/job-seeker/dashboard/*" element={
-                  <ProtectedRoute role="jobseeker">
-                    <Suspense fallback={<DashboardSkeleton />}>
-                      <JobSeekerDashboard />
-                    </Suspense>
-                  </ProtectedRoute>
-                } />
-                <Route path="/jobseeker/verify" element={
-                  <ProtectedRoute role="jobseeker">
-                    <JobSeekerVerificationPage />
-                  </ProtectedRoute>
-                } />
-                <Route path="/jobseeker/waiting" element={
-                  <ProtectedRoute role="jobseeker">
-                    <JobSeekerWaitingPage />
-                  </ProtectedRoute>
-                } />
+                    {/* Job Seeker Flow */}
+                    <Route path="/jobseeker/guest" element={<JobSeekerGuestPage />} />
+                    <Route path="/job-seeker/dashboard/*" element={
+                      <ProtectedRoute role="jobseeker">
+                        <Suspense fallback={<DashboardSkeleton />}>
+                          <JobSeekerDashboard />
+                        </Suspense>
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/jobseeker/verify" element={
+                      <ProtectedRoute role="jobseeker">
+                        <JobSeekerVerificationPage />
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/jobseeker/waiting" element={
+                      <ProtectedRoute role="jobseeker">
+                        <JobSeekerWaitingPage />
+                      </ProtectedRoute>
+                    } />
 
-                {/* HR Flow */}
-                <Route path="/hr/guest" element={<HRGuestPage />} />
-                <Route path="/hr/verify" element={
-                  <ProtectedRoute role="hr">
-                    <HRVerificationPage />
-                  </ProtectedRoute>
-                } />
-                <Route path="/hr/waiting" element={
-                  <ProtectedRoute role="hr">
-                    <HRWaitingPage />
-                  </ProtectedRoute>
-                } />
-                <Route path="/hr/dashboard/*" element={
-                  <HRRoute>
-                    <Suspense fallback={<DashboardSkeleton />}>
-                      <HRDashboard />
-                    </Suspense>
-                  </HRRoute>
-                } />
+                    {/* HR Flow */}
+                    <Route path="/hr/guest" element={<HRGuestPage />} />
+                    <Route path="/hr/verify" element={
+                      <ProtectedRoute role="hr">
+                        <HRVerificationPage />
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/hr/waiting" element={
+                      <ProtectedRoute role="hr">
+                        <HRWaitingPage />
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/hr/dashboard/*" element={
+                      <HRRoute>
+                        <Suspense fallback={<DashboardSkeleton />}>
+                          <HRDashboard />
+                        </Suspense>
+                      </HRRoute>
+                    } />
 
-                {/* Admin Flow */}
-                <Route path="/admin/dashboard" element={
-                  <ProtectedRoute role="admin">
-                    <AdminDashboard />
-                  </ProtectedRoute>
-                } />
+                    {/* Admin Flow */}
+                    <Route path="/admin/dashboard" element={
+                      <ProtectedRoute role="admin">
+                        <AdminDashboard />
+                      </ProtectedRoute>
+                    } />
 
-                {/* 404 — Not Found */}
-                <Route path="*" element={<NotFoundPage />} />
-              </Routes>
-            </Suspense>
-          </Router>
-        </AuthProvider>
-      </ToastProvider>
-    </ThemeProvider>
+                    {/* 404 — Not Found */}
+                    <Route path="*" element={<NotFoundPage />} />
+                  </Routes>
+                  <FloatingSupportWidget />
+                </Suspense>
+              </Router>
+            </PostHogProvider>
+          </AuthProvider>
+        </ToastProvider>
+      </ThemeProvider>
     </ErrorBoundary>
   );
 }
