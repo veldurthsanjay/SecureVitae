@@ -6,11 +6,21 @@ import { useAuth } from './context/AuthContext';
 import { Button } from './Button';
 import { cn } from './lib/utils';
 import { HeroMockup } from './components/landing/HeroMockup';
+import { FloatingSupportWidget } from './components/FloatingSupportWidget';
 
 export default function LandingPage() {
   const [testimonialTab, setTestimonialTab] = useState<'seeker' | 'hr'>('seeker');
+  const [scrolled, setScrolled] = useState(false);
   const navigate = useNavigate();
   const { user, setRole } = useAuth();
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 400);
+    };
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   const handleRoleSelection = async (role: 'hr' | 'jobseeker') => {
     if (user) {
@@ -53,9 +63,9 @@ export default function LandingPage() {
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.8, ease: "easeOut" }}
-        className="fixed top-0 left-0 right-0 z-50 w-full bg-white/85 dark:bg-slate-950/85 backdrop-blur-md border-b border-slate-200/70 dark:border-slate-800/70 shadow-sm transition-all duration-200"
+        className={`fixed top-0 left-0 right-0 z-50 w-full backdrop-blur-md border-b shadow-sm transition-all duration-200 ${scrolled ? 'bg-white/95 dark:bg-slate-950/95 border-slate-200/90 dark:border-slate-800/90 py-1' : 'bg-white/85 dark:bg-slate-950/85 border-slate-200/70 dark:border-slate-800/70 py-2'}`}
       >
-        <div className="w-full max-w-5xl mx-auto px-4 py-3 flex justify-between items-center">
+        <div className="w-full max-w-5xl mx-auto px-4 py-2 flex justify-between items-center relative">
           <Link to="/" className="flex items-center gap-2.5 md:gap-3 p-0 group">
             <div className="w-8 h-8 md:w-9 md:h-9 flex items-center justify-center p-0 rounded-lg md:rounded-xl overflow-hidden transition-transform duration-300 group-hover:scale-105">
               <img
@@ -69,14 +79,34 @@ export default function LandingPage() {
             </span>
           </Link>
 
-          {/* Sign In button for returning users */}
-          <Link
-            to="/login"
-            className="group flex items-center gap-2 px-5 py-2 rounded-full border border-emerald-500 bg-transparent text-emerald-600 dark:text-emerald-400 text-sm font-bold hover:bg-emerald-600 hover:text-white dark:hover:bg-emerald-500 dark:hover:text-white transition-all duration-300 shadow-sm hover:shadow-md hover:border-transparent"
-          >
-            Sign In
-            <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
-          </Link>
+          {/* Right Side Controls */}
+          <div className="flex items-center relative">
+            {/* Sticky CTAs on Scroll (Desktop Only) */}
+            <div className={`hidden lg:flex items-center gap-3 absolute right-full mr-5 transition-all duration-300 whitespace-nowrap ${scrolled ? 'opacity-100 pointer-events-auto translate-x-0' : 'opacity-0 pointer-events-none translate-x-4'}`}>
+              <Button
+                className="cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white rounded-full px-6 h-10 font-bold text-sm shadow-md shadow-emerald-500/20"
+                onClick={() => handleRoleSelection('jobseeker')}
+              >
+                Get Verified & Apply
+              </Button>
+              <Button
+                variant="outline"
+                className="cursor-pointer border-2 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded-full px-6 h-10 font-bold text-sm hover:bg-slate-50 dark:hover:bg-slate-900"
+                onClick={() => handleRoleSelection('hr')}
+              >
+                Hire Verified Talent
+              </Button>
+            </div>
+
+            {/* Sign In button for returning users */}
+            <Link
+              to="/login"
+              className="group flex items-center gap-2 px-6 py-2 h-10 rounded-full border border-emerald-500 bg-transparent text-emerald-600 dark:text-emerald-400 text-sm font-bold hover:bg-emerald-600 hover:text-white dark:hover:bg-emerald-500 dark:hover:text-white transition-all duration-300 shadow-sm hover:shadow-md hover:border-transparent"
+            >
+              Sign In
+              <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
+            </Link>
+          </div>
         </div>
       </motion.header>
 
@@ -144,7 +174,7 @@ export default function LandingPage() {
                   className="w-full justify-center whitespace-nowrap gap-2.5 group px-4 py-5 cursor-pointer text-base font-bold transition-all duration-300 hover:shadow-xl hover:shadow-emerald-200/40 dark:hover:shadow-emerald-900/30 active:scale-[0.98] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white"
                   onClick={() => handleRoleSelection('jobseeker')}
                 >
-                  Apply for Jobs
+                  Get Verified & Apply
                   <ArrowRight size={20} className="group-hover:translate-x-1.5 transition-transform duration-300" />
                 </Button>
                 <Button
@@ -153,7 +183,7 @@ export default function LandingPage() {
                   className="w-full justify-center whitespace-nowrap gap-2.5 group px-4 py-5 cursor-pointer text-base font-bold border-2 hover:bg-slate-50 dark:hover:bg-slate-900/50 transition-all duration-300 active:scale-[0.98] rounded-xl text-slate-800 dark:text-slate-200 border-slate-200 dark:border-slate-800"
                   onClick={() => handleRoleSelection('hr')}
                 >
-                  Post a Job (Hire)
+                  Hire Verified Talent
                   <ArrowRight size={20} className="group-hover:translate-x-1.5 transition-transform duration-300" />
                 </Button>
               </div>
@@ -638,6 +668,11 @@ export default function LandingPage() {
                 </div>
               </div>
             </div>
+          </div>
+
+          {/* Inline AI Support Widget */}
+          <div className="flex justify-end w-full mt-2 mb-2 z-40 relative pr-2 md:pr-4">
+             <FloatingSupportWidget inline />
           </div>
 
           {/* Bottom Copyright Bar */}

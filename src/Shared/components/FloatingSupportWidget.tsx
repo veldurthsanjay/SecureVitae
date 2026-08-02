@@ -155,7 +155,7 @@ const InlineContactForm = ({ onSent }: { onSent: () => void }) => {
 };
 
 
-export const FloatingSupportWidget = () => {
+export const FloatingSupportWidget = ({ inline = false }: { inline?: boolean }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>(() => {
     const saved = sessionStorage.getItem(CHAT_STORAGE_KEY);
@@ -334,7 +334,7 @@ export const FloatingSupportWidget = () => {
   };
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end">
+    <div className={inline ? "relative flex flex-col items-end justify-center w-full z-40 min-h-[44px]" : "fixed bottom-24 md:bottom-5 right-5 z-50 flex flex-col items-end"}>
       {/* AI Support Chat Drawer */}
       <AnimatePresence>
         {isOpen && (
@@ -343,7 +343,7 @@ export const FloatingSupportWidget = () => {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9, y: 20 }}
             transition={{ duration: 0.25, ease: 'easeOut' }}
-            className="w-[94vw] sm:w-[440px] h-[480px] max-h-[80vh] bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl flex flex-col overflow-hidden transition-all"
+            className="w-[94vw] sm:w-[440px] h-[480px] max-h-[80vh] bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl flex flex-col overflow-hidden transition-all fixed bottom-24 md:bottom-5 right-5 z-50"
           >
             {/* Widget Header */}
             <div className="p-4 bg-gradient-to-r from-emerald-600 to-teal-600 text-white flex justify-between items-center shrink-0 shadow-md">
@@ -482,9 +482,9 @@ export const FloatingSupportWidget = () => {
         )}
       </AnimatePresence>
 
-      {/* Floating Trigger Button - Hides when chat drawer is open */}
+      {/* Floating Trigger Button */}
       <AnimatePresence>
-        {!isOpen && (
+        {(!isOpen || inline) && (
             <motion.button
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -492,7 +492,7 @@ export const FloatingSupportWidget = () => {
               transition={{ duration: 0.15 }}
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              onClick={() => setIsOpen(true)}
+              onClick={() => setIsOpen(!isOpen)}
               className="relative group p-[2px] rounded-full shadow-xl hover:shadow-2xl transition-all duration-300 cursor-pointer overflow-hidden flex items-center justify-center"
               aria-label="Open AI Mode"
             >

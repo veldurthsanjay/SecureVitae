@@ -126,17 +126,10 @@ export function TopNav({ onPostJob, activeTab, setActiveTab, onOpenMessages, onO
         {isGuest ? (
           <div className="flex items-center gap-2 md:gap-3">
             <Button 
-              variant="outline"
-              onClick={() => window.location.href = '/login'}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold border-2 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all active:scale-95 shrink-0 text-sm md:text-base text-slate-800 dark:text-slate-200 border-slate-200 dark:border-slate-800"
-            >
-              Sign In
-            </Button>
-            <Button 
               onClick={() => window.location.href = '/signup'}
               className="flex items-center gap-2 px-4 md:px-6 py-2.5 rounded-xl font-bold shadow-lg shadow-emerald-600/20 transition-all active:scale-95 shrink-0 text-sm md:text-base"
             >
-              Sign Up
+              Signup for free
             </Button>
           </div>
         ) : (

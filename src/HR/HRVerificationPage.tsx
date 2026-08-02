@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { ShieldCheck, Building, Mail, UserCheck, Globe, Linkedin, ArrowLeft, Info, AlertTriangle, Check, User, Loader2 } from 'lucide-react';
+import { ShieldCheck, Building, Mail, UserCheck, Globe, Linkedin, ArrowLeft, Info, AlertTriangle, Check, User, Loader2, ChevronRight } from 'lucide-react';
 import { useAuth } from '../Shared/context/AuthContext';
 import { useToast } from '../Shared/context/ToastContext';
 import { Button } from '../Shared/Button';
@@ -144,24 +144,25 @@ export default function HRVerificationPage() {
       >
 
         <div className="mb-8 flex flex-col gap-2">
-          <div className="flex items-center gap-4">
+          <div className="flex items-center sm:items-start gap-4 sm:gap-6 text-left w-full">
             <button
               onClick={handleBackToDashboard}
-              className="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:border-emerald-200 dark:hover:border-emerald-800/50 transition-all shadow-sm group shrink-0"
+              className="p-2 mt-1 sm:mt-0 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:border-emerald-200 dark:hover:border-emerald-800/50 transition-all shadow-sm group shrink-0"
               title="Back to Dashboard"
             >
               <ArrowLeft size={20} className="group-hover:-translate-x-1 transition-transform" />
             </button>
 
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              Recruiter Verification
-              <ShieldCheck className="text-emerald-600 dark:text-emerald-400" size={28} />
-            </h1>
+            <div className="flex-1">
+              <h1 className="text-xl sm:text-3xl font-bold text-slate-900 dark:text-white flex items-center justify-start gap-2 sm:gap-3 tracking-tight">
+                Recruiter Verification
+                <ShieldCheck className="text-emerald-600 dark:text-emerald-400 shrink-0" size={24} />
+              </h1>
+              <p className="text-[11px] sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-xl pr-2">
+                Complete verification to unlock SecureVitae recruiter access.
+              </p>
+            </div>
           </div>
-
-          <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400 pl-[52px]">
-            Complete verification to unlock SecureVitae recruiter access.
-          </p>
         </div>
 
         <Card className="px-4 py-5 sm:p-6 lg:p-8 border-t-4 border-t-emerald-500 dark:border-t-emerald-600 bg-white dark:bg-slate-900 transition-colors duration-200">
@@ -179,7 +180,7 @@ export default function HRVerificationPage() {
               </div>
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-emerald-100 dark:border-emerald-800/50 pt-4">
+            <div className="hidden sm:grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-emerald-100 dark:border-emerald-800/50 pt-4 relative z-10">
               <div className="space-y-1">
                 <p className="text-[10px] font-black text-emerald-600 dark:text-emerald-500 uppercase tracking-widest">Legal Status</p>
                 <p className="text-[11px] leading-snug text-slate-600 dark:text-slate-400 font-medium">CIN/LLPIN validates your legal registration and existence.</p>
@@ -200,7 +201,7 @@ export default function HRVerificationPage() {
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form id="hr-verification-form" onSubmit={handleSubmit} className="space-y-6">
 
             {/* Company Logo Upload */}
             <div className="space-y-2 border-b border-slate-100 dark:border-slate-800/80 pb-6">
@@ -407,7 +408,8 @@ export default function HRVerificationPage() {
 
 
 
-            <div className="flex gap-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+            {/* Desktop Submit Button (Hidden on Mobile) */}
+            <div className="hidden sm:flex gap-4 pt-4 border-t border-slate-100 dark:border-slate-800">
               <Button
                 type="submit"
                 variant="primary"
@@ -420,6 +422,19 @@ export default function HRVerificationPage() {
           </form>
         </Card>
       </motion.div>
+
+      {/* Sticky Mobile Submit Bar */}
+      <div className="sm:hidden fixed bottom-0 left-0 right-0 p-4 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 z-50 shadow-[0_-4px_10px_-2px_rgba(0,0,0,0.1)]">
+        <Button
+          type="submit"
+          form="hr-verification-form"
+          variant="primary"
+          className="w-full py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold uppercase tracking-widest rounded-xl shadow-xl shadow-emerald-500/20 flex items-center justify-center gap-3 transition-all text-sm"
+        >
+          Submit Verification
+          <ChevronRight size={18} />
+        </Button>
+      </div>
     </div>
   );
 }

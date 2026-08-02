@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './Shared/context/AuthContext';
 import { ThemeProvider } from './Shared/context/ThemeContext';
 import { LoadingSpinner } from './Shared/LoadingSpinner';
@@ -9,8 +9,10 @@ import { ErrorBoundary } from './Shared/components/ErrorBoundary';
 import { useAnalytics } from './Shared/hooks/useAnalytics';
 import { FloatingSupportWidget } from './Shared/components/FloatingSupportWidget';
 import { PostHogProvider } from './Shared/components/PostHogProvider';
+import { HelmetProvider } from 'react-helmet-async';
 
 const LandingPage = lazy(() => import('./Shared/LandingPage'));
+const SEOJobPage = lazy(() => import('./Shared/SEOJobPage'));
 const LoginPage = lazy(() => import('./Shared/LoginPage'));
 const SignupPage = lazy(() => import('./Shared/SignupPage'));
 const JobSeekerDashboard = lazy(() => import('./JobSeeker/JobSeekerDashboard'));
@@ -117,22 +119,39 @@ function AnalyticsTracker() {
   return null;
 }
 
+function ConditionalSupportWidget() {
+  const { user } = useAuth();
+  const location = useLocation();
+  
+  // If the user is logged in, hide the AI bot so it doesn't distract them inside the dashboard.
+  if (user) return null;
+  
+  // Hide on the Landing Page because it steals attention from the primary 'Apply' CTAs on the first fold
+  if (location.pathname === '/') return null;
+
+  return <FloatingSupportWidget />;
+}
+
 export default function App() {
   const isOffline = useNetworkStatus();
 
   return (
-    <ErrorBoundary>
-      <ThemeProvider>
-        <ToastProvider>
-          <AuthProvider>
-            <PostHogProvider>
-              <OfflineOverlay isOffline={isOffline} />
-              <Router>
-                <ScrollToTop />
-                <AnalyticsTracker />
-                <Suspense fallback={<DashboardSkeleton />}>
-                  <Routes>
-                    {/* Auth Action URL (Handles Firebase Email Links) */}
+    <HelmetProvider>
+      <ErrorBoundary>
+        <ThemeProvider>
+          <ToastProvider>
+            <AuthProvider>
+              <PostHogProvider>
+                <OfflineOverlay isOffline={isOffline} />
+                <Router>
+                  <ScrollToTop />
+                  <AnalyticsTracker />
+                  <Suspense fallback={<DashboardSkeleton />}>
+                    <Routes>
+                      {/* SEO Programmatic Pages */}
+                      <Route path="/jobs/:role/:location" element={<SEOJobPage />} />
+
+                      {/* Auth Action URL (Handles Firebase Email Links) */}
                     <Route path="/auth/action" element={<AuthActionPage />} />
 
                     {/* Public Routes - Guarded against logged-in users */}
@@ -208,13 +227,14 @@ export default function App() {
                     {/* 404 — Not Found */}
                     <Route path="*" element={<NotFoundPage />} />
                   </Routes>
-                  <FloatingSupportWidget />
+                  <ConditionalSupportWidget />
                 </Suspense>
               </Router>
             </PostHogProvider>
           </AuthProvider>
         </ToastProvider>
       </ThemeProvider>
-    </ErrorBoundary>
+      </ErrorBoundary>
+    </HelmetProvider>
   );
 }

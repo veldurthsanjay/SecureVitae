@@ -103,20 +103,20 @@ export default function JobSeekerVerificationPage() {
         animate={{ opacity: 1, scale: 1 }}
         className="w-full max-w-4xl"
       >
-        <div className="mb-8 flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-6 text-center sm:text-left">
+        <div className="mb-8 flex items-center sm:items-start gap-4 sm:gap-6 text-left w-full">
           <button
             onClick={() => navigate('/job-seeker/dashboard')}
-            className="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:border-emerald-200 dark:hover:border-emerald-800/50 transition-all shadow-sm group shrink-0"
+            className="p-2 mt-1 sm:mt-0 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:border-emerald-200 dark:hover:border-emerald-800/50 transition-all shadow-sm group shrink-0"
           >
             <ArrowLeft size={20} className="group-hover:-translate-x-1 transition-transform" />
           </button>
 
           <div className="flex-1">
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white flex items-center justify-center sm:justify-start gap-3 tracking-tight">
+            <h1 className="text-xl sm:text-3xl font-bold text-slate-900 dark:text-white flex items-center justify-start gap-2 sm:gap-3 tracking-tight">
               Professional Verification
-              <ShieldCheck className="text-emerald-600 dark:text-emerald-400 shrink-0" size={28} />
+              <ShieldCheck className="text-emerald-600 dark:text-emerald-400 shrink-0" size={24} />
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-xl">
+            <p className="text-[11px] sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-xl pr-2">
               Verify your professional identity to build trust with top recruiters and unlock verified job opportunities.
             </p>
           </div>
@@ -137,7 +137,7 @@ export default function JobSeekerVerificationPage() {
               </div>
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-emerald-100 dark:border-emerald-800/50 pt-4 relative z-10">
+            <div className="hidden sm:grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-emerald-100 dark:border-emerald-800/50 pt-4 relative z-10">
               <div className="space-y-1">
                 <p className="text-[10px] font-black text-emerald-600 dark:text-emerald-500 uppercase tracking-widest">Profile Shield</p>
                 <p className="text-[11px] leading-snug text-slate-600 dark:text-slate-400 font-medium">Verified badges attract up to 3x more recruiter interest.</p>
@@ -158,7 +158,7 @@ export default function JobSeekerVerificationPage() {
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-8">
+          <form id="verification-form" onSubmit={handleSubmit} className="space-y-8">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               {/* Essential Fields */}
               <div className="space-y-2">
@@ -238,15 +238,6 @@ export default function JobSeekerVerificationPage() {
                       <span className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 group-hover:text-emerald-600 transition-colors">I am a Fresher</span>
                     </label>
                   </div>
-                  {formData.latestExperience.proofImage && (
-                    <button 
-                      type="button"
-                      onClick={() => setFormData({ ...formData, latestExperience: { ...formData.latestExperience, proofImage: '' } })}
-                      className="text-rose-500 hover:text-rose-600 flex items-center gap-1 text-[10px] font-black uppercase tracking-widest"
-                    >
-                      <Trash2 size={12} /> Remove Proof
-                    </button>
-                  )}
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -399,21 +390,37 @@ export default function JobSeekerVerificationPage() {
                       </div>
                     ) : formData.latestExperience.proofImage ? (
                       <div className="flex flex-col items-center gap-3">
-                        {isImageFile(formData.latestExperience.proofImage) ? (
-                          <img 
-                            src={formData.latestExperience.proofImage} 
-                            alt="Experience Proof" 
-                            className="max-w-[240px] max-h-[140px] object-contain rounded-2xl border border-emerald-200 dark:border-emerald-800/30 shadow-md bg-white dark:bg-slate-900 p-1"
-                          />
-                        ) : (
-                          <div className="flex items-center gap-3 p-3 bg-emerald-100/50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800/30 rounded-xl text-emerald-700 dark:text-emerald-400">
-                            <FileText size={32} />
-                            <div className="text-left">
-                              <p className="text-xs font-bold uppercase tracking-wider">Document Uploaded</p>
-                              <p className="text-[10px] opacity-75">PDF / Word Document</p>
+                        <div className="relative group inline-block">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              setFormData({ ...formData, latestExperience: { ...formData.latestExperience, proofImage: '' } });
+                              const input = document.getElementById('experience-proof') as HTMLInputElement;
+                              if (input) input.value = '';
+                            }}
+                            className="absolute -top-3 -right-3 w-8 h-8 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full flex items-center justify-center text-slate-400 hover:text-red-500 hover:border-red-200 shadow-md transition-all z-10 opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+
+                          {isImageFile(formData.latestExperience.proofImage) ? (
+                            <img 
+                              src={formData.latestExperience.proofImage} 
+                              alt="Experience Proof" 
+                              className="max-w-[240px] max-h-[140px] object-contain rounded-2xl border border-emerald-200 dark:border-emerald-800/30 shadow-md bg-white dark:bg-slate-900 p-1"
+                            />
+                          ) : (
+                            <div className="flex items-center gap-3 p-3 bg-emerald-100/50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800/30 rounded-xl text-emerald-700 dark:text-emerald-400">
+                              <FileText size={32} />
+                              <div className="text-left">
+                                <p className="text-xs font-bold uppercase tracking-wider">Document Uploaded</p>
+                                <p className="text-[10px] opacity-75">PDF / Word Document</p>
+                              </div>
                             </div>
-                          </div>
-                        )}
+                          )}
+                        </div>
                         <span className="text-xs font-black uppercase tracking-widest text-emerald-700 dark:text-emerald-400 mt-1">
                            {formData.latestExperience.isFresher ? 'Academic Proof Loaded' : 'Experience Proof Loaded'}
                         </span>
@@ -456,15 +463,6 @@ export default function JobSeekerVerificationPage() {
                     <AlertCircle size={12} className="text-amber-600 dark:text-amber-500" />
                     <span className="text-[10px] font-bold text-amber-600 dark:text-amber-500 uppercase tracking-tight">Proof is Mandatory</span>
                   </div>
-                  {formData.certification.proofImage && (
-                    <button 
-                      type="button"
-                      onClick={() => setFormData({ ...formData, certification: { ...formData.certification, proofImage: '' } })}
-                      className="text-rose-500 hover:text-rose-600 flex items-center gap-1 text-[10px] font-black uppercase tracking-widest"
-                    >
-                      <Trash2 size={12} /> Remove Proof
-                    </button>
-                  )}
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -598,21 +596,37 @@ export default function JobSeekerVerificationPage() {
                       </div>
                     ) : formData.certification.proofImage ? (
                       <div className="flex flex-col items-center gap-3">
-                        {isImageFile(formData.certification.proofImage) ? (
-                          <img 
-                            src={formData.certification.proofImage} 
-                            alt="Certification Proof" 
-                            className="max-w-[240px] max-h-[140px] object-contain rounded-2xl border border-emerald-200 dark:border-emerald-800/30 shadow-md bg-white dark:bg-slate-900 p-1"
-                          />
-                        ) : (
-                          <div className="flex items-center gap-3 p-3 bg-emerald-100/50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800/30 rounded-xl text-emerald-700 dark:text-emerald-400">
-                            <FileText size={32} />
-                            <div className="text-left">
-                              <p className="text-xs font-bold uppercase tracking-wider">Document Uploaded</p>
-                              <p className="text-[10px] opacity-75">PDF / Word Document</p>
+                        <div className="relative group inline-block">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              setFormData({ ...formData, certification: { ...formData.certification, proofImage: '' } });
+                              const input = document.getElementById('cert-proof') as HTMLInputElement;
+                              if (input) input.value = '';
+                            }}
+                            className="absolute -top-3 -right-3 w-8 h-8 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full flex items-center justify-center text-slate-400 hover:text-red-500 hover:border-red-200 shadow-md transition-all z-10 opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+
+                          {isImageFile(formData.certification.proofImage) ? (
+                            <img 
+                              src={formData.certification.proofImage} 
+                              alt="Certification Proof" 
+                              className="max-w-[240px] max-h-[140px] object-contain rounded-2xl border border-emerald-200 dark:border-emerald-800/30 shadow-md bg-white dark:bg-slate-900 p-1"
+                            />
+                          ) : (
+                            <div className="flex items-center gap-3 p-3 bg-emerald-100/50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800/30 rounded-xl text-emerald-700 dark:text-emerald-400">
+                              <FileText size={32} />
+                              <div className="text-left">
+                                <p className="text-xs font-bold uppercase tracking-wider">Document Uploaded</p>
+                                <p className="text-[10px] opacity-75">PDF / Word Document</p>
+                              </div>
                             </div>
-                          </div>
-                        )}
+                          )}
+                        </div>
                         <span className="text-xs font-black uppercase tracking-widest text-emerald-700 dark:text-emerald-400 mt-1">Certification Badge Loaded</span>
                       </div>
                     ) : (
@@ -629,7 +643,8 @@ export default function JobSeekerVerificationPage() {
               </div>
             </div>
 
-            <div className="pt-6 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row gap-4 items-center justify-between">
+            {/* Desktop Submit Button (Hidden on Mobile) */}
+            <div className="hidden sm:flex pt-6 border-t border-slate-100 dark:border-slate-800 flex-row gap-4 items-center justify-between">
               <p className="text-xs text-slate-400 italic">
                 Fields marked will be locked once submitted.
               </p>
@@ -637,7 +652,7 @@ export default function JobSeekerVerificationPage() {
                 type="submit"
                 loading={isSubmitting}
                 disabled={isSubmitting || isUploadingExperience || isUploadingCertification}
-                className="w-full sm:w-auto px-10 py-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold uppercase tracking-widest shadow-lg shadow-emerald-500/10 flex items-center justify-center gap-3 transition-all text-sm"
+                className="w-auto px-10 py-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold uppercase tracking-widest shadow-lg shadow-emerald-500/10 flex items-center justify-center gap-3 transition-all text-sm"
               >
                 Submit Professional Verification
                 <ChevronRight size={18} />
@@ -646,6 +661,20 @@ export default function JobSeekerVerificationPage() {
           </form>
         </Card>
       </motion.div>
+
+      {/* Sticky Mobile Submit Bar */}
+      <div className="sm:hidden fixed bottom-0 left-0 right-0 p-4 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 z-50 shadow-[0_-4px_10px_-2px_rgba(0,0,0,0.1)]">
+        <Button
+          type="submit"
+          form="verification-form"
+          loading={isSubmitting}
+          disabled={isSubmitting || isUploadingExperience || isUploadingCertification}
+          className="w-full py-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold uppercase tracking-widest shadow-xl shadow-emerald-500/20 flex items-center justify-center gap-3 transition-all text-sm"
+        >
+          Submit Verification
+          <ChevronRight size={18} />
+        </Button>
+      </div>
     </div>
   );
 }

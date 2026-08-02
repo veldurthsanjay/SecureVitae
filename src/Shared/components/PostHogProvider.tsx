@@ -9,9 +9,9 @@ const POSTHOG_HOST = import.meta.env.VITE_POSTHOG_HOST || 'https://us.i.posthog.
 if (typeof window !== 'undefined' && POSTHOG_KEY) {
   posthog.init(POSTHOG_KEY, {
     api_host: POSTHOG_HOST,
-    // Enable debug mode in development
+    // Force disable debug mode to clear any cached browser state
     loaded: (posthog_instance) => {
-      if (import.meta.env.DEV) posthog_instance.debug();
+      posthog_instance.debug(false);
     },
     // Useful for single page apps
     capture_pageview: false, 

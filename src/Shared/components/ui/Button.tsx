@@ -10,6 +10,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   disabled?: boolean;
   loading?: boolean;
   type?: 'button' | 'submit' | 'reset';
+  form?: string;
   onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
 }
 
