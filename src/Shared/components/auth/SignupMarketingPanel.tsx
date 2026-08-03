@@ -132,10 +132,10 @@ export function SignupMarketingPanel({ selectedRole }: SignupMarketingPanelProps
                   </div>
                   <div>
                     <h4 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
-                      2. Quick Profile Check <span className="px-1.5 py-0.5 rounded text-[8px] bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 font-black tracking-normal uppercase">Next Up</span>
+                      2. Upload Resume <span className="px-1.5 py-0.5 rounded text-[8px] bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 font-black tracking-normal uppercase">Next Up</span>
                     </h4>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                      We verify your degree and past jobs to make sure everything is correct.
+                      Upload your resume. Our AI instantly fills out your profile so you don't have to type it.
                     </p>
                   </div>
                 </motion.div>
@@ -152,10 +152,10 @@ export function SignupMarketingPanel({ selectedRole }: SignupMarketingPanelProps
                   </div>
                   <div>
                     <h4 className="text-xs font-black text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                      3. Upload Resume
+                      3. Quick Profile Check
                     </h4>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                      Upload your resume. Our AI instantly fills out your profile so you don't have to type it.
+                      We verify your degree and past jobs to make sure everything is correct.
                     </p>
                   </div>
                 </motion.div>

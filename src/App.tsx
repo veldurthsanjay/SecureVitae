@@ -126,10 +126,17 @@ function ConditionalSupportWidget() {
   // If the user is logged in, hide the AI bot so it doesn't distract them inside the dashboard.
   if (user) return null;
   
-  // Hide on the Landing Page because it steals attention from the primary 'Apply' CTAs on the first fold
-  if (location.pathname === '/') return null;
+  const path = location.pathname;
+  // Only show on guest pages and informational/SEO pages (landing page has its own inline widget in the footer).
+  const isGuestPage = path === '/jobseeker/guest' || path === '/hr/guest';
+  const isSeoJobPage = path.startsWith('/jobs/');
+  const isInfoPage = path === '/privacy' || path === '/terms' || path === '/contact';
 
-  return <FloatingSupportWidget />;
+  if (isGuestPage || isSeoJobPage || isInfoPage) {
+    return <FloatingSupportWidget />;
+  }
+
+  return null;
 }
 
 export default function App() {

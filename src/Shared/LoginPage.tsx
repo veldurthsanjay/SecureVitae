@@ -408,7 +408,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-emerald-50/30 via-white to-teal-50/20 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 flex flex-col p-4 pb-28 md:p-8 md:pb-8 transition-colors duration-200">
+    <div className="min-h-screen bg-gradient-to-br from-emerald-50/30 via-white to-teal-50/20 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 flex flex-col p-4 md:p-8 transition-colors duration-200">
       <div className="flex-1 flex items-start md:items-center justify-center pt-2 md:pt-0">
         <div className="w-full max-w-6xl mx-auto">
           {/* Integrated Branding Section with Back Arrow */}
