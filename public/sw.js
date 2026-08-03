@@ -1,7 +1,7 @@
 // SecureVitae™ Service Worker
 // Provides offline support and caching for faster repeat visits
 
-const CACHE_NAME = 'securevitae-v3';
+const CACHE_NAME = 'securevitae-v1';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
