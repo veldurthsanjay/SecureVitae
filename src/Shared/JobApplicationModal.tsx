@@ -134,6 +134,16 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
       return;
     }
 
+    // 2.3 Gated by verification status first (blocked on this page before moving to eligibility-review)
+    if (user?.role === 'jobseeker' && user.verificationStatus !== 'approved') {
+      showToastError("Identity and experience verification is required to submit your application. Redirecting to verification portal...");
+      setTimeout(() => {
+        onClose();
+        navigate(user.verificationStatus === 'none' ? '/jobseeker/verify' : '/jobseeker/waiting');
+      }, 2500);
+      return;
+    }
+
     // 2.5 IF there are eligibility mismatches, route to 'eligibility-review' first!
     if (engine.ineligibilityMismatches.length > 0 && step !== 'eligibility-review') {
       setStep('eligibility-review');
