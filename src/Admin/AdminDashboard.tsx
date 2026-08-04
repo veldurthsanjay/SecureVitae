@@ -4,6 +4,8 @@ import { useAuth, type User } from '../Shared/context/AuthContext';
 import { useTheme } from '../Shared/context/ThemeContext';
 import { Button } from '../Shared/Button';
 import { logSecurityEvent } from '../Shared/lib/auditLogger';
+import { collection, onSnapshot } from 'firebase/firestore';
+import { db } from '../Shared/lib/firebase';
 
 // Import new modular components
 import { AdminSidebar, AdminTab } from './components/AdminSidebar';
@@ -20,7 +22,6 @@ export default function AdminDashboard() {
     loading, 
     allUsers, 
     jobs, 
-    applicants, 
     interviews, 
     messages, 
     updateVerificationStatus, 
@@ -33,8 +34,21 @@ export default function AdminDashboard() {
     deleteReview
   } = useAuth();
   
+  const [applicants, setApplicants] = useState<any[]>([]);
   const { theme, toggleTheme } = useTheme();
   const [isConfirmingLogout, setIsConfirmingLogout] = useState(false);
+
+  React.useEffect(() => {
+    if (!user || user.role !== 'admin') return;
+
+    const unsubscribe = onSnapshot(collection(db, 'applicants'), (snapshot) => {
+      setApplicants(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+    }, (error) => {
+      console.error("Admin applicants listener error:", error);
+    });
+
+    return () => unsubscribe();
+  }, [user?.id, user?.role]);
   
   // Navigation State
   const [activeTab, setActiveTab] = useState<AdminTab>(() => {
