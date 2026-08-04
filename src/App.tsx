@@ -8,7 +8,6 @@ import { ScrollToTop } from './Shared/components/ScrollToTop';
 import { ErrorBoundary } from './Shared/components/ErrorBoundary';
 import { useAnalytics } from './Shared/hooks/useAnalytics';
 import { FloatingSupportWidget } from './Shared/components/FloatingSupportWidget';
-import { PostHogProvider } from './Shared/components/PostHogProvider';
 import { HelmetProvider } from 'react-helmet-async';
 
 const LandingPage = lazy(() => import('./Shared/LandingPage'));
@@ -148,7 +147,6 @@ export default function App() {
         <ThemeProvider>
           <ToastProvider>
             <AuthProvider>
-              <PostHogProvider>
                 <OfflineOverlay isOffline={isOffline} />
                 <Router>
                   <ScrollToTop />
@@ -237,7 +235,6 @@ export default function App() {
                   <ConditionalSupportWidget />
                 </Suspense>
               </Router>
-            </PostHogProvider>
           </AuthProvider>
         </ToastProvider>
       </ThemeProvider>

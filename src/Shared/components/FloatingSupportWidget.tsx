@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { MessageSquare, X, Send, RefreshCw, ArrowUpRight, Trash2, Copy, Check, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { usePostHog } from 'posthog-js/react';
+import { trackEvent } from '../hooks/useAnalytics';
 
 interface ChatMessage {
   id: string;
@@ -172,13 +172,12 @@ export const FloatingSupportWidget = ({ inline = false }: { inline?: boolean }) 
   const [isTyping, setIsTyping] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const posthog = usePostHog();
 
   useEffect(() => {
-    if (isOpen && posthog) {
-      posthog.capture('ai_support_widget_opened');
+    if (isOpen) {
+      trackEvent('ai_support_widget_opened');
     }
-  }, [isOpen, posthog]);
+  }, [isOpen]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -289,12 +288,10 @@ export const FloatingSupportWidget = ({ inline = false }: { inline?: boolean }) 
     const textToSend = overrideText || input;
     if (!textToSend.trim()) return;
 
-    if (posthog) {
-      if (actionKey) {
-        posthog.capture('ai_support_quick_action_clicked', { action: actionKey, label: textToSend });
-      } else {
-        posthog.capture('ai_support_message_sent', { query_length: textToSend.length, text: textToSend });
-      }
+    if (actionKey) {
+      trackEvent('ai_support_quick_action_clicked', { action: actionKey, label: textToSend });
+    } else {
+      trackEvent('ai_support_message_sent', { query_length: textToSend.length, text: textToSend });
     }
 
     const userMsg: ChatMessage = {
