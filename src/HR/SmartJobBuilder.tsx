@@ -384,9 +384,10 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
         ...prev,
         questions: [...prev.questions, ...questions],
       }));
-    } catch (error) {
+    } catch (error: any) {
       console.error("AI Screening Generation failed:", error);
-      showToast("Failed to generate screening questions. Please try again.", 'error');
+      trackEvent('ai_screening_generation_failed', { error: error?.message || 'unknown' });
+      showToast("Unable to generate screening questions due to a network connection issue. Please verify your connection and try again.", 'error');
     } finally {
       setIsGenerating(false);
     }

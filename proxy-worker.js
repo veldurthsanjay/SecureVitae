@@ -1,7 +1,15 @@
 export default {
   async fetch(request, env, ctx) {
+    const allowedOrigins = [
+      "https://securevitae.in",
+      "https://hireva-77197.web.app",
+      "https://hireva-77197.firebaseapp.com",
+      "http://localhost:5173"
+    ];
+
+    const origin = request.headers.get("Origin");
     const corsHeaders = {
-      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Origin": allowedOrigins.includes(origin) ? origin : allowedOrigins[0],
       "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type, Authorization, x-stainless-os, x-stainless-lang, x-stainless-package-version, x-stainless-runtime, x-stainless-runtime-version, x-stainless-arch, x-stainless-async",
       "Access-Control-Max-Age": "86400",
