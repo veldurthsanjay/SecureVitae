@@ -30,6 +30,7 @@ const TermsOfService = lazy(() => import('./Shared/TermsOfService'));
 const ContactPage = lazy(() => import('./Shared/ContactPage'));
 const AuthActionPage = lazy(() => import('./Shared/AuthActionPage'));
 const NotFoundPage = lazy(() => import('./Shared/NotFoundPage'));
+const VerifiedPublicPage = lazy(() => import('./Shared/VerifiedPublicPage'));
 
 function ProtectedRoute({ children, role }: { children: React.ReactNode; role?: string }) {
   const { user, loading } = useAuth();
@@ -155,6 +156,9 @@ export default function App() {
                     <Routes>
                       {/* SEO Programmatic Pages */}
                       <Route path="/jobs/:role/:location" element={<SEOJobPage />} />
+
+                      {/* Public Verified Profile — viral QR loop, no auth required */}
+                      <Route path="/verify/:userId" element={<VerifiedPublicPage />} />
 
                       {/* Auth Action URL (Handles Firebase Email Links) */}
                     <Route path="/auth/action" element={<AuthActionPage />} />

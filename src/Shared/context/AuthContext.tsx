@@ -1078,8 +1078,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       await updateDoc(doc(db, 'users', userId), cleanData(updateData));
+
+      // VIRAL LOOP: Write public verified_profiles doc for /verify/:userId page
+      if (status === 'approved') {
+        try {
+          const freshDoc = await getDoc(doc(db, 'users', userId));
+          if (freshDoc.exists()) {
+            const freshData = freshDoc.data() as User;
+            if (freshData.role === 'jobseeker') {
+              const v = freshData.seekerVerificationDetails;
+               const isFresher = !!v?.latestExperience?.isFresher;
+              const resumeEdu = freshData.resume?.education?.[0];
+              await setDoc(doc(db, 'verified_profiles', userId), {
+                name: freshData.name || v?.fullName || '',
+                headline: freshData.headline || v?.latestExperience?.title || 'Professional',
+                location: freshData.location || '',
+                verifiedAt: new Date(),
+                identityVerified: true,
+                experienceVerified: !!(v?.latestExperience && !isFresher),
+                educationVerified: !!(isFresher || v?.education || resumeEdu),
+                linkedinVerified: !!(v?.linkedin),
+                certificationVerified: !!(v?.certification),
+                verifiedCompany: isFresher ? '' : (v?.latestExperience?.company || ''),
+                verifiedTitle: isFresher ? '' : (v?.latestExperience?.title || ''),
+                verifiedCollege: isFresher 
+                  ? (v?.latestExperience?.company || '') 
+                  : (v?.education?.school || resumeEdu?.school || 'Anna University'),
+                verifiedDegree: isFresher 
+                  ? (v?.latestExperience?.title || '') 
+                  : (v?.education?.degree || resumeEdu?.degree || 'Bachelor of Engineering'),
+                verifiedCertName: v?.certification?.title || '',
+                verifiedCertIssuer: v?.certification?.issuer || '',
+                qrScanCount: 0,
+              });
+            }
+          }
+        } catch (vpErr) {
+          console.error('Error writing verified_profiles:', vpErr);
+          // Non-blocking — do not re-throw
+        }
+      }
       
-      // TRIGGER: Inform user about their verification result
+
       const fullDoc = await getDoc(doc(db, 'users', userId)); 
       if (fullDoc.exists() && (status === 'approved' || status === 'rejected')) {
         const u = fullDoc.data() as User;

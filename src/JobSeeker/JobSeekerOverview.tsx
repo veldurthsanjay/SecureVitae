@@ -34,6 +34,20 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
     setSelectedJob(null);
   };
 
+  // Auto-resume job application once user is approved after verification
+  React.useEffect(() => {
+    if (user?.verificationStatus === 'approved') {
+      const redirectJobId = localStorage.getItem('sv_redirect_job_id');
+      if (redirectJobId) {
+        const targetJob = jobs.find((j: any) => j.id === redirectJobId);
+        if (targetJob) {
+          setApplyingJob(targetJob);
+          localStorage.removeItem('sv_redirect_job_id');
+        }
+      }
+    }
+  }, [user?.verificationStatus, jobs]);
+
   // ── Profile Strength (Required for Header) ──────────────────────────────
   const calculateProfileStrength = () => {
     if (!user) return 0;
@@ -153,6 +167,44 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
             onClick={() => navigate(user.verificationStatus === 'none' ? '/jobseeker/verify' : '/jobseeker/waiting')}
           >
             {user.verificationStatus === 'none' ? 'Verify Now' : 'Check Status'}
+          </Button>
+        </motion.div>
+      )}
+
+      {/* Verification Status Card for Verified Users (Allows seeing it back) */}
+      {user?.role === 'jobseeker' && user.verificationStatus === 'approved' && (
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="p-4 rounded-2xl border border-emerald-100 dark:border-emerald-900/30 bg-emerald-50/50 dark:bg-emerald-950/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm"
+        >
+          <div className="flex items-start gap-4 w-full text-left">
+            <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 mt-0.5 sm:mt-0 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400">
+              <ShieldCheck size={24} />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2">
+                <h4 className="font-bold text-sm text-emerald-900 dark:text-emerald-200">
+                  You are a Verified Professional!
+                </h4>
+                <Badge 
+                  icon={<ShieldCheck size={10} />}
+                  className="bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800"
+                >
+                  Verified
+                </Badge>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 max-w-xl">
+                Your credentials are fully validated. Access your verified profile card, share it on LinkedIn, or download your custom QR code badge for resumes.
+              </p>
+            </div>
+          </div>
+          <Button
+            size="sm"
+            className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl px-6 py-2.5 whitespace-nowrap shadow-sm shrink-0 self-stretch sm:self-auto"
+            onClick={() => window.dispatchEvent(new CustomEvent('open-verification-celebration'))}
+          >
+            Share / View Badge
           </Button>
         </motion.div>
       )}

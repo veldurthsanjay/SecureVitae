@@ -287,6 +287,20 @@ export function JobsSearch() {
     return () => clearTimeout(timer);
   }, []);
 
+  // Auto-resume job application once user is approved after verification
+  useEffect(() => {
+    if (user?.verificationStatus === 'approved') {
+      const redirectJobId = localStorage.getItem('sv_redirect_job_id');
+      if (redirectJobId) {
+        const targetJob = jobs.find((j: any) => j.id === redirectJobId);
+        if (targetJob) {
+          setApplyingJob(targetJob);
+          localStorage.removeItem('sv_redirect_job_id');
+        }
+      }
+    }
+  }, [user?.verificationStatus, jobs]);
+
   const [viewMode, setViewMode] = useState<'explore' | 'saved'>('explore');
   const hasSearched = activeSearchRoles.length > 0 || activeSearchLocations.length > 0;
   const [showFilters, setShowFilters] = useState(false);

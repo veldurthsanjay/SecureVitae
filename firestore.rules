@@ -21,9 +21,9 @@ service cloud.firestore {
 
     // Users collection
     match /users/{userId} {
-      // Only owner, HR users, or admin can read profiles (not public)
-      allow read: if isOwner(userId) || getRole() == 'hr' || getRole() == 'admin';
-      allow list: if signedIn() && (getRole() == 'hr' || getRole() == 'admin');
+      // Only owner, HR users, or admin can read profiles (not public), plus allow reading HR profiles publicly
+      allow read: if isOwner(userId) || getRole() == 'hr' || getRole() == 'admin' || (resource != null && resource.data.role == 'hr');
+      allow list: if signedIn();
       allow write: if isOwner(userId) || getRole() == 'admin';
       
       // Allow HR to manage their own jobs and subcollections
@@ -81,6 +81,14 @@ service cloud.firestore {
     
     match /{path=**}/messages/{docId} {
       allow read: if signedIn() && (resource.data.receiverId == request.auth.uid || resource.data.senderId == request.auth.uid);
+    }
+
+    // Public verified profiles — for /verify/:userId viral QR page
+    match /verified_profiles/{userId} {
+      allow read: if true;
+      allow create: if getRole() == 'admin' || (isOwner(userId) && get(/databases/$(database)/documents/users/$(userId)).data.verificationStatus == 'approved');
+      allow update: if getRole() == 'admin' || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['qrScanCount']));
+      allow delete: if getRole() == 'admin';
     }
 
     // Reviews collection

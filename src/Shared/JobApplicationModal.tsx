@@ -31,11 +31,39 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
   const engine = useApplyEngine(job);
   const hasProfileResume = !!user?.resume?.resumeFileName;
 
+  // Multi-step controller
+  const [step, setStep] = useState<'easy-apply' | 'entry' | 'flow' | 'eligibility-review' | 'screening-pop' | 'verification-gate'>('entry');
+
+  const [gateCountdown, setGateCountdown] = useState<number | null>(null);
+
+  // Verification step countdown redirect
+  useEffect(() => {
+    let timer: NodeJS.Timeout;
+    let interval: NodeJS.Timeout;
+    
+    if (step === 'verification-gate' && user?.role === 'jobseeker' && user.verificationStatus !== 'approved') {
+      setGateCountdown(20);
+      
+      interval = setInterval(() => {
+        setGateCountdown(prev => (prev !== null && prev > 1) ? prev - 1 : 0);
+      }, 1000);
+
+      timer = setTimeout(() => {
+        onClose();
+        navigate(user.verificationStatus === 'pending' ? '/jobseeker/waiting' : '/jobseeker/verify');
+      }, 20000);
+    } else {
+      setGateCountdown(null);
+    }
+
+    return () => {
+      clearTimeout(timer);
+      clearInterval(interval);
+    };
+  }, [step, user, navigate, onClose]);
+
   // Ref for direct file upload on entry step
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  // Multi-step controller
-  const [step, setStep] = useState<'easy-apply' | 'entry' | 'flow' | 'eligibility-review' | 'screening-pop'>('entry');
 
   // Prevent background body from scrolling while modal is open
   useEffect(() => {
@@ -65,18 +93,6 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
       ...prev,
       [section]: true
     }));
-  };
-
-  const checkVerificationAndProceed = (action: () => void) => {
-    if (user?.role === 'jobseeker' && user.verificationStatus !== 'approved') {
-      showToastError("Identity and experience verification is required to submit your application. Redirecting to verification portal...");
-      setTimeout(() => {
-        onClose();
-        navigate(user.verificationStatus === 'none' ? '/jobseeker/verify' : '/jobseeker/waiting');
-      }, 2500);
-      return;
-    }
-    action();
   };
 
   const onApplyClick = () => {
@@ -136,11 +152,8 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
 
     // 2.3 Gated by verification status first (blocked on this page before moving to eligibility-review)
     if (user?.role === 'jobseeker' && user.verificationStatus !== 'approved') {
-      showToastError("Identity and experience verification is required to submit your application. Redirecting to verification portal...");
-      setTimeout(() => {
-        onClose();
-        navigate(user.verificationStatus === 'none' ? '/jobseeker/verify' : '/jobseeker/waiting');
-      }, 2500);
+      localStorage.setItem('sv_redirect_job_id', job.id);
+      setStep('verification-gate');
       return;
     }
 
@@ -150,8 +163,8 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
       return;
     }
 
-    // 3. Apply directly (gated by verification status)
-    checkVerificationAndProceed(engine.handleApply);
+    // 3. Apply directly
+    engine.handleApply();
   };
 
   // Scroll visibility for Footer
@@ -681,12 +694,84 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
                     Modify Details
                   </button>
                   <button
-                    onClick={() => checkVerificationAndProceed(engine.handleApply)}
+                    onClick={engine.handleApply}
                     disabled={engine.isApplying}
                     className="flex-1 py-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 shadow-xl shadow-emerald-600/15 text-white font-black text-sm tracking-wide rounded-2xl transition-all flex items-center justify-center gap-2 border-none cursor-pointer"
                   >
                     {engine.isApplying ? 'Applying...' : 'Apply Anyway'}
                   </button>
+                </div>
+              </motion.div>
+            )}
+
+            {/* STEP: Verification Gate */}
+            {step === 'verification-gate' && user && (
+              <motion.div
+                key="verification-gate-screen"
+                initial={{ opacity: 0, y: 15 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -15 }}
+                transition={{ duration: 0.2 }}
+                className="min-h-full flex flex-col justify-start items-center text-center max-w-lg mx-auto py-8 px-4"
+              >
+                {user.verificationStatus === 'none' ? (
+                  <>
+                    <div className="relative w-20 h-20 mx-auto mb-6">
+                      <div className="w-20 h-20 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 rounded-full flex items-center justify-center shadow-lg border border-emerald-100 dark:border-emerald-800/30">
+                        <User size={36} />
+                      </div>
+                      <div className="absolute bottom-0 right-0 w-7 h-7 bg-emerald-500 text-white rounded-full flex items-center justify-center border-2 border-white dark:border-slate-900 shadow-md">
+                        <Check size={14} className="stroke-[3]" />
+                      </div>
+                    </div>
+                    <h3 className="text-2xl font-black text-slate-900 dark:text-white mb-3">Unlock High-Trust Applications</h3>
+                    <p className="text-sm text-slate-500 dark:text-slate-400 mb-6 leading-relaxed font-medium">
+                      Verify your credentials to unlock direct, one-click applications. Background-checked candidates get <span className="text-emerald-600 dark:text-emerald-400 font-bold">3x higher response rates</span> from verified recruiters.
+                    </p>
+                  </>
+                ) : user.verificationStatus === 'pending' ? (
+                  <>
+                    <div className="relative w-20 h-20 mx-auto mb-6">
+                      <div className="w-20 h-20 bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-405 rounded-full flex items-center justify-center shadow-lg border border-amber-100 dark:border-amber-800/30">
+                        <Clock size={36} className="animate-pulse" />
+                      </div>
+                    </div>
+                    <h3 className="text-2xl font-black text-slate-900 dark:text-white mb-3">Verification In Progress ⏳</h3>
+                    <p className="text-sm text-slate-550 dark:text-slate-400 mb-6 leading-relaxed font-medium">
+                      We are currently auditing your profile. Verification is typically completed in under 2 hours. Once verified, this job application will unlock immediately!
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <div className="relative w-20 h-20 mx-auto mb-6">
+                      <div className="w-20 h-20 bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 rounded-full flex items-center justify-center shadow-lg border border-red-105 dark:border-red-800/30">
+                        <ShieldX size={36} />
+                      </div>
+                    </div>
+                    <h3 className="text-2xl font-black text-slate-900 dark:text-white mb-3">Verification Details Required</h3>
+                    <p className="text-sm text-slate-505 dark:text-slate-450 mb-6 leading-relaxed font-medium">
+                      Your verification details could not be approved by our team. Please update your details and resubmit to unlock job applications.
+                    </p>
+                  </>
+                )}
+
+                {gateCountdown !== null && (
+                  <div className="mb-6 p-2.5 bg-emerald-50/50 dark:bg-emerald-950/20 rounded-xl border border-emerald-100 dark:border-emerald-900/30 text-xs font-bold text-emerald-600 dark:text-emerald-400 animate-pulse inline-block">
+                    ⏳ Redirecting to verification page in {gateCountdown}s...
+                  </div>
+                )}
+
+                <div className="space-y-3 w-full">
+                  <Button
+                    onClick={() => {
+                      onClose();
+                      navigate(user.verificationStatus === 'pending' ? '/jobseeker/waiting' : '/jobseeker/verify');
+                    }}
+                    className="w-full py-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-xl shadow-emerald-500/20 font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 transition-all"
+                  >
+                    {user.verificationStatus === 'none' ? 'Verify & Apply Now' : user.verificationStatus === 'pending' ? 'Check Live Progress' : 'Update Credentials'}
+                    <ChevronRight size={16} />
+                  </Button>
                 </div>
               </motion.div>
             )}

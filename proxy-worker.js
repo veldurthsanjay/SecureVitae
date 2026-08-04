@@ -1,17 +1,26 @@
 export default {
   async fetch(request, env, ctx) {
-    const allowedOrigins = [
-      "https://securevitae.in",
-      "https://hireva-77197.web.app",
-      "https://hireva-77197.firebaseapp.com",
-      "http://localhost:5173"
-    ];
+    const origin = request.headers.get("Origin") || "";
+    
+    // Robust origin validation
+    let isAllowed = false;
+    if (
+      origin === "https://securevitae.in" ||
+      origin === "https://www.securevitae.in" ||
+      origin.endsWith(".web.app") ||
+      origin.endsWith(".firebaseapp.com") ||
+      origin.startsWith("http://localhost:") ||
+      origin.startsWith("http://127.0.0.1:") ||
+      /^http:\/\/192\.168\.\d+\.\d+:/.test(origin) // Allows mobile testing on local Wi-Fi
+    ) {
+      isAllowed = true;
+    }
 
-    const origin = request.headers.get("Origin");
+    const requestHeaders = request.headers.get("Access-Control-Request-Headers");
     const corsHeaders = {
-      "Access-Control-Allow-Origin": allowedOrigins.includes(origin) ? origin : allowedOrigins[0],
+      "Access-Control-Allow-Origin": isAllowed ? origin : "https://securevitae.in",
       "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, Authorization, x-stainless-os, x-stainless-lang, x-stainless-package-version, x-stainless-runtime, x-stainless-runtime-version, x-stainless-arch, x-stainless-async",
+      "Access-Control-Allow-Headers": requestHeaders || "Content-Type, Authorization",
       "Access-Control-Max-Age": "86400",
     };
 

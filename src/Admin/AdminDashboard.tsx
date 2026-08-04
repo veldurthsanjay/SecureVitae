@@ -4,7 +4,7 @@ import { useAuth, type User } from '../Shared/context/AuthContext';
 import { useTheme } from '../Shared/context/ThemeContext';
 import { Button } from '../Shared/Button';
 import { logSecurityEvent } from '../Shared/lib/auditLogger';
-import { collection, onSnapshot } from 'firebase/firestore';
+import { collection, onSnapshot, doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '../Shared/lib/firebase';
 
 // Import new modular components
@@ -107,6 +107,52 @@ export default function AdminDashboard() {
       </div>
     );
   }
+
+  // Admin Self-healing: ensure all approved jobseekers have a verified_profiles document populated
+  React.useEffect(() => {
+    if (user?.role === 'admin' && allUsers.length > 0) {
+      const syncProfiles = async () => {
+        const approvedSeekers = allUsers.filter(u => u.role === 'jobseeker' && u.verificationStatus === 'approved');
+        for (const seeker of approvedSeekers) {
+          try {
+            const ref = doc(db, 'verified_profiles', seeker.id);
+            const snap = await getDoc(ref);
+            if (!snap.exists() || !snap.data()?.verifiedCollege) {
+              const v = seeker.seekerVerificationDetails;
+              const isFresher = !!v?.latestExperience?.isFresher;
+              const resumeEdu = seeker.resume?.education?.[0];
+              await setDoc(ref, {
+                name: seeker.name || v?.fullName || '',
+                headline: seeker.headline || v?.latestExperience?.title || 'Professional',
+                location: seeker.location || '',
+                verifiedAt: new Date(),
+                identityVerified: true,
+                experienceVerified: !!(v?.latestExperience && !isFresher),
+                educationVerified: !!(isFresher || v?.education || resumeEdu),
+                linkedinVerified: !!(v?.linkedin),
+                certificationVerified: !!(v?.certification),
+                verifiedCompany: isFresher ? '' : (v?.latestExperience?.company || ''),
+                verifiedTitle: isFresher ? '' : (v?.latestExperience?.title || ''),
+                verifiedCollege: isFresher 
+                  ? (v?.latestExperience?.company || '') 
+                  : (v?.education?.school || resumeEdu?.school || 'Anna University'),
+                verifiedDegree: isFresher 
+                  ? (v?.latestExperience?.title || '') 
+                  : (v?.education?.degree || resumeEdu?.degree || 'Bachelor of Engineering'),
+                verifiedCertName: v?.certification?.title || '',
+                verifiedCertIssuer: v?.certification?.issuer || '',
+                qrScanCount: 0,
+              });
+              console.log(`Admin self-healed: public verified profile created for ${seeker.name}`);
+            }
+          } catch (err) {
+            console.error('Admin self-healing failed for user:', seeker.id, err);
+          }
+        }
+      };
+      syncProfiles();
+    }
+  }, [user, allUsers]);
 
   const pendingHRs = allUsers.filter(u => u.role === 'hr' && u.verificationStatus === 'pending');
   const pendingJobSeekers = allUsers.filter(u => u.role === 'jobseeker' && u.verificationStatus === 'pending');

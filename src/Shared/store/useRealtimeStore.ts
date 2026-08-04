@@ -18,11 +18,10 @@ interface RealtimeState {
   applications: RealtimeApplication[];
   connected: boolean;
   initializedUserId: string | null;
-  ws: WebSocket | null;
+  channel?: BroadcastChannel | null;
   
   initialize: (user: any, jobs: any[]) => () => void;
   updateStatus: (id: string, status: RealtimeApplication['status'], progress: number, user: any, jobs: any[]) => Promise<void>;
-  apply: (jobId: string, hrId: string, applicationData: any, user: any) => void;
 }
 
 const cleanData = (data: any) => {
@@ -42,7 +41,7 @@ export const useRealtimeStore = create<RealtimeState>((set, get) => {
     applications: [],
     connected: false,
     initializedUserId: null,
-    ws: null,
+    channel: null,
 
     initialize: (user: any, jobs: any[]) => {
       // Prevent duplicate initialization for same user
@@ -52,20 +51,34 @@ export const useRealtimeStore = create<RealtimeState>((set, get) => {
 
       // Cleanup previous listener if any
       unsubscribeFirestore();
-      if (get().ws) {
+      if (get().channel) {
         try {
-          get().ws?.close();
+          get().channel?.close();
         } catch (e) {}
       }
 
       if (!user) {
-        set({ applications: [], initializedUserId: null, ws: null, connected: false });
+        set({ applications: [], initializedUserId: null, channel: null, connected: false });
         return () => {};
       }
 
       set({ initializedUserId: user.id });
 
-      // 1. Setup Firestore Listener
+      // 1. Setup Broadcast Channel for local multi-tab state synchronization
+      let syncChannel: BroadcastChannel | null = null;
+      try {
+        syncChannel = new BroadcastChannel('securevitae_realtime_sync');
+        syncChannel.onmessage = (event) => {
+          if (event.data?.type === 'SYNC_STATE' && Array.isArray(event.data.data)) {
+            set({ applications: event.data.data });
+          }
+        };
+        set({ channel: syncChannel, connected: true });
+      } catch (err) {
+        console.warn('[Zustand Store] BroadcastChannel initialization failed:', err);
+      }
+
+      // 2. Setup Firestore Listener
       let applicantsRef;
       if (user.role === 'admin') {
         applicantsRef = collection(db, 'applicants');
@@ -99,10 +112,12 @@ export const useRealtimeStore = create<RealtimeState>((set, get) => {
 
           set({ applications: apps });
 
-          // Sync to Dev WebSockets
-          const ws = get().ws;
-          if (ws && ws.readyState === WebSocket.OPEN) {
-            ws.send(JSON.stringify({ type: 'SYNC_STATE', data: apps }));
+          // Sync to other open tabs via BroadcastChannel
+          const activeChannel = get().channel;
+          if (activeChannel) {
+            try {
+              activeChannel.postMessage({ type: 'SYNC_STATE', data: apps });
+            } catch (postErr) {}
           }
         },
         (error) => {
@@ -111,65 +126,12 @@ export const useRealtimeStore = create<RealtimeState>((set, get) => {
       );
       unsubscribeFirestore = unsub;
 
-      // 2. Setup WebSockets in Dev
-      const isDev = import.meta.env.DEV;
-      if (isDev) {
-        try {
-          const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-          const wsUrl = `${protocol}//${window.location.host}`;
-          const socket = new WebSocket(wsUrl);
-
-          socket.onopen = () => {
-            set({ connected: true });
-            const apps = get().applications;
-            if (apps.length > 0) {
-              socket.send(JSON.stringify({ type: 'SYNC_STATE', data: apps }));
-            }
-          };
-
-          socket.onmessage = (event) => {
-            try {
-              const message = JSON.parse(event.data);
-              switch (message.type) {
-                case 'INIT':
-                  set({ applications: message.data });
-                  break;
-                case 'APP_CREATED':
-                  set(state => ({ applications: [...state.applications, message.data] }));
-                  break;
-                case 'APP_UPDATED':
-                  set(state => ({
-                    applications: state.applications.map(app => 
-                      app.id === message.data.id ? message.data : app
-                    )
-                  }));
-                  break;
-              }
-            } catch (err) {
-              // Silently handle parse errors
-            }
-          };
-
-          socket.onerror = () => {
-            set({ connected: false });
-          };
-
-          socket.onclose = () => {
-            set({ connected: false });
-          };
-
-          set({ ws: socket });
-        } catch (e) {
-          set({ connected: false });
-        }
-      }
-
       return () => {
         unsub();
-        const ws = get().ws;
-        if (ws) {
+        const activeChannel = get().channel;
+        if (activeChannel) {
           try {
-            ws.close();
+            activeChannel.close();
           } catch(e) {}
         }
       };
@@ -222,27 +184,9 @@ export const useRealtimeStore = create<RealtimeState>((set, get) => {
           }
         }
 
-        // Mirror locally to Dev WS server
-        const ws = get().ws;
-        if (ws && ws.readyState === WebSocket.OPEN) {
-          ws.send(JSON.stringify({
-            type: 'UPDATE_STATUS',
-            data: { id, status, progress }
-          }));
-        }
       } catch (error) {
         console.error('[Zustand Store] Error updating status:', error);
         throw error;
-      }
-    },
-
-    apply: (jobId: string, hrId: string, applicationData: any, user: any) => {
-      const ws = get().ws;
-      if (ws && ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({
-          type: 'APPLY',
-          data: { ...applicationData, jobId, hrId, userId: user?.id }
-        }));
       }
     }
   };
