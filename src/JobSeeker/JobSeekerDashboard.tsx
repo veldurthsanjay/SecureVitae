@@ -14,6 +14,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { ShieldCheck, Sparkles, PartyPopper, CheckCircle } from 'lucide-react';
 import { Button } from '../Shared/Button';
 import { NotificationPermissionBanner } from '../Shared/components/NotificationPermissionBanner';
+import { VerifiedFlexModal } from './components/VerifiedFlexModal';
 
 export default function JobSeekerDashboard() {
   const { user, markVerificationCelebrationSeen } = useAuth();
@@ -130,10 +131,14 @@ export default function JobSeekerDashboard() {
         onClose={() => setIsMessagesOpen(false)} 
       />
 
-      <NotificationsDrawer 
-        isOpen={isNotificationsOpen} 
-        onClose={() => setIsNotificationsOpen(false)} 
-      />
+      <AnimatePresence>
+        {isNotificationsOpen && (
+          <NotificationsDrawer 
+            isOpen={isNotificationsOpen} 
+            onClose={() => setIsNotificationsOpen(false)} 
+          />
+        )}
+      </AnimatePresence>
 
       {/* Mobile Bottom Navigation */}
       <BottomNav 
@@ -141,100 +146,14 @@ export default function JobSeekerDashboard() {
         setActiveTab={setActiveTab} 
       />
 
-      {/* Celebration Modal */}
-      <AnimatePresence>
-        {showCelebration && (
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4"
-          >
-            <motion.div 
-              initial={{ scale: 0.8, y: 30, opacity: 0 }}
-              animate={{ scale: 1, y: 0, opacity: 1 }}
-              exit={{ scale: 0.8, y: 30, opacity: 0 }}
-              transition={{ type: "spring", damping: 20, stiffness: 100 }}
-              className="bg-white dark:bg-slate-900 rounded-3xl p-8 max-w-md w-full text-center shadow-2xl relative overflow-hidden border border-slate-100 dark:border-slate-800"
-            >
-              {/* Confetti effect using framer motion */}
-              {[...Array(12)].map((_, i) => (
-                <motion.div
-                  key={i}
-                  initial={{ 
-                    y: 100, 
-                    x: "50%",
-                    opacity: 1 
-                  }}
-                  animate={{ 
-                    y: -400, 
-                    x: `${(Math.random() - 0.5) * 500}%`,
-                    rotate: Math.random() * 360,
-                    opacity: 0
-                  }}
-                  transition={{ 
-                    duration: 2 + Math.random() * 2, 
-                    repeat: Infinity,
-                    delay: Math.random(),
-                    ease: "easeOut"
-                  }}
-                  className={`absolute w-3 h-3 rounded-sm ${['bg-emerald-400', 'bg-teal-400', 'bg-yellow-400', 'bg-rose-400', 'bg-blue-400'][i % 5]}`}
-                  style={{
-                    left: '50%',
-                    bottom: '-20px'
-                  }}
-                />
-              ))}
-
-              <div className="relative z-10 flex flex-col items-center">
-                <motion.div
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1, rotate: [0, -10, 10, -10, 0] }}
-                  transition={{ duration: 0.8, delay: 0.2 }}
-                  className="w-24 h-24 bg-emerald-100 dark:bg-emerald-900/30 rounded-full flex items-center justify-center mb-6 relative"
-                >
-                  <ShieldCheck size={48} className="text-emerald-600 dark:text-emerald-400" />
-                  <motion.div 
-                    animate={{ scale: [1, 1.2, 1] }} 
-                    transition={{ repeat: Infinity, duration: 2 }}
-                    className="absolute -top-2 -right-2 bg-yellow-400 text-slate-900 p-1.5 rounded-full"
-                  >
-                    <PartyPopper size={16} />
-                  </motion.div>
-                </motion.div>
-
-                <h2 className="text-2xl font-black text-slate-900 dark:text-white mb-2">Account Verified!</h2>
-                <p className="text-slate-500 dark:text-slate-400 mb-8 font-medium">
-                  Welcome to the verified network. Your professional credentials are fully validated and the <span className="font-bold text-emerald-600 dark:text-emerald-400">Verified Shield</span> has been added to your profile.
-                </p>
-
-                <div className="bg-slate-50 dark:bg-slate-800/50 rounded-2xl p-4 mb-8 w-full border border-slate-100 dark:border-slate-800">
-                  <div className="flex items-center gap-3 text-left">
-                    <CheckCircle size={24} className="text-emerald-500 shrink-0" />
-                    <div>
-                      <p className="font-bold text-sm text-slate-900 dark:text-white">Start Applying for Verified Jobs</p>
-                      <p className="text-[10px] sm:text-xs text-slate-500 mt-0.5">You now have unrestricted access to apply for premium roles.</p>
-                    </div>
-                  </div>
-                </div>
-
-                <Button 
-                  onClick={() => {
-                    closeCelebration();
-                    setActiveTab('jobs');
-                  }} 
-                  className="w-full py-4 text-base font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xl shadow-emerald-500/20"
-                >
-                  <Sparkles size={18} className="mr-2" />
-                  Explore Jobs Now
-                </Button>
-                
-                <p className="text-[10px] text-slate-400 mt-4 uppercase tracking-widest font-bold">This message will close automatically</p>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Celebration Modal (Sharing Badge Card) */}
+      {showCelebration && user && (
+        <VerifiedFlexModal 
+          user={user} 
+          onClose={closeCelebration} 
+          onNavigateJobs={() => setActiveTab('jobs')} 
+        />
+      )}
     </div>
   );
 }
