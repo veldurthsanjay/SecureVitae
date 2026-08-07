@@ -325,7 +325,7 @@ export function EntryScreen({
               <div className="w-10 h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-3 border border-emerald-100/50 dark:border-emerald-900/30 group-hover:scale-110 transition-transform duration-300">
                 <UploadCloud size={18} className="group-hover:translate-y-[-2px] transition-transform duration-300" />
               </div>
-              <span className="text-xs font-black text-slate-850 dark:text-white uppercase tracking-wider block">Secure AI FILL</span>
+              <span className="text-xs font-black text-slate-850 dark:text-white uppercase tracking-wider block">Secure AI</span>
               <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-500 mt-1 max-w-[200px] leading-relaxed">
                 Upload your resume to automatically parse and fill all required details.
               </span>

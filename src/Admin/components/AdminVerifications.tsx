@@ -53,28 +53,48 @@ export function AdminVerifications({
         dangerouslyAllowBrowser: true,
       });
 
-      // 1. Fetch live search snippets from server registry search
+      // 1. Fetch live search snippets — run parallel searches for company + all profile URLs
       let searchSnippets: string[] = [];
-      const queryVal = targetUser.role === 'hr' 
+      let linkedInSnippets: string[] = [];
+      let gitHubSnippets: string[] = [];
+      let portfolioSnippets: string[] = [];
+
+      const apiBaseUrl = (import.meta as any).env?.VITE_API_BASE_URL ||
+        (window.location.hostname === 'localhost' ? 'http://localhost:3000' : '');
+
+      const doSearch = async (query: string): Promise<string[]> => {
+        if (!query) return [];
+        try {
+          const res = await fetch(`${apiBaseUrl}/api/cin-search?query=${encodeURIComponent(query)}`);
+          if (!res.ok) return [];
+          const data = await res.json();
+          return data.success && Array.isArray(data.snippets) ? data.snippets : [];
+        } catch {
+          return [];
+        }
+      };
+
+      const companyQuery = targetUser.role === 'hr'
         ? (targetUser.companyDetails?.cin || targetUser.companyDetails?.companyName || '')
         : (targetUser.seekerVerificationDetails?.latestExperience?.company || targetUser.seekerVerificationDetails?.fullName || '');
-      
-      if (queryVal) {
-        try {
-          const apiBaseUrl = (import.meta as any).env?.VITE_API_BASE_URL || 
-                             (window.location.hostname === 'localhost' ? 'http://localhost:3000' : '');
-          
-          const searchRes = await fetch(`${apiBaseUrl}/api/cin-search?query=${encodeURIComponent(queryVal)}`);
-          if (searchRes.ok) {
-            const data = await searchRes.json();
-            if (data.success && Array.isArray(data.snippets)) {
-              searchSnippets = data.snippets;
-            }
-          }
-        } catch (searchErr) {
-          console.error('Failed to retrieve live search snippets:', searchErr);
-        }
+
+      if (targetUser.role !== 'hr') {
+        // Run all 4 searches in parallel for job seekers
+        const [companyResult, linkedInResult, gitHubResult, portfolioResult] = await Promise.allSettled([
+          doSearch(companyQuery),
+          doSearch(targetUser.seekerVerificationDetails?.linkedin || ''),
+          doSearch(targetUser.seekerVerificationDetails?.github || ''),
+          doSearch(targetUser.seekerVerificationDetails?.portfolio || ''),
+        ]);
+        searchSnippets   = companyResult.status   === 'fulfilled' ? companyResult.value   : [];
+        linkedInSnippets = linkedInResult.status  === 'fulfilled' ? linkedInResult.value  : [];
+        gitHubSnippets   = gitHubResult.status    === 'fulfilled' ? gitHubResult.value    : [];
+        portfolioSnippets= portfolioResult.status === 'fulfilled' ? portfolioResult.value : [];
+      } else {
+        // HR: only company/CIN search
+        searchSnippets = await doSearch(companyQuery);
       }
+
 
       // 2. Build prompting incorporating the live search results
       let prompt = '';
@@ -132,7 +152,7 @@ Do not include markdown or code blocks.`;
           contentArray.push({
             type: 'image_url',
             image_url: {
-              url: `https://www.google.com/s2/favicons?sz=128&domain=${domain}`
+              url: `https://icons.duckduckgo.com/ip3/${domain}.ico`
             }
           });
         }
@@ -140,33 +160,173 @@ Do not include markdown or code blocks.`;
         messages.push({ role: 'user', content: contentArray });
 
       } else {
-        prompt = `Analyze this candidate verification request for potential resume fraud, timeline overlaps, or unverified credentials.
-Details:
-- Candidate Name: ${targetUser.seekerVerificationDetails?.fullName}
-- LinkedIn: ${targetUser.seekerVerificationDetails?.linkedin}
-- GitHub: ${targetUser.seekerVerificationDetails?.github}
-- Portfolio: ${targetUser.seekerVerificationDetails?.portfolio}
-- Experience Claim: Title: "${targetUser.seekerVerificationDetails?.latestExperience?.title}" at "${targetUser.seekerVerificationDetails?.latestExperience?.company}" (Fresher status: ${targetUser.seekerVerificationDetails?.latestExperience?.isFresher ? 'Yes' : 'No'}). Timeline: ${targetUser.seekerVerificationDetails?.latestExperience?.startDate} to ${targetUser.seekerVerificationDetails?.latestExperience?.isCurrentlyWorking ? 'Present' : targetUser.seekerVerificationDetails?.latestExperience?.endDate} (Duration: ${targetUser.seekerVerificationDetails?.latestExperience?.duration}).
-- Certification Claim: "${targetUser.seekerVerificationDetails?.certification?.title}" issued by "${targetUser.seekerVerificationDetails?.certification?.issuer}". Credential ID: ${targetUser.seekerVerificationDetails?.certification?.credentialId || 'N/A'}. URL: ${targetUser.seekerVerificationDetails?.certification?.credentialUrl || 'N/A'}.
+        const sDetails = targetUser.seekerVerificationDetails;
+        const exp = sDetails?.latestExperience;
+        const cert = sDetails?.certification;
 
-Live Search Registry Snippets for the candidate's latest company:
-${searchSnippets.length > 0 ? searchSnippets.map((s, idx) => `[Result ${idx + 1}]: ${s}`).join('\n') : 'No live search snippets available.'}
+        // ── Pre-compute date facts in JS so the AI never has to guess ──
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
 
-Perform the following audits:
-1. Timeline Overlaps: Scan the experience claims for date anomalies.
-2. Reference & Domain Alignment: Check if the latest company and references align with the live search snippets.
-3. Credential Validity: Assess if the certification issuer and credential details correspond to known valid programs.
-4. Generative Risk Score: Calculate a combined risk score from 0 (Safe / High Trust) to 100 (Critical Risk / Unverified).
+        const parseDate = (d?: string) => {
+          if (!d) return null;
+          const parsed = new Date(d);
+          return isNaN(parsed.getTime()) ? null : parsed;
+        };
 
-Return ONLY a raw JSON object with keys:
-- riskScore (number: 0 to 100)
-- assessmentSummary (string: Keep it extremely concise, max 10 words summary of findings)
-- flags (array of objects. Each object has keys:
-    - type (string: "success" | "warning" | "danger")
-    - title (string: 2-3 words)
-    - description (string: Keep it extremely concise, max 6 words summary)
-)
-Do not include markdown or code blocks.`;
+        const startDate = parseDate(exp?.startDate);
+        const endDate = parseDate(exp?.isCurrentlyWorking ? undefined : exp?.endDate);
+        const certIssueDate = parseDate(cert?.issueDate);
+        const certExpiryDate = parseDate(cert?.doesNotExpire ? undefined : cert?.expirationDate);
+
+        const startDateFact = !startDate
+          ? 'Not provided'
+          : startDate > today
+            ? `${exp!.startDate} — ⚠️ THIS DATE IS IN THE FUTURE (after today ${today.toISOString().slice(0, 10)})`
+            : `${exp!.startDate} — ✅ This date is in the past (valid)`;
+
+        const endDateFact = exp?.isCurrentlyWorking
+          ? 'Present (Currently Working)'
+          : !endDate
+            ? 'Not provided'
+            : endDate > today
+              ? `${exp!.endDate} — ⚠️ THIS DATE IS IN THE FUTURE`
+              : startDate && endDate < startDate
+                ? `${exp!.endDate} — ⚠️ END DATE IS BEFORE START DATE`
+                : `${exp!.endDate} — ✅ Valid`;
+
+        const certIssueFact = !certIssueDate
+          ? 'Not provided'
+          : certIssueDate > today
+            ? `${cert!.issueDate} — ⚠️ CERT ISSUE DATE IS IN THE FUTURE`
+            : `${cert!.issueDate} — ✅ Valid`;
+
+        const certExpiryFact = cert?.doesNotExpire
+          ? 'Does Not Expire'
+          : !certExpiryDate
+            ? 'Not provided'
+            : certExpiryDate < today
+              ? `${cert!.expirationDate} — ⚠️ CERTIFICATION IS EXPIRED`
+              : `${cert!.expirationDate} — ✅ Not yet expired`;
+
+        // ── Validate URLs in JS before sending to AI ──
+        const validateLinkedIn = (url?: string) => {
+          if (!url) return '❌ NOT PROVIDED';
+          const clean = url.trim().toLowerCase();
+          if (/^https?:\/\/(www\.)?linkedin\.com\/in\/[a-z0-9\-_%]+\/?$/i.test(url.trim())) return `✅ VALID FORMAT: ${url}`;
+          return `❌ MALFORMED: "${url}" — Expected format: https://linkedin.com/in/username`;
+        };
+
+        const validateGitHub = (url?: string) => {
+          if (!url) return '✅ NOT PROVIDED (optional — acceptable)';
+          const clean = url.trim();
+          // Valid: https://github.com/username or https://github.com/username/
+          // Also valid with www: https://www.github.com/username
+          if (/^https?:\/\/(www\.)?github\.com\/[a-zA-Z0-9\-_]+\/?$/.test(clean)) return `✅ VALID FORMAT: ${clean}`;
+          return `❌ MALFORMED: "${clean}" — Expected format: https://github.com/username`;
+        };
+
+        const validatePortfolio = (url?: string) => {
+          if (!url) return '❌ NOT PROVIDED';
+          if (/^https?:\/\/.+\..+/.test(url.trim())) return `✅ VALID FORMAT: ${url}`;
+          return `❌ MALFORMED: "${url}" — Must start with http:// or https://`;
+        };
+
+        prompt = `You are a professional background verification AI. Analyze the following candidate verification submission.
+IMPORTANT: Date comparisons and URL format checks have already been computed for you by the system. Trust these pre-computed facts exactly — do NOT re-evaluate dates or URL formats yourself.
+
+=== CANDIDATE PROFILE ===
+- Full Name: ${sDetails?.fullName || 'Not provided'}
+- LinkedIn URL: ${validateLinkedIn(sDetails?.linkedin)}
+- GitHub URL: ${validateGitHub(sDetails?.github)}
+- Portfolio URL: ${validatePortfolio(sDetails?.portfolio)}
+
+=== EXPERIENCE CLAIM ===
+- Is Fresher: ${exp?.isFresher ? 'Yes' : 'No'}
+- Job Title: ${exp?.title || 'Not provided'}
+- Company / Institution: ${exp?.company || 'Not provided'}
+- Employment Type: ${exp?.employmentType || 'N/A'}
+- Start Date: ${startDateFact}
+- End Date: ${endDateFact}
+- Duration / Year: ${exp?.duration || 'Not provided'}
+
+=== CERTIFICATION CLAIM ===
+- Certification Title: ${cert?.title || 'Not provided'}
+- Issuing Organization: ${cert?.issuer || 'Not provided'}
+- Issue Date: ${certIssueFact}
+- Expiration Date: ${certExpiryFact}
+- Credential ID: ${cert?.credentialId || 'Not provided (optional)'}
+- Credential URL: ${cert?.credentialUrl || 'Not provided (optional)'}
+
+=== LIVE WEB SEARCH RESULTS — LinkedIn Profile ("${sDetails?.linkedin || 'N/A'}") ===
+${linkedInSnippets.length > 0 ? linkedInSnippets.map((s, idx) => `[Result ${idx + 1}]: ${s}`).join('\n') : 'No results found for this LinkedIn URL.'}
+
+=== LIVE WEB SEARCH RESULTS — GitHub Profile ("${sDetails?.github || 'N/A'}") ===
+${!sDetails?.github ? 'GitHub not provided (optional).' : gitHubSnippets.length > 0 ? gitHubSnippets.map((s, idx) => `[Result ${idx + 1}]: ${s}`).join('\n') : 'No results found for this GitHub URL.'}
+
+=== LIVE WEB SEARCH RESULTS — Portfolio ("${sDetails?.portfolio || 'N/A'}") ===
+${portfolioSnippets.length > 0 ? portfolioSnippets.map((s, idx) => `[Result ${idx + 1}]: ${s}`).join('\n') : 'No results found for this Portfolio URL.'}
+
+=== LIVE WEB SEARCH RESULTS — Company ("${exp?.company || 'N/A'}") ===
+${searchSnippets.length > 0 ? searchSnippets.map((s, idx) => `[Result ${idx + 1}]: ${s}`).join('\n') : 'No live search results available for this company.'}
+
+=== AUDIT INSTRUCTIONS ===
+Perform ALL of the following 6 audits:
+
+AUDIT 1 — PROFILE LINK VALIDITY & EXISTENCE:
+- For each profile URL, the system has already labeled it ✅ VALID FORMAT or ❌ MALFORMED. Trust these labels.
+- Additionally, use the LIVE WEB SEARCH RESULTS above to check if the profile ACTUALLY EXISTS online:
+  * LinkedIn: If format is ✅ VALID but the search results show NO LinkedIn profile found for this username, flag as danger ("LinkedIn profile not found").
+  * LinkedIn: If format is ✅ VALID AND search results confirm a real LinkedIn profile exists, flag as success.
+  * GitHub: If format is ✅ VALID but search results show NO GitHub profile for this username, flag as warning ("GitHub profile not found").
+  * GitHub: If format is ✅ VALID AND search results confirm a real GitHub profile, flag as success.
+  * Portfolio: If format is ✅ VALID but search results return nothing about this domain/website, flag as warning ("Portfolio site not indexed").
+  * Portfolio: If format is ✅ VALID AND search results confirm the site exists, flag as success.
+- For every ❌ MALFORMED LinkedIn or Portfolio URL, create a danger flag regardless of search results.
+- Do NOT re-analyze URL format yourself — only the search-based existence check is your job here.
+
+AUDIT 2 — COMPANY EXISTENCE & STATUS:
+- Using the company search results above, determine if "${exp?.company || 'N/A'}" actually exists.
+- If the company appears active and legitimate in the results, flag as success.
+- If the company appears inactive, closed, suspended, or struck off, flag as danger.
+- If no results found for the company, flag as danger ("Company not found online").
+- Do NOT ask for CIN. Only check company name existence.
+
+AUDIT 3 — JOB TITLE vs COMPANY MISMATCH:
+- Evaluate if the job title "${exp?.title || 'N/A'}" is a plausible role at "${exp?.company || 'N/A'}".
+- If there is a clear mismatch, flag as danger.
+- If plausible or not enough context, flag as success or skip.
+
+AUDIT 4 — TIMELINE ANOMALIES:
+- The system has already computed whether each date is past or future (see ✅ and ⚠️ labels above).
+- For every ⚠️ labeled date, create a danger flag with the exact issue mentioned.
+- For every ✅ labeled date, create a success flag.
+- Do NOT re-compute dates yourself. Trust the ✅ / ⚠️ labels exactly.
+
+AUDIT 5 — CERTIFICATION LEGITIMACY:
+- Check if "${cert?.issuer || 'N/A'}" is a known recognized certification provider (AWS, Google, Microsoft, Coursera, Udemy, LinkedIn Learning, CompTIA, PMI, Oracle, Cisco, IBM, Salesforce, etc.).
+- If unknown or unrecognizable issuer, flag as warning or danger.
+- If Credential URL is provided and looks like a suspicious/generic domain, flag as warning.
+- If both Credential ID and Credential URL are missing, flag as warning (reduces trustworthiness but not mandatory).
+- Trust the pre-computed ⚠️ labels for cert issue and expiry dates.
+
+AUDIT 6 — GENERATIVE RISK SCORE:
+- Calculate combined risk score 0 (All Clear) to 100 (Critical Risk).
+- danger flag = +20 to +30, warning flag = +10, success flag = -5.
+
+=== STRICT RULES ===
+- NEVER flag a ✅ labeled URL format as malformed.
+- NEVER flag a date as future if it's labeled ✅ Valid.
+- GitHub not provided is acceptable and should NOT be flagged as danger.
+- Keep each flag description to max 6 words.
+- Return ONLY raw JSON, no markdown.
+
+Return JSON:
+{
+  "riskScore": <0-100>,
+  "assessmentSummary": "<max 10 words>",
+  "flags": [{ "type": "success|warning|danger", "title": "<2-3 words>", "description": "<max 6 words>" }]
+}`;
 
         messages.push({ role: 'user', content: prompt });
       }

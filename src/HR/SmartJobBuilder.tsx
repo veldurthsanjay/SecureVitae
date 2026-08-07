@@ -28,6 +28,8 @@ import { Card } from '../Shared/Card';
 import { Button } from '../Shared/Button';
 import { cn } from '../Shared/lib/utils';
 import OpenAI from "openai";
+import { checkAiGenerationLimit } from '../Shared/lib/aiLimiter';
+import { PoliteLimitModal } from '../Shared/components/PoliteLimitModal';
 
 import { JobFormData } from './job-builder/types';
 import { Step1Overview } from './job-builder/Step1Overview';
@@ -55,62 +57,103 @@ const steps = [
 export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobBuilderProps) {
   const { addJob, user } = useAuth();
   const navigate = useNavigate();
-  const [currentStep, setCurrentStep] = useState(1);
+  const [currentStep, setCurrentStep] = useState<number>(() => {
+    const savedStep = localStorage.getItem('sv_job_builder_step');
+    return savedStep ? parseInt(savedStep, 10) : 1;
+  });
+  const [maxStepReached, setMaxStepReached] = useState<number>(() => {
+    const savedStep = localStorage.getItem('sv_job_builder_step');
+    return savedStep ? parseInt(savedStep, 10) : 1;
+  });
+
+  React.useEffect(() => {
+    setMaxStepReached(prev => Math.max(prev, currentStep));
+  }, [currentStep]);
   const [showCopilot, setShowCopilot] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [unverifiedModal, setUnverifiedModal] = useState<'none' | 'pending' | 'rejected' | null>(null);
-  const [formData, setFormData] = useState<JobFormData>({
-    companyType: '',
-    companyName: user?.companyDetails?.companyName || '',
-    companyWebsite: user?.companyDetails?.website || '',
-    companyLogo: user?.companyDetails?.logoImage || '',
-    title: '',
-    department: '',
-    industry: '',
-    experienceLevel: 'Mid Level',
-    experienceMin: '',
-    experienceMax: '',
-    salaryCurrency: 'INR (₹)',
-    salaryMin: '',
-    salaryMax: '',
-    type: '',
-    workMode: '',
-    city: '',
-    openings: '',
-    shiftTiming: '',
-
-    requiredSkills: [],
-    education: [],
-    interviewType: '',
-    noticePeriod: '',
-    genderPreference: 'Any',
-    ageRange: '',
-
-    questions: [],
-    aiScreening: false,
-
-    responsibilities: '',
-    requirements: '',
-    aboutCompany: '',
-
-    contactMethod: 'Platform',
-    contactEmail: '',
-    contactPhone: '',
-    deadline: '',
-    isUrgent: false,
-    isWalkIn: false,
-    walkInAddress: '',
-    walkInGoogleMapsLink: '',
-    walkInDate: '',
-    walkInStartTime: '',
-    walkInEndTime: '',
-    walkInContactPerson: '',
-    walkInContactPhone: '',
-    benefits: [],
-    targetGraduationYears: [],
+  const [isLimitModalOpen, setIsLimitModalOpen] = useState(false);
+  const [limitTimeLeft, setLimitTimeLeft] = useState(0);
+  const [limitMessage, setLimitMessage] = useState('');
+  const [formData, setFormData] = useState<JobFormData>(() => {
+    const savedData = localStorage.getItem('sv_job_builder_data');
+    if (savedData) {
+      try {
+        const parsed = JSON.parse(savedData);
+        return {
+          ...parsed,
+          companyName: parsed.companyName || user?.companyDetails?.companyName || '',
+          companyWebsite: parsed.companyWebsite || user?.companyDetails?.website || '',
+          companyLogo: parsed.companyLogo || user?.companyDetails?.logoImage || '',
+          contactVisibility: parsed.contactVisibility || '',
+        };
+      } catch (e) {
+        console.error("Error parsing saved job builder draft:", e);
+      }
+    }
+    return {
+      companyType: '',
+      companyName: user?.companyDetails?.companyName || '',
+      companyWebsite: user?.companyDetails?.website || '',
+      companyLogo: user?.companyDetails?.logoImage || '',
+      title: '',
+      department: '',
+      industry: '',
+      experienceLevel: 'Mid Level',
+      experienceMin: '',
+      experienceMax: '',
+      salaryCurrency: 'INR (₹)',
+      salaryMin: '',
+      salaryMax: '',
+      type: '',
+      workMode: '',
+      city: '',
+      openings: '',
+      shiftTiming: '',
+      requiredSkills: [],
+      education: [],
+      interviewType: '',
+      noticePeriod: '',
+      genderPreference: 'Any',
+      ageRange: '',
+      questions: [],
+      aiScreening: false,
+      responsibilities: '',
+      requirements: '',
+      aboutCompany: '',
+      contactMethod: 'Platform',
+      contactEmail: '',
+      contactPhone: '',
+      contactVisibility: '',
+      deadline: '',
+      isUrgent: false,
+      isWalkIn: false,
+      walkInAddress: '',
+      walkInGoogleMapsLink: '',
+      walkInDate: '',
+      walkInStartTime: '',
+      walkInEndTime: '',
+      walkInContactPerson: '',
+      walkInContactPhone: '',
+      benefits: [],
+      targetGraduationYears: [],
+      joiningTimeline: '',
+      languages: []
+    };
   });
+
+  // Persist step changes
+  React.useEffect(() => {
+    localStorage.setItem('sv_job_builder_step', currentStep.toString());
+  }, [currentStep]);
+
+  // Persist form data changes
+  React.useEffect(() => {
+    localStorage.setItem('sv_job_builder_data', JSON.stringify(formData));
+  }, [formData]);
   const { toast: globalToast } = useToast();
   const [fraudWarning, setFraudWarning] = useState<string | null>(null);
   const [countdown, setCountdown] = useState<number | null>(null);
@@ -185,6 +228,9 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
       if (!formData.contactMethod?.trim()) return showToast('Please select a Contact Method.');
       if (formData.contactMethod === 'Email' && !formData.contactEmail?.trim()) return showToast('Please enter an Email ID for contact.');
       if (formData.contactMethod === 'Phone' && !formData.contactPhone?.trim()) return showToast('Please enter a Phone Number for contact.');
+      if ((formData.contactMethod === 'Email' || formData.contactMethod === 'Phone') && !formData.contactVisibility?.trim()) {
+        return showToast('Please select a Contact Details Visibility option.');
+      }
       if (!formData.deadline?.trim()) return showToast('Please enter an Application Deadline.');
     }
     nextStep();
@@ -219,9 +265,11 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
         experienceLevel: jobData.experienceLevel,
         openings: jobData.openings
       });
+      localStorage.removeItem('sv_job_builder_step');
+      localStorage.removeItem('sv_job_builder_data');
       const vStatus = user?.verificationStatus || 'none';
       if (vStatus === 'approved') {
-        setShowFeedback(true);
+        setShowSuccessModal(true);
       } else {
         setUnverifiedModal(vStatus);
       }
@@ -238,6 +286,14 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
       return;
     }
 
+    const limitCheck = checkAiGenerationLimit('job_description');
+    if (!limitCheck.allowed) {
+      setLimitTimeLeft(limitCheck.timeLeftSeconds);
+      setLimitMessage(limitCheck.message);
+      setIsLimitModalOpen(true);
+      return;
+    }
+
     try {
       setIsGenerating(true);
       const viteKey = (import.meta as any).env?.VITE_OPENROUTER_API_KEY;
@@ -249,10 +305,11 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
 
       const prompt = `Generate professional job details for a "${formData.title}" role. 
       Organization type: ${formData.companyType}.
+      Keep all generated content brief (max 3 bullet points for responsibilities/requirements, 6-8 words each; company description max 20 words) to minimize tokens.
       Please provide:
       1. Required skills (as an array of strings, 5-8 skills)
-      2. Key responsibilities (detailed, professional, bullet points)
-      3. Job requirements/qualifications (detailed, professional, bullet points)
+      2. Key responsibilities (short bullet points)
+      3. Job requirements/qualifications (short bullet points)
       4. Suggested experience range (min and max years as numbers only)
       5. Experience level (must be one of: Fresher, 0-1 Year, 1-2 Years, 1-3 Years, 2-4 Years, 3-5 Years, 5-8 Years, 8-12 Years, 12-15 Years, 15+ Years)
       6. Suggested education level(s) (e.g. Bachelor's Degree, MCA). Provide multiple if relevant.
@@ -260,14 +317,14 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
       8. Suitable "industry" mapping (MUST exactly match one of: IT & Software, SaaS, E-commerce, BFSI, Healthcare, EdTech, FinTech, Manufacturing, Automobile, Real Estate, Logistics, Entertainment, Other)
       9. Suitable "targetGraduationYears" as an array of strings. Suggest graduation batches from the last three years from the present year 2026 (i.e. ["2023", "2024", "2025"]).
       10. Required "languages" as an array of objects with 'name' and 'proficiency' properties (e.g. [{"name": "English", "proficiency": "Fluent"}, {"name": "Hindi", "proficiency": "Conversational"}]).
-      11. An example "aboutCompany" description (brief, professional paragraph, e.g. "We are a high-growth tech organization building secure enterprise tools...").
+      11. An example "aboutCompany" description (brief, max 20 words).
       12. Suggested "openings" (string representing number, e.g. "3").
       13. Suggested "shiftTiming" (MUST match one of: Day Shift, Night Shift, Rotational, Flexible, Split Shift).
       14. Suggested "interviewType" (MUST match one of: Virtual / Online, Face-to-Face, Telephonic, Hybrid / Multiple Rounds).
       15. Suggested "noticePeriod" (e.g. "Immediately", "15 Days", "30 Days").
       16. Suggested "joiningTimeline" (MUST match one of: Immediately, 15 Days, 30 Days, 45 Days, 60 Days, 90 Days).
       17. "genderPreference" (must be: Any, Male, Female). Default to "Any".
-      18. Suggested "benefits" (array of strings selected from: Health Insurance, Paid Time Off, Work from Home / Remote, Flexible Hours, Performance Bonus, Learning Stipend, Free Meals / Vouchers, Night Shift Allowance, Cab Facility / Transport, Relocation Assistance, Internet Reimbursement).
+      18. Suggested "benefits" (array of strings selected from: Health Insurance, Paid Time Off, Work from Home / Remote, Flexible Hours, Performance Bonus, Free Meals / Vouchers, Night Shift Allowance).
       19. Suggested salary range "salaryMin" and "salaryMax" in LPA (numbers as strings, e.g. salaryMin: "6", salaryMax: "12").
       20. Suggested "workMode" (MUST match one of: On-site, Remote, Hybrid).
       21. Suggested job "type" (MUST match one of: Full-time, Part-time, Contract, Internship, Freelance).
@@ -283,7 +340,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
       const response = await openai.chat.completions.create({
         model: "google/gemini-2.5-flash",
         messages: [{ role: "user", content: prompt }],
-        max_tokens: 1500
+        max_tokens: 1200
       });
 
       const content = response.choices[0].message.content || "";
@@ -330,6 +387,12 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
       }));
     } catch (error: any) {
       console.error("AI Generation failed:", error);
+      if (error?.status === 402 || error?.message?.includes('402') || error?.message?.includes('credits') || error?.message?.includes('afford')) {
+        setLimitTimeLeft(60); // 1 minute cooldown
+        setLimitMessage("SecureVitae is currently balancing heavy AI traffic to ensure stable, fast access for all job seekers and recruiters. ☕ Grab a sip of coffee or feel free to craft your details manually to keep your momentum going");
+        setIsLimitModalOpen(true);
+        return;
+      }
       const errorMsg = error.message || "Unknown error";
       showToast(`AI Generation failed: ${errorMsg}. Please check your console and API key.`, 'error');
     } finally {
@@ -340,6 +403,14 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
   const generateScreeningQuestions = async () => {
     if (!formData.title) {
       showToast("Please enter a job title first.", 'error');
+      return;
+    }
+
+    const limitCheck = checkAiGenerationLimit('screening_questions');
+    if (!limitCheck.allowed) {
+      setLimitTimeLeft(limitCheck.timeLeftSeconds);
+      setLimitMessage(limitCheck.message);
+      setIsLimitModalOpen(true);
       return;
     }
 
@@ -387,6 +458,12 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
     } catch (error: any) {
       console.error("AI Screening Generation failed:", error);
       trackEvent('ai_screening_generation_failed', { error: error?.message || 'unknown' });
+      if (error?.status === 402 || error?.message?.includes('402') || error?.message?.includes('credits') || error?.message?.includes('afford')) {
+        setLimitTimeLeft(60); // 1 minute cooldown
+        setLimitMessage("SecureVitae is currently balancing heavy AI traffic to ensure stable, fast access for all job seekers and recruiters. ☕ Grab a sip of coffee or feel free to craft your details manually to keep your momentum going");
+        setIsLimitModalOpen(true);
+        return;
+      }
       showToast("Unable to generate screening questions due to a network connection issue. Please verify your connection and try again.", 'error');
     } finally {
       setIsGenerating(false);
@@ -433,22 +510,33 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
           </div>
         </div>
         <div className="hidden md:flex items-center gap-2">
-          {steps.map((step) => (
-            <div
-              key={step.id}
-              className={cn(
-                "w-10 h-10 rounded-xl flex items-center justify-center transition-all",
-                currentStep === step.id
-                  ? "bg-emerald-600 text-white shadow-lg shadow-emerald-600/20"
-                  : currentStep > step.id
-                    ? "bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-400"
-              )}
-              title={step.title}
-            >
-              <step.icon size={18} />
-            </div>
-          ))}
+          {steps.map((step) => {
+            const isClickable = step.id <= maxStepReached;
+            return (
+              <button
+                key={step.id}
+                type="button"
+                disabled={!isClickable}
+                onClick={() => {
+                  if (isClickable) {
+                    setCurrentStep(step.id);
+                  }
+                }}
+                className={cn(
+                  "w-10 h-10 rounded-xl flex items-center justify-center transition-all cursor-pointer",
+                  isClickable ? "opacity-100" : "opacity-40 cursor-not-allowed",
+                  currentStep === step.id
+                    ? "bg-emerald-600 text-white shadow-lg shadow-emerald-600/20"
+                    : currentStep > step.id
+                      ? "bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 hover:bg-emerald-250 dark:hover:bg-emerald-800/40"
+                      : "bg-slate-100 dark:bg-slate-800 text-slate-400"
+                )}
+                title={step.title}
+              >
+                <step.icon size={18} />
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -551,6 +639,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
                       contactMethod: formData.contactMethod,
                       contactEmail: formData.contactEmail,
                       contactPhone: formData.contactPhone,
+                      contactVisibility: formData.contactVisibility || 'public',
                       questions: formData.questions,
                       applicantsCount: 0,
                       status: 'open',
@@ -672,12 +761,6 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
         </motion.button>
       </div>
 
-      <FeedbackModal
-        isOpen={showFeedback}
-        onClose={onClose}
-        type="posting"
-        userName={user?.name}
-      />
 
       {/* Verification Lock Modal for Unverified Recruiters */}
       <AnimatePresence>
@@ -780,6 +863,76 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
           </div>
         )}
       </AnimatePresence>
+
+      {/* Success Modal for Verified Recruiters */}
+      <AnimatePresence>
+        {showSuccessModal && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => {
+                setShowSuccessModal(false);
+                setShowFeedback(true);
+              }}
+              className="absolute inset-0 bg-slate-900/60 backdrop-blur-md"
+            />
+
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.9, opacity: 0, y: 20 }}
+              className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl border border-slate-200 dark:border-slate-800 p-8 sm:p-10 text-center"
+              onClick={e => e.stopPropagation()}
+            >
+              <div className="w-20 h-20 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 rounded-full flex items-center justify-center mx-auto mb-6 shadow-sm border border-emerald-100 dark:border-emerald-900/30">
+                <Sparkles size={36} className="animate-pulse" />
+              </div>
+              
+              <h3 className="text-2xl font-black text-slate-900 dark:text-white mb-3">
+                Job Post is Live! 🚀
+              </h3>
+              
+              <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400 mb-6 uppercase tracking-wider">
+                ✓ Official Verified Recruiter Profile Active
+              </p>
+
+              <div className="space-y-4 text-left bg-slate-50 dark:bg-slate-800/30 p-5 rounded-2xl border border-slate-100 dark:border-slate-800/50 mb-8">
+                <div className="flex gap-3">
+                  <span className="text-emerald-500 shrink-0 font-bold">●</span>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    <strong>Job Live:</strong> Your job posting has been successfully published to India's Trusted Hiring Ecosystem and is now accepting applications from verified talent.
+                  </p>
+                </div>
+                <div className="flex gap-3">
+                  <span className="text-emerald-500 shrink-0 font-bold">●</span>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    <strong>Verified Profile:</strong> As a verified recruiter, your jobs get top placement and an official high-trust verification badge to attract background-checked candidates.
+                  </p>
+                </div>
+              </div>
+
+              <Button
+                onClick={() => {
+                  setShowSuccessModal(false);
+                  localStorage.setItem('sv_trigger_feedback_posting', 'true');
+                  onClose();
+                }}
+                className="w-full py-3.5 rounded-xl font-black uppercase tracking-widest bg-slate-900 hover:bg-slate-850 text-white dark:bg-white dark:hover:bg-slate-100 dark:text-slate-950 shadow-xl transition-all flex items-center justify-center gap-2"
+              >
+                Got it, thanks!
+              </Button>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+      <PoliteLimitModal 
+        isOpen={isLimitModalOpen} 
+        onClose={() => setIsLimitModalOpen(false)} 
+        timeLeftSeconds={limitTimeLeft}
+        message={limitMessage}
+      />
     </div>
   );
 }

@@ -45,6 +45,7 @@ export function DashboardOverview() {
 
   useEffect(() => {
     const fetchCandidates = async () => {
+      if (!user) return;
       try {
         const { collection, getDocs, query, where } = await import('firebase/firestore');
         const { db } = await import('../Shared/lib/firebase');
@@ -60,7 +61,7 @@ export function DashboardOverview() {
       }
     };
     fetchCandidates();
-  }, []);
+  }, [user]);
 
   const isVerified = user?.verificationStatus === 'approved';
 

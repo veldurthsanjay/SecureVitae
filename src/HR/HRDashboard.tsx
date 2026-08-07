@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { ShieldCheck, ChevronRight } from 'lucide-react';
+import { Button } from '../Shared/Button';
 import { useAuth } from '../Shared/context/AuthContext';
 import { useToast } from '../Shared/context/ToastContext';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -16,17 +18,25 @@ import { BottomNav } from '../Shared/mobile/BottomNav';
 import { NotificationPermissionBanner } from '../Shared/components/NotificationPermissionBanner';
 
 export default function HRDashboard() {
-  const { addJob, user } = useAuth();
+  const { addJob, user, markVerificationCelebrationSeen } = useAuth();
   const { error: showToastError } = useToast();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+
+  const [showVerifSuccess, setShowVerifSuccess] = useState(false);
+
+  React.useEffect(() => {
+    if (user?.role === 'hr' && user?.verificationStatus === 'approved' && !user?.hasSeenVerificationCelebration) {
+      setShowVerifSuccess(true);
+    }
+  }, [user?.verificationStatus, user?.hasSeenVerificationCelebration, user?.role]);
 
   const { activeTab, isPosting } = React.useMemo(() => {
     const parts = pathname.split('/');
     const tab = parts[3]; // "/hr/dashboard/jobs/post" -> parts are ["", "hr", "dashboard", "jobs", "post"]
     const sub = parts[4];
     const validTabs = ['dashboard', 'jobs', 'applicants', 'interviews', 'profile'];
-    
+
     return {
       activeTab: validTabs.includes(tab) ? tab : 'dashboard',
       isPosting: tab === 'jobs' && sub === 'post'
@@ -90,9 +100,9 @@ export default function HRDashboard() {
                   exit={{ opacity: 0, y: -20 }}
                   transition={{ duration: 0.3 }}
                 >
-                  <SmartJobBuilder 
-                    onClose={() => navigate('/hr/dashboard/jobs')} 
-                    onPublish={handlePostJob} 
+                  <SmartJobBuilder
+                    onClose={() => navigate('/hr/dashboard/jobs')}
+                    onPublish={handlePostJob}
                   />
                 </motion.div>
               ) : (
@@ -126,8 +136,8 @@ export default function HRDashboard() {
 
   return (
     <div className="min-h-screen bg-slate-50/30 dark:bg-slate-950 transition-colors duration-200">
-      <TopNav 
-        onPostJob={handlePostJobClick} 
+      <TopNav
+        onPostJob={handlePostJobClick}
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         onOpenMessages={() => setIsMessagesOpen(true)}
@@ -151,21 +161,84 @@ export default function HRDashboard() {
       </main>
 
       {/* Messages Side Panel */}
-      <MessagesDrawer 
-        isOpen={isMessagesOpen} 
-        onClose={() => setIsMessagesOpen(false)} 
+      <MessagesDrawer
+        isOpen={isMessagesOpen}
+        onClose={() => setIsMessagesOpen(false)}
       />
 
-      <NotificationsDrawer 
-        isOpen={isNotificationsOpen} 
-        onClose={() => setIsNotificationsOpen(false)} 
+      <NotificationsDrawer
+        isOpen={isNotificationsOpen}
+        onClose={() => setIsNotificationsOpen(false)}
       />
 
       {/* Mobile Bottom Navigation */}
-      <BottomNav 
-        activeTab={activeTab} 
-        setActiveTab={setActiveTab} 
+      <BottomNav
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
       />
+      {/* Verification Approval Success Modal */}
+      <AnimatePresence>
+        {showVerifSuccess && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setShowVerifSuccess(false)}
+              className="absolute inset-0 bg-slate-900/60 backdrop-blur-md"
+            />
+
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.9, opacity: 0, y: 20 }}
+              className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl border border-slate-200 dark:border-slate-800 p-8 sm:p-10 text-center"
+              onClick={e => e.stopPropagation()}
+            >
+              <div className="w-20 h-20 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 rounded-full flex items-center justify-center mx-auto mb-6 shadow-sm border border-emerald-100 dark:border-emerald-900/30">
+                <ShieldCheck size={36} className="animate-pulse" />
+              </div>
+
+              <h3 className="text-2xl font-black text-slate-900 dark:text-white mb-3">
+                Corporate Shield Active!
+              </h3>
+
+              <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400 mb-6 uppercase tracking-wider">
+                ✓ Recruiter Verification Approved
+              </p>
+
+              <div className="space-y-4 text-left bg-slate-50 dark:bg-slate-800/30 p-5 rounded-2xl border border-slate-100 dark:border-slate-800/50 mb-8">
+                <div className="flex gap-3">
+                  <span className="text-emerald-500 shrink-0 font-bold">●</span>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    <strong>Verified Badge:</strong> All your published job openings will now feature the official "Verified Recruiter" trust checkmark.
+                  </p>
+                </div>
+                <div className="flex gap-3">
+                  <span className="text-emerald-500 shrink-0 font-bold">●</span>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    <strong>Full Dashboard Access:</strong> You can now view background-checked candidate profiles and conduct screening.
+                  </p>
+                </div>
+              </div>
+
+              <Button
+                onClick={async () => {
+                  setShowVerifSuccess(false);
+                  if (markVerificationCelebrationSeen) {
+                    await markVerificationCelebrationSeen();
+                  }
+                  navigate('/hr/dashboard/jobs');
+                }}
+                className="w-full py-3.5 rounded-xl font-black uppercase tracking-widest bg-emerald-600 hover:bg-emerald-700 text-white shadow-xl shadow-emerald-500/20 transition-all flex items-center justify-center gap-2"
+              >
+                View Active Jobs
+                <ChevronRight size={18} />
+              </Button>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

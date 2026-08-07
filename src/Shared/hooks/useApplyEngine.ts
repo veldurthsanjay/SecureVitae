@@ -4,6 +4,7 @@ import { useToast } from '../context/ToastContext';
 import { uploadFile } from '../lib/cloudinaryService';
 import { trackEvent } from './useAnalytics';
 import { COMMON_SKILLS } from '../../HR/job-builder/constants';
+import { checkAiGenerationLimit } from '../lib/aiLimiter';
 
 export interface ScreeningQuestion {
   type: 'Yes/No' | 'Multiple Choice' | 'Short Answer';
@@ -18,6 +19,12 @@ export interface Job {
   companyName: string;
   location?: string;
   city?: string;
+  workMode?: string;
+  type?: string;
+  salaryMin?: string;
+  salaryMax?: string;
+  salaryCurrency?: string;
+  requiredSkills?: string[];
   companyId?: string;
   hrId?: string;
   skills?: string[];
@@ -29,8 +36,6 @@ export interface Job {
   experienceLevel?: string;
   experience?: string;
   targetGraduationYears?: string[];
-  salaryMin?: string;
-  salaryMax?: string;
 }
 
 export interface MismatchDetail {
@@ -138,6 +143,11 @@ export function useApplyEngine(job: Job) {
   const [knockoutQuestion, setKnockoutQuestion] = useState('');
   const [success, setSuccess] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
+
+  // Rate limit states
+  const [isLimitModalOpen, setIsLimitModalOpen] = useState(false);
+  const [limitTimeLeft, setLimitTimeLeft] = useState(0);
+  const [limitMessage, setLimitMessage] = useState('');
 
   const [expectedSalary, setExpectedSalary] = useState(user?.expectedSalary || '');
   const [noticePeriod, setNoticePeriod] = useState(user?.noticePeriod || '');
@@ -632,6 +642,14 @@ export function useApplyEngine(job: Job) {
 
   // AI Cover Letter Generator
   const generateCoverLetter = async () => {
+    const limitCheck = checkAiGenerationLimit('cover_letter');
+    if (!limitCheck.allowed) {
+      setLimitTimeLeft(limitCheck.timeLeftSeconds);
+      setLimitMessage(limitCheck.message);
+      setIsLimitModalOpen(true);
+      return;
+    }
+
     setIsGeneratingCoverLetter(true);
     const viteKey = (import.meta as any).env?.VITE_OPENROUTER_API_KEY;
     if (viteKey && viteKey !== 'undefined') {
@@ -649,8 +667,15 @@ export function useApplyEngine(job: Job) {
           max_tokens: 1000
         });
         setCoverLetterText(response.choices[0].message.content || '');
-      } catch (e) {
+      } catch (e: any) {
         console.error('AI Cover Letter failed:', e);
+        if (e?.status === 402 || e?.message?.includes('402') || e?.message?.includes('credits') || e?.message?.includes('afford')) {
+          setLimitTimeLeft(60); // 1 minute cooldown
+          setLimitMessage("SecureVitae is currently balancing heavy AI traffic to ensure stable, fast access for all job seekers and recruiters. ☕ Grab a sip of coffee or feel free to craft your details manually to keep your momentum going");
+          setIsLimitModalOpen(true);
+          setIsGeneratingCoverLetter(false);
+          return;
+        }
         setCoverLetterText(`Dear Hiring Manager,\n\nI am thrilled to apply for the ${job.title} position at ${job.companyName}. With my robust background and proven track record of delivering high-quality results, I am confident in my ability to bring immediate value to your team. My skills align perfectly with your requirements for this role.\n\nThank you for considering my application.\n\nSincerely,\n${name || 'Candidate'}`);
       }
     } else {
@@ -947,6 +972,9 @@ export function useApplyEngine(job: Job) {
     showFeedback, setShowFeedback,
     knockedOut,
     knockoutQuestion,
+    isLimitModalOpen, setIsLimitModalOpen,
+    limitTimeLeft,
+    limitMessage,
     handleApply
   };
 }

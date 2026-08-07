@@ -1,5 +1,5 @@
 import React, { useState, KeyboardEvent, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { Search, Filter, Briefcase, MapPin, CheckCircle, Eye, PartyPopper, ShieldCheck, Bookmark, X, Brain, Sparkles, ChevronDown, Info, ArrowRight } from 'lucide-react';
 import { useAuth } from '../Shared/context/AuthContext';
@@ -271,7 +271,24 @@ export function JobsSearch() {
   const applicants = useRealtimeStore(state => state.applications);
   const { warning: showToastWarning } = useToast();
   const [selectedJob, setSelectedJob] = useState<any>(null);
+
+  const [searchParams, setSearchParams] = useSearchParams();
+  const applyJobId = searchParams.get('apply');
   const [applyingJob, setApplyingJob] = useState<any>(null);
+
+  useEffect(() => {
+    if (applyJobId && jobs.length > 0) {
+      const matchedJob = jobs.find(j => j.id === applyJobId);
+      if (matchedJob) {
+        setApplyingJob(matchedJob);
+      } else {
+        setApplyingJob(null);
+      }
+    } else {
+      setApplyingJob(null);
+    }
+  }, [applyJobId, jobs]);
+
   const [successJob, setSuccessJob] = useState<string>('');
   const [searchRoles, setSearchRoles] = useState<string[]>([]);
   const [searchLocations, setSearchLocations] = useState<string[]>([]);
@@ -398,7 +415,11 @@ export function JobsSearch() {
 
   const handleApplyClick = (job: any) => {
     if (!user) { showToastWarning('Please login to apply for jobs'); return; }
-    setApplyingJob(job);
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev);
+      next.set('apply', job.id);
+      return next;
+    });
   };
 
   return (
@@ -739,10 +760,20 @@ export function JobsSearch() {
         {applyingJob && (
           <JobApplicationModal
             job={applyingJob}
-            onClose={() => setApplyingJob(null)}
+            onClose={() => {
+              setSearchParams(prev => {
+                const next = new URLSearchParams(prev);
+                next.delete('apply');
+                return next;
+              });
+            }}
             onSuccess={() => {
               setSuccessJob(applyingJob.title);
-              setApplyingJob(null);
+              setSearchParams(prev => {
+                const next = new URLSearchParams(prev);
+                next.delete('apply');
+                return next;
+              });
               setTimeout(() => setSuccessJob(''), 4000);
             }}
           />

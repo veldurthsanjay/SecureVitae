@@ -21,6 +21,7 @@ export interface JobFormData {
   jobReferenceId: string;
   externalApplyUrl: string;
   hideContactDetails: boolean;
+  contactVisibility?: string;
   joiningTimeline: string;
   interviewSteps: string[];
   languages: { name: string; proficiency: string }[];

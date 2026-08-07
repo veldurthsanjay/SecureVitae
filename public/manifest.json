@@ -12,13 +12,13 @@
   "icons": [
     {
       "src": "/assets/logo_consent_120.png",
-      "sizes": "192x192",
+      "sizes": "120x120",
       "type": "image/png",
       "purpose": "any"
     },
     {
       "src": "/apple-touch-icon.png",
-      "sizes": "512x512",
+      "sizes": "120x120",
       "type": "image/png",
       "purpose": "maskable"
     }
@@ -38,14 +38,14 @@
       "short_name": "HR",
       "description": "Go to your HR hiring dashboard",
       "url": "/hr/dashboard",
-      "icons": [{ "src": "/assets/logo_consent_120.png", "sizes": "192x192" }]
+      "icons": [{ "src": "/assets/logo_consent_120.png", "sizes": "120x120" }]
     },
     {
       "name": "Job Seeker Dashboard",
       "short_name": "Jobs",
       "description": "Browse and apply for verified jobs",
       "url": "/job-seeker/dashboard",
-      "icons": [{ "src": "/assets/logo_consent_120.png", "sizes": "192x192" }]
+      "icons": [{ "src": "/assets/logo_consent_120.png", "sizes": "120x120" }]
     }
   ]
 }

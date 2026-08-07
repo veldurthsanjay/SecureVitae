@@ -19,6 +19,7 @@ import { Badge } from '../Shared/Badge';
 import { Button } from '../Shared/Button';
 import { motion, AnimatePresence } from 'motion/react';
 import { JobDetailsModal } from '../Shared/JobDetailsModal';
+import { FeedbackModal } from '../Shared/components/FeedbackModal';
 
 export function JobsManagement({ onPostJob }: { onPostJob: () => void }) {
 
@@ -30,6 +31,18 @@ export function JobsManagement({ onPostJob }: { onPostJob: () => void }) {
   const [showFilters, setShowFilters] = useState(false);
   const [selectedJob, setSelectedJob] = useState<any>(null);
   const [deleteModal, setDeleteModal] = useState<any>(null);
+  const [showFeedback, setShowFeedback] = useState(false);
+
+  React.useEffect(() => {
+    const triggerFeedback = localStorage.getItem('sv_trigger_feedback_posting');
+    if (triggerFeedback === 'true') {
+      localStorage.removeItem('sv_trigger_feedback_posting');
+      const timer = setTimeout(() => {
+        setShowFeedback(true);
+      }, 5000);
+      return () => clearTimeout(timer);
+    }
+  }, []);
 
   // Derive counts from applicants state
   const getApplicantCount = (jobId: string) => {
@@ -385,6 +398,12 @@ export function JobsManagement({ onPostJob }: { onPostJob: () => void }) {
 
       </AnimatePresence>
 
+      <FeedbackModal
+        isOpen={showFeedback}
+        onClose={() => setShowFeedback(false)}
+        type="posting"
+        userName={user?.name}
+      />
     </div>
 
   );

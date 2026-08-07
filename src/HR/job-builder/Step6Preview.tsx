@@ -123,7 +123,7 @@ export const Step6Preview: React.FC<StepProps> = ({ formData }) => {
               { label: 'Company Type', value: formData.companyType || 'Not specified' },
               { label: 'Department', value: formData.department || 'Not specified' },
               { label: 'Industry Sector', value: formData.industry || 'Not specified' },
-              { label: 'Contact Method', value: formData.contactMethod || 'Platform' },
+              { label: 'Contact Method', value: formData.contactMethod === 'Platform' ? 'Platform' : `${formData.contactMethod} (${formData.contactVisibility || 'public'})` },
               { label: 'AI Match Screening', value: formData.aiScreening ? 'Enabled (Active)' : 'Disabled (Manual)' },
             ].map((item, i) => (
               <div key={i} className="bg-white/70 dark:bg-slate-900/60 p-4 rounded-xl border border-slate-100 dark:border-slate-800 shadow-sm">

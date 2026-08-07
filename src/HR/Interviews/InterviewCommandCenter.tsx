@@ -17,9 +17,17 @@ interface ScheduleInterviewModalProps {
 }
 
 function ScheduleInterviewModal({ applicant, onClose, onSchedule }: ScheduleInterviewModalProps) {
+  const getTodayString = () => {
+    const today = new Date();
+    const yyyy = today.getFullYear();
+    const mm = String(today.getMonth() + 1).padStart(2, '0');
+    const dd = String(today.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+  };
+
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
-    date: new Date().toISOString().split('T')[0],
+    date: getTodayString(),
     time: '10:00',
     type: 'Technical',
     interviewerName: '',
@@ -82,9 +90,10 @@ function ScheduleInterviewModal({ applicant, onClose, onSchedule }: ScheduleInte
                 <input
                   type="date"
                   required
+                  min={getTodayString()}
                   value={formData.date}
                   onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-                  className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 text-sm dark:text-white transition-all"
+                  className="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 text-sm dark:text-white transition-all cursor-pointer"
                 />
               </div>
               <div className="space-y-2">

@@ -8,6 +8,14 @@ import { companyTypes, departments, industryOptions, jobTypes, workModes, experi
 import { ROLES, LOCATIONS } from '../../Shared/data/searchData';
 
 export const Step1Overview: React.FC<StepProps> = ({ formData, handleInputChange, isGenerating, generateWithAI }) => {
+    const getTodayString = () => {
+        const today = new Date();
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        const dd = String(today.getDate()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd}`;
+    };
+
     const [showTitleSugs, setShowTitleSugs] = useState(false);
     const titleRef = useRef<HTMLDivElement>(null);
     const [showCitySugs, setShowCitySugs] = useState(false);
@@ -389,9 +397,10 @@ export const Step1Overview: React.FC<StepProps> = ({ formData, handleInputChange
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                     <input
                                         type="date"
+                                        min={getTodayString()}
                                         value={formData.walkInDate}
                                         onChange={e => handleInputChange('walkInDate', e.target.value)}
-                                        className="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all dark:text-slate-200 text-sm"
+                                        className="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all dark:text-slate-200 text-sm cursor-pointer"
                                     />
                                     <div className="flex items-center gap-2 sm:col-span-2">
                                         <input

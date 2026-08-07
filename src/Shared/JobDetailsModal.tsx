@@ -376,20 +376,35 @@ export function JobDetailsModal({
                         <Mail size={14} className="text-blue-500" />
                         Application Contact
                       </h4>
-                      <div className="space-y-3">
-                        {job.contactEmail && (
-                          <div>
-                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Email HR</p>
-                            <p className="text-sm font-bold text-slate-700 dark:text-slate-300 break-all">{job.contactEmail}</p>
-                          </div>
-                        )}
-                        {job.contactPhone && (
-                          <div>
-                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Phone</p>
-                            <p className="text-sm font-bold text-slate-700 dark:text-slate-300">{job.contactPhone}</p>
-                          </div>
-                        )}
-                      </div>
+                      {job.contactVisibility === 'private' ? (
+                        <p className="text-xs font-medium text-slate-400 dark:text-slate-500 italic leading-relaxed">
+                          Recruiter prefers application via platform. Shortlisted candidates will be contacted directly.
+                        </p>
+                      ) : job.contactVisibility === 'application' && !isApplied ? (
+                        <div className="p-3.5 bg-indigo-50/40 dark:bg-indigo-950/10 border border-indigo-100/50 dark:border-indigo-900/20 rounded-xl text-center">
+                          <p className="text-[11px] font-bold text-indigo-750 dark:text-indigo-400 flex items-center justify-center gap-1.5">
+                            🔒 Apply to unlock contact details
+                          </p>
+                          <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-1">
+                            This recruiter shares direct contact info only with active applicants.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          {job.contactEmail && (
+                            <div>
+                              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Email HR</p>
+                              <a href={`mailto:${job.contactEmail}`} className="text-sm font-extrabold text-slate-700 dark:text-slate-300 hover:text-emerald-500 transition-colors break-all">{job.contactEmail}</a>
+                            </div>
+                          )}
+                          {job.contactPhone && (
+                            <div>
+                              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Phone</p>
+                              <a href={`tel:${job.contactPhone}`} className="text-sm font-extrabold text-slate-700 dark:text-slate-300 hover:text-emerald-500 transition-colors">{job.contactPhone}</a>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </Card>
                   )}
 

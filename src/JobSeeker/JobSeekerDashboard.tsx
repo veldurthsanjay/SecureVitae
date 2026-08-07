@@ -18,7 +18,7 @@ import { NotificationPermissionBanner } from '../Shared/components/NotificationP
 export default function JobSeekerDashboard() {
   const { user, markVerificationCelebrationSeen } = useAuth();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
 
   const activeTab = React.useMemo(() => {
     const parts = pathname.split('/');
@@ -39,9 +39,9 @@ export default function JobSeekerDashboard() {
     const tab = parts[3];
     const validTabs = ['dashboard', 'jobs', 'applications', 'companies', 'profile'];
     if (!tab || !validTabs.includes(tab)) {
-      navigate('/job-seeker/dashboard/dashboard', { replace: true });
+      navigate('/job-seeker/dashboard/dashboard' + search, { replace: true });
     }
-  }, [pathname, navigate]);
+  }, [pathname, search, navigate]);
 
   React.useEffect(() => {
     const handleNavJobs = () => { navigate('/job-seeker/dashboard/jobs'); };
@@ -57,13 +57,16 @@ export default function JobSeekerDashboard() {
   }, [navigate]);
 
   React.useEffect(() => {
-    if (user?.verificationStatus === 'approved' && !user.hasSeenVerificationCelebration) {
+    const localFlag = localStorage.getItem('sv_show_seeker_verification_success_modal');
+    if (localFlag === 'true') {
+      setShowCelebration(true);
+      localStorage.removeItem('sv_show_seeker_verification_success_modal');
+    } else if (user?.verificationStatus === 'approved' && !user.hasSeenVerificationCelebration) {
       setShowCelebration(true);
       
       const timer = setTimeout(() => {
         closeCelebration();
       }, 30000);
-      
       return () => clearTimeout(timer);
     }
   }, [user?.verificationStatus, user?.hasSeenVerificationCelebration]);

@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { ShieldCheck, Clock, ArrowLeft, CheckCircle, RefreshCcw, Sparkles, Linkedin, Github, Globe, AlertCircle, Briefcase, GraduationCap, Award, User, ExternalLink, Search, Send, Eye } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../Shared/context/AuthContext';
 import { Button } from '../Shared/Button';
 import { Card } from '../Shared/Card';
 
 export default function JobSeekerWaitingPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
   
   // Persist timer across refreshes
@@ -16,9 +17,12 @@ export default function JobSeekerWaitingPage() {
   useEffect(() => {
     if (user?.verificationStatus === 'approved') {
       localStorage.removeItem('seekerVerificationExpiry');
-      navigate('/job-seeker/dashboard');
+      localStorage.setItem('sv_show_seeker_verification_success_modal', 'true');
+      const applyId = searchParams.get('apply');
+      const queryParam = applyId ? `?apply=${applyId}` : '';
+      navigate('/job-seeker/dashboard/dashboard' + queryParam);
     }
-  }, [user?.verificationStatus, navigate]);
+  }, [user?.verificationStatus, navigate, searchParams]);
 
   useEffect(() => {
     let expiry = localStorage.getItem('seekerVerificationExpiry');
@@ -165,6 +169,7 @@ export default function JobSeekerWaitingPage() {
                       strokeWidth="5"
                       strokeLinecap="round"
                       strokeDasharray={circumference}
+                      initial={{ strokeDashoffset: circumference }}
                       animate={{ strokeDashoffset }}
                       transition={{ duration: 0.5, ease: "easeInOut" }}
                     />

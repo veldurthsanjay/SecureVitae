@@ -13,6 +13,28 @@ export const Step3Screening: React.FC<StepProps> = ({
   isGenerating, 
   generateScreeningQuestions 
 }) => {
+  const [draggedIdx, setDraggedIdx] = React.useState<number | null>(null);
+
+  const handleDragStart = (e: React.DragEvent, index: number) => {
+    setDraggedIdx(index);
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+  };
+
+  const handleDrop = (e: React.DragEvent, targetIndex: number) => {
+    e.preventDefault();
+    if (draggedIdx === null || draggedIdx === targetIndex) return;
+
+    const newSteps = [...(formData.interviewSteps || [])];
+    const [draggedItem] = newSteps.splice(draggedIdx, 1);
+    newSteps.splice(targetIndex, 0, draggedItem);
+    handleInputChange('interviewSteps', newSteps);
+    setDraggedIdx(null);
+  };
+
   return (
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-100 dark:border-emerald-800 rounded-xl">
@@ -126,7 +148,7 @@ export const Step3Screening: React.FC<StepProps> = ({
             <Map size={18} className="text-emerald-500 animate-pulse" />
             Interview Process Roadmap
           </h4>
-          <p className="text-sm text-slate-500">Define the sequence of rounds for this position</p>
+          <p className="text-sm text-slate-500">Define the sequence of rounds for this position (hold and drag steps to reorder)</p>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -157,7 +179,14 @@ export const Step3Screening: React.FC<StepProps> = ({
                   animate={{ opacity: 1, scale: 1, x: 0 }}
                   exit={{ opacity: 0, scale: 0.8, x: 20 }}
                   transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-                  className="relative group min-w-[140px]"
+                  className={cn(
+                    "relative group min-w-[140px] cursor-grab active:cursor-grabbing select-none transition-opacity",
+                    draggedIdx === idx && "opacity-40"
+                  )}
+                  draggable={true}
+                  onDragStart={(e) => handleDragStart(e, idx)}
+                  onDragOver={handleDragOver}
+                  onDrop={(e) => handleDrop(e, idx)}
                 >
                   <div className="p-4 bg-white dark:bg-slate-900 border-2 border-emerald-100 dark:border-emerald-800/50 rounded-2xl text-center shadow-lg relative z-10 transition-all hover:border-emerald-500 hover:-translate-y-1">
                     <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-emerald-600 to-teal-600 text-[10px] text-white px-2.5 py-0.5 rounded-full font-bold shadow-md whitespace-nowrap">

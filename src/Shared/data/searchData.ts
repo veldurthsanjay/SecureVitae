@@ -1,4 +1,4 @@
-export const LOCATIONS = [
+export const LOCATIONS = Array.from(new Set([
   "Remote", "Bangalore", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune", "Kolkata", "Gurgaon", "Noida",
   "Ahmedabad", "Jaipur", "Surat", "Lucknow", "Indore", "Chandigarh", "Coimbatore", "Kochi", "Nagpur", "Bhubaneswar",
   "Visakhapatnam", "Thane", "Bhopal", "Visakhapatnam", "Pimpri-Chinchwad", "Patna", "Vadodara", "Ghaziabad", "Ludhiana", "Agra",
@@ -9,9 +9,9 @@ export const LOCATIONS = [
   "Jharkhand", "Karnataka", "Kerala", "Ladakh", "Lakshadweep", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram",
   "Nagaland", "Odisha", "Puducherry", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh",
   "Uttarakhand", "West Bengal", "International", "USA", "UK", "Canada", "Germany", "Singapore", "Australia", "Dubai", "Japan"
-];
+]));
 
-export const ROLES = [
+export const ROLES = Array.from(new Set([
   // --- Modern Software Engineering & Development ---
   'Software Engineer', 'Senior Software Engineer', 'Lead Software Engineer', 'Principal Software Engineer', 'Staff Software Engineer',
   'Frontend Developer', 'Senior Frontend Developer', 'Backend Developer', 'Senior Backend Developer', 'Full Stack Developer', 'Senior Full Stack Developer',
@@ -99,4 +99,4 @@ export const ROLES = [
   'Healthcare Administrator', 'Medical Representative', 'Medical Transcriptionist', 'Clinical Research Associate',
   'Office Administrator', 'Office Manager', 'Executive Assistant', 'Administrative Assistant', 'Receptionist', 'Facilities Manager',
   'Teacher', 'Instructor', 'Corporate Trainer', 'Store Manager', 'Retail Associate', 'Store Operations Manager'
-];
+]));

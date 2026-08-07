@@ -95,14 +95,16 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
   });
 
   const isFieldVerified = (fieldName: string) => {
-    // Basic verification check
-    if (user?.verifiedFields?.includes(fieldName)) return true;
-    
-    // Vetted and credentials fields are completely locked if user is not verified (pending, none, rejected)
+    // Professional credential fields are permanently locked — before AND after verification.
+    // Before verification: they must go through the verification workflow.
+    // After verification: locked to protect verified credibility; changes via support only.
     const professionalFields = ['linkedin', 'github', 'portfolio', 'education', 'certifications', 'experience'];
-    if (professionalFields.includes(fieldName) && user?.verificationStatus !== 'approved') {
+    if (professionalFields.includes(fieldName)) {
       return true;
     }
+    
+    // Basic check for other fields explicitly marked as verified (e.g. name, phone)
+    if (user?.verifiedFields?.includes(fieldName)) return true;
     
     return false;
   };
@@ -177,8 +179,8 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        setResumeError('Resume file must be under 5MB.');
+      if (file.size > 2 * 1024 * 1024) {
+        setResumeError('Resume file must be under 2MB.');
         return;
       }
 
@@ -241,29 +243,27 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
 
           {/* Scrollable Content */}
           <div className="flex-1 overflow-y-auto px-4 sm:px-6 md:px-10 space-y-6 py-2 min-h-0 custom-scrollbar">
-            {(user?.verifiedFields?.length > 0 || user?.verificationStatus !== 'approved') && (
-              <motion.div 
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="p-4 bg-amber-50/50 dark:bg-amber-900/10 border border-amber-100/50 dark:border-amber-800/30 rounded-2xl flex items-start gap-3 mt-2"
-              >
-                <div className="mt-0.5 text-amber-600 dark:text-amber-400">
-                  <Info size={18} />
-                </div>
-                <div>
-                  <h4 className="text-sm font-bold text-amber-900 dark:text-amber-100 flex items-center gap-2">
-                    {user?.verificationStatus !== 'approved' ? 'Profile Credentials Locked' : 'Verified Information is Protected'}
-                  </h4>
-                  <p className="text-xs text-amber-700 dark:text-amber-300 mt-1 leading-relaxed">
-                    {user?.verificationStatus !== 'approved' ? (
-                      <span>Your professional credentials (experience, education, certifications, and social links) are locked because your profile is not yet verified. Please complete verification to unlock editing capability.</span>
-                    ) : (
-                      <span>Fields marked with a <Lock size={10} className="inline mb-0.5" /> are locked to maintain your verified credibility. If you need to update these details, please contact <a href="mailto:support@securevitae.in" className="font-bold underline hover:text-amber-600 transition-colors">support@securevitae.in</a>.</span>
-                    )}
-                  </p>
-                </div>
-              </motion.div>
-            )}
+            <motion.div 
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="p-4 bg-amber-50/50 dark:bg-amber-900/10 border border-amber-100/50 dark:border-amber-800/30 rounded-2xl flex items-start gap-3 mt-2"
+            >
+              <div className="mt-0.5 text-amber-600 dark:text-amber-400">
+                <Info size={18} />
+              </div>
+              <div>
+                <h4 className="text-sm font-bold text-amber-900 dark:text-amber-100 flex items-center gap-2">
+                  {user?.verificationStatus !== 'approved' ? 'Profile Credentials Locked' : 'Verified Information is Protected'}
+                </h4>
+                <p className="text-xs text-amber-700 dark:text-amber-300 mt-1 leading-relaxed">
+                  {user?.verificationStatus !== 'approved' ? (
+                    <span>Your professional credentials (experience, education, certifications, and social links) are locked because your profile is not yet verified. Please complete the verification process or contact <a href="mailto:support@securevitae.in" className="font-bold underline hover:text-amber-600 transition-colors">support@securevitae.in</a> for manual assistance.</span>
+                  ) : (
+                    <span>Fields marked with a <Lock size={10} className="inline mb-0.5" /> are locked to maintain your verified credibility. If you need to update these details, please contact <a href="mailto:support@securevitae.in" className="font-bold underline hover:text-amber-600 transition-colors">support@securevitae.in</a>.</span>
+                  )}
+                </p>
+              </div>
+            </motion.div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
@@ -426,7 +426,7 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
                     <>
                       <Upload size={24} className="mx-auto mb-2 text-slate-300" />
                       <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">Upload New Resume</p>
-                      <p className="text-xs text-slate-400 mt-1">PDF or Word · Max 5MB</p>
+                      <p className="text-xs text-slate-400 mt-1">PDF or Word · Max 2MB</p>
                     </>
                   )}
                 </div>
@@ -793,8 +793,8 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
                         onChange={async (e) => {
                           const file = e.target.files?.[0];
                           if (file) {
-                            if (file.size > 5 * 1024 * 1024) {
-                              showToastError('Certification file must be under 5MB.');
+                            if (file.size > 2 * 1024 * 1024) {
+                              showToastError('Certification file must be under 2MB.');
                               return;
                             }
                             setUploadingCerts(prev => ({ ...prev, [idx]: true }));

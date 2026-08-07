@@ -4,7 +4,8 @@ export default {
       "https://securevitae.in",
       "https://hireva-77197.web.app",
       "https://hireva-77197.firebaseapp.com",
-      "http://localhost:5173"
+      "http://localhost:5173",
+      "http://localhost:3000"
     ];
 
     const origin = request.headers.get("Origin");

@@ -3,6 +3,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import { X, Brain, Sparkles, ChevronDown, ChevronUp, Loader2, AlertCircle, MessageSquare, CheckCircle2 } from 'lucide-react';
 import { Button } from './Button';
 import OpenAI from 'openai';
+import { checkAiGenerationLimit } from './lib/aiLimiter';
+import { PoliteLimitModal } from './components/PoliteLimitModal';
 
 interface InterviewPrepModalProps {
   job: any;
@@ -22,8 +24,19 @@ export function InterviewPrepModal({ job, isOpen, onClose }: InterviewPrepModalP
   const [error, setError] = useState('');
   const [expandedIdx, setExpandedIdx] = useState<number | null>(null);
   const [generated, setGenerated] = useState(false);
+  const [isLimitModalOpen, setIsLimitModalOpen] = useState(false);
+  const [limitTimeLeft, setLimitTimeLeft] = useState(0);
+  const [limitMessage, setLimitMessage] = useState('');
 
   const generateQuestions = async () => {
+    const limitCheck = checkAiGenerationLimit('interview_prep');
+    if (!limitCheck.allowed) {
+      setLimitTimeLeft(limitCheck.timeLeftSeconds);
+      setLimitMessage(limitCheck.message);
+      setIsLimitModalOpen(true);
+      return;
+    }
+
     setIsGenerating(true);
     setError('');
     try {
@@ -58,6 +71,12 @@ Return ONLY a raw JSON array. Each item must have keys: category (string: "Behav
       setQuestions(parsed);
       setGenerated(true);
     } catch (err: any) {
+      if (err?.status === 402 || err?.message?.includes('402') || err?.message?.includes('credits') || err?.message?.includes('afford')) {
+        setLimitTimeLeft(60); // 1 minute cooldown
+        setLimitMessage("SecureVitae is currently balancing heavy AI traffic to ensure stable, fast access for all job seekers and recruiters. ☕ Grab a sip of coffee or feel free to craft your details manually to keep your momentum going");
+        setIsLimitModalOpen(true);
+        return;
+      }
       setError(err.message || 'Failed to generate questions. Please try again.');
     } finally {
       setIsGenerating(false);
@@ -191,6 +210,12 @@ Return ONLY a raw JSON array. Each item must have keys: category (string: "Behav
           </motion.div>
         </div>
       )}
+      <PoliteLimitModal 
+        isOpen={isLimitModalOpen} 
+        onClose={() => setIsLimitModalOpen(false)} 
+        timeLeftSeconds={limitTimeLeft}
+        message={limitMessage}
+      />
     </AnimatePresence>
   );
 }

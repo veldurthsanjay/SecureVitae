@@ -7,11 +7,12 @@ import {
 import { Badge } from './Badge';
 import { Button } from './Button';
 import { FeedbackModal } from './components/FeedbackModal';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import { useToast } from './context/ToastContext';
 import { extractTextFromFile, parseResumeText } from './lib/resumeParser';
 import { useApplyEngine, Job, MismatchDetail } from './hooks/useApplyEngine';
+import { PoliteLimitModal } from './components/PoliteLimitModal';
 
 import { EntryScreen } from './components/JobApplication/EntryScreen';
 import { FormFlowStep } from './components/JobApplication/FormFlowStep';
@@ -25,6 +26,7 @@ interface JobApplicationModalProps {
 
 export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationModalProps) {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user, updateProfile } = useAuth();
   const { error: showToastError } = useToast();
 
@@ -35,7 +37,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Multi-step controller
-  const [step, setStep] = useState<'easy-apply' | 'entry' | 'flow' | 'eligibility-review' | 'screening-pop'>('entry');
+  const [step, setStep] = useState<'easy-apply' | 'entry' | 'flow' | 'eligibility-review' | 'screening-pop' | 'verify-gate'>('entry');
 
   // Prevent background body from scrolling while modal is open
   useEffect(() => {
@@ -69,11 +71,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
 
   const checkVerificationAndProceed = (action: () => void) => {
     if (user?.role === 'jobseeker' && user.verificationStatus !== 'approved') {
-      showToastError("Identity and experience verification is required to submit your application. Redirecting to verification portal...");
-      setTimeout(() => {
-        onClose();
-        navigate(user.verificationStatus === 'none' ? '/jobseeker/verify' : '/jobseeker/waiting');
-      }, 2500);
+      setStep('verify-gate');
       return;
     }
     action();
@@ -136,11 +134,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
 
     // 2.3 Gated by verification status first (blocked on this page before moving to eligibility-review)
     if (user?.role === 'jobseeker' && user.verificationStatus !== 'approved') {
-      showToastError("Identity and experience verification is required to submit your application. Redirecting to verification portal...");
-      setTimeout(() => {
-        onClose();
-        navigate(user.verificationStatus === 'none' ? '/jobseeker/verify' : '/jobseeker/waiting');
-      }, 2500);
+      setStep('verify-gate');
       return;
     }
 
@@ -266,12 +260,12 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
         try {
           const jsonStart = aiText.indexOf('{');
           const jsonEnd = aiText.lastIndexOf('}');
-          
+
           if (jsonStart === -1 || jsonEnd === -1) {
             console.error("RAW AI TEXT THAT FAILED PARSING:", aiText);
             throw new Error(`Could not find JSON object markers '{' and '}' in AI response. Raw output starts with: ${aiText.slice(0, 100)}`);
           }
-          
+
           const rawJson = aiText.substring(jsonStart, jsonEnd + 1);
           const cleanJsonText = rawJson.replace(/,\s*([\]}])/g, '$1').trim();
           const parsed = JSON.parse(cleanJsonText);
@@ -381,7 +375,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
     );
   }
 
-  const isMinimalStep = step === 'entry' || step === 'screening-pop';
+  const isMinimalStep = step === 'entry' || step === 'screening-pop' || step === 'verify-gate';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6">
@@ -466,14 +460,14 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
               >
                 <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/85 rounded-[2rem] p-4 pt-3 pb-4 sm:p-6 sm:pt-4 sm:pb-5 shadow-2xl w-full max-w-3xl text-left relative overflow-hidden group my-auto z-10">
                   <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-505 via-teal-505 to-emerald-505" />
-                  
+
                   <button
                     onClick={onClose}
                     className="absolute top-4 right-4 p-1.5 hover:bg-white hover:text-slate-950 dark:hover:bg-white dark:hover:text-slate-950 rounded-full transition-colors text-slate-400 hover:text-slate-655 cursor-pointer bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm border border-slate-200/60 dark:border-slate-855 shadow-sm z-20"
                   >
                     <X size={12} />
                   </button>
-                  
+
                   <div className="mb-3 pb-1.5 border-b border-slate-100 dark:border-slate-800/80">
                     <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
                       <Brain size={16} className="text-emerald-550" /> Screening Question
@@ -491,9 +485,9 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
                     {engine.isNoticeMissing && (
                       <div className="space-y-1 p-2.5 bg-slate-50 dark:bg-slate-955 border border-slate-200 dark:border-slate-800 rounded-xl">
                         <label className="block text-[8px] font-black uppercase text-slate-500 tracking-wider">Notice Period</label>
-                        <select 
-                          className="w-full px-2 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-lg text-xs outline-none cursor-pointer" 
-                          value={engine.noticePeriod} 
+                        <select
+                          className="w-full px-2 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-lg text-xs outline-none cursor-pointer"
+                          value={engine.noticePeriod}
                           onChange={e => engine.setNoticePeriod(e.target.value)}
                         >
                           <option value="">Select Notice Period</option>
@@ -595,7 +589,80 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
               </motion.div>
             )}
 
-            {/* STEP 5: Eligibility Review Screen */}
+            {/* STEP 5: Verification Gate — shown when user is not verified */}
+            {step === 'verify-gate' && (
+              <motion.div
+                key="verify-gate-screen"
+                initial={{ opacity: 0, scale: 0.96, y: 20 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96, y: -20 }}
+                className="min-h-full flex flex-col items-center justify-center py-4 w-full"
+              >
+                <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/85 rounded-[2rem] p-8 sm:p-10 shadow-2xl w-full max-w-lg text-center relative overflow-hidden">
+                  {/* Top gradient stripe */}
+                  <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-500" />
+
+                  {/* Close button */}
+                  <button
+                    onClick={onClose}
+                    className="absolute top-4 right-4 p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors text-slate-400 cursor-pointer"
+                  >
+                    <X size={14} />
+                  </button>
+
+                  {/* Shield Icon */}
+                  <div className="w-20 h-20 bg-emerald-50 dark:bg-emerald-950/40 rounded-full flex items-center justify-center mx-auto mb-6 border border-emerald-100 dark:border-emerald-900/30">
+                    <ShieldX size={36} className="text-emerald-600 dark:text-emerald-400" />
+                  </div>
+
+                  <h3 className="text-xl font-black text-slate-900 dark:text-white mb-2">
+                    Verification Required to Apply
+                  </h3>
+                  <p className="text-sm text-slate-500 dark:text-slate-400 mb-8 leading-relaxed">
+                    SecureVitae connects you with <strong>verified employers</strong>. To keep the network trusted and safe, candidates must complete a one-time identity verification before submitting their first application.
+                  </p>
+
+                  {/* Benefits list */}
+                  <div className="space-y-3 text-left bg-slate-50 dark:bg-slate-800/30 rounded-2xl p-5 border border-slate-100 dark:border-slate-800/50 mb-8">
+                    {[
+                      { icon: ShieldX, label: 'Your profile gets a Verified Badge visible to all recruiters' },
+                      { icon: ChevronRight, label: 'Apply to premium and high-trust job listings instantly' },
+                      { icon: Check, label: 'One-time process  verified forever on SecureVitae' },
+                    ].map(({ icon: Icon, label }, i) => (
+                      <div key={i} className="flex items-start gap-3">
+                        <div className="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center shrink-0 mt-0.5">
+                          <Check size={10} className="text-emerald-600 dark:text-emerald-400" />
+                        </div>
+                        <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">{label}</p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="space-y-3">
+                    <Button
+                      onClick={() => {
+                        onClose();
+                        const applyId = searchParams.get('apply');
+                        const queryParam = applyId ? `?apply=${applyId}` : '';
+                        navigate((user?.verificationStatus === 'pending' ? '/jobseeker/waiting' : '/jobseeker/verify') + queryParam);
+                      }}
+                      className="w-full py-3.5 rounded-xl font-black uppercase tracking-widest bg-emerald-600 hover:bg-emerald-700 text-white shadow-xl shadow-emerald-500/20 transition-all flex items-center justify-center gap-2"
+                    >
+                      {user?.verificationStatus === 'pending' ? 'Check Verification Status' : 'Start Verification Free'}
+                      <ChevronRight size={16} />
+                    </Button>
+                    <button
+                      onClick={() => setStep('entry')}
+                      className="w-full text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 py-2 transition-colors font-medium"
+                    >
+                      ← Back to job details
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+
+            {/* STEP 6: Eligibility Review Screen */}
             {step === 'eligibility-review' && (
               <motion.div
                 key="eligibility-review-screen"
@@ -732,6 +799,12 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
           )}
         </AnimatePresence>
       </motion.div>
+      <PoliteLimitModal
+        isOpen={engine.isLimitModalOpen}
+        onClose={() => engine.setIsLimitModalOpen(false)}
+        timeLeftSeconds={engine.limitTimeLeft}
+        message={engine.limitMessage}
+      />
     </div>
   );
 }

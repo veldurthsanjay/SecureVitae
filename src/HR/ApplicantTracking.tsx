@@ -22,6 +22,14 @@ import { KanbanBoard } from './components/ApplicantTracking/Kanban/KanbanBoard';
 import { ApplicantDetailPanel } from './components/ApplicantTracking/DetailPanel/ApplicantDetailPanel';
 
 export function ApplicantTracking() {
+  const getTodayString = () => {
+    const today = new Date();
+    const yyyy = today.getFullYear();
+    const mm = String(today.getMonth() + 1).padStart(2, '0');
+    const dd = String(today.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+  };
+
   const { 
     user,
     addApplicantNote, 
@@ -699,9 +707,10 @@ export function ApplicantTracking() {
                     <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Due Date *</label>
                     <input
                       type="date"
+                      min={getTodayString()}
                       value={assignmentForm.dueDate}
                       onChange={(e) => setAssignmentForm(f => ({ ...f, dueDate: e.target.value }))}
-                      className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/30 text-sm dark:text-white transition-all"
+                      className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/30 text-sm dark:text-white transition-all cursor-pointer"
                     />
                   </div>
                   <div className="space-y-1.5">

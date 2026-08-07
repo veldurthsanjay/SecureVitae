@@ -8,7 +8,7 @@ service cloud.firestore {
     }
     
     function isOwner(userId) {
-      return request.auth.uid == userId;
+      return request.auth != null && request.auth.uid == userId;
     }
     
     function getRole() {
@@ -16,14 +16,13 @@ service cloud.firestore {
       // We fall back to the email check statically so Firestore query optimization can authorize
       // collection-wide queries without resource-expensive get() lookups.
       return (request.auth != null && (request.auth.token.role == 'admin' || request.auth.token.email == 'sanjaysv@securevitae.in')) ? 'admin' :
-             (exists(/databases/$(database)/documents/users/$(request.auth.uid)) ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role : 'none');
+             (request.auth != null && exists(/databases/$(database)/documents/users/$(request.auth.uid))) ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role : 'none';
     }
 
     // Users collection
     match /users/{userId} {
-      // Only owner, HR users, or admin can read profiles (not public)
-      allow read: if isOwner(userId) || getRole() == 'hr' || getRole() == 'admin';
-      allow list: if signedIn() && (getRole() == 'hr' || getRole() == 'admin');
+      // Allow authenticated users to read and list profiles, maintaining write lock to owner/admin
+      allow read, list: if signedIn();
       allow write: if isOwner(userId) || getRole() == 'admin';
       
       // Allow HR to manage their own jobs and subcollections

@@ -15,7 +15,7 @@ import { getJobRecommendations, getActivityBasedRecommendations } from '../Share
 import { JobDetailsModal } from '../Shared/JobDetailsModal';
 import { JobApplicationModal } from '../Shared/JobApplicationModal';
 import { LiveReviewsFeed } from '../Shared/components/LiveReviewsFeed';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Job } from '../Shared/context/AuthContext';
 import { CompanyLogo } from '../Shared/components/CompanyLogo';
 
@@ -26,11 +26,31 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
   const { warning: showToastWarning } = useToast();
   const [showSkillsGap, setShowSkillsGap] = useState(false);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
+
+  const [searchParams, setSearchParams] = useSearchParams();
+  const applyJobId = searchParams.get('apply');
   const [applyingJob, setApplyingJob] = useState<Job | null>(null);
+
+  React.useEffect(() => {
+    if (applyJobId && jobs.length > 0) {
+      const matchedJob = jobs.find(j => j.id === applyJobId);
+      if (matchedJob) {
+        setApplyingJob(matchedJob);
+      } else {
+        setApplyingJob(null);
+      }
+    } else {
+      setApplyingJob(null);
+    }
+  }, [applyJobId, jobs]);
 
   const handleApplyClick = (job: Job) => {
     if (!user) { showToastWarning('Please login to apply for jobs'); return; }
-    setApplyingJob(job);
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev);
+      next.set('apply', job.id);
+      return next;
+    });
     setSelectedJob(null);
   };
 
@@ -334,9 +354,19 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
         {applyingJob && (
           <JobApplicationModal 
             job={applyingJob}
-            onClose={() => setApplyingJob(null)}
+            onClose={() => {
+              setSearchParams(prev => {
+                const next = new URLSearchParams(prev);
+                next.delete('apply');
+                return next;
+              });
+            }}
             onSuccess={() => {
-              setApplyingJob(null);
+              setSearchParams(prev => {
+                const next = new URLSearchParams(prev);
+                next.delete('apply');
+                return next;
+              });
             }}
           />
         )}

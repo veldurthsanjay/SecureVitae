@@ -14,8 +14,9 @@ export default function HRWaitingPage() {
   useEffect(() => {
     if (user?.verificationStatus === 'approved') {
       localStorage.removeItem('hrVerificationExpiry');
+      localStorage.setItem('sv_show_verification_success_modal', 'true');
       navigate('/hr/dashboard');
-    } else if (user && (user.verificationStatus === 'none' || user.verificationStatus === 'rejected' || !user.companyDetails)) {
+    } else if (user && (user.verificationStatus === 'none' || !user.companyDetails)) {
       navigate('/hr/verify');
     }
   }, [user, navigate]);
@@ -55,7 +56,7 @@ export default function HRWaitingPage() {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  if (!user?.companyDetails || user.verificationStatus !== 'pending') {
+  if (!user?.companyDetails || (user.verificationStatus !== 'pending' && user.verificationStatus !== 'rejected')) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 text-slate-500 text-sm font-semibold">
         Redirecting to company verification setup...
@@ -169,6 +170,7 @@ export default function HRWaitingPage() {
                       strokeWidth="5"
                       strokeLinecap="round"
                       strokeDasharray={circumference}
+                      initial={{ strokeDashoffset: circumference }}
                       animate={{ strokeDashoffset }}
                       transition={{ duration: 0.5, ease: "easeInOut" }}
                     />

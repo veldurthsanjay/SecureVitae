@@ -16,7 +16,8 @@ import {
   Lock,
   Sun,
   Moon,
-  Info
+  Info,
+  Trash2
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useAuth } from '../Shared/context/AuthContext';
@@ -136,6 +137,50 @@ export function HRProfile() {
     }
   };
 
+  const handleLogoDelete = async () => {
+    try {
+      setUploadingLogo(true);
+      await updateProfile({
+        companyDetails: {
+          ...(user?.companyDetails || {
+            companyName: '',
+            cin: '',
+            officialEmail: '',
+            hrRole: '',
+          }),
+          logoImage: ''
+        }
+      });
+      showToastSuccess('Logo removed successfully');
+    } catch (err: any) {
+      showToastError('Failed to remove logo: ' + err.message);
+    } finally {
+      setUploadingLogo(false);
+    }
+  };
+
+  const handleCoverDelete = async () => {
+    try {
+      setUploadingCover(true);
+      await updateProfile({
+        companyDetails: {
+          ...(user?.companyDetails || {
+            companyName: '',
+            cin: '',
+            officialEmail: '',
+            hrRole: '',
+          }),
+          coverImage: ''
+        }
+      });
+      showToastSuccess('Cover image removed successfully');
+    } catch (err: any) {
+      showToastError('Failed to remove cover: ' + err.message);
+    } finally {
+      setUploadingCover(false);
+    }
+  };
+
   const getInitialName = () => {
     if (user?.name) return user.name;
     const emailHandle = user?.email?.split('@')[0] || '';
@@ -178,7 +223,18 @@ export function HRProfile() {
   const company = user.companyDetails;
 
   const isFieldVerified = (fieldName: string) => {
-    return user.verifiedFields?.includes(fieldName);
+    // Recruiter credential fields are completely locked at all times in the profile tab.
+    // Unverified recruiters must submit them through the verification workflow,
+    // and verified recruiters must request changes through support to maintain credibility.
+    const verificationRequiredFields = ['companyName', 'cin', 'officialEmail', 'hrRole', 'website', 'linkedin', 'workEmail'];
+    if (verificationRequiredFields.includes(fieldName)) {
+      return true;
+    }
+    
+    // Basic verification check for other fields (like full name)
+    if (user.verifiedFields?.includes(fieldName)) return true;
+    
+    return false;
   };
 
   const handleSave = async () => {
@@ -237,26 +293,27 @@ export function HRProfile() {
 
             {/* Modal Content - Independently Scrollable */}
             <div className="flex-1 overflow-y-auto p-6 md:p-10 space-y-10 custom-scrollbar">
-              {user?.verifiedFields && user.verifiedFields.length > 0 && (
-                <motion.div 
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="p-4 bg-amber-50 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900/30 rounded-2xl flex items-start gap-3 text-left"
-                >
-                  <div className="p-2 bg-white dark:bg-slate-900 rounded-xl text-amber-600 dark:text-amber-400 shadow-sm shrink-0">
-                    <Info size={18} />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-amber-900 dark:text-amber-100 flex items-center gap-2">
-                      Verified Information is Protected
-                    </h4>
-                    <p className="text-xs text-amber-700 dark:text-amber-300 mt-1 leading-relaxed">
-                      Fields marked with a <Lock size={10} className="inline mb-0.5" /> are locked to maintain your verified corporate credibility. 
-                      If you need to update these details, please contact <a href="mailto:support@securevitae.in" className="font-bold underline hover:text-amber-600 transition-colors">support@securevitae.in</a>.
-                    </p>
-                  </div>
-                </motion.div>
-              )}
+              <motion.div 
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="p-4 bg-amber-50 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900/30 rounded-2xl flex items-start gap-3 text-left w-full"
+              >
+                <div className="p-2 bg-white dark:bg-slate-900 rounded-xl text-amber-600 dark:text-amber-400 shadow-sm shrink-0">
+                  <Info size={18} />
+                </div>
+                <div>
+                  <h4 className="text-sm font-bold text-amber-900 dark:text-amber-100 flex items-center gap-2">
+                    {user?.verificationStatus !== 'approved' ? 'Profile Credentials Locked' : 'Verified Information is Protected'}
+                  </h4>
+                  <p className="text-xs text-amber-700 dark:text-amber-300 mt-1 leading-relaxed">
+                    {user?.verificationStatus !== 'approved' ? (
+                      <span>Your recruiter credentials (Company Name, CIN, Official Email, Work Email, Role, Website, and LinkedIn) are locked because your profile is not yet verified. Please submit them through the official verification process or reach out to <a href="mailto:support@securevitae.in" className="font-bold underline hover:text-amber-600 transition-colors">support@securevitae.in</a> if you need manual assistance.</span>
+                    ) : (
+                      <span>Fields marked with a <Lock size={10} className="inline mb-0.5" /> are locked to maintain your verified corporate credibility. If you need to update these details, please contact <a href="mailto:support@securevitae.in" className="font-bold underline hover:text-amber-600 transition-colors">support@securevitae.in</a>.</span>
+                    )}
+                  </p>
+                </div>
+              </motion.div>
 
               {/* Personal Information */}
               <section>
@@ -265,7 +322,9 @@ export function HRProfile() {
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <div className="space-y-2.5">
-                    <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider ml-1">Full Name</label>
+                    <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-1.5">
+                      Full Name {isFieldVerified('name') && <Lock size={10} className="text-emerald-500" />}
+                    </label>
                     <input
                       type="text"
                       disabled={isFieldVerified('name')}
@@ -276,7 +335,9 @@ export function HRProfile() {
                     />
                   </div>
                   <div className="space-y-2.5">
-                    <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider ml-1">Work Email</label>
+                    <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-1.5">
+                      Work Email {isFieldVerified('workEmail') && <Lock size={10} className="text-emerald-500" />}
+                    </label>
                     <input
                       type="email"
                       disabled={isFieldVerified('workEmail')}
@@ -287,7 +348,9 @@ export function HRProfile() {
                     />
                   </div>
                   <div className="space-y-2.5">
-                    <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider ml-1">LinkedIn Profile</label>
+                    <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-1.5 font-bold">
+                      LinkedIn Profile {isFieldVerified('linkedin') && <Lock size={10} className="text-emerald-500" />}
+                    </label>
                     <div className="relative">
                       <Linkedin size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
                       <input
@@ -301,7 +364,9 @@ export function HRProfile() {
                     </div>
                   </div>
                   <div className="space-y-2.5">
-                    <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider ml-1">Official Email</label>
+                    <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-1.5 font-bold">
+                      Official Email {isFieldVerified('officialEmail') && <Lock size={10} className="text-emerald-500" />}
+                    </label>
                     <input
                       type="email"
                       disabled={isFieldVerified('officialEmail')}
@@ -321,7 +386,9 @@ export function HRProfile() {
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <div className="space-y-2.5">
-                    <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider ml-1">Company Name</label>
+                    <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-1.5">
+                      Company Name {isFieldVerified('companyName') && <Lock size={10} className="text-emerald-500" />}
+                    </label>
                     <input
                       type="text"
                       disabled={isFieldVerified('companyName')}
@@ -332,7 +399,9 @@ export function HRProfile() {
                     />
                   </div>
                   <div className="space-y-2.5">
-                    <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider ml-1">HR Role</label>
+                    <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-1.5">
+                      HR Role {isFieldVerified('hrRole') && <Lock size={10} className="text-emerald-500" />}
+                    </label>
                     <input
                       type="text"
                       disabled={isFieldVerified('hrRole')}
@@ -343,7 +412,9 @@ export function HRProfile() {
                     />
                   </div>
                   <div className="space-y-2.5">
-                    <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider ml-1">CIN / Registration ID</label>
+                    <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-1.5">
+                      CIN / Registration ID {isFieldVerified('cin') && <Lock size={10} className="text-emerald-500" />}
+                    </label>
                     <input
                       type="text"
                       disabled={isFieldVerified('cin')}
@@ -354,7 +425,9 @@ export function HRProfile() {
                     />
                   </div>
                   <div className="space-y-2.5">
-                    <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider ml-1">Website</label>
+                    <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-1.5 font-bold">
+                      Website {isFieldVerified('website') && <Lock size={10} className="text-emerald-500" />}
+                    </label>
                     <div className="relative">
                       <Globe size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
                       <input
@@ -368,7 +441,9 @@ export function HRProfile() {
                     </div>
                   </div>
                   <div className="space-y-2.5 md:col-span-2">
-                    <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider ml-1">Location</label>
+                    <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-1.5 font-bold">
+                      Location {isFieldVerified('location') && <Lock size={10} className="text-emerald-500" />}
+                    </label>
                     <div className="relative">
                       <MapPin size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
                       <input
@@ -428,17 +503,30 @@ export function HRProfile() {
             <div className="absolute inset-0 opacity-20 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')]" />
           )}
           
-          <label className="absolute top-4 right-4 flex items-center gap-2 px-4 py-2 bg-white/95 dark:bg-slate-900/95 hover:bg-white dark:hover:bg-slate-850 text-slate-700 dark:text-slate-200 rounded-xl shadow-lg border border-slate-200/50 dark:border-slate-800/50 text-xs font-bold transition-all active:scale-95 cursor-pointer z-20 backdrop-blur-sm">
-            <Camera size={14} className={uploadingCover ? "animate-spin" : ""} />
-            {uploadingCover ? "Uploading..." : "Change Cover"}
-            <input
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={handleCoverUpload}
-              disabled={uploadingCover}
-            />
-          </label>
+          <div className="absolute top-4 right-4 flex items-center gap-2 z-20">
+            <label className="flex items-center gap-2 px-4 py-2 bg-white/95 dark:bg-slate-900/95 hover:bg-white dark:hover:bg-slate-850 text-slate-700 dark:text-slate-200 rounded-xl shadow-lg border border-slate-200/50 dark:border-slate-800/50 text-xs font-bold transition-all active:scale-95 cursor-pointer backdrop-blur-sm">
+              <Camera size={14} className={uploadingCover ? "animate-spin" : ""} />
+              {uploadingCover ? "Uploading..." : "Change Cover"}
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleCoverUpload}
+                disabled={uploadingCover}
+              />
+            </label>
+            {company?.coverImage && (
+              <button
+                type="button"
+                onClick={handleCoverDelete}
+                disabled={uploadingCover}
+                className="p-2 bg-red-500 hover:bg-red-650 text-white rounded-xl shadow-lg text-xs font-bold transition-all active:scale-95 cursor-pointer backdrop-blur-sm flex items-center justify-center"
+                title="Remove Cover Image"
+              >
+                <Trash2 size={14} />
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="px-4 sm:px-8 -mt-16 md:-mt-20 flex flex-col md:flex-row items-center md:items-end gap-4 md:gap-6 text-center md:text-left">
@@ -457,16 +545,29 @@ export function HRProfile() {
                 <ShieldCheck size={24} className="md:w-7 md:h-7" />
               </div>
             )}
-            <label className="absolute top-2 right-2 p-2.5 bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm rounded-xl shadow-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-emerald-600 transition-all active:scale-95 opacity-0 group-hover:opacity-100 cursor-pointer z-30">
-              <Camera size={16} className={uploadingLogo ? "animate-spin" : ""} />
-              <input
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={handleLogoUpload}
-                disabled={uploadingLogo}
-              />
-            </label>
+            <div className="absolute top-2 right-2 flex flex-col gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-30">
+              <label className="p-2 bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm rounded-xl shadow-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-emerald-600 transition-all active:scale-95 cursor-pointer flex items-center justify-center" title="Change Logo">
+                <Camera size={14} className={uploadingLogo ? "animate-spin" : ""} />
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleLogoUpload}
+                  disabled={uploadingLogo}
+                />
+              </label>
+              {company?.logoImage && (
+                <button
+                  type="button"
+                  onClick={handleLogoDelete}
+                  disabled={uploadingLogo}
+                  className="p-2 bg-red-500 hover:bg-red-650 text-white rounded-xl shadow-md transition-all active:scale-95 cursor-pointer flex items-center justify-center"
+                  title="Remove Logo"
+                >
+                  <Trash2 size={14} />
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="flex-1 pb-4">
