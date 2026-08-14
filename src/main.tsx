@@ -9,15 +9,7 @@ if ((import.meta as any).env.PROD) {
   console.debug = () => {};
   console.info = () => {};
   console.warn = () => {};
-  // Keep console.error but make it generic or use a logging service
-  const originalError = console.error;
-  console.error = (...args) => {
-    if (args[0] && typeof args[0] === 'string' && args[0].includes('FirebaseError')) {
-      originalError('A system error occurred. Please try again later.');
-    } else {
-      originalError(...args);
-    }
-  };
+  console.error = () => {};
 }
 
 createRoot(document.getElementById('root')!).render(
