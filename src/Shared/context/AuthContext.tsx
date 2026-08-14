@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, ReactNode, useEffect, useRef } from 'react';
+import React, { createContext, useContext, useState, ReactNode, useEffect, useRef, useMemo } from 'react';
 import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
@@ -1376,16 +1376,20 @@ function calculatePeriod(startDateStr: string, endDateStr: string, isCurrentlyWo
     }
   };
 
+  const authContextValue = useMemo(() => ({
+    user, login, loginWithGoogle, logout, signup, setRole, submitVerification, submitSeekerVerification,
+    updateVerificationStatus, saveAiVerificationReport, updateProfile, sendVerificationEmail, checkEmailVerification, allUsers, jobs, interviews, messages,
+    addJob, updateJobStatus, updateApplicantStatus, addApplicantNote, editApplicantNote, deleteApplicantNote, rateApplicant,
+    scheduleInterview, updateInterviewStatus, sendMessage, deleteJob, reportJob, applyForJob, toggleSaveJob,
+    adminBlockUser, adminDeleteUser, addPasswordToAccount, markVerificationCelebrationSeen, sendAssignment, submitAssignment,
+    allReviews, addReview, deleteReview, resetPassword,
+    notifications, addNotification, markAsRead, markAllAsRead, clearAll, deleteNotification
+  }), [
+    user, allUsers, jobs, interviews, messages, allReviews, notifications
+  ]);
+
   return (
-    <AuthContext.Provider value={{
-      user, login, loginWithGoogle, logout, signup, setRole, submitVerification, submitSeekerVerification,
-      updateVerificationStatus, saveAiVerificationReport, updateProfile, sendVerificationEmail, checkEmailVerification, allUsers, jobs, interviews, messages,
-      addJob, updateJobStatus, updateApplicantStatus, addApplicantNote, editApplicantNote, deleteApplicantNote, rateApplicant,
-      scheduleInterview, updateInterviewStatus, sendMessage, deleteJob, reportJob, applyForJob, toggleSaveJob,
-      adminBlockUser, adminDeleteUser, addPasswordToAccount, markVerificationCelebrationSeen, sendAssignment, submitAssignment,
-      allReviews, addReview, deleteReview, resetPassword,
-      notifications, addNotification, markAsRead, markAllAsRead, clearAll, deleteNotification
-    }}>
+    <AuthContext.Provider value={authContextValue}>
       {!loading && children}
     </AuthContext.Provider>
   );
