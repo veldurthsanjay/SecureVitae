@@ -31,8 +31,12 @@ export async function extractTextFromFile(file: File): Promise<string> {
   if (file.type === 'application/pdf' || file.name.endsWith('.pdf')) {
     try {
       const pdfjsLib = await import('pdfjs-dist');
-      const version = pdfjsLib.version || '4.0.263';
-      pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${version}/build/pdf.worker.min.mjs`;
+      try {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
+      } catch {
+        const version = pdfjsLib.version || '4.0.263';
+        pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${version}/build/pdf.worker.min.mjs`;
+      }
 
       const arrayBuffer = await file.arrayBuffer();
       const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
@@ -40,6 +44,9 @@ export async function extractTextFromFile(file: File): Promise<string> {
       let fullText = '';
       
       for (let i = 1; i <= pdf.numPages; i++) {
+        // Yield to event loop to keep UI thread responsive (60 FPS)
+        if (i > 1) await new Promise(resolve => setTimeout(resolve, 0));
+
         const page = await pdf.getPage(i);
         const textContent = await page.getTextContent();
         const items = textContent.items as any[];
