@@ -1,12 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { ShieldCheck, Building, Mail, UserCheck, Globe, Linkedin, ArrowLeft, Info, AlertTriangle, Check, User, Loader2, ChevronRight } from 'lucide-react';
+import { ShieldCheck, Building, Mail, UserCheck, Globe, Linkedin, ArrowLeft, Info, AlertTriangle, Check, User, Loader2, ChevronRight, MapPin, ExternalLink } from 'lucide-react';
 import { useAuth } from '../Shared/context/AuthContext';
 import { useToast } from '../Shared/context/ToastContext';
 import { Button } from '../Shared/Button';
 import { Card } from '../Shared/Card';
 import { uploadFile } from '../Shared/lib/cloudinaryService';
+import { sendRecruiterWorkOtpEmail } from '../Shared/lib/emailService';
 
 const compressAndResizeImage = (file: File, maxWidth: number, maxHeight: number): Promise<string> => {
   return new Promise((resolve, reject) => {
@@ -51,6 +52,15 @@ const compressAndResizeImage = (file: File, maxWidth: number, maxHeight: number)
   });
 };
 
+const getCoreCompanyName = (name: string): string => {
+  const clean = name.toLowerCase().trim();
+  if (!clean) return '';
+  const words = clean.split(/[^a-z0-9]+/);
+  const suffixes = new Set(['pvtltd', 'pvt', 'ltd', 'inc', 'llc', 'corporation', 'corp', 'solutions', 'co', 'limited', 'private', 'india', 'services', 'tech', 'technology', 'technologies', 'group', 'global']);
+  const filtered = words.filter(w => w.length >= 2 && !suffixes.has(w));
+  return filtered.length > 0 ? filtered[0] : words[0] || '';
+};
+
 export default function HRVerificationPage() {
   const { submitVerification, logout, user } = useAuth();
   const { toast: globalToast } = useToast();
@@ -64,15 +74,261 @@ export default function HRVerificationPage() {
     workEmail: user?.email || '',
     website: user?.companyDetails?.website || '',
     linkedin: user?.companyDetails?.linkedin || '',
-    hrRole: user?.companyDetails?.hrRole || 'Human Resource'
+    hrRole: user?.companyDetails?.hrRole || 'Human Resource',
+    hqAddress: user?.companyDetails?.hqAddress || '',
+    ambitionBox: user?.companyDetails?.ambitionBox || ''
   });
 
   const [logoImage, setLogoImage] = useState(user?.companyDetails?.logoImage || '');
   const [uploadingLogo, setUploadingLogo] = useState(false);
 
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [generatedOtp, setGeneratedOtp] = useState('');
+  const [isSendingOtp, setIsSendingOtp] = useState(false);
+  const [isOtpVerifying, setIsOtpVerifying] = useState(false);
+  const [workEmailVerified, setWorkEmailVerified] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+
+  const [step, setStep] = useState(() => {
+    const saved = localStorage.getItem('hr_verification_step');
+    return saved ? parseInt(saved, 10) : 1;
+  });
+
+  useEffect(() => {
+    localStorage.setItem('hr_verification_step', step.toString());
+  }, [step]);
+
+  const validateStep = (s: number) => {
+    if (s === 1) {
+      if (!logoImage) return 'Please upload your company logo.';
+      if (!formData.companyName.trim()) return 'Please enter the Company Name.';
+      if (!formData.cin.trim()) return 'Please enter the Corporate Identification Number (CIN).';
+      if (!formData.hqAddress.trim()) return 'Please enter the Office Headquarters Address.';
+    }
+    if (s === 2) {
+      if (!formData.website.trim()) return 'Please enter the Company Website URL.';
+      if (!formData.linkedin.trim()) return 'Please enter the LinkedIn Company Profile URL.';
+
+      const coreCompany = getCoreCompanyName(formData.companyName);
+      if (coreCompany) {
+        const websiteUrl = formData.website.toLowerCase();
+        const linkedinUrl = formData.linkedin.toLowerCase();
+
+        if (!websiteUrl.includes(coreCompany)) {
+          return `Security Alert: Official Company Website URL does not contain your Company Name ("${formData.companyName}").`;
+        }
+        if (!linkedinUrl.includes(coreCompany)) {
+          return `Security Alert: Official Company LinkedIn profile URL does not contain your Company Name ("${formData.companyName}").`;
+        }
+        if (formData.ambitionBox?.trim()) {
+          const ambitionBoxUrl = formData.ambitionBox.toLowerCase();
+          if (!ambitionBoxUrl.includes(coreCompany)) {
+            return `Security Alert: AmbitionBox Company Profile URL does not contain your Company Name ("${formData.companyName}").`;
+          }
+        }
+      }
+    }
+    if (s === 3) {
+      if (!formData.fullName.trim()) return 'Please enter your Full Name.';
+      if (!formData.officialEmail.trim()) return 'Please enter the Official Company Email.';
+      if (!formData.workEmail.trim()) return 'Please enter your Work Email.';
+      if (!workEmailVerified) return 'Please verify your work email address with the OTP.';
+      if (!formData.hrRole.trim()) return 'Please enter your Job Role.';
+
+      const emailLower = formData.workEmail.toLowerCase().trim();
+      const isDevBypass = ['veldurthsanjay@gmail.com'].includes(emailLower);
+
+      const officialDomain = formData.officialEmail.split('@')[1]?.toLowerCase();
+      const workDomain = formData.workEmail.split('@')[1]?.toLowerCase();
+      const blockedDomains = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'live.com', 'icloud.com', 'aol.com'];
+
+      if (officialDomain && blockedDomains.includes(officialDomain)) {
+        return `Invalid Company Email! You cannot use a free public email provider (@${officialDomain}) for official company registration.`;
+      }
+
+      if (!isDevBypass && officialDomain && workDomain && officialDomain !== workDomain) {
+        return `Domain Mismatch! Your Work Email must belong to the same company domain as the Official Company Email (@${officialDomain}).`;
+      }
+
+      const coreCompany = getCoreCompanyName(formData.companyName);
+      if (coreCompany) {
+        const emailDomain = formData.officialEmail.toLowerCase().split('@')[1] || '';
+        const workEmailDomain = formData.workEmail.toLowerCase().split('@')[1] || '';
+
+        if (!emailDomain.includes(coreCompany)) {
+          return `Security Alert: Official Company Email domain (@${emailDomain}) does not contain your Company Name ("${formData.companyName}").`;
+        }
+        if (!isDevBypass && !workEmailDomain.includes(coreCompany)) {
+          return `Security Alert: Your Work Email domain (@${workEmailDomain}) does not contain your Company Name ("${formData.companyName}").`;
+        }
+      }
+
+      // Name consistency validation
+      if (!isDevBypass && formData.fullName.trim() && formData.workEmail.trim()) {
+        const localPart = formData.workEmail.split('@')[0]?.toLowerCase() || '';
+        const nameParts = formData.fullName.toLowerCase().split(/[^a-z0-9]+/).filter(p => p.length >= 2);
+        const hasNameMatch = nameParts.length === 0 || nameParts.some(part => localPart.includes(part));
+
+        if (!hasNameMatch) {
+          return `Security Verification Failed: The work email local username ("${localPart}") must contain either your first name or last name (from "${formData.fullName}").`;
+        }
+      }
+    }
+    return null;
+  };
+
+  const handleNext = () => {
+    const error = validateStep(step);
+    if (error) {
+      showToast(error);
+      return;
+    }
+    setStep(prev => Math.min(prev + 1, 3));
+  };
+
+  const handlePrev = () => {
+    setStep(prev => Math.max(prev - 1, 1));
+  };
+
+  const handleStepClick = (targetStep: number) => {
+    if (targetStep < step) {
+      setStep(targetStep);
+    } else {
+      for (let i = step; i < targetStep; i++) {
+        const error = validateStep(i);
+        if (error) {
+          showToast(error);
+          return;
+        }
+      }
+      setStep(targetStep);
+    }
+  };
+
+  useEffect(() => {
+    if (cooldown > 0) {
+      const timer = setTimeout(() => setCooldown(cooldown - 1), 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [cooldown]);
+
+  const handleSendOtp = async () => {
+    // Run all required field checks first
+    if (!formData.fullName?.trim()) {
+      showToast('Please enter your Full Name first.');
+      return;
+    }
+    if (!formData.officialEmail?.trim()) {
+      showToast('Please enter the Official Company Email first.');
+      return;
+    }
+    if (!formData.workEmail?.trim()) {
+      showToast('Please enter a valid work email address.');
+      return;
+    }
+    if (!formData.hrRole?.trim()) {
+      showToast('Please enter your Job Role first.');
+      return;
+    }
+
+    const emailLower = formData.workEmail.toLowerCase().trim();
+    const domain = emailLower.split('@')[1];
+    
+    if (!domain) {
+      showToast('Please enter a valid email address.');
+      return;
+    }
+
+    // Developer-only bypass — exact email addresses that skip corporate domain enforcement
+    const DEV_EMAIL_WHITELIST = ['veldurthsanjay@gmail.com'];
+    const isDevBypass = DEV_EMAIL_WHITELIST.includes(emailLower);
+
+    const blockedDomains = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'live.com', 'icloud.com', 'aol.com'];
+
+    if (!isDevBypass) {
+      // Check official email domain
+      const officialDomain = formData.officialEmail.split('@')[1]?.toLowerCase();
+      if (officialDomain && blockedDomains.includes(officialDomain)) {
+        showToast(`Invalid Company Email! You cannot use a free public email provider (@${officialDomain}) for official company registration.`);
+        return;
+      }
+
+      // Check work email domain
+      if (blockedDomains.includes(domain)) {
+        showToast('Personal email addresses are not allowed. Please use your official corporate work email.');
+        return;
+      }
+
+      // Domain consistency: both emails must share the same domain
+      if (officialDomain && officialDomain !== domain) {
+        showToast(`Domain Mismatch! Your Work Email must belong to the same company domain as the Official Company Email (@${officialDomain}).`);
+        return;
+      }
+
+      // Company name in domain check
+      const coreCompany = getCoreCompanyName(formData.companyName);
+      if (coreCompany) {
+        const officialEmailDomain = formData.officialEmail.toLowerCase().split('@')[1] || '';
+        if (!officialEmailDomain.includes(coreCompany)) {
+          showToast(`Security Alert: Official Company Email domain (@${officialEmailDomain}) does not contain your Company Name ("${formData.companyName}").`);
+          return;
+        }
+        if (!domain.includes(coreCompany)) {
+          showToast(`Security Alert: Your Work Email domain (@${domain}) does not contain your Company Name ("${formData.companyName}").`);
+          return;
+        }
+      }
+
+      // Name consistency: work email username must include first or last name
+      const localPart = formData.workEmail.split('@')[0]?.toLowerCase() || '';
+      const nameParts = formData.fullName.toLowerCase().split(/[^a-z0-9]+/).filter(p => p.length >= 2);
+      const hasNameMatch = nameParts.length === 0 || nameParts.some(part => localPart.includes(part));
+      if (!hasNameMatch) {
+        showToast(`Security Verification Failed: The work email username ("${localPart}") must contain either your first name or last name (from "${formData.fullName}").`);
+        return;
+      }
+    }
+
+    setIsSendingOtp(true);
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    setGeneratedOtp(code);
+    try {
+      await sendRecruiterWorkOtpEmail(formData.workEmail, formData.fullName || 'Recruiter', code);
+      setOtpSent(true);
+      setOtpCode('');
+      setCooldown(60);
+      showToast(`Verification code sent to ${formData.workEmail}. Please check your inbox.`, 'success');
+    } catch (err: any) {
+      showToast('Failed to send OTP. Please check your email address and try again.');
+    } finally {
+      setIsSendingOtp(false);
+    }
+  };
+
+  const handleVerifyOtp = () => {
+    setIsOtpVerifying(true);
+    setTimeout(() => {
+      if (otpCode === generatedOtp) {
+        setWorkEmailVerified(true);
+        setOtpSent(false);
+        showToast('Corporate email verified successfully!', 'success');
+      } else {
+        showToast('Invalid verification code. Please try again or resend.');
+      }
+      setIsOtpVerifying(false);
+    }, 800);
+  };
+
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    if (file.size > 1024 * 1024) {
+      globalToast('File too large. Maximum size allowed is 1MB.', 'error');
+      e.target.value = '';
+      return;
+    }
 
     setUploadingLogo(true);
     try {
@@ -94,6 +350,11 @@ export default function HRVerificationPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    if (!workEmailVerified) {
+      showToast('Please verify your work email address first.');
+      return;
+    }
+
     if (!logoImage) {
       showToast('Please upload a Company Logo.');
       return;
@@ -101,15 +362,67 @@ export default function HRVerificationPage() {
 
     const officialDomain = formData.officialEmail.split('@')[1]?.toLowerCase();
     const workDomain = formData.workEmail.split('@')[1]?.toLowerCase();
+    const emailLower = formData.workEmail.toLowerCase().trim();
+    const isDevBypass = ['veldurthsanjay@gmail.com'].includes(emailLower);
     
     const blockedDomains = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'live.com', 'icloud.com', 'aol.com'];
+
+    if (!formData.hqAddress.trim()) {
+      showToast('Please enter the Office Headquarters Address.');
+      return;
+    }
+
+    // Corporate domain security and name consistency checks
+    const coreCompany = getCoreCompanyName(formData.companyName);
+    if (coreCompany) {
+      const emailDomain = formData.officialEmail.toLowerCase().split('@')[1] || '';
+      const workEmailDomain = formData.workEmail.toLowerCase().split('@')[1] || '';
+      const websiteUrl = formData.website.toLowerCase();
+      const linkedinUrl = formData.linkedin.toLowerCase();
+
+      if (!emailDomain.includes(coreCompany)) {
+        showToast(`Security Alert: Official Company Email domain (@${emailDomain}) does not contain your Company Name ("${formData.companyName}").`);
+        return;
+      }
+      if (!isDevBypass && !workEmailDomain.includes(coreCompany)) {
+        showToast(`Security Alert: Your Work Email domain (@${workEmailDomain}) does not contain your Company Name ("${formData.companyName}").`);
+        return;
+      }
+      if (!websiteUrl.includes(coreCompany)) {
+        showToast(`Security Alert: Official Company Website URL does not contain your Company Name ("${formData.companyName}").`);
+        return;
+      }
+      if (!linkedinUrl.includes(coreCompany)) {
+        showToast(`Security Alert: Official Company LinkedIn profile URL does not contain your Company Name ("${formData.companyName}").`);
+        return;
+      }
+      if (formData.ambitionBox.trim()) {
+        const ambitionBoxUrl = formData.ambitionBox.toLowerCase();
+        if (!ambitionBoxUrl.includes(coreCompany)) {
+          showToast(`Security Alert: AmbitionBox Company Profile URL does not contain your Company Name ("${formData.companyName}").`);
+          return;
+        }
+      }
+    }
+
+    // Name consistency validation: check if email username matches either first or last name
+    if (!isDevBypass && formData.fullName.trim() && formData.workEmail.trim()) {
+      const localPart = formData.workEmail.split('@')[0]?.toLowerCase() || '';
+      const nameParts = formData.fullName.toLowerCase().split(/[^a-z0-9]+/).filter(p => p.length >= 2);
+      const hasNameMatch = nameParts.length === 0 || nameParts.some(part => localPart.includes(part));
+
+      if (!hasNameMatch) {
+        showToast(`Security Verification Failed: The work email local username ("${localPart}") must contain either your first name or last name (from "${formData.fullName}").`);
+        return;
+      }
+    }
 
     if (officialDomain && blockedDomains.includes(officialDomain)) {
       showToast(`Invalid Company Email! You cannot use a free public email provider (@${officialDomain}) for official company registration.`);
       return;
     }
 
-    if (officialDomain && workDomain && officialDomain !== workDomain) {
+    if (!isDevBypass && officialDomain && workDomain && officialDomain !== workDomain) {
       showToast(`Domain Mismatch! Your Work Email must belong to the same company domain as the Official Company Email (@${officialDomain}).`);
       return;
     }
@@ -123,8 +436,11 @@ export default function HRVerificationPage() {
         website: formData.website,
         linkedin: formData.linkedin,
         hrRole: formData.hrRole,
-        logoImage: logoImage
+        logoImage: logoImage,
+        hqAddress: formData.hqAddress,
+        ambitionBox: formData.ambitionBox
       }, formData.fullName);
+      localStorage.removeItem('hr_verification_step');
       navigate('/hr/waiting');
     } catch (err) {
       showToast('Failed to submit verification: ' + err.message);
@@ -174,7 +490,7 @@ export default function HRVerificationPage() {
               </div>
               <div>
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">Why do we request these details?</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                <p className="text-xs text-slate-505/85 dark:text-slate-400 mt-1 leading-relaxed">
                   To maintain our <strong>High-Trust Talent Network</strong>, we verify every recruiter's identity. Details like your CIN, Official Website, and Official Email help us prevent fraud and impersonation, protecting both you and our verified candidates.
                 </p>
               </div>
@@ -201,222 +517,443 @@ export default function HRVerificationPage() {
             </div>
           </div>
 
+          {/* Step Indicator Progress Bar */}
+          <div className="mb-10 mt-4 relative px-4 sm:px-6">
+            <div className="absolute top-5 left-8 right-8 h-[2px] bg-slate-200 dark:bg-slate-800 -translate-y-1/2 rounded-full z-0" />
+            <div
+              className="absolute top-5 left-8 h-[2px] bg-emerald-500 -translate-y-1/2 rounded-full z-0 transition-all duration-300"
+              style={{ width: `calc(${((step - 1) / 2) * 100}% - ${step === 1 ? 0 : step === 3 ? 64 : 32}px)` }}
+            />
+
+            <div className="relative flex justify-between items-center z-10">
+              {[
+                { number: 1, label: 'Company Profile' },
+                { number: 2, label: 'Digital Presence' },
+                { number: 3, label: 'Recruiter Details' }
+              ].map((s) => (
+                <div key={s.number} className="flex flex-col items-center">
+                  <button
+                    type="button"
+                    onClick={() => handleStepClick(s.number)}
+                    className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm border-2 transition-all ${step >= s.number
+                        ? 'bg-emerald-500 border-emerald-500 text-white shadow-lg shadow-emerald-500/20'
+                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-400 dark:text-slate-600'
+                      }`}
+                  >
+                    {step > s.number ? <Check size={16} /> : s.number}
+                  </button>
+                  <span className={`text-[10px] font-black uppercase tracking-wider mt-2.5 transition-colors hidden sm:block ${step >= s.number ? 'text-slate-800 dark:text-white' : 'text-slate-400 dark:text-slate-600'
+                    }`}>
+                    {s.label}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
           <form id="hr-verification-form" onSubmit={handleSubmit} className="space-y-6">
 
-            {/* Company Logo Upload */}
-            <div className="space-y-2 border-b border-slate-100 dark:border-slate-800/80 pb-6">
-              <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                Company Logo
-              </label>
-              <div className="flex items-center gap-6">
-                <div className="relative w-20 h-20 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/80 flex items-center justify-center overflow-hidden group shrink-0 shadow-inner">
-                  {logoImage ? (
-                    <img src={logoImage} alt="Logo Preview" className="w-full h-full object-cover" />
-                  ) : (
-                    <Building className="text-slate-400 dark:text-slate-500" size={28} />
-                  )}
-                  {uploadingLogo && (
-                    <div className="absolute inset-0 bg-slate-900/60 flex items-center justify-center">
-                      <Loader2 className="animate-spin text-white" size={20} />
+            {/* Step 1: Company Profile */}
+            {step === 1 && (
+              <div className="space-y-6 bg-slate-50/50 dark:bg-slate-800/50 p-6 sm:p-8 rounded-3xl border border-slate-100 dark:border-slate-800 text-left">
+                <h3 className="text-sm font-black text-slate-400 uppercase tracking-widest border-b border-slate-200 dark:border-slate-800 pb-3 flex items-center gap-2">
+                  <span>Step 1: Company Profile Details</span>
+                </h3>
+
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch pt-2">
+                  {/* Left Side: Company Registration Details (col-span-7) */}
+                  <div className="lg:col-span-7 space-y-5 flex flex-col justify-between">
+                    {/* Company Name */}
+                    <div className="space-y-2">
+                      <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                        Company Name (Official Registration Name)
+                      </label>
+                      <div className="relative">
+                        <Building className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-505" size={18} />
+                        <input
+                          required
+                          value={formData.companyName}
+                          onChange={(e) => setFormData({ ...formData, companyName: e.target.value })}
+                          className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 text-slate-900 dark:text-white"
+                          placeholder="e.g. Acme Corporation"
+                        />
+                      </div>
                     </div>
-                  )}
-                </div>
-                <div className="space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <label className="relative cursor-pointer py-2 px-4 bg-emerald-50 hover:bg-emerald-100/80 dark:bg-emerald-950/40 dark:hover:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 rounded-xl text-xs font-bold transition-all border border-emerald-100 dark:border-emerald-900/30">
-                      <span>{logoImage ? 'Change Logo' : 'Upload Logo'}</span>
-                      <input 
-                        type="file" 
-                        accept="image/*" 
-                        onChange={handleLogoUpload} 
-                        className="hidden" 
-                        disabled={uploadingLogo}
-                      />
+
+                    {/* CIN */}
+                    <div className="space-y-2">
+                      <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                        Corporate Identification Number (CIN / LLPIN)
+                      </label>
+                      <div className="relative">
+                        <ShieldCheck className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-505" size={18} />
+                        <input
+                          required
+                          value={formData.cin}
+                          onChange={(e) => setFormData({ ...formData, cin: e.target.value.toUpperCase() })}
+                          className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 text-slate-900 dark:text-white uppercase"
+                          placeholder="e.g. U74999KA2020PTC123456"
+                        />
+                      </div>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        Must match your official registration.{" "}
+                        <a
+                          href={`https://www.google.com/search?q=${encodeURIComponent(formData.companyName || 'my company')} CIN LLPIN`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-emerald-600 dark:text-emerald-500 font-bold hover:underline"
+                        >
+                          Search your company on Google ↗
+                        </a>
+                      </p>
+                    </div>
+
+                    {/* Office Headquarters Address */}
+                    <div className="space-y-2">
+                      <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                        Office Headquarters Address
+                      </label>
+                      <div className="relative">
+                        <MapPin className="absolute left-3 top-3 text-slate-400 dark:text-slate-505" size={18} />
+                        <textarea
+                          required
+                          rows={2}
+                          value={formData.hqAddress}
+                          onChange={(e) => setFormData({ ...formData, hqAddress: e.target.value })}
+                          className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 text-slate-900 dark:text-white text-sm"
+                          placeholder="e.g. 5th Floor, Tower B, Prestige Tech Park, Bangalore, KA, 560103"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right Side: Company Brand Image Container (col-span-5) */}
+                  <div className="lg:col-span-5 flex flex-col justify-stretch">
+                    <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">
+                      Company Brand Image / Logo
                     </label>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      id="logo-upload"
+                      className="hidden"
+                      onChange={handleLogoUpload}
+                      disabled={uploadingLogo}
+                    />
+                    
+                    <label
+                      htmlFor="logo-upload"
+                      className="flex-1 flex flex-col items-center justify-center border-2 border-dashed border-emerald-500/30 dark:border-emerald-500/20 rounded-2xl bg-white dark:bg-slate-900 p-6 text-center cursor-pointer hover:border-emerald-500 dark:hover:border-emerald-500/50 transition-all shadow-sm min-h-[220px] relative group overflow-hidden"
+                    >
+                      {logoImage ? (
+                        <div className="absolute inset-0 w-full h-full">
+                          <img src={logoImage} alt="Uploaded logo" className="w-full h-full object-contain p-2" />
+                          <div className="absolute inset-0 bg-slate-950/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                            <span className="bg-white/95 dark:bg-slate-900/95 text-slate-900 dark:text-white text-xs font-bold px-4 py-2 rounded-xl shadow-lg">
+                              Change Brand Image
+                            </span>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex flex-col items-center gap-3">
+                          <div className="w-16 h-16 rounded-2xl bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 group-hover:scale-105 transition-transform">
+                            <Building size={28} />
+                          </div>
+                          <div className="space-y-1">
+                            <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline">
+                              Upload Brand Logo File
+                            </span>
+                            <p className="text-[10px] text-slate-400 leading-normal">
+                              PNG, JPG, or GIF up to 1MB.<br />Square format works best.
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                      {uploadingLogo && (
+                        <div className="absolute inset-0 bg-white/85 dark:bg-slate-950/85 flex items-center justify-center z-10">
+                          <Loader2 className="animate-spin text-emerald-600" size={24} />
+                        </div>
+                      )}
+                    </label>
+
                     {logoImage && (
                       <button
                         type="button"
                         onClick={() => setLogoImage('')}
-                        className="py-2 px-4 text-xs font-bold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-xl border border-transparent hover:border-red-100 dark:hover:border-red-900/20 transition-all"
+                        className="mt-3 py-2.5 w-full text-xs font-bold text-red-650 dark:text-red-400 bg-red-50 hover:bg-red-100/60 dark:bg-red-950/10 dark:hover:bg-red-950/20 rounded-xl transition-colors border border-red-150 dark:border-red-900/20"
                       >
                         Remove Logo
                       </button>
                     )}
                   </div>
-                  <p className="text-[10px] text-slate-400 dark:text-slate-500 leading-normal">
-                    JPG or PNG formats. High quality square format works best. Logo will display on all your job listings.
-                  </p>
                 </div>
               </div>
-            </div>
+            )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {/* Step 2: Digital Presence */}
+            {step === 2 && (
+              <div className="space-y-6 bg-slate-50/50 dark:bg-slate-800/50 p-6 sm:p-8 rounded-3xl border border-slate-100 dark:border-slate-800">
+                <h3 className="text-sm font-black text-slate-400 uppercase tracking-widest border-b border-slate-200 dark:border-slate-800 pb-3 flex items-center gap-2">
+                  <span>Step 2: Digital & Corporate Presence</span>
+                </h3>
 
-              {/* Full Name */}
-              <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                  Your Full Name
-                </label>
-                <div className="relative">
-                  <User className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" size={18} />
-                  <input
-                    required
-                    value={formData.fullName}
-                    onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 text-slate-900 dark:text-white"
-                    placeholder="e.g. John Doe"
-                  />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Website */}
+                  <div className="space-y-2">
+                    <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                      Official Company Website
+                    </label>
+                    <div className="relative">
+                      <Globe className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-505" size={18} />
+                      <input
+                        required
+                        value={formData.website}
+                        onChange={(e) => setFormData({ ...formData, website: e.target.value })}
+                        className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 text-slate-900 dark:text-white"
+                        placeholder="https://company.com"
+                      />
+                    </div>
+                  </div>
+
+                  {/* LinkedIn */}
+                  <div className="space-y-2">
+                    <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                      Official Company LinkedIn Profile
+                    </label>
+                    <div className="relative">
+                      <Linkedin className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-505" size={18} />
+                      <input
+                        required
+                        value={formData.linkedin}
+                        onChange={(e) => setFormData({ ...formData, linkedin: e.target.value })}
+                        className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 text-slate-900 dark:text-white"
+                        placeholder="https://linkedin.com/company/yourcompany"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* AmbitionBox Link */}
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                    AmbitionBox Company Profile URL
+                  </label>
+                  <div className="relative">
+                    <ExternalLink className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-505" size={18} />
+                    <input
+                      type="url"
+                      value={formData.ambitionBox}
+                      onChange={(e) => setFormData({ ...formData, ambitionBox: e.target.value })}
+                      className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 text-slate-900 dark:text-white text-sm"
+                      placeholder="https://www.ambitionbox.com/reviews/securevitae-reviews"
+                    />
+                  </div>
                 </div>
               </div>
+            )}
 
-              {/* Company Name */}
-              <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                  Company Name (Official Registration Name)
-                </label>
-                <div className="relative">
-                  <Building className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" size={18} />
-                  <input
-                    required
-                    value={formData.companyName}
-                    onChange={(e) => setFormData({ ...formData, companyName: e.target.value })}
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 text-slate-900 dark:text-white"
-                    placeholder="e.g. TechNova Pvt Ltd"
-                  />
+            {/* Step 3: Recruiter Verification */}
+            {step === 3 && (
+              <div className="space-y-6 bg-slate-50/50 dark:bg-slate-800/50 p-6 sm:p-8 rounded-3xl border border-slate-100 dark:border-slate-800">
+                <h3 className="text-sm font-black text-slate-400 uppercase tracking-widest border-b border-slate-200 dark:border-slate-800 pb-3 flex items-center gap-2">
+                  <span>Step 3: Recruiter Verification Details</span>
+                </h3>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Full Name */}
+                  <div className="space-y-2">
+                    <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                      Your Full Name
+                    </label>
+                    <div className="relative">
+                      <User className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-505" size={18} />
+                      <input
+                        required
+                        value={formData.fullName}
+                        onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                        className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 text-slate-900 dark:text-white"
+                        placeholder="e.g. John Doe"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Role */}
+                  <div className="space-y-2">
+                    <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                      Your Job Role
+                    </label>
+                    <div className="relative">
+                      <UserCheck className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-505" size={18} />
+                      <input
+                        required
+                        value={formData.hrRole}
+                        onChange={(e) => setFormData({ ...formData, hrRole: e.target.value })}
+                        className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 text-slate-900 dark:text-white"
+                        placeholder="e.g. Talent Acquisition Manager"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-6">
+                  {/* Official Email */}
+                  <div className="space-y-2">
+                    <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                      Official Company Email
+                    </label>
+                    <div className="relative">
+                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-505" size={18} />
+                      <input
+                        type="email"
+                        required
+                        value={formData.officialEmail}
+                        onChange={(e) => setFormData({ ...formData, officialEmail: e.target.value })}
+                        className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 text-slate-900 dark:text-white"
+                        placeholder="hr@company.com"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Work Email with OTP verification */}
+                  <div className="space-y-2">
+                    <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                      Your Work Email
+                    </label>
+                    <div className="flex gap-2">
+                      <div className="relative flex-1">
+                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" size={18} />
+                        <input
+                          type="email"
+                          required
+                          value={formData.workEmail}
+                          onChange={(e) => {
+                            setFormData({ ...formData, workEmail: e.target.value });
+                            // Reset OTP state if user edits the email
+                            if (otpSent && !workEmailVerified) {
+                              setOtpSent(false);
+                              setOtpCode('');
+                              setGeneratedOtp('');
+                            }
+                          }}
+                          disabled={workEmailVerified || otpSent}
+                          className={`w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/50 border rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 text-slate-900 dark:text-white ${
+                            workEmailVerified ? "border-emerald-500 bg-emerald-50/20 dark:bg-emerald-950/10" : "border-slate-200 dark:border-slate-700"
+                          }`}
+                          placeholder="yourname@company.com"
+                        />
+                      </div>
+                      {!workEmailVerified && !otpSent && (
+                        <Button
+                          type="button"
+                          disabled={isSendingOtp || cooldown > 0 || !formData.workEmail}
+                          onClick={handleSendOtp}
+                          className="px-5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold"
+                          variant="outline"
+                        >
+                          {isSendingOtp ? 'Sending...' : 'Send OTP'}
+                        </Button>
+                      )}
+                    </div>
+
+                    {otpSent && !workEmailVerified && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -5 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="space-y-2 mt-1"
+                      >
+                        <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                          <Mail size={12} className="shrink-0 text-emerald-500" />
+                          Code sent to <span className="font-semibold text-slate-700 dark:text-slate-300">{formData.workEmail}</span>.
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOtpSent(false);
+                              setOtpCode('');
+                              setGeneratedOtp('');
+                              setCooldown(0);
+                            }}
+                            className="ml-1 text-emerald-600 dark:text-emerald-400 font-bold hover:underline underline-offset-2"
+                          >
+                            Wrong email? Edit
+                          </button>
+                        </p>
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            maxLength={6}
+                            value={otpCode}
+                            onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                            className="w-32 text-center py-2 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 font-bold text-lg tracking-widest text-slate-900 dark:text-white"
+                            placeholder="------"
+                          />
+                          <Button
+                            type="button"
+                            disabled={isOtpVerifying || otpCode.length !== 6}
+                            onClick={handleVerifyOtp}
+                            className="px-5 rounded-xl font-semibold bg-emerald-600 hover:bg-emerald-700 text-white"
+                          >
+                            {isOtpVerifying ? 'Verifying...' : 'Verify OTP'}
+                          </Button>
+                          <Button
+                            type="button"
+                            disabled={isSendingOtp || cooldown > 0}
+                            onClick={handleSendOtp}
+                            variant="outline"
+                            className="px-4 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold text-sm"
+                          >
+                            {isSendingOtp ? 'Sending...' : cooldown > 0 ? `Resend (${cooldown}s)` : 'Resend'}
+                          </Button>
+                        </div>
+                      </motion.div>
+                    )}
+
+                    {workEmailVerified && (
+                      <p className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1.5 mt-1">
+                        <ShieldCheck size={14} /> Corporate work email verified successfully.
+                      </p>
+                    )}
+                    
+                    {!workEmailVerified && !otpSent && (
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                        Please verify your professional work email to secure your recruiter verification.
+                      </p>
+                    )}
+                  </div>
                 </div>
               </div>
+            )}
 
-              {/* CIN */}
-              <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                  Company CIN / LLPIN (for verification)
-                </label>
-                <div className="relative">
-                  <ShieldCheck className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" size={18} />
-                  <input
-                    required
-                    value={formData.cin}
-                    onChange={(e) => setFormData({ ...formData, cin: e.target.value })}
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 text-slate-900 dark:text-white"
-                    placeholder="U12345KA2023PTC123456"
-                  />
-                </div>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1">
-                  Don't know it? 
-                  <a 
-                    href={`https://www.google.com/search?q=${encodeURIComponent(formData.companyName || 'my company')} CIN LLPIN`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-emerald-600 dark:text-emerald-500 font-bold hover:underline"
-                  >
-                    Search your company on Google ↗
-                  </a>
-                </p>
-              </div>
-
-              {/* Official Email */}
-              <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                  Official Company Email
-                </label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" size={18} />
-                  <input
-                    type="email"
-                    required
-                    value={formData.officialEmail}
-                    onChange={(e) => setFormData({ ...formData, officialEmail: e.target.value })}
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 text-slate-900 dark:text-white"
-                    placeholder="@company.com"
-                  />
-                </div>
-              </div>
-
-              {/* Website */}
-              <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                  Official Company Website
-                </label>
-                <div className="relative">
-                  <Globe className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" size={18} />
-                  <input
-                    required
-                    value={formData.website}
-                    onChange={(e) => setFormData({ ...formData, website: e.target.value })}
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 text-slate-900 dark:text-white"
-                    placeholder="https://company.com"
-                  />
-                </div>
-              </div>
-
-              {/* LinkedIn */}
-              <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                  Official Company LinkedIn Profile
-                </label>
-                <div className="relative">
-                  <Linkedin className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" size={18} />
-                  <input
-                    required
-                    value={formData.linkedin}
-                    onChange={(e) => setFormData({ ...formData, linkedin: e.target.value })}
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 text-slate-900 dark:text-white"
-                    placeholder="https://linkedin.com/company/yourcompany"
-                  />
-                </div>
-              </div>
-
-              {/* Work Email */}
-              <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                  Your Work Email (Verified Signup Email)
-                </label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" size={18} />
-                  <input
-                    type="email"
-                    required
-                    value={formData.workEmail}
-                    disabled
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl outline-none text-slate-500 cursor-not-allowed font-medium"
-                    placeholder="yourname@company.com"
-                  />
-                </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  This matches your verified signup email. To change it, sign out and register a new account.
-                </p>
-              </div>
-
-              {/* Role */}
-              <div className="space-y-2 sm:col-span-2 lg:col-span-3">
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                  Your Job Role
-                </label>
-                <div className="relative">
-                  <UserCheck className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" size={18} />
-                  <input
-                    required
-                    value={formData.hrRole}
-                    onChange={(e) => setFormData({ ...formData, hrRole: e.target.value })}
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 text-slate-900 dark:text-white"
-                    placeholder="e.g. Talent Acquisition Manager"
-                  />
-                </div>
-              </div>
-
-            </div>
-
-
-
-            {/* Desktop Submit Button (Hidden on Mobile) */}
-            <div className="hidden sm:flex gap-4 pt-4 border-t border-slate-100 dark:border-slate-800">
-              <Button
-                type="submit"
-                variant="primary"
-                className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-lg shadow-emerald-600/20"
-              >
-                Submit Verification
-              </Button>
+            {/* Desktop Navigation Buttons */}
+            <div className="hidden sm:flex gap-4 pt-4 border-t border-slate-100 dark:border-slate-800 justify-between">
+              {step > 1 ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handlePrev}
+                  className="px-6 py-3 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold rounded-xl"
+                >
+                  Previous
+                </Button>
+              ) : (
+                <div />
+              )}
+              {step < 3 ? (
+                <Button
+                  type="button"
+                  onClick={handleNext}
+                  className="px-8 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-lg shadow-emerald-600/20"
+                >
+                  Continue
+                </Button>
+              ) : (
+                <Button
+                  type="submit"
+                  variant="primary"
+                  className="px-8 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-lg shadow-emerald-600/20"
+                >
+                  Submit Verification
+                </Button>
+              )}
             </div>
 
           </form>
@@ -424,16 +961,37 @@ export default function HRVerificationPage() {
       </motion.div>
 
       {/* Sticky Mobile Submit Bar */}
-      <div className="sm:hidden fixed bottom-0 left-0 right-0 p-4 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 z-50 shadow-[0_-4px_10px_-2px_rgba(0,0,0,0.1)]">
-        <Button
-          type="submit"
-          form="hr-verification-form"
-          variant="primary"
-          className="w-full py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold uppercase tracking-widest rounded-xl shadow-xl shadow-emerald-500/20 flex items-center justify-center gap-3 transition-all text-sm"
-        >
-          Submit Verification
-          <ChevronRight size={18} />
-        </Button>
+      <div className="sm:hidden fixed bottom-0 left-0 right-0 p-4 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 z-50 shadow-[0_-4px_10px_-2px_rgba(0,0,0,0.1)] flex gap-2">
+        {step > 1 && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handlePrev}
+            className="flex-1 py-4 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold uppercase tracking-widest rounded-xl text-sm"
+          >
+            Back
+          </Button>
+        )}
+        {step < 3 ? (
+          <Button
+            type="button"
+            onClick={handleNext}
+            className="flex-1 py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold uppercase tracking-widest rounded-xl shadow-xl shadow-emerald-500/20 flex items-center justify-center gap-3 transition-all text-sm"
+          >
+            Continue
+            <ChevronRight size={18} />
+          </Button>
+        ) : (
+          <Button
+            type="submit"
+            form="hr-verification-form"
+            variant="primary"
+            className="flex-1 py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold uppercase tracking-widest rounded-xl shadow-xl shadow-emerald-500/20 flex items-center justify-center gap-3 transition-all text-sm"
+          >
+            Submit
+            <ChevronRight size={18} />
+          </Button>
+        )}
       </div>
     </div>
   );

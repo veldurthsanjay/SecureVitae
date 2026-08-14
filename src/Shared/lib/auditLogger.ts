@@ -1,7 +1,9 @@
-/**
- * SecureVitae Enterprise Audit Logger
- * Sends telemetry/audit events securely to the BFF for server-side persistence.
- */
+
+
+
+
+import { auth } from './firebase';
+
 export async function logSecurityEvent(
   user: any,
   action: string,
@@ -9,10 +11,18 @@ export async function logSecurityEvent(
 ): Promise<void> {
   try {
     const origin = window.location.origin;
+
+    // Retrieve either admin JWT session token or Firebase ID token
+    let token = sessionStorage.getItem('admin_session_token') || '';
+    if (!token && auth.currentUser) {
+      token = await auth.currentUser.getIdToken();
+    }
+
     await fetch(`${origin}/api/audit-log`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        "Authorization": token ? `Bearer ${token}` : "",
       },
       body: JSON.stringify({
         userId: user?.id || user?.uid || null,

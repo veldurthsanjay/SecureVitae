@@ -9,6 +9,7 @@ import { useToast } from '../../Shared/context/ToastContext';
 import { uploadFile } from '../../Shared/lib/cloudinaryService';
 import { cn } from '../../Shared/lib/utils';
 import { ResumeBuilder } from './ResumeBuilder';
+import { VerifiedFlexModal } from '../components/VerifiedFlexModal';
 import { motion, AnimatePresence } from 'motion/react';
 
 interface ProfileSidebarProps {
@@ -23,6 +24,7 @@ export function ProfileSidebar({ setIsEditing, totalApps, profileStrength, userS
   const { theme, toggleTheme } = useTheme();
   const { success: showToastSuccess, error: showToastError } = useToast();
   const [showBuilder, setShowBuilder] = useState(false);
+  const [showBadgeModal, setShowBadgeModal] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const navigate = useNavigate();
 
@@ -236,6 +238,25 @@ export function ProfileSidebar({ setIsEditing, totalApps, profileStrength, userS
         </div>
       </Card>
 
+      {user?.verificationStatus === 'approved' && (
+        <Card className="p-5 border-emerald-100 dark:border-slate-800/80 bg-emerald-50/20 dark:bg-emerald-950/20 rounded-xl text-center">
+          <div className="w-10 h-10 bg-emerald-100 dark:bg-emerald-900/30 rounded-xl flex items-center justify-center mx-auto mb-3 text-emerald-600 dark:text-emerald-400">
+            <ShieldCheck size={20} />
+          </div>
+          <h4 className="text-xs font-black text-emerald-700 dark:text-emerald-400 uppercase tracking-wider mb-1">Credentials Badge</h4>
+          <p className="text-[10px] text-slate-505 dark:text-slate-400 mb-3 leading-relaxed">
+            Your profile credentials are fully verified. View and share your verification badge & QR code.
+          </p>
+          <Button 
+            size="sm" 
+            className="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[10px] font-bold uppercase tracking-wider border-none shadow-sm"
+            onClick={() => setShowBadgeModal(true)}
+          >
+            Share Badge / QR Code
+          </Button>
+        </Card>
+      )}
+
       <Card className="p-6 border-emerald-100 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl">
         <h4 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider mb-4">Resume</h4>
         {user?.resume?.resumeFileName ? (
@@ -336,6 +357,14 @@ export function ProfileSidebar({ setIsEditing, totalApps, profileStrength, userS
           <ResumeBuilder onClose={() => setShowBuilder(false)} />
         )}
       </AnimatePresence>
+
+      {showBadgeModal && (
+        <VerifiedFlexModal 
+          user={user} 
+          onClose={() => setShowBadgeModal(false)}
+          onNavigateJobs={() => { setShowBadgeModal(false); navigate('/job-seeker/dashboard/jobs'); }}
+        />
+      )}
     </div>
   );
 }

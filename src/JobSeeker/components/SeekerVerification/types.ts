@@ -10,6 +10,9 @@ export interface ExperienceFormData {
   isCurrentlyWorking: boolean;
   isFresher: boolean;
   proofImage: string;
+  workEmail?: string;
+  verificationDocType?: string;
+  workEmailVerified?: boolean;
 }
 
 export interface CertificationFormData {
@@ -30,4 +33,5 @@ export interface VerificationFormData {
   portfolio: string;
   latestExperience: ExperienceFormData;
   certification: CertificationFormData;
+  consentGiven?: boolean;
 }

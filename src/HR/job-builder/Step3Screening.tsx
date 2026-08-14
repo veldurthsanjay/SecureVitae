@@ -47,29 +47,37 @@ export const Step3Screening: React.FC<StepProps> = ({
             <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">Auto-generate smart screening questions</p>
           </div>
         </div>
-        <div className="flex items-center gap-4 w-full sm:w-auto mt-2 sm:mt-0">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={generateScreeningQuestions}
-            disabled={isGenerating || !formData.title}
-            className="flex-1 sm:flex-none gap-2 rounded-lg px-4 border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400 justify-center"
-          >
-            <Sparkles size={16} className={isGenerating ? "animate-pulse" : ""} />
-            {isGenerating ? "Generating..." : "Generate Questions"}
-          </Button>
-          <button
-            onClick={() => handleInputChange('aiScreening', !formData.aiScreening)}
-            className={cn(
-              "w-14 h-7 rounded-full transition-all relative shadow-inner shrink-0",
-              formData.aiScreening ? "bg-emerald-600" : "bg-slate-200 dark:bg-slate-700"
-            )}
-          >
-            <div className={cn(
-              "absolute top-1 w-5 h-5 bg-white rounded-full transition-all shadow-md",
-              formData.aiScreening ? "right-1" : "left-1"
-            )} />
-          </button>
+        <div className="flex flex-col items-end gap-1.5 w-full sm:w-auto mt-2 sm:mt-0">
+          <div className="flex items-center gap-4 w-full sm:w-auto">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={generateScreeningQuestions}
+              disabled={isGenerating || !formData.title}
+              className="flex-1 sm:flex-none gap-2 rounded-lg px-4 border-emerald-205 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400 justify-center"
+            >
+              <Sparkles size={16} className={isGenerating ? "animate-pulse" : ""} />
+              {isGenerating ? "Generating..." : "Generate Questions"}
+            </Button>
+            <button
+              onClick={() => handleInputChange('aiScreening', !formData.aiScreening)}
+              className={cn(
+                "w-14 h-7 rounded-full transition-all relative shadow-inner shrink-0",
+                formData.aiScreening ? "bg-emerald-600" : "bg-slate-200 dark:bg-slate-700"
+              )}
+            >
+              <div className={cn(
+                "absolute top-1 w-5 h-5 bg-white rounded-full transition-all shadow-md",
+                formData.aiScreening ? "right-1" : "left-1"
+              )} />
+            </button>
+          </div>
+          <span className={cn(
+            "text-[10px] font-bold uppercase tracking-wider",
+            formData.aiScreening ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400 dark:text-slate-500"
+          )}>
+            {formData.aiScreening ? "● Active: Candidates will be screened" : "○ Inactive: Turn on to screen candidates"}
+          </span>
         </div>
       </div>
 
@@ -78,6 +86,7 @@ export const Step3Screening: React.FC<StepProps> = ({
           <h4 className="text-base font-semibold text-slate-900 dark:text-white">Custom Questions</h4>
           <Button variant="outline" size="sm" className="w-full sm:w-auto justify-center gap-2 rounded-xl px-5 py-2 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800" onClick={() => {
             handleInputChange('questions', [...formData.questions, { type: 'Yes/No', text: '', isKnockout: false }]);
+            handleInputChange('aiScreening', true);
           }}>
             <Plus size={16} /> Add Question
           </Button>

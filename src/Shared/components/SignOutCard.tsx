@@ -24,33 +24,34 @@ export function SignOutCard({ className = "" }: SignOutCardProps) {
           </p>
         </div>
         
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5 shrink-0">
           {showConfirm ? (
             <>
+              <button
+                type="button"
+                onClick={logout}
+                className="rounded-xl text-slate-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-500/10 flex items-center justify-center gap-1.5 font-bold px-3.5 h-9 text-xs transition-all cursor-pointer"
+              >
+                <LogOut size={13} />
+                Yes, Sign Out
+              </button>
               <Button
-                variant="ghost"
+                type="button"
                 onClick={() => setShowConfirm(false)}
-                className="rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold px-3 h-9 text-xs transition-all"
+                className="rounded-xl bg-red-600 hover:bg-red-700 text-white flex items-center justify-center font-bold px-4.5 h-9 text-xs shadow-lg shadow-red-600/15 transition-all hover:scale-[1.02] active:scale-[0.98]"
               >
                 Cancel
               </Button>
-              <Button
-                onClick={logout}
-                className="rounded-xl bg-red-600 hover:bg-red-700 text-white flex items-center justify-center gap-1.5 font-bold px-4 h-9 text-xs shadow-lg shadow-red-600/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
-              >
-                <LogOut size={14} />
-                Yes, Sign Out
-              </Button>
             </>
           ) : (
-            <Button
-              variant="outline"
+            <button
+              type="button"
               onClick={() => setShowConfirm(true)}
-              className="rounded-xl border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center gap-1.5 font-bold px-4 h-9 text-xs shrink-0 transition-all hover:scale-[1.02] active:scale-[0.98]"
+              className="rounded-xl border border-slate-200 dark:border-slate-800/80 bg-slate-100/50 dark:bg-slate-800/30 text-slate-650 dark:text-slate-400 hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400 hover:border-red-500/30 dark:hover:border-red-500/30 flex items-center justify-center gap-1.5 font-bold px-4 h-9 text-xs shrink-0 transition-all hover:scale-[1.02] active:scale-[0.98] hover:shadow-[0_0_12px_rgba(239,68,68,0.12)] cursor-pointer"
             >
-              <LogOut size={14} />
+              <LogOut size={13} />
               Sign Out
-            </Button>
+            </button>
           )}
         </div>
       </div>

@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
 
-/**
- * Custom hook to monitor the user's internet connectivity status.
- * Returns true if the user is offline, false otherwise.
- */
+
+
+
+
 export function useNetworkStatus() {
   const [isOffline, setIsOffline] = useState(!window.navigator.onLine);
 

@@ -35,19 +35,33 @@ export default function AdminDashboard() {
   } = useAuth();
   
   const [applicants, setApplicants] = useState<any[]>([]);
+  const [pendingVerifications, setPendingVerifications] = useState<Record<string, any>>({});
   const { theme, toggleTheme } = useTheme();
   const [isConfirmingLogout, setIsConfirmingLogout] = useState(false);
 
   React.useEffect(() => {
     if (!user || user.role !== 'admin') return;
 
-    const unsubscribe = onSnapshot(collection(db, 'applicants'), (snapshot) => {
+    const unsubscribeApplicants = onSnapshot(collection(db, 'applicants'), (snapshot) => {
       setApplicants(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
     }, (error) => {
       console.error("Admin applicants listener error:", error);
     });
 
-    return () => unsubscribe();
+    const unsubscribePending = onSnapshot(collection(db, 'pendingSeekerVerifications'), (snapshot) => {
+      const verificationsMap: Record<string, any> = {};
+      snapshot.docs.forEach(doc => {
+        verificationsMap[doc.id] = doc.data();
+      });
+      setPendingVerifications(verificationsMap);
+    }, (error) => {
+      console.error("Admin pendingSeekerVerifications listener error:", error);
+    });
+
+    return () => {
+      unsubscribeApplicants();
+      unsubscribePending();
+    };
   }, [user?.id, user?.role]);
   
   // Navigation State
@@ -76,7 +90,6 @@ export default function AdminDashboard() {
 
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
-
   React.useEffect(() => {
     localStorage.setItem('adminActiveTab', activeTab);
     const currentHash = window.location.hash.slice(1);
@@ -86,6 +99,45 @@ export default function AdminDashboard() {
       window.location.hash = activeTab;
     }
   }, [activeTab]);
+  // SECURITY: 15-minute idle timeout
+  React.useEffect(() => {
+    let idleTimer: ReturnType<typeof setTimeout>;
+
+    const resetIdleTimer = () => {
+      if (idleTimer) clearTimeout(idleTimer);
+      // 15 minutes = 15 * 60 * 1000 ms
+      idleTimer = setTimeout(() => {
+        console.info('[Security] Admin idle for 15 minutes. Logging out.');
+        logout();
+      }, 15 * 60 * 1000);
+    };
+
+    // User activity events to listen to
+    const events = [
+      'mousedown',
+      'mousemove',
+      'keypress',
+      'scroll',
+      'touchstart',
+      'click'
+    ];
+
+    // Initialize timer
+    resetIdleTimer();
+
+    // Attach listeners
+    events.forEach((event) => {
+      window.addEventListener(event, resetIdleTimer);
+    });
+
+    // Cleanup
+    return () => {
+      if (idleTimer) clearTimeout(idleTimer);
+      events.forEach((event) => {
+        window.removeEventListener(event, resetIdleTimer);
+      });
+    };
+  }, [logout]);
 
   if (loading || !user) {
     return (
@@ -108,10 +160,22 @@ export default function AdminDashboard() {
     );
   }
 
+  const mergedUsers = React.useMemo(() => {
+    return allUsers.map(u => {
+      if (u.role === 'jobseeker' && pendingVerifications[u.id]) {
+        return {
+          ...u,
+          seekerVerificationDetails: pendingVerifications[u.id]
+        };
+      }
+      return u;
+    });
+  }, [allUsers, pendingVerifications]);
+
   const pendingHRs = allUsers.filter(u => u.role === 'hr' && u.verificationStatus === 'pending');
-  const pendingJobSeekers = allUsers.filter(u => u.role === 'jobseeker' && u.verificationStatus === 'pending');
+  const pendingJobSeekers = mergedUsers.filter(u => u.role === 'jobseeker' && u.verificationStatus === 'pending');
   const rejectedHRs = allUsers.filter(u => u.role === 'hr' && u.verificationStatus === 'rejected');
-  const rejectedJobSeekers = allUsers.filter(u => u.role === 'jobseeker' && u.verificationStatus === 'rejected');
+  const rejectedJobSeekers = mergedUsers.filter(u => u.role === 'jobseeker' && u.verificationStatus === 'rejected');
   const totalPending = pendingHRs.length + pendingJobSeekers.length;
   const isDataLoading = allUsers.length === 0;
 
@@ -222,7 +286,7 @@ export default function AdminDashboard() {
         
         <div className="flex-1 min-w-0 bg-slate-50 dark:bg-slate-950">
           {activeTab === 'overview' && (
-            <AdminOverview jobs={jobs} allUsers={allUsers} applicants={applicants} />
+            <AdminOverview jobs={jobs} allUsers={mergedUsers} applicants={applicants} />
           )}
           {activeTab === 'verifications' && (
             <AdminVerifications 
@@ -235,7 +299,7 @@ export default function AdminDashboard() {
             />
           )}
           {activeTab === 'users' && (
-            <AdminUserDirectory users={allUsers} adminBlockUser={handleBlockUser} adminDeleteUser={handleDeleteUser} />
+            <AdminUserDirectory users={mergedUsers} adminBlockUser={handleBlockUser} adminDeleteUser={handleDeleteUser} />
           )}
           {activeTab === 'jobs' && (
             <AdminJobRegistry jobs={jobs} deleteJob={deleteJob} />

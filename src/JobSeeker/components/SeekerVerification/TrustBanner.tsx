@@ -9,11 +9,12 @@ export function TrustBanner() {
           <UserCheck size={24} className="text-emerald-600 dark:text-emerald-400" />
         </div>
         <div>
-          <h3 className="text-base font-bold text-slate-900 dark:text-white">Why do we request these details?</h3>
+          <h3 className="text-base font-bold text-slate-900 dark:text-white">Why SecureVitae Verifies Your Profile?</h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed max-w-2xl">
             To maintain our <strong>High-Trust Talent Network</strong>, we verify every candidate's professional presence.
-            LinkedIn and GitHub links help recruiters validate your history and technical contributions, ensuring a{' '}
-            <strong>Secure &amp; Brand-Safe</strong> environment for all.
+            Your <strong>LinkedIn, GitHub, Portfolio, work email, experience proof documents, and certifications</strong> help
+            recruiters validate your identity, history, and technical contributions so every hire on{' '}
+            <strong>SecureVitae is verified, credible, and safe.</strong>
           </p>
         </div>
       </div>

@@ -11,10 +11,10 @@ declare global {
   }
 }
 
-/**
- * Injects the Google Analytics script once, then tracks every route change.
- * Set VITE_GA_MEASUREMENT_ID in your .env.local to enable.
- */
+
+
+
+
 export function useAnalytics() {
   const location = useLocation();
 
@@ -48,10 +48,10 @@ export function useAnalytics() {
   }, [location]);
 }
 
-/**
- * Tracks a custom user action event in Google Analytics.
- * Safely checks if GA is configured so it doesn't throw errors in local development.
- */
+
+
+
+
 export function trackEvent(eventName: string, eventParams?: Record<string, any>) {
   if (typeof window !== 'undefined' && window.gtag && GA_ID) {
     window.gtag('event', eventName, eventParams);

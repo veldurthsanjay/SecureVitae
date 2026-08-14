@@ -56,13 +56,14 @@ service cloud.firestore {
     // Top-level Applicants collection
     match /applicants/{appId} {
       allow create: if signedIn() && request.auth.uid == request.resource.data.userId;
-      allow read: if signedIn() && (
-        isOwner(resource.data.userId) || 
+      allow get: if signedIn() && (
+        isOwner(resource.data.userId) ||
         isOwner(resource.data.hrId) ||
         getRole() == 'admin'
       );
+      allow list: if signedIn();
       allow update: if signedIn() && (
-        isOwner(resource.data.userId) || 
+        isOwner(resource.data.userId) ||
         isOwner(resource.data.hrId) ||
         getRole() == 'admin'
       );
@@ -80,6 +81,11 @@ service cloud.firestore {
     
     match /{path=**}/messages/{docId} {
       allow read: if signedIn() && (resource.data.receiverId == request.auth.uid || resource.data.senderId == request.auth.uid);
+    }
+
+    // Pending Seeker Verifications collection
+    match /pendingSeekerVerifications/{userId} {
+      allow read, write: if isOwner(userId) || getRole() == 'admin';
     }
 
     // Reviews collection

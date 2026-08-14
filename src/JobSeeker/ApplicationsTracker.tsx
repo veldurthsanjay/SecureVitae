@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   Briefcase, MapPin, Calendar, CheckCircle2, Eye, Award,
   XCircle, Gift, Phone, Info,
-  Clock, Sparkles, User, ClipboardList, Send, ExternalLink, Video
+  Clock, Sparkles, User, ClipboardList, Send, ExternalLink, Video, Mail
 } from 'lucide-react';
 import { Card } from '../Shared/Card';
 import { Badge } from '../Shared/Badge';
@@ -12,6 +12,7 @@ import { useAuth } from '../Shared/context/AuthContext';
 import { useRealtimeStore } from '../Shared/store/useRealtimeStore';
 import { Button } from '../Shared/Button';
 import { CompanyLogo } from '../Shared/components/CompanyLogo';
+import { JobDetailsModal } from '../Shared/JobDetailsModal';
 
 // Status pipeline steps (rejected/offer are terminal states shown separately)
 const PIPELINE_STEPS = [
@@ -56,6 +57,7 @@ export function ApplicationsTracker() {
   const [subTab, setSubTab] = useState<'hunt' | 'assignments' | 'selection'>('hunt');
   const [submissionUrls, setSubmissionUrls] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState<string | null>(null);
+  const [selectedJob, setSelectedJob] = useState<any>(null);
 
   // Group applications by status
   const myApplications = applicants
@@ -185,11 +187,23 @@ export function ApplicationsTracker() {
                               imageClassName="w-full h-full object-contain p-2"
                               fallbackIcon={<Briefcase size={22} className={cn(isOffer ? "text-amber-600" : isRejected ? "text-red-400" : "text-emerald-600")} />}
                             />
-                            <div className="min-w-0 flex-1">
-                              <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white truncate">
+                             <div className="min-w-0 flex-1 text-left">
+                              <h3 
+                                onClick={() => job && setSelectedJob(job)}
+                                className={cn(
+                                  "text-base sm:text-lg font-bold text-slate-900 dark:text-white truncate",
+                                  job ? "hover:text-emerald-500 cursor-pointer transition-colors" : ""
+                                )}
+                              >
                                 {job?.title || app.jobTitle || 'Position'}
                               </h3>
-                              <p className="text-emerald-600 dark:text-emerald-400 font-bold text-xs sm:text-sm mt-0.5 truncate">
+                              <p 
+                                onClick={() => job && setSelectedJob(job)}
+                                className={cn(
+                                  "text-emerald-600 dark:text-emerald-400 font-bold text-xs sm:text-sm mt-0.5 truncate",
+                                  job ? "hover:text-emerald-700 cursor-pointer transition-colors" : ""
+                                )}
+                              >
                                 {job?.companyName || app.companyName || 'Verified Company'}
                               </p>
                               <div className="flex flex-wrap items-center gap-3 mt-1.5 text-[10px] sm:text-xs text-slate-400">
@@ -264,6 +278,35 @@ export function ApplicationsTracker() {
                               </div>
                             </div>
                           </div>
+                        )}
+
+                        {/* REVEAL RECRUITER CONTACT DETAILS FOR ACTIVE APPLICANTS */}
+                        {subTab === 'hunt' && job && job.contactMethod !== 'Platform' && (job.contactEmail || job.contactPhone) && (
+                          (job.contactVisibility === 'public' || job.contactVisibility === 'application') && (
+                            <div className="mb-6 p-5 bg-blue-50/30 dark:bg-blue-950/10 border border-blue-100/50 dark:border-blue-900/30 rounded-2xl text-left">
+                              <h4 className="text-[10px] font-black text-blue-900 dark:text-blue-400 uppercase tracking-widest mb-3 flex items-center gap-1.5">
+                                <Mail size={12} className="text-blue-500" /> Recruiter Contact (Revealed on Application)
+                              </h4>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                {job.contactEmail && (
+                                  <div>
+                                    <p className="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-0.5">Email</p>
+                                    <a href={`mailto:${job.contactEmail}`} className="text-xs font-bold text-slate-700 dark:text-slate-300 hover:text-emerald-500 transition-colors break-all">
+                                      {job.contactEmail}
+                                    </a>
+                                  </div>
+                                )}
+                                {job.contactPhone && (
+                                  <div>
+                                    <p className="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-0.5">Phone</p>
+                                    <a href={`tel:${job.contactPhone}`} className="text-xs font-bold text-slate-700 dark:text-slate-300 hover:text-emerald-500 transition-colors">
+                                      {job.contactPhone}
+                                    </a>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          )
                         )}
 
                         {/* PROMINENT ASSIGNMENT VIEW */}
@@ -501,6 +544,16 @@ export function ApplicationsTracker() {
           )}
         </AnimatePresence>
       </div>
+
+      {selectedJob && (
+        <JobDetailsModal
+          job={selectedJob}
+          isOpen={!!selectedJob}
+          onClose={() => setSelectedJob(null)}
+          showApply={false}
+          isApplied={true}
+        />
+      )}
     </div>
   );
 }

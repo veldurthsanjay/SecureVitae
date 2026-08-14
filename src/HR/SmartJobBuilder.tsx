@@ -454,6 +454,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
       setFormData(prev => ({
         ...prev,
         questions: [...prev.questions, ...questions],
+        aiScreening: true,
       }));
     } catch (error: any) {
       console.error("AI Screening Generation failed:", error);

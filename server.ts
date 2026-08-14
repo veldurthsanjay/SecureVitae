@@ -105,6 +105,9 @@ async function startServer() {
   // SECURITY LAYER 3: Server-Side OTP State
   // OTP is NEVER sent to the client. Only a bcrypt hash is stored server-side.
   // -----------------------------------------------------------------------
+  if (!process.env.ADMIN_JWT_SECRET) {
+    console.warn('[SECURITY WARNING] ADMIN_JWT_SECRET is not set in environment. Using a random key — ALL admin sessions will be invalidated on every server restart. Set ADMIN_JWT_SECRET in .env.local to fix this.');
+  }
   const JWT_SECRET = process.env.ADMIN_JWT_SECRET || crypto.randomBytes(64).toString('hex');
   const OTP_EXPIRY_MS = 5 * 60 * 1000; // 5 minutes
 
@@ -131,12 +134,38 @@ async function startServer() {
 
   wss.on("connection", (ws) => {
 
-    // Send initial state
+    // Each connection tracks its own auth state
+    let isAuthed = false;
+
+    // Send initial state (read-only — no auth required)
     ws.send(JSON.stringify({ type: "INIT", data: applications }));
 
     ws.on("message", (message) => {
       try {
         const payload = JSON.parse(message.toString());
+
+        // AUTH handshake — client sends admin_session_token to unlock mutations
+        if (payload.type === "AUTH") {
+          try {
+            const decoded = jwt.verify(payload.token, JWT_SECRET) as Record<string, any>;
+            if (decoded.role === 'admin') {
+              isAuthed = true;
+              ws.send(JSON.stringify({ type: "AUTH_OK" }));
+            } else {
+              ws.send(JSON.stringify({ type: "AUTH_FAIL", reason: "Not an admin token" }));
+            }
+          } catch {
+            ws.send(JSON.stringify({ type: "AUTH_FAIL", reason: "Invalid or expired token" }));
+          }
+          return;
+        }
+
+        // Mutation messages require a verified admin session
+        const MUTATION_TYPES = ["APPLY", "UPDATE_STATUS", "DELETE_JOB", "SYNC_STATE"];
+        if (MUTATION_TYPES.includes(payload.type) && !isAuthed) {
+          ws.send(JSON.stringify({ type: "AUTH_REQUIRED" }));
+          return;
+        }
 
         switch (payload.type) {
           case "APPLY":
@@ -171,7 +200,7 @@ async function startServer() {
             break;
           
           case "SYNC_STATE":
-            // Allow clients to push their local state if needed (e.g. from Firebase)
+            // Allow authed clients to push their local state (e.g. from Firebase)
             if (Array.isArray(payload.data)) {
               applications = payload.data;
               broadcast({ type: "INIT", data: applications });
@@ -201,11 +230,11 @@ async function startServer() {
     res.json({ status: "ok" });
   });
 
-  /**
-   * POST /api/parse-resume
-   * Secure, server-side proxy endpoint for parsing resume texts.
-   * Leverages direct Google Gemini API (Free tier) with OpenRouter backup.
-   */
+  
+
+
+
+
   app.post("/api/parse-resume", resumeLimiter, async (req, res) => {
     try {
       const { text } = req.body;
@@ -330,34 +359,41 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
     }
   });
 
-  // -----------------------------------------------------------------------
-  // SECURITY: Admin OTP — Server-Side Generation & Verification
-  // -----------------------------------------------------------------------
-
-  /**
-   * POST /api/admin/request-otp
-   * Called after successful Firebase password auth.
-   * Generates OTP, stores bcrypt hash server-side, sends email.
-   * Returns nothing sensitive — OTP never leaves the server.
-   */
   app.post("/api/admin/request-otp", adminOtpLimiter, async (req, res) => {
     const { adminToken } = req.body;
 
-    // Verify the caller is the authenticated admin via their Firebase ID token
-    // We check the email claim from the token header (lightweight check)
     if (!adminToken || typeof adminToken !== 'string') {
       return res.status(401).json({ error: 'Admin token required.' });
     }
 
-    // Decode the Firebase JWT header to read email (no Admin SDK needed for this)
-    // Full verification is done by Firebase Auth client SDK which already verified the user
     let adminEmail: string;
     try {
-      const decoded = jwt.decode(adminToken) as Record<string, any>;
-      if (!decoded?.email) throw new Error('No email in token');
+      const FIREBASE_PROJECT_ID = process.env.VITE_FIREBASE_PROJECT_ID || 'hireva-77197';
+      const headerB64 = adminToken.split('.')[0];
+      const headerJson = Buffer.from(headerB64, 'base64url').toString('utf8');
+      const header = JSON.parse(headerJson) as Record<string, string>;
+      if (!header.kid) throw new Error('Missing kid in token header');
+
+      const keysRes = await fetch(
+        'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com'
+      );
+      if (!keysRes.ok) throw new Error('Failed to fetch Firebase public keys');
+      const keys = await keysRes.json() as Record<string, string>;
+      const publicKey = keys[header.kid];
+      if (!publicKey) throw new Error(`No public key found for kid: ${header.kid}`);
+
+      const decoded = jwt.verify(adminToken, publicKey, {
+        algorithms: ['RS256'],
+        audience: FIREBASE_PROJECT_ID,
+        issuer: `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`,
+      }) as Record<string, any>;
+
+      if (!decoded.email) throw new Error('No email claim in verified token');
       adminEmail = decoded.email;
-    } catch {
-      return res.status(401).json({ error: 'Invalid token.' });
+      console.log('[AdminOTP] Firebase ID token verified. email:', adminEmail);
+    } catch (err: any) {
+      console.warn('[AdminOTP] Token verification failed:', err.message);
+      return res.status(401).json({ error: 'Invalid or expired admin token.' });
     }
 
     const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'sanjaysv@securevitae.in';
@@ -367,7 +403,6 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
       return res.status(403).json({ error: 'Unauthorized.' });
     }
 
-    // Check if security lockout is active
     const lockTime = lockouts.get(ADMIN_EMAIL);
     if (lockTime && Date.now() < lockTime) {
       const remainingMs = lockTime - Date.now();
@@ -378,20 +413,15 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
     }
 
     try {
-      // Generate cryptographically random 6-digit OTP
       const otp = String(crypto.randomInt(100000, 999999));
-
-      // Hash the OTP — only the hash is stored, never the raw OTP
       const hash = await bcrypt.hash(otp, 10);
 
-      // Store hash in server memory with expiry
       pendingOtps.set(ADMIN_EMAIL, {
         hash,
         expiresAt: Date.now() + OTP_EXPIRY_MS,
         attempts: 0,
       });
 
-      // Send email with the raw OTP (raw OTP is only ever in transit via email)
       const apiKey = process.env.VITE_RESEND_API_KEY;
       if (!apiKey) throw new Error('Resend API key not configured.');
 
@@ -430,12 +460,6 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
     }
   });
 
-  /**
-   * POST /api/admin/verify-otp
-   * Verifies the OTP guess against the bcrypt hash stored server-side.
-   * On success, returns a short-lived signed JWT session token.
-   * On failure, increments attempt counter and locks out after 5 bad guesses.
-   */
   app.post("/api/admin/verify-otp", adminVerifyLimiter, async (req, res) => {
     const { otpGuess } = req.body;
     const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'sanjaysv@securevitae.in';
@@ -444,7 +468,6 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
       return res.status(400).json({ error: 'Invalid OTP format.' });
     }
 
-    // Check if security lockout is active
     const lockTime = lockouts.get(ADMIN_EMAIL);
     if (lockTime && Date.now() < lockTime) {
       const remainingMs = lockTime - Date.now();
@@ -459,13 +482,11 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
       return res.status(400).json({ error: 'No pending OTP. Please request a new one.' });
     }
 
-    // Check expiry
     if (Date.now() > record.expiresAt) {
       pendingOtps.delete(ADMIN_EMAIL);
       return res.status(400).json({ error: 'OTP has expired. Please request a new one.' });
     }
 
-    // Verify against bcrypt hash — constant-time comparison prevents timing attacks
     const isValid = await bcrypt.compare(otpGuess, record.hash);
 
     if (!isValid) {
@@ -474,7 +495,7 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
       
       if (record.attempts >= 5) {
         pendingOtps.delete(ADMIN_EMAIL);
-        lockouts.set(ADMIN_EMAIL, Date.now() + 5 * 60 * 1000); // 5 minutes lockout
+        lockouts.set(ADMIN_EMAIL, Date.now() + 5 * 60 * 1000);
         return res.status(423).json({ 
           error: 'Too many failed attempts. Security lockout active for 5 minutes.', 
           lockoutRemainingMs: 5 * 60 * 1000 
@@ -484,10 +505,8 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
       return res.status(401).json({ error: `Incorrect OTP. ${5 - record.attempts} attempt(s) remaining.` });
     }
 
-    // OTP correct — invalidate it immediately (single-use)
     pendingOtps.delete(ADMIN_EMAIL);
 
-    // Issue a signed JWT session token (valid for 8 hours)
     const sessionToken = jwt.sign(
       { role: 'admin', email: ADMIN_EMAIL, iat: Math.floor(Date.now() / 1000) },
       JWT_SECRET,
@@ -498,11 +517,6 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
     res.json({ success: true, sessionToken });
   });
 
-  /**
-   * POST /api/admin/validate-session
-   * Client calls this on page load to verify the stored JWT is still valid.
-   * Used by App.tsx route guard instead of checking a plain sessionStorage string.
-   */
   app.post("/api/admin/validate-session", (req, res) => {
     const authHeader = req.headers.authorization;
     if (!authHeader?.startsWith('Bearer ')) {
@@ -821,17 +835,70 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
     }
   });
 
-  app.post("/api/audit-log", (req, res) => {
+  app.post("/api/audit-log", async (req, res) => {
     try {
+      const authHeader = req.headers.authorization;
+      if (!authHeader || !authHeader.startsWith("Bearer ")) {
+        return res.status(401).json({ error: "Unauthorized: Missing token" });
+      }
+      const token = authHeader.substring(7);
+      
+      let verifiedEmail = "";
+      
+      // Try verifying as Admin JWT first
+      try {
+        const decoded = jwt.verify(token, JWT_SECRET) as Record<string, any>;
+        if (decoded.role === "admin") {
+          verifiedEmail = decoded.email;
+        }
+      } catch (err) {
+        // Not a valid admin token, try verifying as Firebase ID token
+        try {
+          const FIREBASE_PROJECT_ID = process.env.VITE_FIREBASE_PROJECT_ID || 'hireva-77197';
+          const headerB64 = token.split('.')[0];
+          const headerJson = Buffer.from(headerB64, 'base64url').toString('utf8');
+          const header = JSON.parse(headerJson);
+          if (header.kid) {
+            const keysRes = await fetch(
+              'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com'
+            );
+            if (keysRes.ok) {
+              const keys = await keysRes.json() as Record<string, string>;
+              const publicKey = keys[header.kid];
+              if (publicKey) {
+                const decodedFirebase = jwt.verify(token, publicKey, {
+                  algorithms: ['RS256'],
+                  audience: FIREBASE_PROJECT_ID,
+                  issuer: `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`,
+                }) as Record<string, any>;
+                verifiedEmail = decodedFirebase.email || "";
+              }
+            }
+          }
+        } catch (fbErr) {
+          // Both verifications failed
+        }
+      }
+
+      if (!verifiedEmail) {
+        return res.status(401).json({ error: "Unauthorized: Invalid or expired token" });
+      }
+
       const { userId, userEmail, userRole, action, details } = req.body;
+      
+      // Ensure the client cannot spoof logs by writing events under someone else's email
+      if (userEmail && userEmail !== verifiedEmail) {
+        return res.status(403).json({ error: "Forbidden: Identity email mismatch" });
+      }
+
       const ip = req.headers["x-forwarded-for"] || req.socket.remoteAddress || "Unknown IP";
       const timestamp = new Date().toISOString();
       
       const logLine = JSON.stringify({
         timestamp,
         userId: userId || "Anonymous",
-        userEmail: userEmail || "Anonymous",
-        userRole: userRole || "Guest",
+        userEmail: verifiedEmail,
+        userRole: userRole || "User",
         action,
         details: details || {},
         ip

@@ -95,12 +95,12 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
   });
 
   const isFieldVerified = (fieldName: string) => {
-    // Professional credential fields are permanently locked — before AND after verification.
-    // Before verification: they must go through the verification workflow.
-    // After verification: locked to protect verified credibility; changes via support only.
-    const professionalFields = ['linkedin', 'github', 'portfolio', 'education', 'certifications', 'experience'];
-    if (professionalFields.includes(fieldName)) {
-      return true;
+    // Core professional social fields are locked ONLY after verification approval
+    if (user?.verificationStatus === 'approved') {
+      const professionalFields = ['linkedin', 'github', 'portfolio'];
+      if (professionalFields.includes(fieldName)) {
+        return true;
+      }
     }
     
     // Basic check for other fields explicitly marked as verified (e.g. name, phone)
@@ -439,14 +439,12 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
                 <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
                   Experience {isFieldVerified('experience') && <Lock size={12} className="text-emerald-500" />}
                 </label>
-                {!isFieldVerified('experience') && (
-                  <button onClick={addExperience} className="text-emerald-600 hover:text-emerald-700 flex items-center gap-1 text-xs font-bold">
-                    <Plus size={14} /> Add Experience
-                  </button>
-                )}
+                <button onClick={addExperience} className="text-emerald-600 hover:text-emerald-700 flex items-center gap-1 text-xs font-bold">
+                  <Plus size={14} /> Add Experience
+                </button>
               </div>
               {(formData.resume?.experience || []).map((exp, idx) => {
-                const isExistingAndVerified = idx < initialExpCount.current && isFieldVerified('experience');
+                const isExistingAndVerified = idx < initialExpCount.current && user?.verificationStatus === 'approved';
                 
                 return (
                   <div key={idx} className={`p-4 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl space-y-3 relative ${isExistingAndVerified ? 'opacity-75 grayscale-[0.2]' : ''}`}>
@@ -497,7 +495,7 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
                         <option value="Freelance">Freelance</option>
                       </select>
                       <select
-                        disabled={isExistingAndVerified}
+                        disabled={false}
                         value={exp.locationType || 'On-site'}
                         onChange={(e) => {
                           const newExp = [...(formData.resume?.experience || [])];
@@ -513,7 +511,7 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
                     </div>
                     <input
                       placeholder="Location (e.g. Bangalore, India)"
-                      disabled={isExistingAndVerified}
+                      disabled={false}
                       value={exp.location || ''}
                       onChange={(e) => {
                         const newExp = [...(formData.resume?.experience || [])];
@@ -548,7 +546,7 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
                     </div>
                     <input
                       placeholder="Skills used (comma separated)"
-                      disabled={isExistingAndVerified}
+                      disabled={false}
                       value={(exp.skills || []).join(', ')}
                       onChange={(e) => {
                         const newExp = [...(formData.resume?.experience || [])];
@@ -559,7 +557,7 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
                     />
                     <textarea
                       placeholder="Description"
-                      disabled={isExistingAndVerified}
+                      disabled={false}
                       value={exp.description}
                       onChange={(e) => {
                         const newExp = [...(formData.resume?.experience || [])];
@@ -578,14 +576,12 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
                 <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
                   Education {isFieldVerified('education') && <Lock size={12} className="text-emerald-500" />}
                 </label>
-                {!isFieldVerified('education') && (
-                  <button onClick={addEducation} className="text-emerald-600 hover:text-emerald-700 flex items-center gap-1 text-xs font-bold">
-                    <Plus size={14} /> Add Education
-                  </button>
-                )}
+                <button onClick={addEducation} className="text-emerald-600 hover:text-emerald-700 flex items-center gap-1 text-xs font-bold">
+                  <Plus size={14} /> Add Education
+                </button>
               </div>
               {(formData.resume?.education || []).map((edu, idx) => {
-                const isExistingAndVerified = idx < initialEduCount.current && isFieldVerified('education');
+                const isExistingAndVerified = idx < initialEduCount.current && user?.verificationStatus === 'approved';
                 
                 return (
                   <div key={idx} className={`p-4 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl space-y-3 relative ${isExistingAndVerified ? 'opacity-75 grayscale-[0.2]' : ''}`}>
@@ -621,7 +617,7 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
                     <div className="grid grid-cols-2 gap-4">
                       <input
                         placeholder="Start Date"
-                        disabled={isExistingAndVerified}
+                        disabled={false}
                         value={edu.startDate || ''}
                         onChange={(e) => {
                           const newEdu = [...(formData.resume?.education || [])];
@@ -718,14 +714,12 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
                 <label className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1 flex items-center gap-2">
                   Certifications {isFieldVerified('certifications') && <Lock size={12} className="text-emerald-500" />}
                 </label>
-                {!isFieldVerified('certifications') && (
-                  <button onClick={addCertification} className="text-emerald-600 hover:text-emerald-700 flex items-center gap-1 text-xs font-bold">
-                    <Plus size={14} /> Add Certification
-                  </button>
-                )}
+                <button onClick={addCertification} className="text-emerald-600 hover:text-emerald-700 flex items-center gap-1 text-xs font-bold">
+                  <Plus size={14} /> Add Certification
+                </button>
               </div>
               {(formData.resume?.certifications || []).map((cert, idx) => {
-                const isExistingAndVerified = idx < initialCertCount.current && isFieldVerified('certifications');
+                const isExistingAndVerified = idx < initialCertCount.current && user?.verificationStatus === 'approved';
                 
                 return (
                   <div key={idx} className={`p-4 bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl space-y-3 relative ${isExistingAndVerified ? 'opacity-75 grayscale-[0.2]' : ''}`}>

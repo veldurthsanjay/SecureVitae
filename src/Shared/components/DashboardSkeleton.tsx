@@ -1,11 +1,11 @@
 import React from 'react';
 import { Skeleton } from './Skeleton';
 
-/**
- * A premium, responsive Dashboard Skeleton loading layout.
- * - Matches the layout grid of both Job Seeker and HR Dashboards
- * - Shimmers smoothly during bundle lazy-loading or initial bootstrapping
- */
+
+
+
+
+
 export function DashboardSkeleton() {
   return (
     <div className="min-h-screen bg-slate-50/30 dark:bg-slate-950 flex flex-col transition-colors duration-200">

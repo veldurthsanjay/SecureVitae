@@ -1,9 +1,9 @@
-/**
- * CLOUDINARY SERVICE
- * ------------------
- * Handles uploading files directly from the client to Cloudinary.
- * Integrates a safe fallback to Base64 FileReader if Cloudinary is not configured.
- */
+
+
+
+
+
+
 
 export const getCloudinaryConfig = () => {
   return {
@@ -64,10 +64,10 @@ export const uploadFile = async (file: File | string): Promise<string> => {
   }
 };
 
-/**
- * Helper to check if a resource is an image.
- * Works for both Base64 and Cloudinary URLs.
- */
+
+
+
+
 export const isImageFile = (urlOrBase64: string): boolean => {
   if (!urlOrBase64) return false;
   if (urlOrBase64.startsWith('data:image/')) return true;

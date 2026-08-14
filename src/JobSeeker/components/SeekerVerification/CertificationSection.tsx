@@ -41,6 +41,52 @@ export function CertificationSection({
       e.target.value = '';
       return;
     }
+
+    // PDF/DOCX Document Integrity Check (Tall Wall verification)
+    if (file.type === 'application/pdf' || file.name.endsWith('.pdf') || file.name.endsWith('.docx')) {
+      try {
+        const { extractTextFromFile } = await import('../../../Shared/lib/resumeParser');
+        const extractedText = await extractTextFromFile(file);
+        
+        // 1. Name match (case-insensitive check for candidate legal name words)
+        const candidateName = (formData.fullName || '').toLowerCase().trim();
+        const candidateWords = candidateName.split(/\s+/).filter(w => w.length > 2);
+        
+        if (candidateName) {
+          const fileTextLower = extractedText.toLowerCase();
+          const hasNameMatch = fileTextLower.includes(candidateName) || 
+            (candidateWords.length > 0 && candidateWords.every(word => fileTextLower.includes(word)));
+          
+          if (!hasNameMatch) {
+            showToastError(`Integrity Check Failed: Candidate name "${formData.fullName}" was not found inside the uploaded certificate. Please upload your own document.`);
+            e.target.value = '';
+            return;
+          }
+        }
+
+        // 2. Certification title or issuer match (case-insensitive)
+        const titleName = (cert.title || '').toLowerCase().trim();
+        const issuerName = (cert.issuer || '').toLowerCase().trim();
+        const titleCleanWords = titleName.split(/\s+/)
+          .map(w => w.replace(/[^a-z0-9]/g, ''))
+          .filter(w => w.length > 2 && !['and', 'the', 'certificate', 'certification', 'certified'].includes(w));
+        
+        if (titleName || issuerName) {
+          const fileTextLower = extractedText.toLowerCase();
+          const hasTitleMatch = titleName && (fileTextLower.includes(titleName) || titleCleanWords.some(word => fileTextLower.includes(word)));
+          const hasIssuerMatch = issuerName && fileTextLower.includes(issuerName);
+          
+          if (!hasTitleMatch && !hasIssuerMatch) {
+            showToastError(`Integrity Check Failed: The certificate title "${cert.title}" or organization "${cert.issuer}" was not found in the text of the uploaded file.`);
+            e.target.value = '';
+            return;
+          }
+        }
+      } catch (err: any) {
+        console.error('Certification verification error:', err);
+      }
+    }
+
     setCertificationFileName(file.name);
     setIsUploading(true);
     try {
@@ -182,7 +228,7 @@ export function CertificationSection({
             isUploading={isUploading}
             accentColor="rose"
             emptyLabel="Mandatory Certification Proof"
-            emptyHint="PDF, DOC, or Image • Max 2MB"
+            emptyHint="PDF, DOC, or Image ï¿½ Max 2MB"
             imageLoadedLabel="Certification Badge Loaded"
             defaultFileName="Certification_Proof.pdf"
             onDelete={handleDelete}

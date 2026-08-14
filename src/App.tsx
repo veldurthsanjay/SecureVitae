@@ -30,23 +30,32 @@ const TermsOfService = lazy(() => import('./Shared/TermsOfService'));
 const ContactPage = lazy(() => import('./Shared/ContactPage'));
 const AuthActionPage = lazy(() => import('./Shared/AuthActionPage'));
 const NotFoundPage = lazy(() => import('./Shared/NotFoundPage'));
+const PublicVerificationProfile = lazy(() => import('./Shared/PublicVerificationProfile'));
 
 function ProtectedRoute({ children, role }: { children: React.ReactNode; role?: string }) {
   const { user, loading } = useAuth();
   const isOffline = useNetworkStatus();
 
   if (loading) return <DashboardSkeleton />;
-  if (isOffline) return <>{children}</>; // Stay on current page if offline
+  if (isOffline) return <>{children}</>;
 
   if (!user) return <Navigate to="/login" />;
 
-  // SECURITY: Admin session guard — check for server-signed JWT, not a plain boolean.
-  // A plain 'true' string could be set by anyone in DevTools; a JWT cannot be forged.
   if (user.role === 'admin') {
     const adminToken = sessionStorage.getItem('admin_session_token');
+    const adminKey = sessionStorage.getItem('admin_path_secret') || '';
     if (!adminToken) {
-      const adminKey = import.meta.env.VITE_ADMIN_PATH_SECRET || 'sv';
-      return <Navigate to={`/admin-login?key=${adminKey}`} replace />;
+      return <Navigate to={adminKey ? `/admin-login?key=${adminKey}` : "/admin-login"} replace />;
+    }
+    try {
+      const payload = JSON.parse(atob(adminToken.split('.')[1]));
+      if (!payload.exp || Date.now() / 1000 > payload.exp || payload.role !== 'admin') {
+        sessionStorage.removeItem('admin_session_token');
+        return <Navigate to={adminKey ? `/admin-login?key=${adminKey}` : "/admin-login"} replace />;
+      }
+    } catch (e) {
+      sessionStorage.removeItem('admin_session_token');
+      return <Navigate to={adminKey ? `/admin-login?key=${adminKey}` : "/admin-login"} replace />;
     }
   }
 
@@ -181,6 +190,7 @@ export default function App() {
                     <Route path="/privacy" element={<PrivacyPolicy />} />
                     <Route path="/terms" element={<TermsOfService />} />
                     <Route path="/contact" element={<ContactPage />} />
+                    <Route path="/verify/:userId" element={<PublicVerificationProfile />} />
 
                     {/* Job Seeker Flow */}
                     <Route path="/jobseeker/guest" element={<JobSeekerGuestPage />} />

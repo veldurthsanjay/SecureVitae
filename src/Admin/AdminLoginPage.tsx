@@ -8,17 +8,14 @@ import { Button } from '../Shared/Button';
 import { Card } from '../Shared/Card';
 import { getAuth } from 'firebase/auth';
 
-// SECURITY: Admin email is stored in env, not hardcoded.
-// The URL secret key is read from VITE_ADMIN_PATH_SECRET env var (not hardcoded 'sv').
-const ADMIN_EMAIL = 'sanjaysv@securevitae.in'; // Firebase Auth email
-const OTP_DELIVERY_EMAIL = 'admin@securevitae.in'; // For display only
+const ADMIN_EMAIL = 'sanjaysv@securevitae.in';
+const OTP_DELIVERY_EMAIL = 'admin@securevitae.in';
 const RESEND_COOLDOWN_S = 60;
 
 const getApiBase = (): string => {
   const envUrl = (import.meta as any).env?.VITE_API_BASE_URL;
   if (envUrl) return envUrl;
   
-  // Local development fallback proxy for vite -> express port mapping
   if (window.location.hostname === 'localhost' && window.location.port !== '3000') {
     return 'http://localhost:3000';
   }
@@ -33,8 +30,6 @@ export default function AdminLoginPage() {
   const [resendCooldown, setResendCooldown] = useState(0);
   const [lockoutRemaining, setLockoutRemaining] = useState<number>(0);
 
-  // SECURITY: No OTP stored in client memory at all.
-  // The server generates, hashes, and verifies the OTP.
   const cooldownTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const autoSentRef = useRef(false);
 
@@ -45,7 +40,6 @@ export default function AdminLoginPage() {
 
   const secretKey = searchParams.get('key');
 
-  // Countdown timer for security lockout
   useEffect(() => {
     if (lockoutRemaining <= 0) return;
     const timer = setInterval(() => {
@@ -60,11 +54,18 @@ export default function AdminLoginPage() {
     return () => clearInterval(timer);
   }, [lockoutRemaining]);
 
-  // Auto-send OTP on mount if user is already signed in to Firebase but not OTP-verified yet
   useEffect(() => {
     if (user && user.role === 'admin') {
-      if (sessionStorage.getItem('admin_session_token')) {
+      const hasSessionToken = !!sessionStorage.getItem('admin_session_token');
+      const isActivelyLoggingIn = !!sessionStorage.getItem('admin_logging_in');
+
+      if (hasSessionToken) {
         navigate('/admin/dashboard', { replace: true });
+      } else if (!isActivelyLoggingIn) {
+        const authInstance = getAuth();
+        authInstance.signOut().then(() => {
+          navigate('/admin-login', { replace: true });
+        });
       } else if (!autoSentRef.current && step === 'password' && lockoutRemaining <= 0) {
         autoSentRef.current = true;
         setIsSending(true);
@@ -83,11 +84,13 @@ export default function AdminLoginPage() {
     }
   }, [user, step, lockoutRemaining]);
 
-  // SECURITY: URL secret key from environment variable, not hardcoded.
-  // Set VITE_ADMIN_PATH_SECRET in .env.local to a random string.
   const ADMIN_PATH_SECRET = import.meta.env.VITE_ADMIN_PATH_SECRET || 'sv';
   if (secretKey !== ADMIN_PATH_SECRET) {
     return <Navigate to="/" replace />;
+  } else {
+    if (sessionStorage.getItem('admin_path_secret') !== secretKey) {
+      sessionStorage.setItem('admin_path_secret', secretKey);
+    }
   }
 
   const startResendCooldown = () => {
@@ -104,12 +107,6 @@ export default function AdminLoginPage() {
     }, 1000);
   };
 
-  /**
-   * SECURITY: Requests a server-side OTP.
-   * Gets the Firebase ID token (signed by Google) and sends it to the server.
-   * The server generates the OTP, hashes it with bcrypt, and emails it.
-   * The raw OTP NEVER exists in the browser.
-   */
   const requestServerOtp = async () => {
     const firebaseUser = getAuth().currentUser;
     if (!firebaseUser) throw new Error('Not authenticated');
@@ -139,12 +136,12 @@ export default function AdminLoginPage() {
     e.preventDefault();
     setIsSending(true);
     try {
-      // Step 1: Verify admin credentials against Firebase.
-      // The useEffect hook will automatically detect the 'user' auth state change
-      // and call requestServerOtp() to avoid duplicate concurrent API calls.
+      sessionStorage.setItem('admin_logging_in', 'true');
+      
       await login(ADMIN_EMAIL, password);
     } catch (err: any) {
       showError('Invalid admin credentials. Please try again.');
+      sessionStorage.removeItem('admin_logging_in');
       setIsSending(false);
     }
   };
@@ -161,8 +158,6 @@ export default function AdminLoginPage() {
 
     try {
       const apiBase = getApiBase();
-      // SECURITY: OTP is verified server-side using bcrypt.
-      // Server returns a signed JWT on success — not a plain boolean.
       const response = await fetch(`${apiBase}/api/admin/verify-otp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -180,8 +175,10 @@ export default function AdminLoginPage() {
         return;
       }
 
-      // Store the server-signed JWT session token
       sessionStorage.setItem('admin_session_token', data.sessionToken);
+      
+      sessionStorage.removeItem('admin_logging_in');
+      
       showSuccess('Admin authenticated successfully. Access granted.');
       navigate('/admin/dashboard');
     } catch (err: any) {
@@ -206,13 +203,6 @@ export default function AdminLoginPage() {
     }
   };
 
-  const handleBack = () => {
-    setStep('password');
-    setOtpInput('');
-    if (cooldownTimerRef.current) clearInterval(cooldownTimerRef.current);
-    setResendCooldown(0);
-  };
-
   return (
     <div className="min-h-screen bg-slate-900 dark:bg-slate-950 flex items-center justify-center p-6 transition-colors duration-200">
       <motion.div
@@ -220,7 +210,6 @@ export default function AdminLoginPage() {
         animate={{ opacity: 1, scale: 1 }}
         className="w-full max-w-md"
       >
-        {/* Logo & Title */}
         <div className="text-center mb-8 group">
           <div className="inline-flex items-center justify-center w-16 h-16 mb-4 rounded-2xl overflow-hidden shadow-lg shadow-emerald-500/20 transition-transform duration-300 group-hover:scale-105">
             <img
@@ -268,7 +257,6 @@ export default function AdminLoginPage() {
               </motion.div>
             ) : (
               <>
-                {/* Step 1: Password */}
                 {step === 'password' && (
                   <motion.div
                     key="password-step"
@@ -278,7 +266,6 @@ export default function AdminLoginPage() {
                     transition={{ duration: 0.2 }}
                   >
                     <form onSubmit={handlePasswordSubmit} className="space-y-6">
-                      {/* Hidden username field to satisfy browser accessibility and autofill parsing requirements */}
                       <input 
                         type="text" 
                         name="username" 
@@ -310,7 +297,7 @@ export default function AdminLoginPage() {
                       >
                         {isSending ? (
                           <span className="flex items-center justify-center gap-2">
-                            <RefreshCw size={14} className="animate-spin" /> Sending OTP...
+                             <RefreshCw size={14} className="animate-spin" /> Sending OTP...
                           </span>
                         ) : 'Authenticate & Send OTP'}
                       </Button>
@@ -318,7 +305,6 @@ export default function AdminLoginPage() {
                   </motion.div>
                 )}
 
-                {/* Step 2: OTP */}
                 {step === 'otp' && (
                   <motion.div
                     key="otp-step"
@@ -329,28 +315,19 @@ export default function AdminLoginPage() {
                   >
                     <form onSubmit={handleOtpSubmit} className="space-y-6">
 
-                      {/* Email sent notice */}
                       <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-4 flex items-start gap-3">
                         <Mail size={18} className="text-emerald-400 mt-0.5 shrink-0" />
                         <div>
                           <p className="text-emerald-400 font-semibold text-sm">OTP Sent</p>
                           <p className="text-slate-400 text-xs mt-0.5">
-                            A 6-digit code was sent to <span className="text-white font-medium">{OTP_DELIVERY_EMAIL}</span>. Check your inbox.
+                            A 6-digit code was sent to your registered admin email. Check your inbox.
                           </p>
                         </div>
                       </div>
 
-                      {/* OTP Input */}
                       <div className="space-y-2">
                         <div className="flex justify-between items-center">
                           <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">Enter OTP</label>
-                          <button
-                            type="button"
-                            onClick={handleBack}
-                            className="text-xs text-slate-400 hover:text-white flex items-center gap-1 transition-colors"
-                          >
-                            <ArrowLeft size={12} /> Back
-                          </button>
                         </div>
                         <div className="relative">
                           <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
@@ -369,7 +346,6 @@ export default function AdminLoginPage() {
                         <p className="text-xs text-slate-500 text-center">This OTP expires in 5 minutes</p>
                       </div>
 
-                      {/* Resend */}
                       <div className="text-center">
                         <button
                           type="button"

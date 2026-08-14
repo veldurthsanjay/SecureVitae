@@ -7,12 +7,12 @@ interface Props {
   userId: string | null;
 }
 
-/**
- * A smart notification permission banner.
- * - Shows only if permission hasn't been granted or denied yet
- * - Disappears automatically after granting
- * - Stores dismissal in sessionStorage so it doesn't re-appear in the same session
- */
+
+
+
+
+
+
 export function NotificationPermissionBanner({ userId }: Props) {
   const { isSupported, permission, requestPermission } = usePushNotifications(userId);
   const [dismissed, setDismissed] = useState(

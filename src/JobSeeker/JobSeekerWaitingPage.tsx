@@ -59,9 +59,9 @@ export default function JobSeekerWaitingPage() {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  if (!user?.seekerVerificationDetails) return null;
+  if (!user) return null;
 
-  const details = user.seekerVerificationDetails;
+  const details = user.seekerVerificationDetails || null;
 
   // Calculate verification percentage and progress ring parameters
   const percent = Math.min(100, Math.floor(((300 - timeLeft) / 300) * 100));
@@ -264,85 +264,87 @@ export default function JobSeekerWaitingPage() {
             </div>
           )}
 
-          <div className="text-left bg-white dark:bg-slate-800/30 border border-slate-100 dark:border-slate-800 rounded-2xl p-6 sm:p-8 mb-8 sm:mb-10 shadow-sm">
-            <div className="flex items-center gap-2 mb-5 sm:mb-6">
-              <div className="w-1 h-4 bg-emerald-600 dark:bg-emerald-400 rounded-full"></div>
-              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-                Submitted Professional Details
-              </h3>
-            </div>
-            
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 text-sm sm:text-base text-left">
-              <div className="space-y-1">
-                <p className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-2"><User size={14}/> Full Name</p>
-                <p className="font-bold text-slate-800 dark:text-slate-200">{details.fullName}</p>
+          {details && (
+            <div className="text-left bg-white dark:bg-slate-800/30 border border-slate-100 dark:border-slate-800 rounded-2xl p-6 sm:p-8 mb-8 sm:mb-10 shadow-sm">
+              <div className="flex items-center gap-2 mb-5 sm:mb-6">
+                <div className="w-1 h-4 bg-emerald-600 dark:bg-emerald-400 rounded-full"></div>
+                <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+                  Submitted Professional Details
+                </h3>
               </div>
-              <div className="space-y-1">
-                <p className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-2"><Linkedin size={14}/> LinkedIn</p>
-                <p className="font-bold text-slate-800 dark:text-slate-200 truncate">
-                  <a href={details.linkedin} target="_blank" rel="noopener noreferrer" className="hover:text-emerald-500 flex items-center gap-1">View Profile <ExternalLink size={12}/></a>
-                </p>
-              </div>
-
-              {details.github && (
-                <div className="space-y-1">
-                  <p className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-2"><Github size={14}/> GitHub</p>
-                  <p className="font-bold text-slate-800 dark:text-slate-200 truncate">
-                    <a href={details.github} target="_blank" rel="noopener noreferrer" className="hover:text-emerald-500 flex items-center gap-1">Open Repo <ExternalLink size={12}/></a>
-                  </p>
-                </div>
-              )}
-
-              {details.portfolio && (
-                <div className="space-y-1">
-                  <p className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-2"><Globe size={14}/> Portfolio</p>
-                  <p className="font-bold text-slate-800 dark:text-slate-200 truncate">
-                    <a href={details.portfolio} target="_blank" rel="noopener noreferrer" className="hover:text-emerald-500 flex items-center gap-1">Visit Site <ExternalLink size={12}/></a>
-                  </p>
-                </div>
-              )}
               
-              {details.latestExperience?.isFresher ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 text-sm sm:text-base text-left">
                 <div className="space-y-1">
-                  <p className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-2"><GraduationCap size={14}/> Education (Fresher)</p>
-                  <p className="font-bold text-slate-800 dark:text-slate-200">{details.latestExperience?.title}</p>
-                  <p className="text-xs text-slate-500">{details.latestExperience?.company} (Graduation: {details.latestExperience?.duration || 'N/A'})</p>
+                  <p className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-2"><User size={14}/> Full Name</p>
+                  <p className="font-bold text-slate-800 dark:text-slate-200">{details.fullName}</p>
                 </div>
-              ) : (
                 <div className="space-y-1">
-                  <p className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-2"><Briefcase size={14}/> Latest Experience</p>
-                  <p className="font-bold text-slate-800 dark:text-slate-200">{details.latestExperience?.title || 'Fresher'}</p>
-                  {details.latestExperience?.company && (
-                    <p className="text-xs text-slate-500">
-                      {details.latestExperience.company} • {details.latestExperience.employmentType}
-                      <span className="block text-[10px] text-slate-400 mt-0.5">
-                        {details.latestExperience.startDate} – {details.latestExperience.isCurrentlyWorking ? 'Present' : details.latestExperience.endDate}
-                      </span>
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {details.certification && details.certification.title && (
-                <div className="space-y-1">
-                  <p className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-2"><Award size={14}/> Top Certification</p>
-                  <p className="font-bold text-slate-800 dark:text-slate-200">{details.certification.title}</p>
-                  <p className="text-xs text-slate-500">
-                    Issued by: {details.certification.issuer}
-                    <span className="block text-[10px] text-slate-400 mt-0.5">
-                      Date: {details.certification.issueDate} – {details.certification.doesNotExpire ? 'Does not expire' : details.certification.expirationDate}
-                    </span>
-                    {details.certification.credentialId && (
-                      <span className="block text-[10px] text-slate-400">ID: {details.certification.credentialId}</span>
-                    )}
-                    {details.certification.credentialUrl && (
-                      <a href={details.certification.credentialUrl} target="_blank" rel="noopener noreferrer" className="text-[10px] text-emerald-600 font-bold hover:underline flex items-center gap-0.5 mt-0.5">Verify Link <ExternalLink size={10}/></a>
-                    )}
+                  <p className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-2"><Linkedin size={14}/> LinkedIn</p>
+                  <p className="font-bold text-slate-800 dark:text-slate-200 truncate">
+                    <a href={details.linkedin} target="_blank" rel="noopener noreferrer" className="hover:text-emerald-500 flex items-center gap-1">View Profile <ExternalLink size={12}/></a>
                   </p>
                 </div>
-              )}
+
+                {details.github && (
+                  <div className="space-y-1">
+                    <p className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-2"><Github size={14}/> GitHub</p>
+                    <p className="font-bold text-slate-800 dark:text-slate-200 truncate">
+                      <a href={details.github} target="_blank" rel="noopener noreferrer" className="hover:text-emerald-500 flex items-center gap-1">Open Repo <ExternalLink size={12}/></a>
+                    </p>
+                  </div>
+                )}
+
+                {details.portfolio && (
+                  <div className="space-y-1">
+                    <p className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-2"><Globe size={14}/> Portfolio</p>
+                    <p className="font-bold text-slate-800 dark:text-slate-200 truncate">
+                      <a href={details.portfolio} target="_blank" rel="noopener noreferrer" className="hover:text-emerald-500 flex items-center gap-1">Visit Site <ExternalLink size={12}/></a>
+                    </p>
+                  </div>
+                )}
+                
+                {details.latestExperience?.isFresher ? (
+                  <div className="space-y-1">
+                    <p className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-2"><GraduationCap size={14}/> Education (Fresher)</p>
+                    <p className="font-bold text-slate-800 dark:text-slate-200">{details.latestExperience?.title}</p>
+                    <p className="text-xs text-slate-500">{details.latestExperience?.company} (Graduation: {details.latestExperience?.duration || 'N/A'})</p>
+                  </div>
+                ) : (
+                  <div className="space-y-1">
+                    <p className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-2"><Briefcase size={14}/> Latest Experience</p>
+                    <p className="font-bold text-slate-800 dark:text-slate-200">{details.latestExperience?.title || 'Fresher'}</p>
+                    {details.latestExperience?.company && (
+                      <p className="text-xs text-slate-500">
+                        {details.latestExperience.company} • {details.latestExperience.employmentType}
+                        <span className="block text-[10px] text-slate-400 mt-0.5">
+                          {details.latestExperience.startDate} – {details.latestExperience.isCurrentlyWorking ? 'Present' : details.latestExperience.endDate}
+                        </span>
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {details.certification && details.certification.title && (
+                  <div className="space-y-1">
+                    <p className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-2"><Award size={14}/> Top Certification</p>
+                    <p className="font-bold text-slate-800 dark:text-slate-200">{details.certification.title}</p>
+                    <p className="text-xs text-slate-500">
+                      Issued by: {details.certification.issuer}
+                      <span className="block text-[10px] text-slate-400 mt-0.5">
+                        Date: {details.certification.issueDate} – {details.certification.doesNotExpire ? 'Does not expire' : details.certification.expirationDate}
+                      </span>
+                      {details.certification.credentialId && (
+                        <span className="block text-[10px] text-slate-400">ID: {details.certification.credentialId}</span>
+                      )}
+                      {details.certification.credentialUrl && (
+                        <a href={details.certification.credentialUrl} target="_blank" rel="noopener noreferrer" className="text-[10px] text-emerald-600 font-bold hover:underline flex items-center gap-0.5 mt-0.5">Verify Link <ExternalLink size={10}/></a>
+                      )}
+                    </p>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
+          )}
 
 
 

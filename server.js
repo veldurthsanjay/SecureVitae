@@ -44,6 +44,10 @@ async function startServer() {
     }
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
     res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("X-XSS-Protection", "1; mode=block");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
     if (req.method === "OPTIONS") {
       return res.sendStatus(200);
     }
@@ -85,6 +89,9 @@ async function startServer() {
     legacyHeaders: false,
     message: { error: "Too many resume uploads. Please wait 15 minutes before trying again." }
   });
+  if (!process.env.ADMIN_JWT_SECRET) {
+    console.warn("[SECURITY WARNING] ADMIN_JWT_SECRET is not set in environment. Using a random key \u2014 ALL admin sessions will be invalidated on every server restart. Set ADMIN_JWT_SECRET in .env.local to fix this.");
+  }
   const JWT_SECRET = process.env.ADMIN_JWT_SECRET || crypto.randomBytes(64).toString("hex");
   const OTP_EXPIRY_MS = 5 * 60 * 1e3;
   const pendingOtps = /* @__PURE__ */ new Map();
@@ -94,10 +101,30 @@ async function startServer() {
   const PORT = parseInt(process.env.PORT || "3000", 10);
   let applications = [];
   wss.on("connection", (ws) => {
+    let isAuthed = false;
     ws.send(JSON.stringify({ type: "INIT", data: applications }));
     ws.on("message", (message) => {
       try {
         const payload = JSON.parse(message.toString());
+        if (payload.type === "AUTH") {
+          try {
+            const decoded = jwt.verify(payload.token, JWT_SECRET);
+            if (decoded.role === "admin") {
+              isAuthed = true;
+              ws.send(JSON.stringify({ type: "AUTH_OK" }));
+            } else {
+              ws.send(JSON.stringify({ type: "AUTH_FAIL", reason: "Not an admin token" }));
+            }
+          } catch {
+            ws.send(JSON.stringify({ type: "AUTH_FAIL", reason: "Invalid or expired token" }));
+          }
+          return;
+        }
+        const MUTATION_TYPES = ["APPLY", "UPDATE_STATUS", "DELETE_JOB", "SYNC_STATE"];
+        if (MUTATION_TYPES.includes(payload.type) && !isAuthed) {
+          ws.send(JSON.stringify({ type: "AUTH_REQUIRED" }));
+          return;
+        }
         switch (payload.type) {
           case "APPLY":
             const newApp = {
@@ -272,11 +299,29 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
     }
     let adminEmail;
     try {
-      const decoded = jwt.decode(adminToken);
-      if (!decoded?.email) throw new Error("No email in token");
+      const FIREBASE_PROJECT_ID = process.env.VITE_FIREBASE_PROJECT_ID || "hireva-77197";
+      const headerB64 = adminToken.split(".")[0];
+      const headerJson = Buffer.from(headerB64, "base64url").toString("utf8");
+      const header = JSON.parse(headerJson);
+      if (!header.kid) throw new Error("Missing kid in token header");
+      const keysRes = await fetch(
+        "https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com"
+      );
+      if (!keysRes.ok) throw new Error("Failed to fetch Firebase public keys");
+      const keys = await keysRes.json();
+      const publicKey = keys[header.kid];
+      if (!publicKey) throw new Error(`No public key found for kid: ${header.kid}`);
+      const decoded = jwt.verify(adminToken, publicKey, {
+        algorithms: ["RS256"],
+        audience: FIREBASE_PROJECT_ID,
+        issuer: `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`
+      });
+      if (!decoded.email) throw new Error("No email claim in verified token");
       adminEmail = decoded.email;
-    } catch {
-      return res.status(401).json({ error: "Invalid token." });
+      console.log("[AdminOTP] Firebase ID token verified. email:", adminEmail);
+    } catch (err) {
+      console.warn("[AdminOTP] Token verification failed:", err.message);
+      return res.status(401).json({ error: "Invalid or expired admin token." });
     }
     const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "sanjaysv@securevitae.in";
     const OTP_DELIVERY_EMAIL = process.env.ADMIN_OTP_DELIVERY_EMAIL || "admin@securevitae.in";
@@ -638,16 +683,59 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
       res.status(500).json({ error: err.message || "Match evaluation failed" });
     }
   });
-  app.post("/api/audit-log", (req, res) => {
+  app.post("/api/audit-log", async (req, res) => {
     try {
+      const authHeader = req.headers.authorization;
+      if (!authHeader || !authHeader.startsWith("Bearer ")) {
+        return res.status(401).json({ error: "Unauthorized: Missing token" });
+      }
+      const token = authHeader.substring(7);
+      let verifiedEmail = "";
+      try {
+        const decoded = jwt.verify(token, JWT_SECRET);
+        if (decoded.role === "admin") {
+          verifiedEmail = decoded.email;
+        }
+      } catch (err) {
+        try {
+          const FIREBASE_PROJECT_ID = process.env.VITE_FIREBASE_PROJECT_ID || "hireva-77197";
+          const headerB64 = token.split(".")[0];
+          const headerJson = Buffer.from(headerB64, "base64url").toString("utf8");
+          const header = JSON.parse(headerJson);
+          if (header.kid) {
+            const keysRes = await fetch(
+              "https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com"
+            );
+            if (keysRes.ok) {
+              const keys = await keysRes.json();
+              const publicKey = keys[header.kid];
+              if (publicKey) {
+                const decodedFirebase = jwt.verify(token, publicKey, {
+                  algorithms: ["RS256"],
+                  audience: FIREBASE_PROJECT_ID,
+                  issuer: `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`
+                });
+                verifiedEmail = decodedFirebase.email || "";
+              }
+            }
+          }
+        } catch (fbErr) {
+        }
+      }
+      if (!verifiedEmail) {
+        return res.status(401).json({ error: "Unauthorized: Invalid or expired token" });
+      }
       const { userId, userEmail, userRole, action, details } = req.body;
+      if (userEmail && userEmail !== verifiedEmail) {
+        return res.status(403).json({ error: "Forbidden: Identity email mismatch" });
+      }
       const ip = req.headers["x-forwarded-for"] || req.socket.remoteAddress || "Unknown IP";
       const timestamp = (/* @__PURE__ */ new Date()).toISOString();
       const logLine = JSON.stringify({
         timestamp,
         userId: userId || "Anonymous",
-        userEmail: userEmail || "Anonymous",
-        userRole: userRole || "Guest",
+        userEmail: verifiedEmail,
+        userRole: userRole || "User",
         action,
         details: details || {},
         ip

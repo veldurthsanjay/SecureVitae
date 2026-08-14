@@ -1,8 +1,8 @@
-/**
- * RESUME PARSER UTILITIES
- * -----------------------
- * Handles reading PDF and Word (.docx) files and extracting key information (email, skills, education, experience).
- */
+
+
+
+
+
 
 export async function extractTextFromFile(file: File): Promise<string> {
   // If it's a plain text file, read as text

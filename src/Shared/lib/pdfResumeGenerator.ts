@@ -31,10 +31,10 @@ export interface ResumeData {
   portfolioUrl?: string;
 }
 
-/**
- * PDF Generation Utility for SecureVitae™ Resumes
- * Support three clean styles: 'classic', 'executive', and 'modern'.
- */
+
+
+
+
 export function generateResumePDF(data: ResumeData, template: 'classic' | 'executive' | 'modern' = 'classic') {
   const doc = new jsPDF({
     orientation: 'portrait',

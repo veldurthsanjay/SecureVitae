@@ -5,9 +5,9 @@ export interface RecommendedJob extends Job {
   matchRank: number; // 0-1
 }
 
-/**
- * Extracts the candidate's latest education completion year
- */
+
+
+
 export const getUserLatestGraduationYear = (user: User): string | null => {
   if (!user) return null;
   const years: number[] = [];
@@ -43,9 +43,9 @@ export const getUserLatestGraduationYear = (user: User): string | null => {
   return null;
 };
 
-/**
- * Generates personalized job recommendations for a user
- */
+
+
+
 export const getJobRecommendations = (
   user: User, 
   allJobs: Job[], 
@@ -107,10 +107,10 @@ export const getJobRecommendations = (
   return recommendations;
 };
 
-/**
- * Advanced Recommendation Engine (v2.0) - Activity-Driven "AI" Matching
- * Based on behavioral data (Saves and Applications) rather than just profile static data.
- */
+
+
+
+
 export const getActivityBasedRecommendations = (
   user: User,
   allJobs: Job[],
@@ -186,9 +186,9 @@ export const getActivityBasedRecommendations = (
     .slice(0, 5);
 };
 
-/**
- * Simple "Suggested Candidates" for HR (Unsupervised clustering approach)
- */
+
+
+
 export const getCandidateMatches = (
   job: Job,
   allCandidates: User[]

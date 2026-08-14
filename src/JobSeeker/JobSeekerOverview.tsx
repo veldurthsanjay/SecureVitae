@@ -18,6 +18,7 @@ import { LiveReviewsFeed } from '../Shared/components/LiveReviewsFeed';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Job } from '../Shared/context/AuthContext';
 import { CompanyLogo } from '../Shared/components/CompanyLogo';
+import { VerifiedFlexModal } from './components/VerifiedFlexModal';
 
 export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) => void }) {
   const navigate = useNavigate();
@@ -26,6 +27,24 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
   const { warning: showToastWarning } = useToast();
   const [showSkillsGap, setShowSkillsGap] = useState(false);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [showVerifiedBanner, setShowVerifiedBanner] = useState(false);
+
+  React.useEffect(() => {
+    if (user?.verificationStatus === 'approved') {
+      const storageKey = `sv_verified_approved_at_${user.id}`;
+      let approvedAt = localStorage.getItem(storageKey);
+      if (!approvedAt) {
+        approvedAt = Date.now().toString();
+        localStorage.setItem(storageKey, approvedAt);
+      }
+      const timeElapsed = Date.now() - parseInt(approvedAt, 10);
+      const isWithinOneDay = timeElapsed < 24 * 60 * 60 * 1000;
+      setShowVerifiedBanner(isWithinOneDay);
+    } else {
+      setShowVerifiedBanner(false);
+    }
+  }, [user?.verificationStatus, user?.id]);
 
   const [searchParams, setSearchParams] = useSearchParams();
   const applyJobId = searchParams.get('apply');
@@ -118,61 +137,79 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
       </div>
 
       {/* Verification Status Nudge (Consistent with JobsSearch) */}
-      {user?.role === 'jobseeker' && user.verificationStatus !== 'approved' && (
+      {user?.role === 'jobseeker' && (user.verificationStatus !== 'approved' || showVerifiedBanner) && (
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           className={`p-4 rounded-2xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm ${
-            user.verificationStatus === 'pending' || !user.verificationStatus || user.verificationStatus === 'none'
-              ? 'bg-amber-50 border-amber-100 dark:bg-amber-900/10 dark:border-amber-800'
-              : user.verificationStatus === 'rejected'
-                ? 'bg-rose-50 border-rose-100 dark:bg-rose-900/10 dark:border-rose-800'
-                : 'bg-emerald-50 border-emerald-100 dark:bg-emerald-900/10 dark:border-emerald-800'
+            user.verificationStatus === 'approved'
+              ? 'bg-emerald-50 border-emerald-100 dark:bg-emerald-900/10 dark:border-emerald-800/85'
+              : user.verificationStatus === 'pending' || !user.verificationStatus || user.verificationStatus === 'none'
+                ? 'bg-amber-50 border-amber-100 dark:bg-amber-900/10 dark:border-amber-800'
+                : 'bg-rose-50 border-rose-100 dark:bg-rose-900/10 dark:border-rose-800'
           }`}
         >
           <div className="flex items-start gap-4 w-full">
             <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 mt-0.5 sm:mt-0 ${
-              user.verificationStatus === 'pending' || !user.verificationStatus || user.verificationStatus === 'none' ? 'bg-amber-100 text-amber-600' : 
-              user.verificationStatus === 'rejected' ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-600'
+              user.verificationStatus === 'approved' ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400' :
+              user.verificationStatus === 'pending' || !user.verificationStatus || user.verificationStatus === 'none' ? 'bg-amber-100 text-amber-600 dark:bg-amber-950 dark:text-amber-400' : 
+              'bg-rose-100 text-rose-600'
             }`}>
               <ShieldCheck size={24} />
             </div>
             <div className="flex-1 min-w-0 text-left">
               <div className="flex items-center gap-2">
-                <h4 className={`font-bold text-sm ${
-                  user.verificationStatus === 'rejected' ? 'text-rose-900 dark:text-rose-200' : 'text-amber-900 dark:text-amber-200'
+                 <h4 className={`text-sm ${
+                  user.verificationStatus === 'approved' ? 'text-emerald-700 dark:text-emerald-400 font-black' :
+                  user.verificationStatus === 'rejected' ? 'text-rose-900 dark:text-rose-200 font-bold' : 'text-amber-900 dark:text-amber-400 font-bold'
                 }`}>
-                  Professional Verification {user.verificationStatus === 'rejected' ? 'Action Required' : 'Pending'}
+                  {user.verificationStatus === 'approved' ? 'Profile Credentials Verified' :
+                   user.verificationStatus === 'rejected' ? 'Professional Verification Action Required' :
+                   user.verificationStatus === 'pending' ? 'Professional Verification Pending' : 'Professional Verification Required'}
                 </h4>
                 <Badge 
                   icon={<ShieldCheck size={10} />}
                   className={
-                    user.verificationStatus === 'rejected' 
-                      ? 'bg-rose-100 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-800' 
-                      : 'bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800'
+                    user.verificationStatus === 'approved'
+                      ? 'bg-emerald-100 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 border-emerald-250 dark:border-emerald-800'
+                      : user.verificationStatus === 'rejected' 
+                        ? 'bg-rose-100 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-800' 
+                        : 'bg-amber-100 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800'
                   }
                 >
-                  {user.verificationStatus === 'rejected' ? 'Rejected' : 'Pending'}
+                  {user.verificationStatus === 'approved' ? 'Verified' :
+                   user.verificationStatus === 'rejected' ? 'Rejected' :
+                   user.verificationStatus === 'pending' ? 'Pending' : 'Required'}
                 </Badge>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 max-w-xl">
-                {user.verificationStatus === 'pending' 
-                  ? 'Your professional details are under review. Once approved, you can apply to verified opportunities with a verified shield.' 
-                  : user.verificationStatus === 'rejected'
-                    ? 'Your verification was not approved. Please update your details and resubmit to unlock job applications.'
-                    : 'Unlock the ability specifically to apply for verified opportunities by completing a quick professional verification.'}
+                {user.verificationStatus === 'approved'
+                  ? 'Your profile credentials are fully verified. View and share your verification badge with QR code and LinkedIn Integration.'
+                  : user.verificationStatus === 'pending' 
+                    ? 'Your professional details are under review. Once approved, you can apply to verified opportunities with a verified shield.' 
+                    : user.verificationStatus === 'rejected'
+                      ? 'Your verification was not approved. Please update your details and resubmit to unlock job applications.'
+                      : 'Complete your professional verification to apply for verified opportunities.'}
               </p>
             </div>
           </div>
           <Button
             size="sm"
             className={`w-full sm:w-auto rounded-xl px-6 py-2.5 font-bold whitespace-nowrap shadow-sm ${
+              user.verificationStatus === 'approved' ? 'bg-emerald-600 hover:bg-emerald-700' :
               user.verificationStatus === 'pending' ? 'bg-blue-600 hover:bg-blue-700' : 
               user.verificationStatus === 'rejected' ? 'bg-rose-600 hover:bg-rose-700' : 'bg-amber-600 hover:bg-amber-700'
             }`}
-            onClick={() => navigate(user.verificationStatus === 'none' ? '/jobseeker/verify' : '/jobseeker/waiting')}
+            onClick={() => {
+              if (user.verificationStatus === 'approved') {
+                setShowShareModal(true);
+              } else {
+                navigate((user.verificationStatus === 'none' || !user.verificationStatus) ? '/jobseeker/verify' : '/jobseeker/waiting');
+              }
+            }}
           >
-            {user.verificationStatus === 'none' ? 'Verify Now' : 'Check Status'}
+            {user.verificationStatus === 'approved' ? 'View Badge' :
+             (user.verificationStatus === 'none' || !user.verificationStatus) ? 'Verify Now' : 'Check Status'}
           </Button>
         </motion.div>
       )}
@@ -373,6 +410,13 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
       </AnimatePresence>
 
       <LiveReviewsFeed />
+      {showShareModal && (
+        <VerifiedFlexModal 
+          user={user} 
+          onClose={() => setShowShareModal(false)} 
+          onNavigateJobs={() => onNavigate('jobs')} 
+        />
+      )}
     </div>
   );
 }

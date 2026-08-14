@@ -35,7 +35,13 @@ export function EntryScreen({
 
   // Context-aware button actions & styling based on profile readiness
   const onApplyClick = () => {
-    // Check knockout screening questions first
+    // 1. FIRST check eligibility mismatches — HARD BLOCK unqualified candidates immediately!
+    if (engine.ineligibilityMismatches && engine.ineligibilityMismatches.length > 0) {
+      setStep('eligibility-review');
+      return;
+    }
+
+    // 2. Check knockout screening questions
     const screeningQuestions = job.questions || [];
     for (let i = 0; i < screeningQuestions.length; i++) {
       const q = screeningQuestions[i];
@@ -52,7 +58,7 @@ export function EntryScreen({
       }
     }
 
-    // Check mandatory fields (Notice Period and CTCs)
+    // 3. Check mandatory fields (Notice Period and CTCs)
     if (engine.isNoticeMissing || engine.isSalaryMissing) {
       const errorMsg = engine.isNoticeMissing
         ? "Please select your Notice Period."
@@ -60,12 +66,6 @@ export function EntryScreen({
       engine.setError(errorMsg);
       showToastError(errorMsg);
       setStep('screening-pop');
-      return;
-    }
-
-    // Check eligibility mismatches
-    if (engine.ineligibilityMismatches && engine.ineligibilityMismatches.length > 0) {
-      setStep('eligibility-review');
       return;
     }
 
@@ -327,7 +327,7 @@ export function EntryScreen({
               </div>
               <span className="text-xs font-black text-slate-850 dark:text-white uppercase tracking-wider block">Secure AI</span>
               <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-500 mt-1 max-w-[200px] leading-relaxed">
-                Upload your resume to automatically parse and fill all required details.
+                Drop your resume here to instantly pre-fill all application details with Secure AI.
               </span>
               <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mt-2 bg-slate-50 dark:bg-slate-950/40 px-2 py-0.5 rounded border border-slate-100 dark:border-slate-900">
                 PDF, DOCX (Max 1MB)

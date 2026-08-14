@@ -21,7 +21,8 @@ import {
   collection,
   query,
   where,
-  getDocs
+  getDocs,
+  deleteDoc
 } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 import { mapAuthError } from '../lib/errors';
@@ -245,6 +246,8 @@ export interface User {
     logoImage?: string;
     coverImage?: string;
     companyType?: string;
+    hqAddress?: string;
+    ambitionBox?: string;
   };
   seekerVerificationDetails?: {
     fullName: string;
@@ -267,6 +270,7 @@ export interface User {
       isCurrentlyWorking: boolean;
       isFresher: boolean;
       proofImage?: string;
+      verificationDocType?: string;
     };
     certification?: {
       title: string;
@@ -403,14 +407,23 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const cleanData = (data: any) => {
-  const clean: any = {};
-  Object.keys(data).forEach(key => {
-    if (data[key] !== undefined) {
-      clean[key] = data[key];
-    }
-  });
-  return clean;
+const cleanData = (data: any): any => {
+  if (data === undefined) return undefined;
+  if (data === null) return null;
+  if (Array.isArray(data)) {
+    return data.map(item => cleanData(item)).filter(item => item !== undefined);
+  }
+  if (typeof data === 'object' && !(data instanceof Date)) {
+    const clean: any = {};
+    Object.keys(data).forEach(key => {
+      const val = cleanData(data[key]);
+      if (val !== undefined) {
+        clean[key] = val;
+      }
+    });
+    return clean;
+  }
+  return data;
 };
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -485,7 +498,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
               if (userDoc.exists()) {
                 const userData = userDoc.data() as User;
-                setUser({ ...userData, id: firebaseUser.uid, isEmailVerified: firebaseUser.emailVerified });
+                let finalUser: User = { ...userData, id: firebaseUser.uid, isEmailVerified: firebaseUser.emailVerified };
+                if (userData.role === 'jobseeker' && (userData.verificationStatus === 'pending' || userData.verificationStatus === 'rejected')) {
+                  try {
+                    const pendingDoc = await getDoc(doc(db, 'pendingSeekerVerifications', firebaseUser.uid));
+                    if (pendingDoc.exists()) {
+                      finalUser.seekerVerificationDetails = pendingDoc.data() as User['seekerVerificationDetails'];
+                    }
+                  } catch (err) {
+                    console.error('[Auth] Error fetching pending seeker details in fallback:', err);
+                  }
+                }
+                setUser(finalUser);
               }
               setLoading(false);
             } catch (err) {
@@ -536,7 +560,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 setUser(updatedAdmin);
               }
             } else {
-              setUser({ ...userData, id: firebaseUser.uid, isEmailVerified: firebaseUser.emailVerified });
+              let finalUser: User = { ...userData, id: firebaseUser.uid, isEmailVerified: firebaseUser.emailVerified };
+              if (userData.role === 'jobseeker' && (userData.verificationStatus === 'pending' || userData.verificationStatus === 'rejected')) {
+                try {
+                  const pendingDoc = await getDoc(doc(db, 'pendingSeekerVerifications', firebaseUser.uid));
+                  if (pendingDoc.exists()) {
+                    finalUser.seekerVerificationDetails = pendingDoc.data() as User['seekerVerificationDetails'];
+                  }
+                } catch (err) {
+                  console.error('[Auth] Error fetching pending seeker details in snapshot:', err);
+                }
+              }
+              setUser(finalUser);
             }
           } else {
             // New User flow (handled by sign-in methods usually, but fail-safe here)
@@ -906,6 +941,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       // SECURITY: Clear the server-signed JWT session token on logout.
       sessionStorage.removeItem('admin_session_token');
+      sessionStorage.removeItem('admin_logging_in');
       await signOut(auth);
     } catch (error) {
       console.error('Error logging out:', error);
@@ -940,11 +976,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const submitSeekerVerification = async (details: NonNullable<User['seekerVerificationDetails']>) => {
     if (user) {
       try {
+        // Save the details under the separate 'pendingSeekerVerifications' collection instead of the 'users' document
+        await setDoc(doc(db, 'pendingSeekerVerifications', user.id), cleanData(details));
+
         await updateDoc(doc(db, 'users', user.id), {
-          ...cleanData({
-            seekerVerificationDetails: details,
-            verificationStatus: 'pending'
-          }),
+          verificationStatus: 'pending',
           aiVerificationReport: null // Explicitly clear any existing AI report from previous submission
         });
 
@@ -968,6 +1004,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw error;
     }
   };
+
+function calculatePeriod(startDateStr: string, endDateStr: string, isCurrentlyWorking: boolean) {
+  if (!startDateStr) return '';
+  const start = new Date(startDateStr);
+  const end = (isCurrentlyWorking || !endDateStr) ? new Date() : new Date(endDateStr);
+  
+  if (isNaN(start.getTime()) || isNaN(end.getTime())) return '';
+  
+  const diffTime = Math.abs(end.getTime() - start.getTime());
+  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+  const years = Math.floor(diffDays / 365);
+  const months = Math.round((diffDays % 365) / 30);
+  
+  let text = '';
+  if (years > 0) text += `${years} yr${years > 1 ? 's' : ''} `;
+  if (months > 0) text += `${months} mo${months > 1 ? 's' : ''}`;
+  return text.trim() || '1 mo';
+}
 
   const updateVerificationStatus = async (userId: string, status: VerificationStatus) => {
     try {
@@ -998,40 +1052,71 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             } catch (jobErr) {
               console.error('Error auto-publishing drafted jobs:', jobErr);
             }
-          } else if (userData.role === 'jobseeker' && userData.seekerVerificationDetails) {
-            const v = userData.seekerVerificationDetails;
-            updateData.name = v.fullName;
-            updateData.headline = v.latestExperience?.title || userData.headline;
-            updateData.linkedin = v.linkedin;
-            updateData.github = v.github;
-            updateData.portfolio = v.portfolio;
+          } else if (userData.role === 'jobseeker') {
+            const pendingDoc = await getDoc(doc(db, 'pendingSeekerVerifications', userId));
+            if (pendingDoc.exists()) {
+              const v = pendingDoc.data() as NonNullable<User['seekerVerificationDetails']>;
+              updateData.seekerVerificationDetails = v;
+              updateData.name = v.fullName;
+              updateData.headline = v.latestExperience?.title || userData.headline;
+              updateData.linkedin = v.linkedin;
+              updateData.github = v.github;
+              updateData.portfolio = v.portfolio;
             
             const updatedResume = { ...userData.resume };
             const vFields = ['name', 'headline', 'linkedin', 'github', 'portfolio'];
 
             if (v.education) {
-              updatedResume.education = [
-                {
-                  degree: v.education.degree,
-                  school: v.education.school,
-                  year: v.education.year,
-                  completionDate: v.education.year
-                },
-                ...(updatedResume.education || []).filter(e => e.degree !== v.education?.degree)
-              ];
+              const existingEduIndex = (updatedResume.education || []).findIndex(
+                edu => edu.degree?.toLowerCase() === v.education.degree?.toLowerCase()
+              );
+
+              const verifiedEduItem = {
+                degree: v.education.degree,
+                school: v.education.school,
+                year: v.education.year,
+                completionDate: v.education.year,
+                startDate: existingEduIndex !== -1 ? (updatedResume.education[existingEduIndex].startDate || '') : ''
+              };
+
+              const newEduList = [...(updatedResume.education || [])];
+              if (existingEduIndex !== -1) {
+                newEduList[existingEduIndex] = {
+                  ...newEduList[existingEduIndex],
+                  ...verifiedEduItem
+                };
+              } else {
+                newEduList.unshift(verifiedEduItem);
+              }
+              updatedResume.education = newEduList;
               vFields.push('education');
             }
 
             if (v.latestExperience) {
               if (v.latestExperience.isFresher) {
-                updatedResume.education = [
-                  { 
-                    degree: v.latestExperience.title, 
-                    school: v.latestExperience.company, 
-                    year: v.latestExperience.duration 
-                  },
-                  ...(updatedResume.education || [])
-                ];
+                const existingEduIndex = (updatedResume.education || []).findIndex(
+                  edu => edu.degree?.toLowerCase() === v.latestExperience.title?.toLowerCase()
+                );
+
+                const verifiedEduItem = {
+                  degree: v.latestExperience.title, 
+                  school: v.latestExperience.company, 
+                  year: v.latestExperience.duration,
+                  completionDate: v.latestExperience.duration || '',
+                  startDate: existingEduIndex !== -1 ? (updatedResume.education[existingEduIndex].startDate || '') : ''
+                };
+
+                const newEduList = [...(updatedResume.education || [])];
+                if (existingEduIndex !== -1) {
+                  newEduList[existingEduIndex] = {
+                    ...newEduList[existingEduIndex],
+                    ...verifiedEduItem
+                  };
+                } else {
+                  newEduList.unshift(verifiedEduItem);
+                }
+                updatedResume.education = newEduList;
+
                 updatedResume.experience = [
                   {
                     title: 'Fresher',
@@ -1043,17 +1128,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 vFields.push('education');
                 vFields.push('experience');
               } else {
-                updatedResume.experience = [
-                  {
-                    title: v.latestExperience.title,
-                    company: v.latestExperience.company,
-                    period: v.latestExperience.duration,
-                    startDate: v.latestExperience.startDate || '',
-                    endDate: v.latestExperience.endDate || (v.latestExperience.isCurrentlyWorking ? 'Present' : ''),
-                    description: 'Verified professional role'
-                  },
-                  ...(updatedResume.experience || []).filter(exp => exp.title !== v.latestExperience?.title)
-                ];
+                // Find if there is an existing experience item with the same title or company to preserve details (location, skills, description)
+                const existingIndex = (updatedResume.experience || []).findIndex(
+                  exp => exp.title?.toLowerCase() === v.latestExperience.title?.toLowerCase() ||
+                         exp.company?.toLowerCase() === v.latestExperience.company?.toLowerCase()
+                );
+
+                const computedPeriod = calculatePeriod(
+                  v.latestExperience.startDate,
+                  v.latestExperience.endDate,
+                  v.latestExperience.isCurrentlyWorking
+                );
+
+                const verifiedExpItem = {
+                  title: v.latestExperience.title,
+                  company: v.latestExperience.company,
+                  employmentType: v.latestExperience.employmentType || 'Full-time',
+                  startDate: v.latestExperience.startDate || '',
+                  endDate: v.latestExperience.endDate || (v.latestExperience.isCurrentlyWorking ? 'Present' : ''),
+                  period: computedPeriod || v.latestExperience.duration || '1 yr',
+                  location: existingIndex !== -1 ? (updatedResume.experience[existingIndex].location || '') : '',
+                  locationType: existingIndex !== -1 ? (updatedResume.experience[existingIndex].locationType || 'On-site') : 'On-site',
+                  skills: existingIndex !== -1 ? (updatedResume.experience[existingIndex].skills || []) : [],
+                  description: existingIndex !== -1 ? (updatedResume.experience[existingIndex].description || 'Verified professional role') : 'Verified professional role'
+                };
+
+                const newExperienceList = [...(updatedResume.experience || [])];
+                if (existingIndex !== -1) {
+                  newExperienceList[existingIndex] = {
+                    ...newExperienceList[existingIndex],
+                    ...verifiedExpItem
+                  };
+                } else {
+                  newExperienceList.unshift(verifiedExpItem);
+                }
+                updatedResume.experience = newExperienceList;
                 vFields.push('experience');
               }
             }
@@ -1073,11 +1182,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
             updateData.resume = updatedResume;
             updateData.verifiedFields = vFields;
+            }
           }
         }
       }
 
       await updateDoc(doc(db, 'users', userId), cleanData(updateData));
+
+      // Clean up the pending verification document ONLY when approved.
+      // If rejected, keep the document so the user can load it, edit, and resubmit.
+      if (status === 'approved') {
+        try {
+          await deleteDoc(doc(db, 'pendingSeekerVerifications', userId));
+        } catch (err) {
+          console.error('Error cleaning up pending seeker verification doc:', err);
+        }
+      }
       
       // TRIGGER: Inform user about their verification result
       const fullDoc = await getDoc(doc(db, 'users', userId)); 

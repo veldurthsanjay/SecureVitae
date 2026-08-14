@@ -9,11 +9,11 @@ interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
   style?: React.CSSProperties;
 }
 
-/**
- * A highly customizable Skeleton loading placeholder component.
- * - Utilizes the CSS keyframe shimmer defined in index.css
- * - Automatically adapt to light/dark modes
- */
+
+
+
+
+
 export function Skeleton({
   variant = 'rectangular',
   width,

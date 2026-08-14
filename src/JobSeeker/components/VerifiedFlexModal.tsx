@@ -19,9 +19,9 @@ export function VerifiedFlexModal({ user, onClose, onNavigateJobs }: VerifiedFle
   const badgeRef = useRef<HTMLDivElement>(null);
   const [downloading, setDownloading] = useState(false);
 
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://securevitae.com';
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://securevitae.in';
   const verifyUrl = `${origin}/verify/${user.id}`;
-  const linkedinShareUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(`https://securevitae.com/verify/${user.id}`)}`;
+  const linkedinShareUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(`https://securevitae.in/verify/${user.id}`)}`;
 
   // Generate Issue Date (Current Month & Year)
   const issueDate = useMemo(() => {
@@ -36,7 +36,7 @@ export function VerifiedFlexModal({ user, onClose, onNavigateJobs }: VerifiedFle
     return `SV-${prefix}-${suffix}`;
   }, [user.id]);
 
-  const linkedInCaption = `?? Just became a SecureVitae Verified Professional — and it changes everything. ?\n\nBefore I apply for any role, my identity, work history, and education are independently verified. Recruiters know I'm real before the first call.\n\nScan the QR code on my resume or click the link below to see my verified credentials.\n\nThe hiring game is changing. Are you verified yet? ??\n\n?? ${verifyUrl}\n\n#SecureVitae #VerifiedProfessional #OpenToWork #Hiring #JobSearch #TrustFirst`;
+  const linkedInCaption = `?? Just became a SecureVitae Verified Professional ï¿½ and it changes everything. ?\n\nBefore I apply for any role, my identity, work history, and education are independently verified. Recruiters know I'm real before the first call.\n\nScan the QR code on my resume or click the link below to see my verified credentials.\n\nThe hiring game is changing. Are you verified yet? ??\n\n?? ${verifyUrl}\n\n#SecureVitae #VerifiedProfessional #OpenToWork #Hiring #JobSearch #TrustFirst`;
 
   const handleDownload = useCallback(async () => {
     if (!badgeRef.current) return;

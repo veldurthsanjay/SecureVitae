@@ -36,10 +36,11 @@ export interface Job {
   experienceLevel?: string;
   experience?: string;
   targetGraduationYears?: string[];
+  genderPreference?: string;
 }
 
 export interface MismatchDetail {
-  type: 'education' | 'experience' | 'noticePeriod' | 'workMode' | 'graduationYear' | 'salary' | 'location';
+  type: 'education' | 'experience' | 'noticePeriod' | 'workMode' | 'graduationYear' | 'salary' | 'location' | 'skills' | 'gender';
   title: string;
   required: string;
   actual: string;
@@ -136,6 +137,17 @@ export function useApplyEngine(job: Job) {
 
   const screeningQuestions: ScreeningQuestion[] = job.questions || [];
 
+  // Load initial cached state from sessionStorage if exists
+  const cacheKey = `sv_apply_cache_${job.id}`;
+  const cachedState = useMemo(() => {
+    try {
+      const raw = sessionStorage.getItem(cacheKey);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }, [cacheKey]);
+
   // States
   const [isApplying, setIsApplying] = useState(false);
   const [error, setError] = useState('');
@@ -149,35 +161,96 @@ export function useApplyEngine(job: Job) {
   const [limitTimeLeft, setLimitTimeLeft] = useState(0);
   const [limitMessage, setLimitMessage] = useState('');
 
-  const [expectedSalary, setExpectedSalary] = useState(user?.expectedSalary || '');
-  const [noticePeriod, setNoticePeriod] = useState(user?.noticePeriod || '');
-  const [answers, setAnswers] = useState<Record<number, string>>({});
-  const [coverLetterText, setCoverLetterText] = useState('');
+  const [expectedSalary, setExpectedSalary] = useState(cachedState?.expectedSalary ?? (user?.expectedSalary || ''));
+  const [noticePeriod, setNoticePeriod] = useState(cachedState?.noticePeriod ?? (user?.noticePeriod || ''));
+  const [answers, setAnswers] = useState<Record<number, string>>(cachedState?.answers ?? {});
+  const [coverLetterText, setCoverLetterText] = useState(cachedState?.coverLetterText ?? '');
   const [isGeneratingCoverLetter, setIsGeneratingCoverLetter] = useState(false);
 
-  const [name, setName] = useState(user?.name || '');
-  const [phone, setPhone] = useState(user?.phone || '');
-  const [customResumeName, setCustomResumeName] = useState('');
+  const [name, setName] = useState(cachedState?.name ?? (user?.name || ''));
+  const [phone, setPhone] = useState(cachedState?.phone ?? (user?.phone || ''));
+  const [customResumeName, setCustomResumeName] = useState(cachedState?.customResumeName ?? '');
   const [customResumeFile, setCustomResumeFile] = useState<File | null>(null);
-  const [useProfileResume, setUseProfileResume] = useState(!!user?.resume?.resumeFileName || false);
+  const [customResumeBase64String, setCustomResumeBase64String] = useState(cachedState?.customResumeBase64String ?? '');
+  const [useProfileResume, setUseProfileResume] = useState(cachedState?.useProfileResume ?? (!!user?.resume?.resumeFileName || false));
 
-  const [skills, setSkills] = useState<string[]>(user?.resume?.skills || []);
+  const [skills, setSkills] = useState<string[]>(cachedState?.skills ?? (user?.resume?.skills || []));
   const [skillInput, setSkillInput] = useState('');
 
   const userExp = user?.resume?.experience?.[0];
-  const [currentJobTitle, setCurrentJobTitle] = useState(userExp?.title || '');
-  const [currentCompany, setCurrentCompany] = useState(userExp?.company || '');
-  const [educationList, setEducationList] = useState<any[]>(user?.resume?.education || [{ degree: '', school: '', year: '' }]);
-  const [yearsOfExp, setYearsOfExp] = useState(user?.resume?.experience?.[0]?.period || '');
-  const [isFresher, setIsFresher] = useState(yearsOfExp.toLowerCase().includes('fresher') || !userExp?.company);
+  const [currentJobTitle, setCurrentJobTitle] = useState(cachedState?.currentJobTitle ?? (userExp?.title || ''));
+  const [currentCompany, setCurrentCompany] = useState(cachedState?.currentCompany ?? (userExp?.company || ''));
+  const [educationList, setEducationList] = useState<any[]>(cachedState?.educationList ?? (user?.resume?.education || [{ degree: '', school: '', year: '' }]));
+  const [yearsOfExp, setYearsOfExp] = useState(cachedState?.yearsOfExp ?? (user?.resume?.experience?.[0]?.period || ''));
+  const [isFresher, setIsFresher] = useState(cachedState?.isFresher ?? (yearsOfExp.toLowerCase().includes('fresher') || !userExp?.company));
 
-  const [currentCTC, setCurrentCTC] = useState(user?.currentSalary || '');
-  const [linkedinUrl, setLinkedinUrl] = useState(user?.linkedin || '');
-  const [portfolioUrl, setPortfolioUrl] = useState(user?.portfolio || '');
-  const [workModePreference, setWorkModePreference] = useState(user?.workModePreference || user?.preferredWorkMode || '');
-  const [languageProficiency, setLanguageProficiency] = useState(user?.languageProficiency || 'English');
-  const [location, setLocation] = useState(user?.location || '');
-  const [willingToRelocate, setWillingToRelocate] = useState(user?.willingToRelocate || false);
+  const [currentCTC, setCurrentCTC] = useState(cachedState?.currentCTC ?? (user?.currentSalary || ''));
+  const [linkedinUrl, setLinkedinUrl] = useState(cachedState?.linkedinUrl ?? (user?.linkedin || ''));
+  const [portfolioUrl, setPortfolioUrl] = useState(cachedState?.portfolioUrl ?? (user?.portfolio || ''));
+  const [workModePreference, setWorkModePreference] = useState(cachedState?.workModePreference ?? (user?.workModePreference || user?.preferredWorkMode || ''));
+  const [languageProficiency, setLanguageProficiency] = useState(cachedState?.languageProficiency ?? (user?.languageProficiency || 'English'));
+  const [location, setLocation] = useState(cachedState?.location ?? (user?.location || ''));
+  const [willingToRelocate, setWillingToRelocate] = useState(cachedState?.willingToRelocate ?? (user?.willingToRelocate || false));
+
+  // Sync state changes to sessionStorage
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(cacheKey);
+      const current = raw ? JSON.parse(raw) : {};
+      const updated = {
+        ...current,
+        expectedSalary,
+        noticePeriod,
+        answers,
+        coverLetterText,
+        name,
+        phone,
+        customResumeName,
+        customResumeBase64String,
+        useProfileResume,
+        skills,
+        currentJobTitle,
+        currentCompany,
+        educationList,
+        yearsOfExp,
+        isFresher,
+        currentCTC,
+        linkedinUrl,
+        portfolioUrl,
+        workModePreference,
+        languageProficiency,
+        location,
+        willingToRelocate
+      };
+      sessionStorage.setItem(cacheKey, JSON.stringify(updated));
+    } catch (e) {
+      console.error('Failed to sync apply state to sessionStorage:', e);
+    }
+  }, [
+    cacheKey,
+    expectedSalary,
+    noticePeriod,
+    answers,
+    coverLetterText,
+    name,
+    phone,
+    customResumeName,
+    customResumeBase64String,
+    useProfileResume,
+    skills,
+    currentJobTitle,
+    currentCompany,
+    educationList,
+    yearsOfExp,
+    isFresher,
+    currentCTC,
+    linkedinUrl,
+    portfolioUrl,
+    workModePreference,
+    languageProficiency,
+    location,
+    willingToRelocate
+  ]);
 
   // Sync profile values if user changes (e.g. initial loads)
   useEffect(() => {
@@ -442,39 +515,50 @@ export function useApplyEngine(job: Job) {
 
     // 2. Experience
     let minExp = 0;
-    if (job.experienceMin) {
+    if (job.experienceMin !== undefined && job.experienceMin !== null && job.experienceMin !== '') {
       minExp = parseInt(String(job.experienceMin), 10) || 0;
-    } else {
-      const expStr = job.experience || job.experienceLevel || '';
-      if (expStr) {
-        const match = String(expStr).match(/\d+/);
-        if (match) {
-          minExp = parseInt(match[0], 10) || 0;
+    }
+    
+    if (minExp === 0) {
+      const expStr = `${job.experience || ''} ${job.experienceLevel || ''} ${job.title || ''}`;
+      const match = expStr.match(/(\d+)\s*\+?\s*(?:-\s*\d+\s*)?(?:years?|yrs?|yr)/i) || expStr.match(/\b(\d+)\s*(?:-\s*\d+\s*)?(?:years?|yrs?)/i);
+      if (match) {
+        minExp = parseInt(match[1], 10) || 0;
+      } else {
+        const titleLower = (job.title || '').toLowerCase();
+        if (titleLower.includes('senior') || titleLower.includes('lead') || titleLower.includes('architect') || titleLower.includes('manager')) {
+          minExp = 4;
+        } else if (titleLower.includes('mid') || titleLower.includes('sde-2') || titleLower.includes('sde-ii') || titleLower.includes('sde 2')) {
+          minExp = 2;
         }
       }
     }
 
     if (minExp > 0) {
+      const isUserFresher = isFresher || 
+        user?.seekerVerificationDetails?.latestExperience?.isFresher === true ||
+        yearsOfExp.toLowerCase().includes('fresher') ||
+        yearsOfExp === '0' || yearsOfExp === '0 yrs' ||
+        !user?.resume?.experience?.length;
+
       let candidateYears = 0;
-      if (!isFresher && yearsOfExp) {
-        const match = yearsOfExp.match(/\d+/);
-        if (match) {
-          candidateYears = parseInt(match[0], 10);
-        }
+      if (!isUserFresher && yearsOfExp) {
+        candidateYears = parseExperienceToYears(yearsOfExp);
       }
-      if (candidateYears < minExp) {
+
+      if (isUserFresher || candidateYears < minExp) {
         let displayedRequiredExp = '';
         if (job.experience) displayedRequiredExp = job.experience;
         else if (job.experienceLevel) displayedRequiredExp = job.experienceLevel;
         else if (job.experienceMin && job.experienceMax) displayedRequiredExp = `${job.experienceMin}-${job.experienceMax} Years`;
         else if (job.experienceMin) displayedRequiredExp = `${job.experienceMin}+ Years`;
-        else displayedRequiredExp = `${minExp} Years`;
+        else displayedRequiredExp = `${minExp}+ Years`;
 
         mismatches.push({
           type: 'experience',
           title: 'Minimum Experience Mismatch',
           required: displayedRequiredExp,
-          actual: isFresher ? 'Fresher (0 years)' : `${candidateYears} years`
+          actual: isUserFresher ? 'Fresher (0 years)' : `${Math.floor(candidateYears)} years`
         });
       }
     }
@@ -637,8 +721,41 @@ export function useApplyEngine(job: Job) {
         }
       }
     }
+
+    // 8. Mandatory Skills Gap Check
+    const jobSkills = job.skills || [];
+    if (jobSkills.length > 0) {
+      const candidateSkills = (skills || []).map((s: string) => String(s).toLowerCase().trim());
+      const hasAnySkillMatch = jobSkills.some((js: string) => {
+        const jsLower = String(js).toLowerCase().trim();
+        return candidateSkills.some(cs => cs.includes(jsLower) || jsLower.includes(cs));
+      });
+
+      if (!hasAnySkillMatch) {
+        mismatches.push({
+          type: 'skills',
+          title: 'Mandatory Skills Gap',
+          required: jobSkills.slice(0, 3).join(', ') + (jobSkills.length > 3 ? '...' : ''),
+          actual: candidateSkills.length > 0 ? 'No matching core skills' : 'No skills in profile'
+        });
+      }
+    }
+
+    // 9. Gender Preference Mismatch Check
+    if (job.genderPreference && job.genderPreference !== 'Any' && job.genderPreference !== 'No Preference') {
+      const candGender = user?.gender || (user?.seekerVerificationDetails as any)?.gender;
+      if (candGender && candGender.toLowerCase() !== 'prefer not to say' && candGender.toLowerCase() !== job.genderPreference.toLowerCase()) {
+        mismatches.push({
+          type: 'gender',
+          title: 'Gender Preference Mismatch',
+          required: job.genderPreference,
+          actual: candGender
+        });
+      }
+    }
+
     return mismatches;
-  }, [job, educationList, isFresher, yearsOfExp, noticePeriod, workModePreference, expectedSalary, user, location, willingToRelocate]);
+  }, [job, educationList, isFresher, yearsOfExp, noticePeriod, workModePreference, expectedSalary, user, location, willingToRelocate, skills]);
 
   // AI Cover Letter Generator
   const generateCoverLetter = async () => {
@@ -718,9 +835,13 @@ export function useApplyEngine(job: Job) {
       const hrId = (job as any).companyId || (job as any).hrId || (job as any).userId || '';
 
       let customResumeBase64 = '';
-      if (!useProfileResume && customResumeFile) {
+      if (!useProfileResume && (customResumeFile || customResumeBase64String)) {
         try {
-          customResumeBase64 = await uploadFile(customResumeFile);
+          if (customResumeFile) {
+            customResumeBase64 = await uploadFile(customResumeFile);
+          } else {
+            customResumeBase64 = await uploadFile(customResumeBase64String);
+          }
         } catch (e: any) {
           console.error("Failed to upload resume file", e);
           throw new Error("Failed to upload resume: " + e.message);
@@ -922,6 +1043,7 @@ export function useApplyEngine(job: Job) {
 
     customResumeName, setCustomResumeName,
     customResumeFile, setCustomResumeFile,
+    customResumeBase64String, setCustomResumeBase64String,
     useProfileResume, setUseProfileResume,
     skills, setSkills,
     skillInput, setSkillInput,

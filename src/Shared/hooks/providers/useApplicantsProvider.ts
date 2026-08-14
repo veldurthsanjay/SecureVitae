@@ -359,6 +359,7 @@ export function useApplicantsProvider(user: any, jobs: Job[]) {
           console.log("[applyForJob] Writing doc to 'applicants' collection...");
           await addDoc(collection(db, 'applicants'), cleanData(newApplicant));
           console.log("[applyForJob] Successfully wrote doc to 'applicants' collection.");
+          useRealtimeStore.getState().refreshListener(user, jobs);
         } catch (appErr: any) {
           console.error("[applyForJob] Failed writing to 'applicants' collection. Error:", appErr);
           throw appErr;

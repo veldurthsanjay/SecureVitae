@@ -5,10 +5,10 @@ interface ContentRendererProps {
   className?: string;
 }
 
-/**
- * Robust component to render content that may be either raw HTML (from AI/Rich Text)
- * or plain text with newlines.
- */
+
+
+
+
 export function ContentRenderer({ content, className = "" }: ContentRendererProps) {
   if (!content) return null;
 

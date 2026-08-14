@@ -1,13 +1,13 @@
-/**
- * EMAIL SERVICE (Resend Integration)
- * ----------------------------------
- * Handles all automated transaction notification emails.
- * Calls the secure backend /api/send-email endpoint to protect API keys.
- */
 
-/**
- * Reusable HTML wrapper to style all emails professionally with SecureVitae premium dark branding.
- */
+
+
+
+
+
+
+
+
+
 const getHtmlTemplate = (title: string, greeting: string, contentHtml: string, actionButton?: { text: string; url: string }) => {
   return `
     <!DOCTYPE html>
@@ -145,9 +145,9 @@ const getApiBase = (): string => {
   return '';
 };
 
-/**
- * Generic helper to post email request to backend server.
- */
+
+
+
 const sendEmail = async (to: string, subject: string, html: string): Promise<void> => {
   try {
     const apiBase = getApiBase();
@@ -175,9 +175,9 @@ const sendEmail = async (to: string, subject: string, html: string): Promise<voi
   }
 };
 
-/**
- * Sends a 6-digit OTP to the admin email for two-factor authentication.
- */
+
+
+
 export const sendAdminOtpEmail = async (to_email: string, otp: string): Promise<void> => {
   const subject = 'SecureVitae Admin Login OTP';
   const html = getHtmlTemplate(
@@ -191,9 +191,9 @@ export const sendAdminOtpEmail = async (to_email: string, otp: string): Promise<
   await sendEmail(to_email, subject, html);
 };
 
-/**
- * Sends a welcome email to new users after registration.
- */
+
+
+
 export const sendWelcomeEmail = async (to_email: string, to_name: string): Promise<void> => {
   const subject = 'Welcome to SecureVitae!';
   const html = getHtmlTemplate(
@@ -212,9 +212,9 @@ export const sendWelcomeEmail = async (to_email: string, to_name: string): Promi
   }
 };
 
-/**
- * Sends a notification when a user's verification status changes (Approved/Rejected).
- */
+
+
+
 export const sendVerificationStatusEmail = async (
   to_email: string,
   to_name: string,
@@ -242,9 +242,9 @@ export const sendVerificationStatusEmail = async (
   }
 };
 
-/**
- * Sends a confirmation email for job applications.
- */
+
+
+
 export const sendJobApplicationEmail = async (
   to_email: string,
   to_name: string,
@@ -267,9 +267,9 @@ export const sendJobApplicationEmail = async (
   }
 };
 
-/**
- * Sends a notification when an account is blocked or unblocked.
- */
+
+
+
 export const sendAccountStatusEmail = async (
   to_email: string,
   to_name: string,
@@ -294,9 +294,9 @@ export const sendAccountStatusEmail = async (
   }
 };
 
-/**
- * Sends an interview invitation.
- */
+
+
+
 export const sendInterviewEmail = async (
   to_email: string,
   to_name: string,
@@ -327,9 +327,9 @@ export const sendInterviewEmail = async (
   }
 };
 
-/**
- * Sends a job offer letter email to the candidate.
- */
+
+
+
 export const sendOfferEmail = async (
   to_email: string,
   to_name: string,
@@ -353,9 +353,9 @@ export const sendOfferEmail = async (
   }
 };
 
-/**
- * Sends a respectful rejection email to the candidate.
- */
+
+
+
 export const sendRejectionEmail = async (
   to_email: string,
   to_name: string,
@@ -380,9 +380,9 @@ export const sendRejectionEmail = async (
   }
 };
 
-/**
- * Sends a notification email to the admin when a new recruiter or candidate submits a verification request.
- */
+
+
+
 export const sendAdminNewVerificationAlertEmail = async (
   adminEmail: string,
   applicantName: string,
@@ -407,4 +407,33 @@ export const sendAdminNewVerificationAlertEmail = async (
   } catch (error) {
     console.error('Failed to send admin verification alert email:', error);
   }
+};
+
+
+
+
+export const sendCandidateWorkOtpEmail = async (to_email: string, to_name: string, otp: string): Promise<void> => {
+  const subject = 'SecureVitae Employment Verification OTP';
+  const html = getHtmlTemplate(
+    'Employment Verification',
+    to_name || 'Candidate',
+    `You are verifying your professional employment status on Secure<span style="color: #10b981; font-weight: 600;">Vitae</span>. Please enter the following 6-digit verification code to complete the process.<br>
+     <div style="text-align: center;"><span class="otp-code">${otp}</span></div>
+     This verification code expires in 10 minutes. If you did not make this request, please ignore this email.`
+  );
+
+  await sendEmail(to_email, subject, html);
+};
+
+export const sendRecruiterWorkOtpEmail = async (to_email: string, to_name: string, otp: string): Promise<void> => {
+  const subject = 'SecureVitae Recruiter Verification OTP';
+  const html = getHtmlTemplate(
+    'Recruiter Verification',
+    to_name || 'Recruiter',
+    `You are verifying your recruiter profile status on Secure<span style="color: #10b981; font-weight: 600;">Vitae</span>. Please enter the following 6-digit verification code to complete the process.<br>
+     <div style="text-align: center;"><span class="otp-code">${otp}</span></div>
+     This verification code expires in 10 minutes. If you did not make this request, please ignore this email.`
+  );
+
+  await sendEmail(to_email, subject, html);
 };

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   X, CheckCircle, ShieldX, Building2, TriangleAlert, Briefcase,
-  GraduationCap, Clock, Calendar, Zap, MapPin, Globe, User, Check, ChevronRight, Brain
+  GraduationCap, Clock, Calendar, Zap, MapPin, Globe, User, Check, ChevronRight, Brain, Lightbulb, ArrowRight
 } from 'lucide-react';
 import { Badge } from './Badge';
 import { Button } from './Button';
@@ -12,11 +12,16 @@ import { useAuth } from './context/AuthContext';
 import { useToast } from './context/ToastContext';
 import { extractTextFromFile, parseResumeText } from './lib/resumeParser';
 import { useApplyEngine, Job, MismatchDetail } from './hooks/useApplyEngine';
+import { useRealtimeStore } from './store/useRealtimeStore';
 import { PoliteLimitModal } from './components/PoliteLimitModal';
 
 import { EntryScreen } from './components/JobApplication/EntryScreen';
 import { FormFlowStep } from './components/JobApplication/FormFlowStep';
 import { EasyApplyScreen } from './components/JobApplication/EasyApplyScreen';
+import { EligibilityReviewScreen } from './components/JobApplication/EligibilityReviewScreen';
+import { ScreeningPopScreen } from './components/JobApplication/ScreeningPopScreen';
+import { VerifyGateScreen } from './components/JobApplication/VerifyGateScreen';
+import { AppliedSuccessScreen } from './components/JobApplication/AppliedSuccessScreen';
 
 interface JobApplicationModalProps {
   job: Job;
@@ -33,11 +38,68 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
   const engine = useApplyEngine(job);
   const hasProfileResume = !!user?.resume?.resumeFileName;
 
+  const applications = useRealtimeStore(state => state.applications);
+  const isAlreadyApplied = React.useMemo(() => {
+    return applications.some(app => app.jobId === job.id && app.userId === user?.id);
+  }, [applications, job.id, user?.id]);
+
+  const handleSuccessClose = (action?: () => void) => {
+    try {
+      sessionStorage.removeItem(`sv_apply_cache_${job.id}`);
+    } catch (e) {
+      console.error(e);
+    }
+    if (action) {
+      action();
+    } else {
+      onSuccess();
+      onClose();
+    }
+  };
+
   // Ref for direct file upload on entry step
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Multi-step controller
-  const [step, setStep] = useState<'easy-apply' | 'entry' | 'flow' | 'eligibility-review' | 'screening-pop' | 'verify-gate'>('entry');
+  const [step, setStep] = useState<'easy-apply' | 'entry' | 'flow' | 'eligibility-review' | 'screening-pop' | 'verify-gate'>(() => {
+    // Verified users always go to 'entry' — this shows the "Instant Apply" card designed for them
+    if (user?.verificationStatus === 'approved') {
+      return 'entry';
+    }
+    try {
+      const cacheKey = `sv_apply_cache_${job.id}`;
+      const cached = sessionStorage.getItem(cacheKey);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed && parsed.step) {
+          return parsed.step;
+        }
+      }
+    } catch (e) {
+      console.error('Failed to parse cached step:', e);
+    }
+    return 'entry';
+  });
+
+  // Sync step parameter to sessionStorage
+  useEffect(() => {
+    try {
+      const cacheKey = `sv_apply_cache_${job.id}`;
+      const cached = sessionStorage.getItem(cacheKey);
+      const parsed = cached ? JSON.parse(cached) : {};
+      parsed.step = step;
+      sessionStorage.setItem(cacheKey, JSON.stringify(parsed));
+    } catch (e) {
+      console.error('Failed to sync step to sessionStorage:', e);
+    }
+  }, [step, job.id]);
+
+  // If the user becomes verified, automatically bypass the verify-gate step
+  useEffect(() => {
+    if (step === 'verify-gate' && user?.role === 'jobseeker' && user.verificationStatus === 'approved') {
+      setStep('entry');
+    }
+  }, [step, user?.verificationStatus, user?.role]);
 
   // Prevent background body from scrolling while modal is open
   useEffect(() => {
@@ -54,6 +116,16 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
   const [isAiParsing, setIsAiParsing] = useState(false);
   const [showMatchBreakdown, setShowMatchBreakdown] = useState(false);
   const [showMatchTooltip, setShowMatchTooltip] = useState(false);
+
+  // Rotating motivational tip — one random pick per modal open, stable across re-renders
+  const MISMATCH_TIPS = [
+    "Your time matters. We found a few gaps, but don't let that discourage you. There are other opportunities that may be a better fit, so keep exploring. Your next opportunity could be closer than you think.",
+    "Your time matters. This role may not be the perfect fit, but the right opportunity could be just around the corner. Keep exploring.",
+    "Your time matters. We found a few gaps, but don't let that discourage you. There are plenty of other opportunities that may be a better fit for you.",
+    "Your time matters. We found a few gaps, but don't let that discourage you. Explore other opportunities that better match your skills and experience.",
+  ];
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const mismatchTip = React.useMemo(() => MISMATCH_TIPS[Math.floor(Math.random() * MISMATCH_TIPS.length)], []);
 
   const toggleSection = (section: string) => {
     setOpenSections(prev => ({
@@ -78,7 +150,13 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
   };
 
   const onApplyClick = () => {
-    // 1. Check knockout screening questions first
+    // 1. FIRST check eligibility mismatches — HARD BLOCK unqualified candidates immediately!
+    if (engine.ineligibilityMismatches.length > 0 && step !== 'eligibility-review') {
+      setStep('eligibility-review');
+      return;
+    }
+
+    // 2. Check knockout screening questions
     const screeningQuestions = job.questions || [];
     for (let i = 0; i < screeningQuestions.length; i++) {
       const q = screeningQuestions[i];
@@ -102,7 +180,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
       }
     }
 
-    // 2. Check mandatory fields (Notice Period and CTCs)
+    // 3. Check mandatory fields (Notice Period and CTCs)
     if (engine.isNoticeMissing) {
       const errorMsg = "Please select your Notice Period.";
       engine.setError(errorMsg);
@@ -132,19 +210,13 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
       return;
     }
 
-    // 2.3 Gated by verification status first (blocked on this page before moving to eligibility-review)
+    // 4. Gated by verification status
     if (user?.role === 'jobseeker' && user.verificationStatus !== 'approved') {
       setStep('verify-gate');
       return;
     }
 
-    // 2.5 IF there are eligibility mismatches, route to 'eligibility-review' first!
-    if (engine.ineligibilityMismatches.length > 0 && step !== 'eligibility-review') {
-      setStep('eligibility-review');
-      return;
-    }
-
-    // 3. Apply directly (gated by verification status)
+    // 5. Apply directly
     checkVerificationAndProceed(engine.handleApply);
   };
 
@@ -188,6 +260,15 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
     engine.setUseProfileResume(false);
     engine.setCustomResumeFile(file);
     engine.setCustomResumeName(file.name);
+
+    // Convert file to base64 immediately for persistence cache
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        engine.setCustomResumeBase64String(reader.result);
+      }
+    };
 
     try {
       const extractedText = await extractTextFromFile(file);
@@ -336,7 +417,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
   }
 
   // Success celebration screen
-  if (engine.success) {
+  if (engine.success || isAlreadyApplied) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="fixed inset-0 bg-slate-950/95 backdrop-blur-2xl" />
@@ -347,9 +428,14 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
             <CheckCircle size={40} className="text-emerald-600 dark:text-emerald-400" />
           </motion.div>
 
-          <h3 className="text-2xl font-black text-slate-900 dark:text-white mb-2 relative z-10">Application Sent!</h3>
+          <h3 className="text-2xl font-black text-slate-900 dark:text-white mb-2 relative z-10">
+            {isAlreadyApplied ? 'Already Applied!' : 'Application Sent!'}
+          </h3>
           <p className="text-sm text-slate-500 dark:text-slate-400 mb-6 leading-relaxed relative z-10">
-            Your smart application for <strong>{job.title}</strong> has been successfully submitted with an **{engine.matchScore}% Match**.
+            {isAlreadyApplied
+              ? <>You have already submitted an application for <strong>{job.title}</strong>.</>
+              : <>Your smart application for <strong>{job.title}</strong> has been successfully submitted with an **{engine.matchScore}% Match**.</>
+            }
           </p>
 
           <div className="p-4 bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/30 rounded-2xl mb-8 text-left z-10 relative">
@@ -360,13 +446,30 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
           </div>
 
           <div className="space-y-3 relative z-10">
-            <Button onClick={() => { onSuccess(); onClose(); window.dispatchEvent(new CustomEvent('navigate-to-jobs')); }} className="w-full rounded-xl py-3.5 font-bold shadow-xl bg-emerald-600 hover:bg-emerald-700 border-none">Explore More Jobs</Button>
-            <Button variant="outline" onClick={() => { onSuccess(); onClose(); window.dispatchEvent(new CustomEvent('navigate-to-applications')); }} className="w-full rounded-xl py-3.5 font-bold border-2 dark:border-slate-800">Track Applications</Button>
+            <Button
+              onClick={() => {
+                sessionStorage.removeItem(`sv_apply_cache_${job.id}`);
+                window.location.href = '/job-seeker/dashboard/jobs';
+              }}
+              className="w-full rounded-xl py-3.5 font-bold shadow-xl bg-emerald-600 hover:bg-emerald-700 border-none"
+            >
+              Explore More Jobs
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                sessionStorage.removeItem(`sv_apply_cache_${job.id}`);
+                window.location.href = '/job-seeker/dashboard/applications';
+              }}
+              className="w-full rounded-xl py-3.5 font-bold border-2 dark:border-slate-800"
+            >
+              Track Applications
+            </Button>
           </div>
 
           <FeedbackModal
             isOpen={engine.showFeedback}
-            onClose={() => { engine.setShowFeedback(false); onSuccess(); onClose(); }}
+            onClose={() => { engine.setShowFeedback(false); handleSuccessClose(); }}
             type="application"
             userName={user?.name}
           />
@@ -374,6 +477,8 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
       </div>
     );
   }
+
+
 
   const isMinimalStep = step === 'entry' || step === 'screening-pop' || step === 'verify-gate';
 
@@ -451,311 +556,64 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
 
             {/* STEP 4: Screening-pop prompt */}
             {step === 'screening-pop' && (
-              <motion.div
-                key="screening-pop-screen"
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -15 }}
-                className="min-h-full flex flex-col items-center justify-center py-4 w-full"
-              >
-                <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/85 rounded-[2rem] p-4 pt-3 pb-4 sm:p-6 sm:pt-4 sm:pb-5 shadow-2xl w-full max-w-3xl text-left relative overflow-hidden group my-auto z-10">
-                  <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-505 via-teal-505 to-emerald-505" />
-
-                  <button
-                    onClick={onClose}
-                    className="absolute top-4 right-4 p-1.5 hover:bg-white hover:text-slate-950 dark:hover:bg-white dark:hover:text-slate-950 rounded-full transition-colors text-slate-400 hover:text-slate-655 cursor-pointer bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm border border-slate-200/60 dark:border-slate-855 shadow-sm z-20"
-                  >
-                    <X size={12} />
-                  </button>
-
-                  <div className="mb-3 pb-1.5 border-b border-slate-100 dark:border-slate-800/80">
-                    <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
-                      <Brain size={16} className="text-emerald-550" /> Screening Question
-                    </h3>
-                  </div>
-
-                  {engine.error && !engine.error.includes("Please answer the mandatory screening question") && (
-                    <div className="mb-3.5 p-2.5 bg-red-50 dark:bg-red-950/30 border border-red-105 dark:border-red-900/30 rounded-xl flex items-start gap-2 text-red-655 dark:text-red-405 text-[10px] font-semibold">
-                      <TriangleAlert size={12} className="shrink-0 mt-0.5" />
-                      <span>{engine.error}</span>
-                    </div>
-                  )}
-
-                  <div className="space-y-3 max-h-[300px] sm:max-h-[380px] overflow-y-auto pr-1 custom-scrollbar mb-4">
-                    {engine.isNoticeMissing && (
-                      <div className="space-y-1 p-2.5 bg-slate-50 dark:bg-slate-955 border border-slate-200 dark:border-slate-800 rounded-xl">
-                        <label className="block text-[8px] font-black uppercase text-slate-500 tracking-wider">Notice Period</label>
-                        <select
-                          className="w-full px-2 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-lg text-xs outline-none cursor-pointer"
-                          value={engine.noticePeriod}
-                          onChange={e => engine.setNoticePeriod(e.target.value)}
-                        >
-                          <option value="">Select Notice Period</option>
-                          <option>Immediate</option>
-                          <option>15 Days</option>
-                          <option>30 Days</option>
-                          <option>60 Days</option>
-                          <option>90 Days</option>
-                        </select>
-                      </div>
-                    )}
-
-                    {engine.isSalaryMissing && (
-                      <div className="space-y-2 p-2.5 bg-slate-50 dark:bg-slate-955 border border-slate-202 dark:border-slate-800 rounded-xl">
-                        <label className="block text-[8px] font-black uppercase text-slate-500 tracking-wider">Salary CTC (LPA)</label>
-                        <div className="grid grid-cols-2 gap-2">
-                          <div>
-                            <label className="block text-[7.5px] font-bold uppercase text-slate-400 mb-0.5">Current CTC</label>
-                            <div className="relative flex items-center">
-                              <span className="absolute left-2 text-xs text-slate-400 font-semibold">₹</span>
-                              <input className="w-full pl-5 pr-7 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-md text-xs outline-none" type="number" value={engine.currentCTC} onChange={e => engine.setCurrentCTC(e.target.value)} onWheel={(e) => e.currentTarget.blur()} placeholder="e.g. 8" />
-                              <span className="absolute right-2 text-[8px] text-slate-400 font-bold">LPA</span>
-                            </div>
-                          </div>
-                          <div>
-                            <label className="block text-[7.5px] font-bold uppercase text-slate-400 mb-0.5">Expected CTC</label>
-                            <div className="relative flex items-center">
-                              <span className="absolute left-2 text-xs text-slate-400 font-semibold">₹</span>
-                              <input className="w-full pl-5 pr-7 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-md text-xs outline-none" type="number" value={engine.expectedSalary} onChange={e => engine.setExpectedSalary(e.target.value)} onWheel={(e) => e.currentTarget.blur()} placeholder="e.g. 12" />
-                              <span className="absolute right-2 text-[8px] text-slate-400 font-bold">LPA</span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    {job.questions && job.questions.map((q: any, idx: number) => {
-                      const isQuestionPending = !(engine.answers[idx] || '').trim();
-                      if (!isQuestionPending) return null;
-
-                      return (
-                        <div key={idx} className="space-y-1.5 p-2.5 bg-slate-55 dark:bg-slate-955 border border-slate-200 dark:border-slate-800 rounded-xl">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-[11px] font-bold text-slate-800 dark:text-slate-300">{q.text}</span>
-                            {q.isKnockout && <Badge className="bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-400 border-none text-[7.5px] uppercase tracking-wider font-extrabold px-1.5 py-0.5 rounded-md">Required</Badge>}
-                          </div>
-
-                          {q.type === 'Yes/No' && (
-                            <div className="flex gap-2 pt-0.5">
-                              {['Yes', 'No'].map(opt => (
-                                <button
-                                  type="button"
-                                  key={opt} onClick={() => engine.setAnswers((prev: any) => ({ ...prev, [idx]: opt }))}
-                                  className={`flex-1 py-1.5 rounded-lg font-bold text-[11px] transition-all border cursor-pointer ${engine.answers[idx] === opt
-                                    ? 'border-emerald-500 bg-emerald-50/20 text-emerald-600 dark:text-emerald-400'
-                                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-505 hover:border-slate-350'
-                                    }`}
-                                >
-                                  {opt}
-                                </button>
-                              ))}
-                            </div>
-                          )}
-                          {q.type === 'Multiple Choice' && (
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
-                              {q.options?.map((opt: string) => (
-                                <button
-                                  type="button"
-                                  key={opt} onClick={() => engine.setAnswers((prev: any) => ({ ...prev, [idx]: opt }))}
-                                  className={`p-2 text-left rounded-lg font-semibold text-[10px] transition-all border cursor-pointer ${engine.answers[idx] === opt
-                                    ? 'border-emerald-500 bg-emerald-50/20 text-emerald-600 dark:text-emerald-400'
-                                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-505 hover:border-slate-350'
-                                    }`}
-                                >
-                                  {opt}
-                                </button>
-                              ))}
-                            </div>
-                          )}
-                          {q.type === 'Short Answer' && (
-                            <textarea
-                              className="w-full p-2 bg-white dark:bg-slate-900 border border-slate-202 dark:border-slate-800 text-slate-900 dark:text-white rounded-lg text-xs outline-none"
-                              value={engine.answers[idx] || ''}
-                              onChange={e => engine.setAnswers((prev: any) => ({ ...prev, [idx]: e.target.value }))}
-                              placeholder="Type your response..."
-                            />
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  <div className="flex gap-3">
-                    <Button onClick={onApplyClick} disabled={engine.isApplying} className="flex-1 py-3 font-bold">
-                      {engine.isApplying ? 'Applying...' : 'Apply Now'}
-                    </Button>
-                  </div>
-                </div>
-              </motion.div>
+              <ScreeningPopScreen
+                job={job}
+                engine={engine}
+                onApplyClick={onApplyClick}
+                onClose={onClose}
+              />
             )}
 
             {/* STEP 5: Verification Gate — shown when user is not verified */}
             {step === 'verify-gate' && (
-              <motion.div
-                key="verify-gate-screen"
-                initial={{ opacity: 0, scale: 0.96, y: 20 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.96, y: -20 }}
-                className="min-h-full flex flex-col items-center justify-center py-4 w-full"
-              >
-                <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/85 rounded-2xl p-5 sm:p-6 shadow-xl w-full max-w-md text-center relative overflow-hidden">
-                  {/* Top gradient stripe */}
-                  <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-500" />
-
-                  {/* Close button */}
-                  <button
-                    onClick={onClose}
-                    className="absolute top-3 right-3 p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors text-slate-400 cursor-pointer"
-                  >
-                    <X size={14} />
-                  </button>
-
-                  {/* Shield Icon */}
-                  <div className="w-14 h-14 bg-emerald-50 dark:bg-emerald-950/40 rounded-full flex items-center justify-center mx-auto mb-3 border border-emerald-100 dark:border-emerald-900/30">
-                    <ShieldX size={24} className="text-emerald-600 dark:text-emerald-400" />
-                  </div>
-
-                  <h3 className="text-lg font-black text-slate-900 dark:text-white mb-1.5">
-                    Verification Required to Apply
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mb-4 leading-relaxed px-1">
-                    SecureVitae connects you with <strong>verified employers</strong>. Candidates must complete a one-time identity verification before submitting their first application.
-                  </p>
-
-                  {/* Benefits list */}
-                  <div className="space-y-2 text-left bg-slate-50 dark:bg-slate-800/30 rounded-xl p-3.5 border border-slate-100 dark:border-slate-800/50 mb-4">
-                    {[
-                      { label: 'Your profile gets a Verified Badge visible to recruiters' },
-                      { label: 'Apply to premium and high-trust job listings instantly' },
-                      { label: 'One-time process — verified forever on SecureVitae' },
-                    ].map(({ label }, i) => (
-                      <div key={i} className="flex items-start gap-2">
-                        <div className="w-4.5 h-4.5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center shrink-0 mt-0.5">
-                          <Check size={8} className="text-emerald-600 dark:text-emerald-400" />
-                        </div>
-                        <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-normal">{label}</p>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="space-y-2">
-                    <Button
-                      onClick={() => {
-                        onClose();
-                        const applyId = searchParams.get('apply');
-                        const queryParam = applyId ? `?apply=${applyId}` : '';
-                        navigate((user?.verificationStatus === 'pending' ? '/jobseeker/waiting' : '/jobseeker/verify') + queryParam);
-                      }}
-                      className="w-full py-2.5 rounded-xl font-black uppercase tracking-widest bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-500/10 transition-all flex items-center justify-center gap-2 text-xs"
-                    >
-                      {user?.verificationStatus === 'pending' ? 'Check Verification Status' : 'Start Verification Free'}
-                      <ChevronRight size={14} />
-                    </Button>
-                    <button
-                      onClick={() => setStep('entry')}
-                      className="w-full text-[10px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 py-1 transition-colors font-semibold"
-                    >
-                      ← Back to job details
-                    </button>
-                  </div>
-                </div>
-              </motion.div>
+              <VerifyGateScreen
+                user={user}
+                searchParams={searchParams}
+                navigate={navigate}
+                onBackToJob={() => setStep('entry')}
+                onClose={onClose}
+              />
             )}
 
-            {/* STEP 6: Eligibility Review Screen */}
+            {/* STEP 6: Eligibility Review Screen — Zero Scroll Compact Redesign */}
             {step === 'eligibility-review' && (
-              <motion.div
-                key="eligibility-review-screen"
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -15 }}
-                transition={{ duration: 0.2 }}
-                className="min-h-full flex flex-col justify-start items-center text-center max-w-3xl mx-auto py-4 px-4"
-              >
-                <div className="w-12 h-12 rounded-xl bg-amber-500/10 dark:bg-amber-500/10 text-amber-500 flex items-center justify-center mb-4 border border-amber-500/20 shadow-lg shadow-amber-500/5">
-                  <ShieldX size={24} />
-                </div>
-
-                <h3 className="text-xl font-black text-slate-900 dark:text-white mb-2">Eligibility Mismatch Found</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mb-5 leading-relaxed font-medium max-w-2xl">
-                  Your profile doesn't match some recruiter criteria. Review below and modify or apply anyway.
-                </p>
-
-                {/* Eligibility Insights Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 w-full mb-8 text-left">
-                  {engine.ineligibilityMismatches.map((mismatch: MismatchDetail, idx: number) => {
-                    let Icon = Briefcase;
-                    let reqLabel = "REQUIRED:";
-                    let actLabel = "YOUR PROFILE:";
-
-                    if (mismatch.type === 'education') {
-                      Icon = GraduationCap;
-                    } else if (mismatch.type === 'experience') {
-                      Icon = Briefcase;
-                    } else if (mismatch.type === 'noticePeriod') {
-                      Icon = Clock;
-                      reqLabel = "MAX REQ:";
-                    } else if (mismatch.type === 'workMode') {
-                      Icon = Globe;
-                    } else if (mismatch.type === 'graduationYear') {
-                      Icon = Calendar;
-                      reqLabel = "TARGET YEAR:";
-                    } else if (mismatch.type === 'salary') {
-                      Icon = Zap;
-                      reqLabel = "MAX BUDGET:";
-                    } else if (mismatch.type === 'location') {
-                      Icon = MapPin;
+              <EligibilityReviewScreen
+                mismatchTip={mismatchTip}
+                ineligibilityMismatches={engine.ineligibilityMismatches}
+                onContinueApply={() => {
+                  if (engine.isNoticeMissing || engine.isSalaryMissing) {
+                    setStep('screening-pop');
+                    return;
+                  }
+                  const screeningQuestions = job.questions || [];
+                  for (let i = 0; i < screeningQuestions.length; i++) {
+                    const q = screeningQuestions[i];
+                    if (q.isKnockout && !(engine.answers[i] || '').trim()) {
+                      setStep('screening-pop');
+                      return;
                     }
+                  }
+                  if (user?.role === 'jobseeker' && user.verificationStatus !== 'approved') {
+                    setStep('verify-gate');
+                    return;
+                  }
+                  engine.handleApply();
+                }}
+                onClose={onClose}
+              />
+            )}
 
-                    return (
-                      <div key={idx} className="bg-slate-100/80 dark:bg-[#111827] border border-slate-200 dark:border-slate-800/80 rounded-2xl p-5 flex flex-col justify-between shadow-sm min-h-[140px]">
-                        <div>
-                          <div className="flex items-center gap-2 mb-4 text-[#818cf8] dark:text-[#818cf8]">
-                            <Icon size={14} className="shrink-0" />
-                            <span className="text-[10px] font-bold uppercase tracking-wider">{mismatch.title}</span>
-                          </div>
-                          <div className="grid grid-cols-2 gap-4">
-                            <div>
-                              <span className="block text-[9px] font-bold text-slate-400 dark:text-slate-550 uppercase tracking-widest mb-1">{reqLabel}</span>
-                              <span className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200">{mismatch.required}</span>
-                            </div>
-                            <div>
-                              <span className="block text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-1">{actLabel}</span>
-                              <span className="text-xs sm:text-sm font-bold text-red-505 dark:text-red-400">{mismatch.actual}</span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <div className="w-full max-w-md flex flex-col sm:flex-row gap-3 mt-1">
-                  <button
-                    onClick={() => {
-                      setStep('flow');
-                      const firstMismatch = engine.ineligibilityMismatches[0];
-                      if (firstMismatch) {
-                        if (firstMismatch.type === 'education') openSection('edu');
-                        else if (firstMismatch.type === 'experience') openSection('exp');
-                        else if (firstMismatch.type === 'workMode') openSection('workmode');
-                        else if (firstMismatch.type === 'noticePeriod' || firstMismatch.type === 'salary') openSection('salary');
-                        else if (firstMismatch.type === 'location') openSection('contact');
-                      }
-                    }}
-                    className="flex-1 py-3.5 bg-gradient-to-r from-amber-600 to-orange-500 hover:from-amber-700 hover:to-orange-600 text-white font-black text-sm tracking-wide rounded-2xl shadow-xl shadow-orange-500/10 transition-all border-none cursor-pointer"
-                  >
-                    Modify Details
-                  </button>
-                  <button
-                    onClick={() => checkVerificationAndProceed(engine.handleApply)}
-                    disabled={engine.isApplying}
-                    className="flex-1 py-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 shadow-xl shadow-emerald-600/15 text-white font-black text-sm tracking-wide rounded-2xl transition-all flex items-center justify-center gap-2 border-none cursor-pointer"
-                  >
-                    {engine.isApplying ? 'Applying...' : 'Apply Anyway'}
-                  </button>
-                </div>
-              </motion.div>
+            {/* STEP 7: Applied Success Screen */}
+            {step === 'applied' && (
+              <AppliedSuccessScreen
+                jobTitle={job.title}
+                companyName={job.companyName}
+                onTrackApplications={() => {
+                  onClose();
+                  navigate('/job-seeker/dashboard/applications');
+                }}
+                onClose={onClose}
+              />
             )}
 
           </AnimatePresence>

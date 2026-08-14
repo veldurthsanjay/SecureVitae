@@ -21,6 +21,7 @@ interface RealtimeState {
   ws: WebSocket | null;
   
   initialize: (user: any, jobs: any[]) => () => void;
+  refreshListener: (user: any, jobs: any[]) => void;
   updateStatus: (id: string, status: RealtimeApplication['status'], progress: number, user: any, jobs: any[]) => Promise<void>;
   apply: (jobId: string, hrId: string, applicationData: any, user: any) => void;
 }
@@ -45,10 +46,6 @@ export const useRealtimeStore = create<RealtimeState>((set, get) => {
     ws: null,
 
     initialize: (user: any, jobs: any[]) => {
-      // Prevent duplicate initialization for same user
-      if (get().initializedUserId === user?.id) {
-        return () => {};
-      }
 
       // Cleanup previous listener if any
       unsubscribeFirestore();
@@ -128,26 +125,8 @@ export const useRealtimeStore = create<RealtimeState>((set, get) => {
           };
 
           socket.onmessage = (event) => {
-            try {
-              const message = JSON.parse(event.data);
-              switch (message.type) {
-                case 'INIT':
-                  set({ applications: message.data });
-                  break;
-                case 'APP_CREATED':
-                  set(state => ({ applications: [...state.applications, message.data] }));
-                  break;
-                case 'APP_UPDATED':
-                  set(state => ({
-                    applications: state.applications.map(app => 
-                      app.id === message.data.id ? message.data : app
-                    )
-                  }));
-                  break;
-              }
-            } catch (err) {
-              // Silently handle parse errors
-            }
+            // Firestore onSnapshot is the single source of truth for the applications database.
+            // We ignore dev-server transient websocket state syncing to prevent database states being overwritten.
           };
 
           socket.onerror = () => {
@@ -244,6 +223,11 @@ export const useRealtimeStore = create<RealtimeState>((set, get) => {
           data: { ...applicationData, jobId, hrId, userId: user?.id }
         }));
       }
+    },
+
+    refreshListener: (user: any, jobs: any[]) => {
+      set({ initializedUserId: null });
+      get().initialize(user, jobs);
     }
   };
 });

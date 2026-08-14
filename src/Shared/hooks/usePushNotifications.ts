@@ -4,14 +4,14 @@ import { doc, setDoc, deleteField, updateDoc } from 'firebase/firestore';
 
 export type NotificationPermission = 'default' | 'granted' | 'denied';
 
-/**
- * Manages browser push notification permission and dispatches
- * native OS notifications via the Service Worker.
- *
- * Works with the existing Firestore notification system — no FCM needed.
- * When the user grants permission, their preference is saved to Firestore
- * so we know not to ask again.
- */
+
+
+
+
+
+
+
+
 export function usePushNotifications(userId: string | null) {
   const [permission, setPermission] = useState<NotificationPermission>('default');
   const [isSupported, setIsSupported] = useState(false);
@@ -24,10 +24,10 @@ export function usePushNotifications(userId: string | null) {
     }
   }, []);
 
-  /**
-   * Request browser notification permission from the user.
-   * Called when the user clicks "Enable Notifications".
-   */
+  
+
+
+
   const requestPermission = useCallback(async (): Promise<boolean> => {
     if (!isSupported) return false;
 

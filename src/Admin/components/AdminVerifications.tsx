@@ -2,7 +2,7 @@ import React from 'react';
 import { Card } from '../../Shared/Card';
 import { Button } from '../../Shared/Button';
 import { Badge } from '../../Shared/Badge';
-import { Check, X, Building2, User, Mail, Globe, Linkedin, Search, Github, ExternalLink, Calendar, Award, ShieldAlert, ShieldCheck, Loader2, Brain, Sparkles, AlertTriangle } from 'lucide-react';
+import { Check, X, Building2, User, Mail, Globe, Linkedin, Search, Github, ExternalLink, Calendar, Award, ShieldAlert, ShieldCheck, Loader2, Brain, Sparkles, AlertTriangle, MapPin } from 'lucide-react';
 import type { User as AuthUser } from '../../Shared/context/AuthContext';
 import OpenAI from 'openai';
 import { motion, AnimatePresence } from 'motion/react';
@@ -152,7 +152,7 @@ Do not include markdown or code blocks.`;
           contentArray.push({
             type: 'image_url',
             image_url: {
-              url: `https://icons.duckduckgo.com/ip3/${domain}.ico`
+              url: `https://www.google.com/s2/favicons?domain=${domain}&sz=64`
             }
           });
         }
@@ -249,6 +249,7 @@ IMPORTANT: Date comparisons and URL format checks have already been computed for
 - Start Date: ${startDateFact}
 - End Date: ${endDateFact}
 - Duration / Year: ${exp?.duration || 'Not provided'}
+- Document Type: ${exp?.verificationDocType || 'Not provided'}
 
 === CERTIFICATION CLAIM ===
 - Certification Title: ${cert?.title || 'Not provided'}
@@ -271,46 +272,79 @@ ${portfolioSnippets.length > 0 ? portfolioSnippets.map((s, idx) => `[Result ${id
 ${searchSnippets.length > 0 ? searchSnippets.map((s, idx) => `[Result ${idx + 1}]: ${s}`).join('\n') : 'No live search results available for this company.'}
 
 === AUDIT INSTRUCTIONS ===
-Perform ALL of the following 6 audits:
+Perform ALL of the following 7 audits:
 
 AUDIT 1 — PROFILE LINK VALIDITY & EXISTENCE:
 - For each profile URL, the system has already labeled it ✅ VALID FORMAT or ❌ MALFORMED. Trust these labels.
-- Additionally, use the LIVE WEB SEARCH RESULTS above to check if the profile ACTUALLY EXISTS online:
-  * LinkedIn: If format is ✅ VALID but the search results show NO LinkedIn profile found for this username, flag as danger ("LinkedIn profile not found").
-  * LinkedIn: If format is ✅ VALID AND search results confirm a real LinkedIn profile exists, flag as success.
-  * GitHub: If format is ✅ VALID but search results show NO GitHub profile for this username, flag as warning ("GitHub profile not found").
-  * GitHub: If format is ✅ VALID AND search results confirm a real GitHub profile, flag as success.
-  * Portfolio: If format is ✅ VALID but search results return nothing about this domain/website, flag as warning ("Portfolio site not indexed").
-  * Portfolio: If format is ✅ VALID AND search results confirm the site exists, flag as success.
-- For every ❌ MALFORMED LinkedIn or Portfolio URL, create a danger flag regardless of search results.
-- Do NOT re-analyze URL format yourself — only the search-based existence check is your job here.
+- If a profile URL format (LinkedIn, GitHub, Portfolio) is labeled ✅ VALID, flag it as success (e.g. "LinkedIn format valid", "GitHub format valid", etc.). Do NOT flag it as "not found" or "warning" simply because the search results are empty (since search APIs often rate-limit or fail to index direct user profiles).
+- If the format is ✅ VALID and search results explicitly confirm the profile exists, flag as success.
+- If the format is ✅ VALID but search results contain concrete evidence that the account is suspended or deleted, flag as danger.
+- For every ❌ MALFORMED LinkedIn or Portfolio URL, create a danger flag.
 
-AUDIT 2 — COMPANY EXISTENCE & STATUS:
+AUDIT 2 — DOCUMENT CLAIM CROSS-CHECK (CRITICAL):
+- Read the attached proof document image carefully.
+- Note whether the candidate is a Fresher (Is Fresher: ${exp?.isFresher ? 'Yes' : 'No'}).
+  * If Fresher is Yes, this is an **Education Verification**:
+    - The uploaded document is an Academic Certificate / Marksheet / Degree.
+    - Extract from the document: the candidate's name, Highest Degree / Qualification, Institution / University Name, Start Date, and Completion Date.
+    - Cross-reference with the claimed details:
+      - Claimed Full Name: "${sDetails?.fullName || 'Not provided'}"
+      - Claimed Degree / Qualification: "${exp?.title || 'Not provided'}"
+      - Claimed Institution / University: "${exp?.company || 'Not provided'}"
+      - Claimed Start Date: "${exp?.startDate || 'Not provided'}"
+      - Claimed Completion Date: "${exp?.endDate || 'Not provided'}"
+      - Claimed Document Type: "${exp?.verificationDocType || 'Not provided'}"
+    - Check if the Student Name shown on the document matches the claimed Full Name ("${sDetails?.fullName}"). If they do not match, create a danger flag ("Name Mismatch on Doc") and explain.
+    - If the Qualification, Institution, Start Date, Completion Date, or Document Type do not match the document, create a danger flag (e.g., "Degree Mismatch", "University Mismatch", "Date Mismatch", "Doc Type Mismatch") and explain.
+  * If Fresher is No, this is an **Experience Verification**:
+    - The uploaded document is an Experience Letter, Pay Slip, or Offer Letter.
+    - Extract from the document: the employee's name, Job Title, Company Name, Start Date, and End Date.
+    - Cross-reference with the claimed details:
+      - Claimed Full Name: "${sDetails?.fullName || 'Not provided'}"
+      - Claimed Job Title: "${exp?.title || 'Not provided'}"
+      - Claimed Company: "${exp?.company || 'Not provided'}"
+      - Claimed Start Date: "${exp?.startDate || 'Not provided'}"
+      - Claimed End Date: "${exp?.endDate || 'Not provided'}"
+      - Claimed Document Type: "${exp?.verificationDocType || 'Not provided'}"
+    - Check if the Employee Name shown on the document matches the claimed Full Name ("${sDetails?.fullName}"). If they do not match, create a danger flag ("Name Mismatch on Doc") and explain.
+    - If the Job Title, Company Name, Start Date, End Date, or Document Type do not match the document, create a danger flag (e.g. "Title Mismatch", "Company Mismatch", "Date Mismatch", "Doc Type Mismatch") and explain.
+- If the uploaded document is completely unreadable, blank, or an unrelated image (e.g., a selfie, a screenshot of a search page, or a landscape image), create a danger flag ("Invalid Document Upload") and increase the risk score significantly.
+- If all checks match the document successfully, create a success flag.
+
+AUDIT 3 — COMPANY EXISTENCE & STATUS:
 - Using the company search results above, determine if "${exp?.company || 'N/A'}" actually exists.
 - If the company appears active and legitimate in the results, flag as success.
 - If the company appears inactive, closed, suspended, or struck off, flag as danger.
 - If no results found for the company, flag as danger ("Company not found online").
 - Do NOT ask for CIN. Only check company name existence.
 
-AUDIT 3 — JOB TITLE vs COMPANY MISMATCH:
+AUDIT 4 — JOB TITLE vs COMPANY MISMATCH:
 - Evaluate if the job title "${exp?.title || 'N/A'}" is a plausible role at "${exp?.company || 'N/A'}".
 - If there is a clear mismatch, flag as danger.
 - If plausible or not enough context, flag as success or skip.
 
-AUDIT 4 — TIMELINE ANOMALIES:
+AUDIT 5 — TIMELINE ANOMALIES:
 - The system has already computed whether each date is past or future (see ✅ and ⚠️ labels above).
 - For every ⚠️ labeled date, create a danger flag with the exact issue mentioned.
 - For every ✅ labeled date, create a success flag.
 - Do NOT re-compute dates yourself. Trust the ✅ / ⚠️ labels exactly.
 
-AUDIT 5 — CERTIFICATION LEGITIMACY:
-- Check if "${cert?.issuer || 'N/A'}" is a known recognized certification provider (AWS, Google, Microsoft, Coursera, Udemy, LinkedIn Learning, CompTIA, PMI, Oracle, Cisco, IBM, Salesforce, etc.).
-- If unknown or unrecognizable issuer, flag as warning or danger.
-- If Credential URL is provided and looks like a suspicious/generic domain, flag as warning.
-- If both Credential ID and Credential URL are missing, flag as warning (reduces trustworthiness but not mandatory).
-- Trust the pre-computed ⚠️ labels for cert issue and expiry dates.
+AUDIT 6 — CERTIFICATION CLAIM CROSS-CHECK (CRITICAL):
+- Read the second attached document image carefully (the Certification Proof document).
+- Extract the candidate name, Certification Title, Issuing Organization, and Issue Date from the certificate image text.
+- Cross-reference with the claimed details:
+  * Claimed Full Name: "${sDetails?.fullName || 'Not provided'}"
+  * Claimed Certification Title: "${cert?.title || 'Not provided'}"
+  * Claimed Issuing Organization: "${cert?.issuer || 'Not provided'}"
+  * Claimed Issue Date: "${cert?.issueDate || 'Not provided'}"
+  * Claimed Credential URL: "${cert?.credentialUrl || 'Not provided'}"
+- Check if the Candidate Name shown on the certificate matches the claimed Full Name ("${sDetails?.fullName}"). If they do not match, create a danger flag ("Cert Name Mismatch") and explain.
+- Check if the Certification Title, Issuing Organization, Issue Date, or Credential URL mismatch what is shown on the certificate image. If they do, create a danger flag (e.g. "Cert Title Mismatch", "Cert Issuer Mismatch", "Cert Date Mismatch") and explain.
+- Check if "${cert?.issuer || 'N/A'}" is a recognized provider (AWS, Google, Microsoft, Coursera, Udemy, etc.). If suspicious, flag as warning.
+- If the certification document image is completely unreadable or unrelated, flag as danger ("Invalid Cert Document").
+- If all certification details match correctly, flag as success.
 
-AUDIT 6 — GENERATIVE RISK SCORE:
+AUDIT 7 — GENERATIVE RISK SCORE:
 - Calculate combined risk score 0 (All Clear) to 100 (Critical Risk).
 - danger flag = +20 to +30, warning flag = +10, success flag = -5.
 
@@ -325,21 +359,120 @@ Return JSON:
 {
   "riskScore": <0-100>,
   "assessmentSummary": "<max 10 words>",
-  "flags": [{ "type": "success|warning|danger", "title": "<2-3 words>", "description": "<max 6 words>" }]
+  "flags": [{ "type": "success|warning|danger", "title": "<2-3 words>", "description": "<max 6 words>" }],
+  "extractedDetails": {
+    "expDocName": "<candidate name extracted from experience/education document, or N/A>",
+    "expDocTitle": "<job title / degree qualification extracted from experience/education document, or N/A>",
+    "expDocCompany": "<company name / university name extracted from experience/education document, or N/A>",
+    "expDocStartDate": "<start date extracted from experience/education document, or N/A>",
+    "certDocName": "<candidate name extracted from certification document, or N/A>",
+    "certDocTitle": "<certification title extracted from certification document, or N/A>",
+    "certDocIssuer": "<issuing organization extracted from certification document, or N/A>",
+    "certDocIssueDate": "<issue date extracted from certification document, or N/A>"
+  }
 }`;
 
-        messages.push({ role: 'user', content: prompt });
+        const prepareImageUrl = async (url: string): Promise<string> => {
+          if (!url) return '';
+          if (url.toLowerCase().includes('.pdf')) {
+            try {
+              const pdfjsLib = await import('pdfjs-dist');
+              const version = pdfjsLib.version || '4.0.263';
+              pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${version}/build/pdf.worker.min.mjs`;
+
+              let loadingTask;
+              if (url.startsWith('data:')) {
+                const base64Data = url.split(',')[1];
+                const binaryString = window.atob(base64Data);
+                const bytes = new Uint8Array(binaryString.length);
+                for (let i = 0; i < binaryString.length; i++) {
+                  bytes[i] = binaryString.charCodeAt(i);
+                }
+                loadingTask = pdfjsLib.getDocument({ data: bytes });
+              } else {
+                loadingTask = pdfjsLib.getDocument({ url: url });
+              }
+
+              const loadedPdf = await loadingTask.promise;
+              const page = await loadedPdf.getPage(1);
+              
+              const canvas = document.createElement('canvas');
+              const context = canvas.getContext('2d');
+              if (!context) throw new Error('Could not create canvas context');
+
+              const viewport = page.getViewport({ scale: 1.5 });
+              canvas.width = viewport.width;
+              canvas.height = viewport.height;
+
+              const renderTask = page.render({ canvasContext: context, viewport });
+              await renderTask.promise;
+
+              return canvas.toDataURL('image/png');
+            } catch (err) {
+              console.error('Error rendering PDF to PNG for AI vision, trying Cloudinary fallback:', err);
+              return url.replace('/raw/upload/', '/image/upload/').replace(/\.pdf$/i, '.png');
+            }
+          }
+          return url;
+        };
+
+        const contentArray: any[] = [{ type: 'text', text: prompt }];
+        if (exp?.proofImage) {
+          const processedUrl = await prepareImageUrl(exp.proofImage);
+          contentArray.push({
+            type: 'image_url',
+            image_url: {
+              url: processedUrl
+            }
+          });
+        }
+        if (cert?.proofImage) {
+          const processedUrl = await prepareImageUrl(cert.proofImage);
+          contentArray.push({
+            type: 'image_url',
+            image_url: {
+              url: processedUrl
+            }
+          });
+        }
+        messages.push({ role: 'user', content: contentArray });
       }
 
       const response = await openai.chat.completions.create({
         model: 'google/gemini-2.5-flash',
         messages: messages,
         max_tokens: 1000,
+        response_format: { type: 'json_object' },
       });
 
       const responseText = (response.choices[0].message.content || '').trim();
-      const cleanJsonText = responseText.replace(/^```json\s*/, '').replace(/```$/, '').trim();
-      const parsedReport = JSON.parse(cleanJsonText);
+      
+      // Resilient cleanup to handle any markdown code block wrappers
+      let cleanJsonText = responseText.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
+      
+      // Find the bounds of the outer JSON object to discard any leading/trailing conversational text
+      const firstBrace = cleanJsonText.indexOf('{');
+      const lastBrace = cleanJsonText.lastIndexOf('}');
+      if (firstBrace !== -1 && lastBrace !== -1) {
+        cleanJsonText = cleanJsonText.substring(firstBrace, lastBrace + 1);
+      }
+
+      let parsedReport;
+      try {
+        parsedReport = JSON.parse(cleanJsonText);
+      } catch (jsonErr) {
+        // Fallback: repair common LLM string newlines / control character breaks
+        try {
+          const repairedText = cleanJsonText.replace(/:\s*"([^"\\]*(?:\\.[^"\\]*)*)"/g, (match, group1) => {
+            const sanitized = group1.replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/\t/g, '\\t');
+            return `: "${sanitized}"`;
+          });
+          parsedReport = JSON.parse(repairedText);
+        } catch {
+          // If still failing, re-throw the original error to let it be handled gracefully by UI
+          throw jsonErr;
+        }
+      }
       
       await saveAiVerificationReport(targetUser.id, parsedReport);
       showToastSuccess(`AI Audit complete for ${targetUser.name || 'user'}!`);
@@ -557,6 +690,37 @@ Return JSON:
                                 )}
                               </div>
                             </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Recruiter Extra Verification Metadata */}
+                      <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 dark:bg-slate-800/30 p-4 rounded-xl border border-slate-100 dark:border-slate-800/50 text-left">
+                        <div className="space-y-1">
+                          <p className="text-[10px] text-slate-400 dark:text-slate-505 font-bold uppercase tracking-wider">Office Headquarters Address</p>
+                          <div className="flex items-start gap-2 text-slate-700 dark:text-slate-300 font-semibold text-sm">
+                            <MapPin size={14} className="text-slate-400 mt-0.5 shrink-0" />
+                            <span className="break-words">
+                              {hr.companyDetails?.hqAddress || 'Not Provided'}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="space-y-1">
+                          <p className="text-[10px] text-slate-400 dark:text-slate-505 font-bold uppercase tracking-wider">AmbitionBox Profile</p>
+                          <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300 font-semibold text-sm">
+                            <ExternalLink size={14} className="text-slate-400" />
+                            {hr.companyDetails?.ambitionBox ? (
+                              <a
+                                href={hr.companyDetails.ambitionBox.startsWith('http') ? hr.companyDetails.ambitionBox : `https://${hr.companyDetails.ambitionBox}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-indigo-600 dark:text-indigo-400 hover:underline break-all"
+                              >
+                                {hr.companyDetails.ambitionBox}
+                              </a>
+                            ) : (
+                              <span className="text-slate-400">Not Provided</span>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -818,7 +982,7 @@ Return JSON:
                               }}
                               className="w-full mt-2 py-2 px-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-[10px] font-black uppercase tracking-widest hover:border-emerald-400 transition-all flex items-center justify-center gap-2"
                             >
-                              View Experience Proof
+                              {seeker.seekerVerificationDetails?.latestExperience?.isFresher ? 'View Academic Proof' : 'View Experience Proof'}
                             </button>
                           )}
                         </div>
@@ -886,61 +1050,113 @@ Return JSON:
                           <span className="text-[8px] bg-indigo-100 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-400 px-2 py-0.5 rounded-full font-bold uppercase tracking-widest">Admin Assist</span>
                         </div>
 
-                        {seeker.aiVerificationReport ? (
-                          <div className="bg-slate-50 dark:bg-slate-800/20 border border-slate-100 dark:border-slate-800 p-4 rounded-xl space-y-3 text-left">
-                            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-slate-200/40 dark:border-slate-800/80 pb-3">
-                              <div className="flex items-center gap-2">
-                                <span className="text-xs font-bold text-slate-500 dark:text-slate-400">AI Risk Rating:</span>
-                                <span className={`text-xs font-black px-2.5 py-1 rounded-lg uppercase tracking-wider ${
-                                  seeker.aiVerificationReport.riskScore < 30 
-                                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400' 
-                                    : seeker.aiVerificationReport.riskScore < 70
-                                    ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400'
-                                    : 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400'
-                                }`}>
-                                  {seeker.aiVerificationReport.riskScore}% {seeker.aiVerificationReport.riskScore < 30 ? 'Low Risk' : seeker.aiVerificationReport.riskScore < 70 ? 'Moderate Risk' : 'High Risk'}
-                                </span>
-                              </div>
-                              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                                {scanningIds[seeker.id] ? (
-                                  <span className="flex items-center gap-1"><Loader2 className="animate-spin text-slate-400" size={10} /> Re-scanning...</span>
-                                ) : (
-                                  <button 
-                                    onClick={() => runTrustScan(seeker)} 
-                                    className="text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300 font-bold uppercase transition-all"
-                                  >
-                                    Re-run AI Check
-                                  </button>
-                                )}
-                                <span>|</span>
-                                <span>Verified Evidence Report</span>
-                              </div>
-                            </div>
+                        {seeker.aiVerificationReport ? (() => {
+                          const sDetails = seeker.seekerVerificationDetails;
+                          const aiReport = seeker.aiVerificationReport;
 
-                            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-medium">
-                              <span className="font-bold text-slate-800 dark:text-slate-200">Executive Summary: </span>
-                              {seeker.aiVerificationReport.assessmentSummary}
-                            </p>
+                          const baseRiskScore = aiReport.riskScore || 0;
+                          const fullName = sDetails?.fullName || seeker.name || '';
+                          const nameParts = fullName.toLowerCase()
+                            .replace(/[^a-z0-9\s]/g, '')
+                            .split(/\s+/)
+                            .filter((part: string) => part.length >= 3);
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2">
-                              {seeker.aiVerificationReport.flags.map((flag: any, fIdx: number) => (
-                                <div key={fIdx} className="flex items-start gap-2.5 p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm">
-                                  {flag.type === 'success' ? (
-                                    <ShieldCheck className="text-emerald-500 shrink-0 mt-0.5" size={16} />
-                                  ) : flag.type === 'warning' ? (
-                                    <AlertTriangle className="text-amber-500 shrink-0 mt-0.5" size={16} />
-                                  ) : (
-                                    <ShieldAlert className="text-red-500 shrink-0 mt-0.5" size={16} />
-                                  )}
-                                  <div>
-                                    <p className="text-xs font-bold text-slate-800 dark:text-slate-100 leading-tight">{flag.title}</p>
-                                    <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 leading-relaxed font-medium">{flag.description}</p>
-                                  </div>
+                          let mismatchPenalty = 0;
+                          if (sDetails && nameParts.length > 0) {
+                            if (sDetails.linkedin && !nameParts.some((part: string) => sDetails.linkedin.toLowerCase().includes(part))) {
+                              mismatchPenalty += 25;
+                            }
+                            if (sDetails.github && !nameParts.some((part: string) => sDetails.github.toLowerCase().includes(part))) {
+                              mismatchPenalty += 15;
+                            }
+                            if (sDetails.portfolio && !nameParts.some((part: string) => sDetails.portfolio.toLowerCase().includes(part))) {
+                              mismatchPenalty += 15;
+                            }
+                          }
+                          const finalRiskScore = Math.min(100, baseRiskScore + mismatchPenalty);
+
+                          // Build the final flags list (merging AI flags and the name alignment warnings)
+                          const allFlags = [...(aiReport.flags || [])];
+                          if (sDetails && nameParts.length > 0) {
+                            const profilesToCheck = [
+                              { name: 'LinkedIn', url: sDetails.linkedin },
+                              { name: 'GitHub', url: sDetails.github },
+                              { name: 'Portfolio', url: sDetails.portfolio }
+                            ];
+                            profilesToCheck.forEach(profile => {
+                              if (profile.url) {
+                                const cleanUrl = profile.url.toLowerCase();
+                                const matchesName = nameParts.some((part: string) => cleanUrl.includes(part));
+                                if (!matchesName) {
+                                  const alreadyFlagged = allFlags.some((f: any) => f.title && f.title.toLowerCase().includes(profile.name.toLowerCase()) && f.title.toLowerCase().includes('mismatch'));
+                                  if (!alreadyFlagged) {
+                                    allFlags.push({
+                                      type: 'warning',
+                                      title: `${profile.name} Name Mismatch`,
+                                      description: `Handle does not contain "${fullName}" name parts.`
+                                    });
+                                  }
+                                }
+                              }
+                            });
+                          }
+
+                          return (
+                            <div className="bg-slate-50 dark:bg-slate-800/20 border border-slate-100 dark:border-slate-800 p-4 rounded-xl space-y-3 text-left">
+                              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-slate-200/40 dark:border-slate-800/80 pb-3">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Security Risk Rating:</span>
+                                  <span className={`text-xs font-black px-2.5 py-1 rounded-lg uppercase tracking-wider ${
+                                    finalRiskScore < 30 
+                                      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400' 
+                                      : finalRiskScore < 70
+                                      ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400'
+                                      : 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400'
+                                  }`}>
+                                    {finalRiskScore}% {finalRiskScore < 30 ? 'Low Risk' : finalRiskScore < 70 ? 'Moderate Risk' : 'High Risk'}
+                                  </span>
                                 </div>
-                              ))}
+                                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                                  {scanningIds[seeker.id] ? (
+                                    <span className="flex items-center gap-1"><Loader2 className="animate-spin text-slate-400" size={10} /> Re-scanning...</span>
+                                  ) : (
+                                    <button 
+                                      onClick={() => runTrustScan(seeker)} 
+                                      className="text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300 font-bold uppercase transition-all"
+                                    >
+                                      Re-run AI Check
+                                    </button>
+                                  )}
+                                  <span>|</span>
+                                  <span>Verified Evidence Report</span>
+                                </div>
+                              </div>
+
+                              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-medium">
+                                <span className="font-bold text-slate-800 dark:text-slate-200">Executive Summary: </span>
+                                {aiReport.assessmentSummary}
+                              </p>
+
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2">
+                                {allFlags.map((flag: any, fIdx: number) => (
+                                  <div key={fIdx} className="flex items-start gap-2.5 p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm animate-fade-in">
+                                    {flag.type === 'success' ? (
+                                      <ShieldCheck className="text-emerald-500 shrink-0 mt-0.5" size={16} />
+                                    ) : flag.type === 'warning' ? (
+                                      <AlertTriangle className="text-amber-500 shrink-0 mt-0.5" size={16} />
+                                    ) : (
+                                      <ShieldAlert className="text-red-500 shrink-0 mt-0.5" size={16} />
+                                    )}
+                                    <div>
+                                      <p className="text-xs font-bold text-slate-800 dark:text-slate-100 leading-tight">{flag.title}</p>
+                                      <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 leading-relaxed font-medium">{flag.description}</p>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
                             </div>
-                          </div>
-                        ) : (
+                          );
+                        })() : (
                           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center p-4 bg-slate-50/50 dark:bg-slate-800/10 border border-slate-100 dark:border-slate-800/60 rounded-xl gap-4 text-left">
                             <div>
                               <p className="text-xs font-bold text-slate-800 dark:text-slate-100">Scan candidate profile for trust & risk points</p>

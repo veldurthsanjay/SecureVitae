@@ -81,6 +81,13 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     socket.onopen = () => {
       setConnected(true);
       
+      // AUTH handshake — send admin session token if available so the server
+      // allows mutation messages (SYNC_STATE, UPDATE_STATUS, etc.) from this connection.
+      const adminToken = sessionStorage.getItem('admin_session_token');
+      if (adminToken) {
+        socket.send(JSON.stringify({ type: 'AUTH', token: adminToken }));
+      }
+      
       // Sync initial state from Firebase if we have it
       if (firebaseApplicants.length > 0) {
         socket.send(JSON.stringify({ 
