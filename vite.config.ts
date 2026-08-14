@@ -16,6 +16,7 @@ export default defineConfig(({mode}) => {
       },
     },
     build: {
+      sourcemap: false,
       // Raise warning threshold to avoid noise (chunks are intentionally split below)
       chunkSizeWarningLimit: 600,
       rollupOptions: {
