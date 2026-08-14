@@ -4,7 +4,7 @@ import { getFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
   apiKey: "AIzaSyB8VVSLANj__0mXKqh0WqpusknMN9iJX94",
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "auth.securevitae.in",
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "securevitae.in",
   projectId: "hireva-77197",
   storageBucket: "hireva-77197.firebasestorage.app",
   messagingSenderId: "226282071211",
