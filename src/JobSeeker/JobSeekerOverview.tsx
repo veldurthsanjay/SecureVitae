@@ -236,33 +236,38 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
               user.verificationStatus === 'rejected' ? 'bg-rose-500' : 'bg-amber-500'
             }`} />
 
-            <div className="flex items-center justify-between gap-2 mb-2.5 z-10">
+            <div className="flex flex-col gap-1.5 mb-2.5 z-10">
               <div className="flex items-center gap-2.5">
-                <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-md ${
+                <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 shadow-md ${
                   user.verificationStatus === 'approved' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' :
                   user.verificationStatus === 'pending' ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30' :
                   user.verificationStatus === 'rejected' ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30' :
                   'bg-amber-500/20 text-amber-400 border border-amber-500/30'
                 }`}>
-                  <ShieldCheck size={20} />
+                  <ShieldCheck size={18} />
                 </div>
-                <h4 className="text-sm font-bold tracking-tight text-slate-900 dark:text-white">
-                  {user.verificationStatus === 'approved' ? 'Profile Verified' :
-                   user.verificationStatus === 'rejected' ? 'Verification Rejected' :
-                   user.verificationStatus === 'pending' ? 'Verification Pending' : 'Professional Verification'}
+                <h4 className="text-sm font-bold tracking-tight text-slate-900 dark:text-white truncate">
+                  {user.verificationStatus === 'approved' ? 'Profile Credentials Verified' :
+                   user.verificationStatus === 'rejected' ? 'Professional Verification Action Required' :
+                   user.verificationStatus === 'pending' ? 'Professional Verification Pending' : 'Professional Verification Required'}
                 </h4>
               </div>
 
-              <span className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full border shadow-sm ${
-                user.verificationStatus === 'approved' ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-600 dark:text-emerald-300' :
-                user.verificationStatus === 'pending' ? 'bg-blue-500/20 border-blue-500/40 text-blue-600 dark:text-blue-300' :
-                user.verificationStatus === 'rejected' ? 'bg-rose-500/20 border-rose-500/40 text-rose-600 dark:text-rose-300' :
-                'bg-amber-500/20 border-amber-500/40 text-amber-700 dark:text-amber-300'
-              }`}>
-                {user.verificationStatus === 'approved' ? 'Verified' :
-                 user.verificationStatus === 'rejected' ? 'Rejected' :
-                 user.verificationStatus === 'pending' ? 'Pending' : 'Required'}
-              </span>
+              <div className="pl-[42px]">
+                <span className={`inline-flex items-center gap-1 text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full border shadow-sm ${
+                  user.verificationStatus === 'approved' ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-600 dark:text-emerald-300' :
+                  user.verificationStatus === 'pending' ? 'bg-blue-500/20 border-blue-500/40 text-blue-600 dark:text-blue-300' :
+                  user.verificationStatus === 'rejected' ? 'bg-rose-500/20 border-rose-500/40 text-rose-600 dark:text-rose-300' :
+                  'bg-amber-500/20 border-amber-500/40 text-amber-700 dark:text-amber-300'
+                }`}>
+                  <ShieldCheck size={10} />
+                  <span>
+                    {user.verificationStatus === 'approved' ? 'Verified' :
+                     user.verificationStatus === 'rejected' ? 'Rejected' :
+                     user.verificationStatus === 'pending' ? 'Pending' : 'Required'}
+                  </span>
+                </span>
+              </div>
             </div>
 
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-3.5 z-10">
