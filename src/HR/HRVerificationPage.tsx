@@ -102,18 +102,18 @@ export default function HRVerificationPage() {
   const validateStep = (s: number) => {
     if (s === 1) {
       if (!logoImage) return 'Please upload your company logo.';
-      if (!formData.companyName.trim()) return 'Please enter the Company Name.';
-      if (!formData.cin.trim()) return 'Please enter the Corporate Identification Number (CIN).';
-      if (!formData.hqAddress.trim()) return 'Please enter the Office Headquarters Address.';
+      if (!String(formData.companyName || '').trim()) return 'Please enter the Company Name.';
+      if (!String(formData.cin || '').trim()) return 'Please enter the Corporate Identification Number (CIN).';
+      if (!String(formData.hqAddress || '').trim()) return 'Please enter the Office Headquarters Address.';
     }
     if (s === 2) {
-      if (!formData.website.trim()) return 'Please enter the Company Website URL.';
-      if (!formData.linkedin.trim()) return 'Please enter the LinkedIn Company Profile URL.';
+      if (!String(formData.website || '').trim()) return 'Please enter the Company Website URL.';
+      if (!String(formData.linkedin || '').trim()) return 'Please enter the LinkedIn Company Profile URL.';
 
       const coreCompany = getCoreCompanyName(formData.companyName);
       if (coreCompany) {
-        const websiteUrl = formData.website.toLowerCase();
-        const linkedinUrl = formData.linkedin.toLowerCase();
+        const websiteUrl = String(formData.website || '').toLowerCase();
+        const linkedinUrl = String(formData.linkedin || '').toLowerCase();
 
         if (!websiteUrl.includes(coreCompany)) {
           return `Security Alert: Official Company Website URL does not contain your Company Name ("${formData.companyName}").`;
@@ -121,8 +121,8 @@ export default function HRVerificationPage() {
         if (!linkedinUrl.includes(coreCompany)) {
           return `Security Alert: Official Company LinkedIn profile URL does not contain your Company Name ("${formData.companyName}").`;
         }
-        if (formData.ambitionBox?.trim()) {
-          const ambitionBoxUrl = formData.ambitionBox.toLowerCase();
+        if (String(formData.ambitionBox || '').trim()) {
+          const ambitionBoxUrl = String(formData.ambitionBox || '').toLowerCase();
           if (!ambitionBoxUrl.includes(coreCompany)) {
             return `Security Alert: AmbitionBox Company Profile URL does not contain your Company Name ("${formData.companyName}").`;
           }
@@ -130,13 +130,13 @@ export default function HRVerificationPage() {
       }
     }
     if (s === 3) {
-      if (!formData.fullName.trim()) return 'Please enter your Full Name.';
-      if (!formData.officialEmail.trim()) return 'Please enter the Official Company Email.';
-      if (!formData.workEmail.trim()) return 'Please enter your Work Email.';
+      if (!String(formData.fullName || '').trim()) return 'Please enter your Full Name.';
+      if (!String(formData.officialEmail || '').trim()) return 'Please enter the Official Company Email.';
+      if (!String(formData.workEmail || '').trim()) return 'Please enter your Work Email.';
       if (!workEmailVerified) return 'Please verify your work email address with the OTP.';
-      if (!formData.hrRole.trim()) return 'Please enter your Job Role.';
+      if (!String(formData.hrRole || '').trim()) return 'Please enter your Job Role.';
 
-      const emailLower = formData.workEmail.toLowerCase().trim();
+      const emailLower = String(formData.workEmail || '').toLowerCase().trim();
       const isDevBypass = ['veldurthsanjay@gmail.com'].includes(emailLower);
 
       const officialDomain = formData.officialEmail.split('@')[1]?.toLowerCase();

@@ -425,17 +425,17 @@ export function useApplyEngine(job: Job) {
   }, [job.skills, skills, skillInput]);
 
   // Requirement status trackers
-  const isNameMissing = !name.trim() || !phone.trim();
+  const isNameMissing = !String(name || '').trim() || !String(phone || '').trim();
   const isResumeMissing = !useProfileResume && !customResumeFile;
   const isSkillsMissing = skills.length === 0;
-  const isEduMissing = educationList.length === 0 || educationList.some(edu => !edu.degree?.trim() || !edu.school?.trim());
-  const isExperienceMissing = !isFresher && (!currentJobTitle.trim() || !currentCompany.trim());
-  const isSalaryMissing = !expectedSalary.trim() || !currentCTC.trim();
-  const isNoticeMissing = !noticePeriod.trim();
-  const isWorkModeMissing = !workModePreference.trim();
+  const isEduMissing = educationList.length === 0 || educationList.some(edu => !String(edu.degree || '').trim() || !String(edu.school || '').trim());
+  const isExperienceMissing = !isFresher && (!String(currentJobTitle || '').trim() || !String(currentCompany || '').trim());
+  const isSalaryMissing = !String(expectedSalary || '').trim() || !String(currentCTC || '').trim();
+  const isNoticeMissing = !String(noticePeriod || '').trim();
+  const isWorkModeMissing = !String(workModePreference || '').trim();
 
   const missingScreens = screeningQuestions.map((q, i) =>
-    (q.isKnockout && !(answers[i] || '').trim()) ? i : -1
+    (q.isKnockout && !String(answers[i] || '').trim()) ? i : -1
   ).filter(v => v !== -1);
 
   // Dynamic Profile Completion Rate (0-100%)
@@ -818,11 +818,11 @@ export function useApplyEngine(job: Job) {
       }
     }
 
-    if (!noticePeriod.trim()) {
+    if (!String(noticePeriod || '').trim()) {
       setError("Please select your Notice Period.");
       return;
     }
-    if (!expectedSalary.trim() || !currentCTC.trim()) {
+    if (!String(expectedSalary || '').trim() || !String(currentCTC || '').trim()) {
       setError("Please fill in your Current CTC and Expected CTC.");
       return;
     }

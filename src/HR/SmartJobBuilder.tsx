@@ -195,43 +195,43 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
 
   const handleNextStep = () => {
     if (currentStep === 1) {
-      if (!formData.title?.trim()) return showToast('Please enter the Job Title.');
-      if (!formData.workMode?.trim()) return showToast('Please select the Job Mode.');
-      if ((formData.workMode === 'On-site' || formData.workMode === 'Hybrid') && !formData.city?.trim()) return showToast('Please enter the Job Location.');
-      if (!formData.type?.trim()) return showToast('Please select the Job Type.');
-      if (!formData.noticePeriod?.trim()) return showToast('Please select the Notice Period.');
+      if (!String(formData.title || '').trim()) return showToast('Please enter the Job Title.');
+      if (!String(formData.workMode || '').trim()) return showToast('Please select the Job Mode.');
+      if ((formData.workMode === 'On-site' || formData.workMode === 'Hybrid') && !String(formData.city || '').trim()) return showToast('Please enter the Job Location.');
+      if (!String(formData.type || '').trim()) return showToast('Please select the Job Type.');
+      if (!String(formData.noticePeriod || '').trim()) return showToast('Please select the Notice Period.');
       if (!String(formData.openings || '').trim()) return showToast('Please enter the number of Openings.');
       if (!String(formData.experienceMin || '').trim() || !String(formData.experienceMax || '').trim()) return showToast('Please enter the Experience Range (Min & Max).');
       if (!String(formData.salaryMin || '').trim() || !String(formData.salaryMax || '').trim()) return showToast('Please enter the Salary Budget Range (Min & Max).');
 
       if (formData.isWalkIn) {
-        if (!formData.walkInAddress?.trim()) return showToast('Please enter the Walk-in Address.');
-        if (!formData.walkInGoogleMapsLink?.trim()) return showToast('Please provide a Google Maps Link for the Walk-in.');
-        if (!formData.walkInDate?.trim()) return showToast('Please select the Walk-in Date.');
-        if (!formData.walkInStartTime?.trim()) return showToast('Please select the Walk-in Start Time.');
-        if (!formData.walkInEndTime?.trim()) return showToast('Please select the Walk-in End Time.');
-        if (!formData.walkInContactPerson?.trim()) return showToast('Please enter the Walk-in Contact Person.');
-        if (!formData.walkInContactPhone?.trim()) return showToast('Please enter the Walk-in Contact Phone.');
+        if (!String(formData.walkInAddress || '').trim()) return showToast('Please enter the Walk-in Address.');
+        if (!String(formData.walkInGoogleMapsLink || '').trim()) return showToast('Please provide a Google Maps Link for the Walk-in.');
+        if (!String(formData.walkInDate || '').trim()) return showToast('Please select the Walk-in Date.');
+        if (!String(formData.walkInStartTime || '').trim()) return showToast('Please select the Walk-in Start Time.');
+        if (!String(formData.walkInEndTime || '').trim()) return showToast('Please select the Walk-in End Time.');
+        if (!String(formData.walkInContactPerson || '').trim()) return showToast('Please enter the Walk-in Contact Person.');
+        if (!String(formData.walkInContactPhone || '').trim()) return showToast('Please enter the Walk-in Contact Phone.');
       }
     } else if (currentStep === 2) {
       if (!formData.requiredSkills || formData.requiredSkills.length === 0) return showToast('Please add at least one Required Skill.');
       if (!formData.education || formData.education.length === 0) return showToast('Please add at least one Target Education Level.');
-      if (!formData.shiftTiming?.trim()) return showToast('Please select a Shift Timing.');
-      if (!formData.interviewType?.trim()) return showToast('Please select an Interview Type.');
+      if (!String(formData.shiftTiming || '').trim()) return showToast('Please select a Shift Timing.');
+      if (!String(formData.interviewType || '').trim()) return showToast('Please select an Interview Type.');
     } else if (currentStep === 4) {
-      if (!formData.companyType?.trim()) return showToast('Please select the Company Type.');
-      if (!formData.responsibilities?.trim()) return showToast('Please enter Job Responsibilities.');
-      if (!formData.requirements?.trim()) return showToast('Please enter Job Requirements.');
-      if (!formData.aboutCompany?.trim()) return showToast('Please enter the About Company details.');
+      if (!String(formData.companyType || '').trim()) return showToast('Please select the Company Type.');
+      if (!String(formData.responsibilities || '').trim()) return showToast('Please enter Job Responsibilities.');
+      if (!String(formData.requirements || '').trim()) return showToast('Please enter Job Requirements.');
+      if (!String(formData.aboutCompany || '').trim()) return showToast('Please enter the About Company details.');
     } else if (currentStep === 5) {
       if (!formData.benefits || formData.benefits.length === 0) return showToast('Please add at least one Job Benefit.');
-      if (!formData.contactMethod?.trim()) return showToast('Please select a Contact Method.');
-      if (formData.contactMethod === 'Email' && !formData.contactEmail?.trim()) return showToast('Please enter an Email ID for contact.');
-      if (formData.contactMethod === 'Phone' && !formData.contactPhone?.trim()) return showToast('Please enter a Phone Number for contact.');
-      if ((formData.contactMethod === 'Email' || formData.contactMethod === 'Phone') && !formData.contactVisibility?.trim()) {
+      if (!String(formData.contactMethod || '').trim()) return showToast('Please select a Contact Method.');
+      if (formData.contactMethod === 'Email' && !String(formData.contactEmail || '').trim()) return showToast('Please enter an Email ID for contact.');
+      if (formData.contactMethod === 'Phone' && !String(formData.contactPhone || '').trim()) return showToast('Please enter a Phone Number for contact.');
+      if ((formData.contactMethod === 'Email' || formData.contactMethod === 'Phone') && !String(formData.contactVisibility || '').trim()) {
         return showToast('Please select a Contact Details Visibility option.');
       }
-      if (!formData.deadline?.trim()) return showToast('Please enter an Application Deadline.');
+      if (!String(formData.deadline || '').trim()) return showToast('Please enter an Application Deadline.');
     }
     nextStep();
   };
