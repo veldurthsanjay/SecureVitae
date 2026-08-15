@@ -167,7 +167,7 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
                   }`}>
                     {user.verificationStatus === 'approved' ? 'Profile Credentials Verified' :
                      user.verificationStatus === 'rejected' ? 'Professional Verification Action Required' :
-                     user.verificationStatus === 'pending' ? 'Professional Verification Pending' : 'Professional Verification Required'}
+                     user.verificationStatus === 'pending' ? 'Professional Verification Pending' : 'Professional Verification'}
                   </h4>
                   <Badge 
                     icon={<ShieldCheck size={10} />}
@@ -215,59 +215,54 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
             </Button>
           </motion.div>
 
-          {/* MOBILE REDESIGN (flex sm:hidden) — Premium Glassmorphic Card */}
+          {/* MOBILE REDESIGN (flex sm:hidden) — Darker, Sleeker Background */}
           <motion.div
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
-            className={`flex sm:hidden flex-col p-4 rounded-2xl border relative overflow-hidden shadow-lg ${
+            className={`flex sm:hidden flex-col p-4 rounded-2xl border relative overflow-hidden shadow-md ${
               user.verificationStatus === 'approved'
-                ? 'bg-gradient-to-br from-emerald-500/10 via-emerald-500/5 to-slate-900/60 border-emerald-500/30 text-emerald-400'
+                ? 'bg-emerald-950/30 dark:bg-emerald-950/40 border-emerald-500/20 text-emerald-400'
                 : user.verificationStatus === 'pending'
-                  ? 'bg-gradient-to-br from-blue-500/10 via-blue-500/5 to-slate-900/60 border-blue-500/30 text-blue-400'
+                  ? 'bg-blue-950/30 dark:bg-blue-950/40 border-blue-500/20 text-blue-400'
                   : user.verificationStatus === 'rejected'
-                    ? 'bg-gradient-to-br from-rose-500/10 via-rose-500/5 to-slate-900/60 border-rose-500/30 text-rose-400'
-                    : 'bg-gradient-to-br from-amber-500/15 via-orange-500/10 to-slate-950/80 border-amber-500/40 text-amber-400'
+                    ? 'bg-rose-950/30 dark:bg-rose-950/40 border-rose-500/20 text-rose-400'
+                    : 'bg-amber-950/20 dark:bg-amber-950/30 border-amber-500/25 text-amber-400'
             }`}
           >
-            {/* Ambient Background Glow */}
-            <div className={`absolute -right-10 -top-10 w-28 h-28 rounded-full blur-2xl opacity-40 pointer-events-none ${
+            {/* Ambient Background Glow (Subtle & Dark) */}
+            <div className={`absolute -right-10 -top-10 w-24 h-24 rounded-full blur-2xl opacity-15 pointer-events-none ${
               user.verificationStatus === 'approved' ? 'bg-emerald-500' :
               user.verificationStatus === 'pending' ? 'bg-blue-500' :
               user.verificationStatus === 'rejected' ? 'bg-rose-500' : 'bg-amber-500'
             }`} />
 
-            <div className="flex flex-col gap-1.5 mb-2.5 z-10">
-              <div className="flex items-center gap-2.5">
-                <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 shadow-md ${
+            <div className="flex items-center justify-between gap-2 mb-2.5 z-10">
+              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-md ${
                   user.verificationStatus === 'approved' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' :
                   user.verificationStatus === 'pending' ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30' :
                   user.verificationStatus === 'rejected' ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30' :
                   'bg-amber-500/20 text-amber-400 border border-amber-500/30'
                 }`}>
-                  <ShieldCheck size={18} />
+                  <ShieldCheck size={20} />
                 </div>
-                <h4 className="text-sm font-bold tracking-tight text-slate-900 dark:text-white truncate">
-                  {user.verificationStatus === 'approved' ? 'Profile Credentials Verified' :
-                   user.verificationStatus === 'rejected' ? 'Professional Verification Action Required' :
-                   user.verificationStatus === 'pending' ? 'Professional Verification Pending' : 'Professional Verification Required'}
+                <h4 className="text-sm font-bold tracking-tight text-slate-900 dark:text-white leading-snug">
+                  {user.verificationStatus === 'approved' ? 'Profile Verified' :
+                   user.verificationStatus === 'rejected' ? 'Verification Rejected' :
+                   user.verificationStatus === 'pending' ? 'Verification Pending' : 'Professional Verification'}
                 </h4>
               </div>
 
-              <div className="pl-[42px]">
-                <span className={`inline-flex items-center gap-1 text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full border shadow-sm ${
-                  user.verificationStatus === 'approved' ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-600 dark:text-emerald-300' :
-                  user.verificationStatus === 'pending' ? 'bg-blue-500/20 border-blue-500/40 text-blue-600 dark:text-blue-300' :
-                  user.verificationStatus === 'rejected' ? 'bg-rose-500/20 border-rose-500/40 text-rose-600 dark:text-rose-300' :
-                  'bg-amber-500/20 border-amber-500/40 text-amber-700 dark:text-amber-300'
-                }`}>
-                  <ShieldCheck size={10} />
-                  <span>
-                    {user.verificationStatus === 'approved' ? 'Verified' :
-                     user.verificationStatus === 'rejected' ? 'Rejected' :
-                     user.verificationStatus === 'pending' ? 'Pending' : 'Required'}
-                  </span>
-                </span>
-              </div>
+              <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full border shadow-sm shrink-0 ${
+                user.verificationStatus === 'approved' ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-600 dark:text-emerald-300' :
+                user.verificationStatus === 'pending' ? 'bg-blue-500/20 border-blue-500/40 text-blue-600 dark:text-blue-300' :
+                user.verificationStatus === 'rejected' ? 'bg-rose-500/20 border-rose-500/40 text-rose-600 dark:text-rose-300' :
+                'bg-amber-500/20 border-amber-500/40 text-amber-700 dark:text-amber-300'
+              }`}>
+                {user.verificationStatus === 'approved' ? 'VERIFIED' :
+                 user.verificationStatus === 'rejected' ? 'REJECTED' :
+                 user.verificationStatus === 'pending' ? 'PENDING' : 'REQUIRED'}
+              </span>
             </div>
 
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-3.5 z-10">
