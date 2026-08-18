@@ -10,6 +10,8 @@ import { DashboardOverview } from './DashboardOverview';
 import { JobsManagement } from './JobsManagement';
 import { ApplicantTracking } from './ApplicantTracking';
 import { SmartJobBuilder } from './SmartJobBuilder';
+import { WalkInDriveBuilder } from './WalkInDriveBuilder';
+import { PostingTypeModal } from './PostingTypeModal';
 import { HRProfile } from './HRProfile';
 import { InterviewCommandCenter } from './Interviews/InterviewCommandCenter';
 import { MessagesDrawer } from '../Shared/MessagesDrawer';
@@ -24,12 +26,11 @@ export default function HRDashboard() {
   const { pathname } = useLocation();
 
   const [showVerifSuccess, setShowVerifSuccess] = useState(false);
-
-  React.useEffect(() => {
-    if (user?.role === 'hr' && user?.verificationStatus === 'approved' && !user?.hasSeenVerificationCelebration) {
-      setShowVerifSuccess(true);
-    }
-  }, [user?.verificationStatus, user?.hasSeenVerificationCelebration, user?.role]);
+  const [isPostingModalOpen, setIsPostingModalOpen] = useState(false);
+  const [postingType, setPostingType] = useState<'standard' | 'walkin' | null>(() => {
+    const savedType = localStorage.getItem('sv_posting_type');
+    return (savedType === 'standard' || savedType === 'walkin') ? savedType : null;
+  });
 
   const { activeTab, isPosting } = React.useMemo(() => {
     const parts = pathname.split('/');
@@ -43,36 +44,43 @@ export default function HRDashboard() {
     };
   }, [pathname]);
 
-  const setActiveTab = (tab: string) => {
-    navigate(`/hr/dashboard/${tab}`);
-  };
-
-  const [isMessagesOpen, setIsMessagesOpen] = React.useState(false);
-  const [isNotificationsOpen, setIsNotificationsOpen] = React.useState(false);
-
-  // Handle messages drawer event from nested child views
-  React.useEffect(() => {
-    const handleOpenMessages = () => setIsMessagesOpen(true);
-    window.addEventListener('open-messages-drawer', handleOpenMessages);
-    return () => window.removeEventListener('open-messages-drawer', handleOpenMessages);
-  }, []);
+  const [isMessagesOpen, setIsMessagesOpen] = useState(false);
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
 
   React.useEffect(() => {
-    const parts = pathname.split('/');
-    const tab = parts[3];
-    const validTabs = ['dashboard', 'jobs', 'applicants', 'interviews', 'profile'];
-    if (!tab || !validTabs.includes(tab)) {
-      navigate('/hr/dashboard/dashboard', { replace: true });
+    if (user?.role === 'hr' && user?.verificationStatus === 'approved' && !user?.hasSeenVerificationCelebration) {
+      setShowVerifSuccess(true);
     }
-  }, [pathname, navigate]);
+  }, [user?.verificationStatus, user?.hasSeenVerificationCelebration, user?.role]);
 
   React.useEffect(() => {
-    localStorage.setItem('hrActiveTab', activeTab);
-  }, [activeTab]);
+    if (isPosting && !postingType) {
+      const savedType = localStorage.getItem('sv_posting_type');
+      if (savedType === 'walkin' || savedType === 'standard') {
+        setPostingType(savedType);
+      } else if (localStorage.getItem('sv_walkin_builder_data')) {
+        setPostingType('walkin');
+      } else {
+        setPostingType('standard');
+      }
+    }
+  }, [isPosting, postingType]);
+
+  const setActiveTab = (tab: string) => {
+    if (tab === 'jobs' && localStorage.getItem('sv_posting_type')) {
+      navigate('/hr/dashboard/jobs/post');
+    } else {
+      navigate(`/hr/dashboard/${tab}`);
+    }
+  };
 
   const handlePostJob = async (jobData: any) => {
     try {
       await addJob(jobData);
+      localStorage.removeItem('sv_posting_type');
+      localStorage.removeItem('sv_job_builder_step');
+      localStorage.removeItem('sv_job_builder_data');
+      setPostingType(null);
       navigate('/hr/dashboard/jobs');
     } catch (err: any) {
       showToastError('Failed to post job: ' + err.message);
@@ -80,8 +88,23 @@ export default function HRDashboard() {
   };
 
   const handlePostJobClick = () => {
+    setIsPostingModalOpen(true);
+  };
+
+  const handleSelectPostingType = (type: 'standard' | 'walkin') => {
+    setPostingType(type);
+    localStorage.setItem('sv_posting_type', type);
     navigate('/hr/dashboard/jobs/post');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleCloseBuilder = () => {
+    localStorage.removeItem('sv_posting_type');
+    localStorage.removeItem('sv_walkin_builder_data');
+    localStorage.removeItem('sv_job_builder_step');
+    localStorage.removeItem('sv_job_builder_data');
+    setPostingType(null);
+    navigate('/hr/dashboard/jobs');
   };
 
   const renderContent = () => {
@@ -94,16 +117,22 @@ export default function HRDashboard() {
             <AnimatePresence mode="wait">
               {isPosting ? (
                 <motion.div
-                  key="job-builder"
+                  key={postingType || 'standard-builder'}
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -20 }}
                   transition={{ duration: 0.3 }}
                 >
-                  <SmartJobBuilder
-                    onClose={() => navigate('/hr/dashboard/jobs')}
-                    onPublish={handlePostJob}
-                  />
+                  {postingType === 'walkin' ? (
+                    <WalkInDriveBuilder
+                      onClose={handleCloseBuilder}
+                    />
+                  ) : (
+                    <SmartJobBuilder
+                      onClose={handleCloseBuilder}
+                      onPublish={handlePostJob}
+                    />
+                  )}
                 </motion.div>
               ) : (
                 <motion.div
@@ -159,6 +188,13 @@ export default function HRDashboard() {
           </motion.div>
         </AnimatePresence>
       </main>
+
+      {/* Upfront Posting Type Choice Modal — Available from ALL tabs */}
+      <PostingTypeModal
+        isOpen={isPostingModalOpen}
+        onClose={() => setIsPostingModalOpen(false)}
+        onSelectType={handleSelectPostingType}
+      />
 
       {/* Messages Side Panel */}
       <MessagesDrawer

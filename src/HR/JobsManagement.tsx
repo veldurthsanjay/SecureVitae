@@ -10,7 +10,11 @@ import {
   TrendingUp,
   Search,
   Filter,
-  ShieldCheck
+  ShieldCheck,
+  Calendar,
+  RefreshCw,
+  Clock,
+  X
 } from 'lucide-react';
 import { useAuth } from '../Shared/context/AuthContext';
 import { useRealtimeStore } from '../Shared/store/useRealtimeStore';
@@ -20,18 +24,26 @@ import { Button } from '../Shared/Button';
 import { motion, AnimatePresence } from 'motion/react';
 import { JobDetailsModal } from '../Shared/JobDetailsModal';
 import { FeedbackModal } from '../Shared/components/FeedbackModal';
+import { isJobExpired } from '../Shared/lib/jobUtils';
 
 export function JobsManagement({ onPostJob }: { onPostJob: () => void }) {
 
-  const { jobs, user, updateJobStatus, deleteJob } = useAuth();
+  const { jobs, user, updateJobStatus, updateJobData, deleteJob } = useAuth();
   const applicants = useRealtimeStore(state => state.applications);
 
-  const [filter, setFilter] = useState<'all' | 'open' | 'closed'>('all');
+  const [filter, setFilter] = useState<'all' | 'open' | 'expired' | 'draft'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [selectedJob, setSelectedJob] = useState<any>(null);
   const [deleteModal, setDeleteModal] = useState<any>(null);
   const [showFeedback, setShowFeedback] = useState(false);
+
+  // Reschedule Modal State
+  const [rescheduleModal, setRescheduleModal] = useState<any>(null);
+  const [newDriveDate, setNewDriveDate] = useState('');
+  const [newStartTime, setNewStartTime] = useState('10:00');
+  const [newEndTime, setNewEndTime] = useState('16:00');
+  const [isUpdatingDate, setIsUpdatingDate] = useState(false);
 
   React.useEffect(() => {
     const triggerFeedback = localStorage.getItem('sv_trigger_feedback_posting');
@@ -52,11 +64,15 @@ export function JobsManagement({ onPostJob }: { onPostJob: () => void }) {
   const myJobs = jobs.filter(j => j.companyId === user?.id);
 
   const filteredJobs = myJobs.filter(job => {
-    const matchesStatus = filter === 'all' || job.status === filter;
+    const expired = isJobExpired(job);
+    let matchesStatus = true;
+    if (filter === 'open') matchesStatus = (job.status === 'open' && !expired);
+    else if (filter === 'expired') matchesStatus = expired;
+    else if (filter === 'draft') matchesStatus = (job.status === 'draft');
 
     const matchesSearch =
       job.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      job.location.toLowerCase().includes(searchQuery.toLowerCase());
+      (job.location || job.city || '').toLowerCase().includes(searchQuery.toLowerCase());
 
     return matchesStatus && matchesSearch;
   });
@@ -213,11 +229,13 @@ export function JobsManagement({ onPostJob }: { onPostJob: () => void }) {
                           >
                             DRAFT
                           </Badge>
+                        ) : isJobExpired(job) ? (
+                          <Badge className="bg-rose-50 text-rose-600 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-900/40 font-bold">
+                            {job.isWalkIn ? 'Drive Ended' : 'Expired'}
+                          </Badge>
                         ) : (
-                          <Badge className={job.status === 'open'
-                            ? 'bg-emerald-50 text-emerald-600'
-                            : 'bg-slate-100 text-slate-500'}>
-                            {job.status === 'open' ? 'Active' : 'Closed'}
+                          <Badge className="bg-emerald-50 text-emerald-600 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900/40 font-bold">
+                            Active
                           </Badge>
                         )}
 
@@ -290,7 +308,22 @@ export function JobsManagement({ onPostJob }: { onPostJob: () => void }) {
                       </div>
                     </div>
 
-                    <div className="flex gap-2 ml-auto lg:ml-0">
+                    <div className="flex flex-wrap items-center gap-2 ml-auto lg:ml-0">
+                      {isJobExpired(job) && (
+                        <Button
+                          size="sm"
+                          onClick={() => {
+                            setRescheduleModal(job);
+                            setNewDriveDate(new Date().toISOString().split('T')[0]);
+                            setNewStartTime(job.walkInStartTime || '10:00');
+                            setNewEndTime(job.walkInEndTime || '16:00');
+                          }}
+                          className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-xl shadow-sm text-xs flex items-center gap-1.5"
+                        >
+                          <RefreshCw size={14} />
+                          <span>{job.isWalkIn ? 'Reschedule Drive' : 'Extend Date'}</span>
+                        </Button>
+                      )}
                       <Button
                         variant="outline"
                         size="sm"
@@ -394,6 +427,121 @@ export function JobsManagement({ onPostJob }: { onPostJob: () => void }) {
 
           </motion.div>
 
+        )}
+
+        {/* Reschedule Walk-in Drive Modal */}
+        {rescheduleModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-2xl space-y-6 relative"
+            >
+              <button
+                onClick={() => setRescheduleModal(null)}
+                className="absolute top-5 right-5 text-slate-400 hover:text-slate-600 p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <X size={18} />
+              </button>
+
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center border border-emerald-500/20 shrink-0">
+                  <RefreshCw size={22} />
+                </div>
+                <div>
+                  <h3 className="text-lg font-black text-slate-900 dark:text-white">
+                    {rescheduleModal.isWalkIn ? 'Reschedule Walk-in Drive' : 'Extend Job Deadline'}
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate max-w-[240px]">
+                    {rescheduleModal.title}
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                    <Calendar size={14} className="text-emerald-500" />
+                    {rescheduleModal.isWalkIn ? 'New Walk-in Drive Date' : 'New Application Deadline'}
+                  </label>
+                  <input
+                    type="date"
+                    value={newDriveDate}
+                    min={new Date().toISOString().split('T')[0]}
+                    onChange={e => setNewDriveDate(e.target.value)}
+                    className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-bold text-sm dark:text-slate-100 outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                  />
+                </div>
+
+                {rescheduleModal.isWalkIn && (
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1">
+                        <Clock size={12} /> Start Time
+                      </label>
+                      <input
+                        type="time"
+                        value={newStartTime}
+                        onChange={e => setNewStartTime(e.target.value)}
+                        className="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-bold text-xs dark:text-slate-100 outline-none"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1">
+                        <Clock size={12} /> End Time
+                      </label>
+                      <input
+                        type="time"
+                        value={newEndTime}
+                        onChange={e => setNewEndTime(e.target.value)}
+                        className="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-bold text-xs dark:text-slate-100 outline-none"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center gap-3 pt-2">
+                <Button
+                  variant="outline"
+                  onClick={() => setRescheduleModal(null)}
+                  className="flex-1 py-3 font-bold text-xs rounded-xl"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={async () => {
+                    if (!newDriveDate) return;
+                    setIsUpdatingDate(true);
+                    try {
+                      const updatedPayload = rescheduleModal.isWalkIn ? {
+                        walkInDate: newDriveDate,
+                        walkInStartTime: newStartTime,
+                        walkInEndTime: newEndTime,
+                        expiresAt: newDriveDate,
+                        status: 'open'
+                      } : {
+                        deadline: newDriveDate,
+                        expiresAt: newDriveDate,
+                        status: 'open'
+                      };
+                      await updateJobData(rescheduleModal.id, updatedPayload);
+                      setRescheduleModal(null);
+                    } catch (err) {
+                      console.error("Reschedule failed:", err);
+                    } finally {
+                      setIsUpdatingDate(false);
+                    }
+                  }}
+                  disabled={isUpdatingDate}
+                  className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-lg shadow-emerald-600/20"
+                >
+                  {isUpdatingDate ? 'Updating...' : 'Publish Live'}
+                </Button>
+              </div>
+            </motion.div>
+          </div>
         )}
 
       </AnimatePresence>

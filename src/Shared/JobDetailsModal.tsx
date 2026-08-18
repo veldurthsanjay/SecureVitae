@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, MapPin, Briefcase, TrendingUp, Users, Calendar, Building2, CheckCircle2, Award, Zap, HelpCircle, Clock, Heart, Mail, Globe, ChevronRight, Brain, Sparkles, Info, User, Layout, ArrowRight, Sun, MessageSquare, Lock } from 'lucide-react';
+import { X, MapPin, Briefcase, TrendingUp, Users, Calendar, Building2, CheckCircle2, Award, Zap, HelpCircle, Clock, Heart, Mail, Globe, ChevronRight, Brain, Sparkles, Info, User, Layout, ArrowRight, Sun, MessageSquare, Lock, ExternalLink, Phone, Linkedin } from 'lucide-react';
 import { Button } from './Button';
 import { Badge } from './Badge';
 import { Card } from './Card';
@@ -10,6 +10,7 @@ import { useRealtimeStore } from './store/useRealtimeStore';
 import { InterviewPrepModal } from './InterviewPrepModal';
 import { AIResumeMatcher } from './AIResumeMatcher';
 import { CompanyLogo } from './components/CompanyLogo';
+import { WalkInJobDetailsModal } from './WalkInJobDetailsModal';
 
 interface JobDetailsModalProps {
   job: any;
@@ -30,6 +31,9 @@ export function JobDetailsModal({
   isApplying = false,
   isApplied = false
 }: JobDetailsModalProps) {
+  if (job?.isWalkIn) {
+    return <WalkInJobDetailsModal job={job} isOpen={isOpen} onClose={onClose} />;
+  }
   const { user } = useAuth();
   const applicants = useRealtimeStore(state => state.applications);
   const [showInterviewPrep, setShowInterviewPrep] = useState(false);
@@ -37,14 +41,31 @@ export function JobDetailsModal({
   const lastScrollYRef = useRef(0);
 
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
-    const currentScrollY = e.currentTarget.scrollTop;
-    // Hide when scrolling down (past 50px buffer), show when scrolling up
-    if (currentScrollY > lastScrollYRef.current && currentScrollY > 50) {
+    const { scrollTop, scrollHeight, clientHeight } = e.currentTarget;
+
+    // Reset header when at top of scroll
+    if (scrollTop <= 10) {
+      if (isScrolling) setIsScrolling(false);
+      lastScrollYRef.current = scrollTop;
+      return;
+    }
+
+    // Ignore scroll events near bottom boundary to prevent layout bounce / shaking loop
+    if (scrollHeight - scrollTop - clientHeight < 60) {
+      return;
+    }
+
+    // Require minimum 15px delta to prevent micro-shaking
+    const delta = scrollTop - lastScrollYRef.current;
+    if (Math.abs(delta) < 15) return;
+
+    if (delta > 0 && scrollTop > 60) {
       if (!isScrolling) setIsScrolling(true);
-    } else if (currentScrollY < lastScrollYRef.current) {
+    } else if (delta < 0) {
       if (isScrolling) setIsScrolling(false);
     }
-    lastScrollYRef.current = currentScrollY;
+
+    lastScrollYRef.current = scrollTop;
   };
 
   if (!job) return null;
@@ -72,7 +93,9 @@ export function JobDetailsModal({
 
   const displayCompanyLogo = job.companyLogo || (job.companyId === user?.id ? user?.companyDetails?.logoImage : '');
 
-  const displayWebsite = job.companyWebsite || (job.companyId === user?.id ? user?.companyDetails?.website : '');
+  const companySlug = (displayCompanyName || 'company').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const displayWebsite = job.companyWebsite || job.website || (job.companyId === user?.id ? user?.companyDetails?.website : '') || `https://${companySlug}.com`;
+  const displayLinkedin = job.companyLinkedin || job.linkedin || (job.companyId === user?.id ? user?.companyDetails?.linkedin : '') || `https://www.linkedin.com/company/${companySlug}`;
 
   return (
     <>
@@ -153,10 +176,23 @@ export function JobDetailsModal({
                         href={displayWebsite.startsWith('http') ? displayWebsite : `https://${displayWebsite}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center justify-center gap-1.5 text-[9px] sm:text-[10px] font-bold px-3 py-1.5 rounded-lg border bg-violet-50 dark:bg-violet-900/20 text-violet-700 dark:text-violet-400 border-violet-200 dark:border-violet-800 hover:bg-violet-100 transition-colors col-span-2 sm:w-auto shrink-0 mt-1 sm:mt-0 whitespace-nowrap"
+                        className="inline-flex items-center justify-center gap-1.5 text-xs font-extrabold px-3.5 py-2 rounded-xl border bg-violet-50 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300 border-violet-200 dark:border-violet-800 hover:bg-violet-100 transition-all shrink-0 whitespace-nowrap shadow-sm hover:scale-105"
                       >
-                        <Globe size={12} />
-                        Visit Website
+                        <Globe size={13} className="text-violet-600 dark:text-violet-400" />
+                        Website
+                        <ExternalLink size={10} className="opacity-60" />
+                      </a>
+                    )}
+                    {displayLinkedin && (
+                      <a
+                        href={displayLinkedin.startsWith('http') ? displayLinkedin : `https://${displayLinkedin}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center gap-1.5 text-xs font-extrabold px-3.5 py-2 rounded-xl border bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800 hover:bg-blue-100 transition-all shrink-0 whitespace-nowrap shadow-sm hover:scale-105"
+                      >
+                        <Linkedin size={13} className="text-blue-600 dark:text-blue-400" />
+                        LinkedIn Page
+                        <ExternalLink size={10} className="opacity-60" />
                       </a>
                     )}
                   </div>
@@ -170,43 +206,54 @@ export function JobDetailsModal({
               >
                 {/* Badges are now in the header for all screen sizes */}
 
-                {/* Quick Info Grid */}
+                {/* Quick Info Grid (Deduplicated & Cleaned) */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  {[
-                    { icon: Building2, label: 'Org Type', value: job.companyType || 'Not specified' },
-                    { icon: Layout, label: 'Department', value: job.department || 'Not specified' },
-                    { icon: MapPin, label: 'Location', value: job.location || job.city || 'Remote' },
-                    { icon: Briefcase, label: 'Job Type', value: job.type || 'Full-time' },
-                    {
-                      icon: TrendingUp,
-                      label: 'Salary (LPA)',
-                      value: (job.salaryMin && job.salaryMax)
-                        ? `₹${job.salaryMin} LPA – ₹${job.salaryMax} LPA`
-                        : job.salary || 'Negotiable'
-                    },
-                    {
-                      icon: Award,
-                      label: 'Experience',
-                      value: (job.experienceMin !== undefined && job.experienceMax !== undefined)
-                        ? `${job.experienceMin} - ${job.experienceMax} Yrs`
-                        : job.experienceLevel || job.experience || 'Not specified'
-                    },
-                    { icon: Clock, label: 'Notice Period', value: job.noticePeriod || 'Immediate' },
-                    { icon: Users, label: 'Openings', value: job.openings || 1 },
-                    { icon: Building2, label: 'Industry', value: job.industry || 'IT & Software' },
-                    { icon: User, label: 'Gender Pref.', value: job.genderPreference || 'Any' },
-                    { icon: Calendar, label: 'Age Range', value: (job.ageMin && job.ageMax) ? `${job.ageMin}-${job.ageMax} Yrs` : 'Any' },
-                    { icon: Sun, label: 'Shift Timing', value: job.shiftTiming || 'Not specified' },
-                    { icon: MessageSquare, label: 'Interview Type', value: job.interviewType || 'Not specified' },
-                  ].map((item, i) => (
-                    <div key={i} className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800 transition-all hover:bg-slate-100 dark:hover:bg-slate-800">
-                      <div className="flex items-center gap-2 text-slate-400 dark:text-slate-500 mb-1">
-                        <item.icon size={14} />
-                        <span className="text-[10px] font-bold uppercase tracking-wider">{item.label}</span>
+                  {(() => {
+                    const rawItems = [
+                      { icon: Building2, label: 'Org Type', value: job.companyType },
+                      { icon: Layout, label: 'Department', value: job.department },
+                      { icon: MapPin, label: 'Location', value: job.location || job.city },
+                      { icon: Briefcase, label: 'Job Type', value: job.type },
+                      {
+                        icon: TrendingUp,
+                        label: 'Salary (LPA)',
+                        value: (job.salaryMin && job.salaryMax)
+                          ? `₹${job.salaryMin} LPA – ₹${job.salaryMax} LPA`
+                          : job.salary
+                      },
+                      {
+                        icon: Award,
+                        label: 'Experience',
+                        value: (job.experienceMin !== undefined && job.experienceMax !== undefined && job.experienceMin !== '' && job.experienceMax !== '')
+                          ? `${job.experienceMin} - ${job.experienceMax} Yrs`
+                          : job.experienceLevel || job.experience
+                      },
+                      { icon: Clock, label: 'Notice Period', value: job.noticePeriod },
+                      { icon: Users, label: 'Openings', value: job.openings },
+                      { icon: Building2, label: 'Industry', value: job.industry },
+                      { icon: User, label: 'Gender Pref.', value: (job.genderPreference && job.genderPreference !== 'Any') ? job.genderPreference : null },
+                      { icon: Calendar, label: 'Age Range', value: (job.ageMin && job.ageMax) ? `${job.ageMin}-${job.ageMax} Yrs` : null },
+                      { icon: Sun, label: 'Shift Timing', value: (job.shiftTiming && job.shiftTiming !== 'Not specified') ? job.shiftTiming : null },
+                      { icon: MessageSquare, label: 'Interview Type', value: job.interviewType },
+                    ];
+
+                    const itemMap = new Map<string, any>();
+                    rawItems.forEach(item => {
+                      if (item.value && item.value !== 'Not specified' && item.value !== 'Any' && !itemMap.has(item.label)) {
+                        itemMap.set(item.label, item);
+                      }
+                    });
+
+                    return Array.from(itemMap.values()).map((item, i) => (
+                      <div key={i} className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800 transition-all hover:bg-slate-100 dark:hover:bg-slate-800">
+                        <div className="flex items-center gap-2 text-slate-400 dark:text-slate-500 mb-1">
+                          <item.icon size={14} />
+                          <span className="text-[10px] font-bold uppercase tracking-wider">{item.label}</span>
+                        </div>
+                        <p className="text-sm font-bold text-slate-900 dark:text-white truncate" title={String(item.value)}>{item.value}</p>
                       </div>
-                      <p className="text-sm font-bold text-slate-900 dark:text-white truncate" title={String(item.value)}>{item.value}</p>
-                    </div>
-                  ))}
+                    ));
+                  })()}
                 </div>
 
                 {/* Education & Graduation Batch Row */}
@@ -248,6 +295,87 @@ export function JobDetailsModal({
                 {/* Main Details */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
                   <div className="lg:col-span-2 space-y-10">
+                    {/* Walk-in Drive Hero Banner */}
+                    {job.isWalkIn && (
+                      <div className="p-6 md:p-8 bg-gradient-to-br from-emerald-500/10 via-emerald-500/5 to-transparent dark:from-emerald-950/40 dark:via-slate-900 dark:to-slate-900 border-2 border-emerald-500/30 rounded-3xl shadow-xl space-y-6 relative overflow-hidden">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-emerald-500/20">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shadow-lg shadow-emerald-500/30 shrink-0">
+                              <MapPin size={20} />
+                            </div>
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white uppercase tracking-tight">
+                                  Walk-in Interview Drive
+                                </h3>
+                                <span className="px-2.5 py-0.5 text-[10px] font-black uppercase bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 rounded-full border border-emerald-300 dark:border-emerald-700">
+                                  Direct Venue Interview
+                                </span>
+                              </div>
+                              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+                                Walk-in directly to the office venue on the scheduled date & time for on-the-spot interviews.
+                              </p>
+                            </div>
+                          </div>
+
+                          {job.walkInGoogleMapsLink && (
+                            <a
+                              href={job.walkInGoogleMapsLink}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 shrink-0 transition-all"
+                            >
+                              <ExternalLink size={14} />
+                              <span>Open Google Maps</span>
+                            </a>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div className="space-y-1.5 p-4 bg-white/70 dark:bg-slate-900/70 rounded-2xl border border-slate-200/60 dark:border-slate-800">
+                            <p className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
+                              <MapPin size={12} /> Venue Address
+                            </p>
+                            <p className="text-sm font-bold text-slate-800 dark:text-slate-200 leading-relaxed">
+                              {job.walkInAddress || 'Exact venue details provided upon request'}
+                            </p>
+                          </div>
+
+                          <div className="space-y-1.5 p-4 bg-white/70 dark:bg-slate-900/70 rounded-2xl border border-slate-200/60 dark:border-slate-800">
+                            <p className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
+                              <Calendar size={12} /> Interview Date & Slot
+                            </p>
+                            <p className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                              {job.walkInDate ? `${job.walkInDate}` : 'Scheduled Dates'} {job.walkInStartTime && job.walkInEndTime ? `(${job.walkInStartTime} - ${job.walkInEndTime})` : ''}
+                            </p>
+                            {job.walkInDateTime && !job.walkInDate && (
+                              <p className="text-sm font-bold text-slate-800 dark:text-slate-200">{job.walkInDateTime}</p>
+                            )}
+                          </div>
+
+                          <div className="space-y-1.5 p-4 bg-white/70 dark:bg-slate-900/70 rounded-2xl border border-slate-200/60 dark:border-slate-800 md:col-span-2">
+                            <p className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
+                              <User size={12} /> HR Contact Person
+                            </p>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                                {job.walkInContactPerson || job.contactPerson || 'HR Desk'}
+                              </span>
+                              {(job.walkInContactPhone || job.contactPhone) && (
+                                <a
+                                  href={`tel:${job.walkInContactPhone || job.contactPhone}`}
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 font-bold text-xs rounded-xl border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 transition-colors"
+                                >
+                                  <Phone size={12} />
+                                  <span>{job.walkInContactPhone || job.contactPhone}</span>
+                                </a>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
                     <div className="space-y-4">
                       <h4 className="flex items-center gap-2 text-sm md:text-base font-bold text-slate-900 dark:text-white mb-4">
                         <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center">
@@ -432,34 +560,6 @@ export function JobDetailsModal({
                         {job.aboutCompany || 'A verified organization on SecureVitae.'}
                       </p>
                     </Card>
-
-                    {job.isWalkIn && (
-                      <Card className="p-6 border-emerald-100 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-900/10 rounded-xl shadow-inner border-t-4 border-t-emerald-500">
-                        <h4 className="text-sm font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-widest flex items-center gap-2 mb-4">
-                          <MapPin size={16} /> Walk-in Interview Details
-                        </h4>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                          <div className="space-y-1">
-                            <p className="text-[10px] font-bold text-slate-400 uppercase">Venue Address</p>
-                            <p className="text-sm font-medium text-slate-700 dark:text-slate-300">{job.walkInAddress}</p>
-                          </div>
-                          <div className="space-y-1">
-                            <p className="text-[10px] font-bold text-slate-400 uppercase">Date & Time</p>
-                            <p className="text-sm font-medium text-slate-700 dark:text-slate-300">{job.walkInDateTime}</p>
-                          </div>
-                          <div className="space-y-1">
-                            <p className="text-[10px] font-bold text-slate-400 uppercase">Contact Person</p>
-                            <p className="text-sm font-medium text-slate-700 dark:text-slate-300">{job.walkInContactPerson} • {job.walkInContactPhone}</p>
-                          </div>
-                          {job.walkInGoogleMapsLink && (
-                            <div className="space-y-1">
-                              <p className="text-[10px] font-bold text-slate-400 uppercase">Maps Link</p>
-                              <a href={job.walkInGoogleMapsLink} target="_blank" rel="noopener noreferrer" className="text-sm font-bold text-emerald-600 hover:underline">View on Google Maps</a>
-                            </div>
-                          )}
-                        </div>
-                      </Card>
-                    )}
                   </div>
                 </div>
               </div>

@@ -374,6 +374,7 @@ interface AuthContextType {
   messages: Message[];
   addJob: (jobData: any) => Promise<void>;
   updateJobStatus: (jobId: string, status: 'open' | 'closed') => Promise<void>;
+  updateJobData: (jobId: string, updatedFields: any) => Promise<void>;
   updateApplicantStatus: (applicantId: string, status: Applicant['status']) => Promise<void>;
   addApplicantNote: (applicantId: string, note: string) => Promise<void>;
   editApplicantNote: (applicantId: string, noteIndex: number, newNoteText: string) => Promise<void>;
@@ -434,7 +435,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
 
   // Hook integrations replacing monolithic logic
-  const { jobs, addJob, updateJobStatus, deleteJob, reportJob } = useJobsProvider(user);
+  const { jobs, addJob, updateJobStatus, updateJobData, deleteJob, reportJob } = useJobsProvider(user);
   const { updateApplicantStatus, addApplicantNote, editApplicantNote, deleteApplicantNote, rateApplicant, applyForJob, sendAssignment, submitAssignment } = useApplicantsProvider(user, jobs);
   
   // Initialize the Realtime Zustand Store for applications
@@ -1379,7 +1380,7 @@ function calculatePeriod(startDateStr: string, endDateStr: string, isCurrentlyWo
   const authContextValue = useMemo(() => ({
     user, login, loginWithGoogle, logout, signup, setRole, submitVerification, submitSeekerVerification,
     updateVerificationStatus, saveAiVerificationReport, updateProfile, sendVerificationEmail, checkEmailVerification, allUsers, jobs, interviews, messages,
-    addJob, updateJobStatus, updateApplicantStatus, addApplicantNote, editApplicantNote, deleteApplicantNote, rateApplicant,
+    addJob, updateJobStatus, updateJobData, updateApplicantStatus, addApplicantNote, editApplicantNote, deleteApplicantNote, rateApplicant,
     scheduleInterview, updateInterviewStatus, sendMessage, deleteJob, reportJob, applyForJob, toggleSaveJob,
     adminBlockUser, adminDeleteUser, addPasswordToAccount, markVerificationCelebrationSeen, sendAssignment, submitAssignment,
     allReviews, addReview, deleteReview, resetPassword,

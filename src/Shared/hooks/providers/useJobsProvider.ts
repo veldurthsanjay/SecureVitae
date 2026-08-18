@@ -98,12 +98,17 @@ export function useJobsProvider(user: User | null) {
 
         const isApproved = user.verificationStatus === 'approved';
 
+        const calculatedExpiresAt = normalizedJobData.isWalkIn
+          ? normalizedJobData.walkInDate
+          : (normalizedJobData.deadline ? normalizedJobData.deadline.split('T')[0] : null);
+
         const newJob = {
           ...normalizedJobData,
           companyId: user.id,
           companyName: normalizedJobData.companyName || user.companyDetails?.companyName || 'Unknown Company',
           companyLogo: user.companyDetails?.logoImage || '',
           postedAt: Timestamp.now(),
+          expiresAt: calculatedExpiresAt,
           status: isApproved ? 'open' : 'draft',
           applicantsCount: 0,
           isVerified: isApproved,
@@ -163,6 +168,19 @@ export function useJobsProvider(user: User | null) {
     }
   };
 
+  const updateJobData = async (jobId: string, updatedFields: any) => {
+    if (user) {
+      try {
+        const job = jobs.find(j => j.id === jobId);
+        const companyId = job?.companyId || user.id;
+        await updateDoc(doc(db, 'users', companyId, 'jobs', jobId), cleanData(updatedFields));
+      } catch (error) {
+        console.error('Error updating job data:', error);
+        throw error;
+      }
+    }
+  };
+
   const deleteJob = async (jobId: string) => {
     if (!user) return;
     try {
@@ -210,5 +228,5 @@ export function useJobsProvider(user: User | null) {
     }
   };
 
-  return { jobs, addJob, updateJobStatus, deleteJob, reportJob };
+  return { jobs, addJob, updateJobStatus, updateJobData, deleteJob, reportJob };
 }

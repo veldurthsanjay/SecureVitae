@@ -16,6 +16,7 @@ import { JobsFilter } from './components/JobsFilter';
 import { CompanyLogo } from '../Shared/components/CompanyLogo';
 import { Skeleton } from '../Shared/components/Skeleton';
 import { LOCATIONS, ROLES } from '../Shared/data/searchData';
+import { isJobExpired } from '../Shared/lib/jobUtils';
 
 // --- Helper Component: TagInput with Autocomplete ---
 interface TagInputProps {
@@ -378,8 +379,9 @@ export function JobsSearch() {
     const matchesGraduationYear = !filters.graduationYear || !job.targetGraduationYears || job.targetGraduationYears.length === 0 || job.targetGraduationYears.includes(filters.graduationYear);
     const isJobSaved = (user?.savedJobIds || []).includes(job.id);
     const matchesViewMode = viewMode === 'explore' ? true : isJobSaved;
+    const isNotExpired = !isJobExpired(job);
 
-    return matchesSearch && matchesLocation && matchesExperience && matchesIndustry && matchesDepartment && matchesEmployment && matchesAppCount && matchesDate && matchesVerified && matchesGraduationYear && matchesViewMode;
+    return isNotExpired && matchesSearch && matchesLocation && matchesExperience && matchesIndustry && matchesDepartment && matchesEmployment && matchesAppCount && matchesDate && matchesVerified && matchesGraduationYear && matchesViewMode;
   }).filter(job => !applicants.some(a => a.jobId === job.id && a.userId === user?.id))
     .map(job => {
       if (activeSearchRoles.length > 0) {
