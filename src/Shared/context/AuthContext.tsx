@@ -879,12 +879,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const sendVerificationEmail = async () => {
     if (auth.currentUser) {
       try {
-        const actionCodeSettings = {
-          // The URL to redirect to after verification. 
-          url: 'https://securevitae.in/login',
-          handleCodeInApp: true,
-        };
-        await sendEmailVerification(auth.currentUser, actionCodeSettings);
+        // Standard reliable Firebase verification email dispatch
+        await sendEmailVerification(auth.currentUser);
       } catch (error: any) {
         console.error('Error sending verification email:', error);
         throw new Error(mapAuthError(error.code));
