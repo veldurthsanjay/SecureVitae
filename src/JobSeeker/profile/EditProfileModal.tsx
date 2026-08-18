@@ -457,7 +457,7 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
                     
                     <input
                       placeholder="Job Title"
-                      disabled={isExistingAndVerified}
+                      disabled={isExistingAndVerified && Boolean(exp.title && exp.title.trim())}
                       value={exp.title}
                       onChange={(e) => {
                         const newExp = [...(formData.resume?.experience || [])];
@@ -468,7 +468,7 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
                     />
                     <input
                       placeholder="Company"
-                      disabled={isExistingAndVerified}
+                      disabled={isExistingAndVerified && Boolean(exp.company && exp.company.trim())}
                       value={exp.company}
                       onChange={(e) => {
                         const newExp = [...(formData.resume?.experience || [])];
@@ -479,7 +479,7 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
                     />
                     <div className="grid grid-cols-2 gap-4">
                       <select
-                        disabled={isExistingAndVerified}
+                        disabled={isExistingAndVerified && Boolean(exp.employmentType && exp.employmentType.trim())}
                         value={exp.employmentType || 'Full-time'}
                         onChange={(e) => {
                           const newExp = [...(formData.resume?.experience || [])];
@@ -523,7 +523,7 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
                     <div className="grid grid-cols-2 gap-4">
                       <input
                         placeholder="Start Date (DD-MM-YYYY)"
-                        disabled={isExistingAndVerified}
+                        disabled={isExistingAndVerified && Boolean(exp.startDate && exp.startDate.trim())}
                         value={exp.startDate || ''}
                         onChange={(e) => {
                           const newExp = [...(formData.resume?.experience || [])];
@@ -534,7 +534,7 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
                       />
                       <input
                         placeholder="End Date (or Present)"
-                        disabled={isExistingAndVerified}
+                        disabled={isExistingAndVerified && Boolean(exp.endDate && exp.endDate.trim())}
                         value={exp.endDate || ''}
                         onChange={(e) => {
                           const newExp = [...(formData.resume?.experience || [])];
@@ -594,7 +594,7 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
                     
                     <input
                       placeholder="Degree"
-                      disabled={isExistingAndVerified}
+                      disabled={isExistingAndVerified && Boolean(edu.degree && edu.degree.trim())}
                       value={edu.degree}
                       onChange={(e) => {
                         const newEdu = [...(formData.resume?.education || [])];
@@ -605,7 +605,7 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
                     />
                     <input
                       placeholder="College / University"
-                      disabled={isExistingAndVerified}
+                      disabled={isExistingAndVerified && Boolean(edu.school && edu.school.trim())}
                       value={edu.school}
                       onChange={(e) => {
                         const newEdu = [...(formData.resume?.education || [])];
@@ -617,7 +617,7 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
                     <div className="grid grid-cols-2 gap-4">
                       <input
                         placeholder="Start Date"
-                        disabled={false}
+                        disabled={isExistingAndVerified && Boolean(edu.startDate && edu.startDate.trim())}
                         value={edu.startDate || ''}
                         onChange={(e) => {
                           const newEdu = [...(formData.resume?.education || [])];
@@ -628,7 +628,7 @@ export function EditProfileModal({ user, updateProfile, onClose }: EditProfileMo
                       />
                       <input
                         placeholder="Completion Date"
-                        disabled={isExistingAndVerified}
+                        disabled={isExistingAndVerified && Boolean(edu.completionDate && edu.completionDate.trim())}
                         value={edu.completionDate || ''}
                         onChange={(e) => {
                           const newEdu = [...(formData.resume?.education || [])];
