@@ -778,15 +778,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const domain = firebaseUser.email.split('@')[1]?.toLowerCase();
         const blockedDomains = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'live.com', 'icloud.com', 'aol.com'];
         if (domain && blockedDomains.includes(domain)) {
-          // Clean up Firebase Auth user so we don't leave a ghost record
-          await firebaseUser.delete().catch(() => {});
+          // Disabled automatic auth deletion per developer configuration:
+          // await firebaseUser.delete().catch(() => {});
           await signOut(auth);
           throw new Error('Recruiters cannot sign up using personal email accounts (like @gmail.com). Please use your corporate Google Workspace email.');
         }
 
         const isDisposable = await checkIsEmailDisposable(firebaseUser.email);
         if (isDisposable) {
-          await firebaseUser.delete().catch(() => {});
+          // Disabled automatic auth deletion per developer configuration:
+          // await firebaseUser.delete().catch(() => {});
           await signOut(auth);
           throw new Error('Temporary, fake, or disposable email addresses are not allowed. Please use a permanent company email.');
         }
@@ -795,7 +796,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (finalRole === 'jobseeker' && firebaseUser.email) {
         const isDisposable = await checkIsEmailDisposable(firebaseUser.email);
         if (isDisposable) {
-          await firebaseUser.delete().catch(() => {});
+          // Disabled automatic auth deletion per developer configuration:
+          // await firebaseUser.delete().catch(() => {});
           await signOut(auth);
           throw new Error('Temporary, fake, or disposable email addresses are not allowed. Please use a permanent email account.');
         }
