@@ -1,19 +1,22 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { ShieldCheck, ArrowLeft, RefreshCw, Mail, CheckCircle2, ShieldAlert } from 'lucide-react';
+import { ShieldCheck, ArrowLeft, RefreshCw, Mail, CheckCircle2, KeyRound } from 'lucide-react';
 import { useAuth } from './context/AuthContext';
 import { Button } from './Button';
 import { Card } from './Card';
 
 export default function EmailVerificationPage() {
+  const [otp, setOtp] = useState<string[]>(['', '', '', '', '', '']);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [resendDisabled, setResendDisabled] = useState(false);
   const [timer, setTimer] = useState(60);
-  const { user, sendVerificationEmail, checkEmailVerification, logout } = useAuth();
+  
+  const { user, sendVerificationEmail, verifyAccountOtp, checkEmailVerification, logout } = useAuth();
   const navigate = useNavigate();
+  const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   useEffect(() => {
     if (!user) {
@@ -40,20 +43,66 @@ export default function EmailVerificationPage() {
     return () => clearInterval(interval);
   }, [resendDisabled, timer]);
 
-  const handleCheckVerification = async () => {
+  const handleOtpChange = (index: number, value: string) => {
+    // Allow digits only
+    if (value && !/^\d+$/.test(value)) return;
+
+    const newOtp = [...otp];
+    
+    // Handle pasted strings (e.g. user pastes '592814')
+    if (value.length > 1) {
+      const pastedDigits = value.slice(0, 6).split('');
+      for (let i = 0; i < 6; i++) {
+        newOtp[i] = pastedDigits[i] || '';
+      }
+      setOtp(newOtp);
+      const nextFocus = Math.min(pastedDigits.length, 5);
+      inputRefs.current[nextFocus]?.focus();
+      return;
+    }
+
+    newOtp[index] = value;
+    setOtp(newOtp);
+
+    // Auto-focus next input box
+    if (value && index < 5) {
+      inputRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Backspace' && !otp[index] && index > 0) {
+      inputRefs.current[index - 1]?.focus();
+    }
+  };
+
+  const handleVerifyOtp = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const fullCode = otp.join('');
+    if (fullCode.length !== 6) {
+      setError('Please enter the full 6-digit verification code.');
+      return;
+    }
+
     setError(null);
+    setSuccess(null);
     setIsSubmitting(true);
+
     try {
-      const isVerified = await checkEmailVerification();
+      const isVerified = await verifyAccountOtp(fullCode);
       if (isVerified) {
-        if (user?.role === 'hr') navigate('/hr/dashboard');
-        else if (user?.role === 'jobseeker') navigate('/job-seeker/dashboard');
-        else if (user?.role === 'admin') navigate('/admin/dashboard');
+        setSuccess('Account verified successfully! Redirecting...');
+        setTimeout(() => {
+          if (user?.role === 'hr') navigate('/hr/dashboard');
+          else if (user?.role === 'jobseeker') navigate('/job-seeker/dashboard');
+          else if (user?.role === 'admin') navigate('/admin/dashboard');
+          else navigate('/login');
+        }, 1000);
       } else {
-        setError('Email not verified yet. Please check your inbox and click the link.');
+        setError('Invalid or expired verification code. Please check your inbox or click Resend Code.');
       }
     } catch (err: any) {
-      setError(err.message || 'Failed to check verification status');
+      setError(err.message || 'Verification failed. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -66,10 +115,29 @@ export default function EmailVerificationPage() {
     setIsSubmitting(true);
     try {
       await sendVerificationEmail();
-      setSuccess('Verification email sent! Please check your inbox.');
+      setSuccess('A new 6-digit verification code has been sent to your email!');
     } catch (err: any) {
-      setError(err.message || 'Failed to resend verification email');
+      setError(err.message || 'Failed to resend verification code');
       setResendDisabled(false);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleCheckLink = async () => {
+    setError(null);
+    setIsSubmitting(true);
+    try {
+      const isVerified = await checkEmailVerification();
+      if (isVerified) {
+        if (user?.role === 'hr') navigate('/hr/dashboard');
+        else if (user?.role === 'jobseeker') navigate('/job-seeker/dashboard');
+        else if (user?.role === 'admin') navigate('/admin/dashboard');
+      } else {
+        setError('Email not verified via link yet. Please enter the 6-digit OTP code sent to your inbox.');
+      }
+    } catch (err: any) {
+      setError(err.message || 'Failed to check verification status');
     } finally {
       setIsSubmitting(false);
     }
@@ -86,19 +154,16 @@ export default function EmailVerificationPage() {
 
           <div className="text-center mb-8">
             <div className="w-16 h-16 bg-emerald-100 dark:bg-emerald-900/30 rounded-2xl flex items-center justify-center mx-auto mb-4 text-emerald-600 dark:text-emerald-400">
-              <Mail size={32} />
+              <KeyRound size={32} />
             </div>
             <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Verify Your Email</h1>
-            <p className="text-slate-500 dark:text-slate-400 mt-4">
-              We've sent a verification link to <br />
+            <p className="text-slate-500 dark:text-slate-400 mt-2 text-sm">
+              We've sent a 6-digit verification code to <br />
               <span className="font-semibold text-slate-700 dark:text-slate-300">{user?.email}</span>
-            </p>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-4">
-              Please click the link in the email to verify your account. Once verified, you can refresh this page or log in again to access the platform.
             </p>
           </div>
 
-          <div className="space-y-6">
+          <form onSubmit={handleVerifyOtp} className="space-y-6">
             {error && (
               <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/30 rounded-xl">
                 <p className="text-sm text-red-600 dark:text-red-400 text-center font-medium">
@@ -116,29 +181,37 @@ export default function EmailVerificationPage() {
               </div>
             )}
 
-            {/* Network Blocked Notice */}
-            {(error?.includes('blocked-by-client') || error?.includes('unavailable')) && (
-              <div className="p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 rounded-xl flex gap-3 shadow-sm">
-                <ShieldAlert size={20} className="text-amber-600 dark:text-amber-500 shrink-0 mt-0.5" />
-                <div className="space-y-1">
-                  <p className="text-sm font-bold text-amber-900 dark:text-amber-200">Network Interference Detected</p>
-                  <p className="text-[11px] leading-relaxed text-amber-800/80 dark:text-amber-300/80">
-                    An AdBlocker or firewall is blocking the secure connection to our database. 
-                    <span className="block mt-1 font-bold italic">Please disable your AdBlocker for securevitae.in and refresh to continue.</span>
-                  </p>
-                </div>
+            {/* 6-Digit OTP Inputs */}
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-center mb-3">
+                Enter 6-Digit Verification Code
+              </label>
+              <div className="flex justify-between gap-2">
+                {otp.map((digit, index) => (
+                  <input
+                    key={index}
+                    ref={(el) => (inputRefs.current[index] = el)}
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={digit}
+                    onChange={(e) => handleOtpChange(index, e.target.value)}
+                    onKeyDown={(e) => handleKeyDown(index, e)}
+                    className="w-12 h-14 text-center text-xl font-bold rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:focus:ring-emerald-400 transition-all shadow-sm"
+                  />
+                ))}
               </div>
-            )}
+            </div>
 
             <Button
-              onClick={handleCheckVerification}
-              disabled={isSubmitting}
+              type="submit"
+              disabled={isSubmitting || otp.join('').length !== 6}
               className="w-full py-4 rounded-xl font-bold shadow-lg shadow-emerald-600/20"
             >
-              {isSubmitting ? 'Checking...' : "I've Verified My Email"}
+              {isSubmitting ? 'Verifying Code...' : 'Verify OTP & Activate Account'}
             </Button>
 
-            <div className="text-center">
+            <div className="flex flex-col gap-3 text-center pt-2">
               <button
                 type="button"
                 onClick={handleResend}
@@ -146,10 +219,18 @@ export default function EmailVerificationPage() {
                 className="text-sm font-semibold text-emerald-600 hover:text-emerald-700 disabled:text-slate-400 transition-colors flex items-center justify-center gap-2 mx-auto"
               >
                 <RefreshCw size={16} className={isSubmitting ? 'animate-spin' : ''} />
-                {resendDisabled ? `Resend link in ${timer}s` : 'Resend Verification Email'}
+                {resendDisabled ? `Resend Code in ${timer}s` : 'Resend 6-Digit Code'}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleCheckLink}
+                className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 underline transition-colors"
+              >
+                Or check legacy email link status
               </button>
             </div>
-          </div>
+          </form>
 
           <div className="mt-8 pt-6 border-t border-slate-100 dark:border-slate-800 text-center">
             <button

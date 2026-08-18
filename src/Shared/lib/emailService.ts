@@ -191,6 +191,24 @@ export const sendAdminOtpEmail = async (to_email: string, otp: string): Promise<
   await sendEmail(to_email, subject, html);
 };
 
+export const sendAccountVerificationOtpEmail = async (to_email: string, to_name: string, otp: string): Promise<void> => {
+  const subject = 'SecureVitae Account Verification Code';
+  const html = getHtmlTemplate(
+    'Account Verification',
+    to_name || 'Member',
+    `Thank you for registering on Secure<span style="color: #10b981; font-weight: 600;">Vitae</span>!<br><br>
+     Please enter the following 6-digit verification code to activate your account and access your dashboard.<br>
+     <div style="text-align: center;"><span class="otp-code">${otp}</span></div>
+     This code will expire in 10 minutes. If you did not create an account, please ignore this email.`
+  );
+
+  try {
+    await sendEmail(to_email, subject, html);
+  } catch (error) {
+    console.error('[EmailService] Failed to send account verification OTP email:', error);
+  }
+};
+
 
 
 
