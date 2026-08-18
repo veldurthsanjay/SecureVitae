@@ -1,7 +1,7 @@
 import React, { useState, KeyboardEvent, useRef, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { Search, Filter, Briefcase, MapPin, CheckCircle, Eye, PartyPopper, ShieldCheck, Bookmark, X, Brain, Sparkles, ChevronDown, Info, ArrowRight } from 'lucide-react';
+import { Search, Filter, Briefcase, MapPin, CheckCircle, Eye, PartyPopper, ShieldCheck, Bookmark, X, Brain, Sparkles, ChevronDown, Info, ArrowRight, Building2 } from 'lucide-react';
 import { useAuth } from '../Shared/context/AuthContext';
 import { useRealtimeStore } from '../Shared/store/useRealtimeStore';
 import { useToast } from '../Shared/context/ToastContext';
@@ -16,7 +16,7 @@ import { JobsFilter } from './components/JobsFilter';
 import { CompanyLogo } from '../Shared/components/CompanyLogo';
 import { Skeleton } from '../Shared/components/Skeleton';
 import { LOCATIONS, ROLES } from '../Shared/data/searchData';
-import { isJobExpired } from '../Shared/lib/jobUtils';
+import { isJobExpired, isWalkInDrive, formatSalary } from '../Shared/lib/jobUtils';
 
 // --- Helper Component: TagInput with Autocomplete ---
 interface TagInputProps {
@@ -793,7 +793,14 @@ export function JobsSearch() {
                 </div>
 
                 <div className="mb-6">
-                  <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-1 group-hover:text-emerald-600 transition-colors leading-tight">{job.title}</h3>
+                  <div className="flex items-center gap-2 flex-wrap mb-1">
+                    <h3 className="text-xl font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 transition-colors leading-tight">{job.title}</h3>
+                    {isWalkInDrive(job) && (
+                      <span className="px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider bg-emerald-600 text-white rounded-md shadow-sm flex items-center gap-1 shrink-0">
+                        <Building2 size={11} /> Walk-in Drive {job.walkInDate ? `• ${job.walkInDate}` : ''}
+                      </span>
+                    )}
+                  </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="text-emerald-600 dark:text-emerald-400 font-bold text-sm tracking-tight">{job.companyName}</p>
                     <Badge
@@ -818,7 +825,7 @@ export function JobsSearch() {
                     <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center">
                       <span className="text-emerald-600 dark:text-emerald-400 text-xs">{job.currency?.includes('USD') ? '$' : '₹'}</span>
                     </div>
-                    {job.salary || (job.salaryMin ? (job.salaryMax ? `${job.salaryMin} – ${job.salaryMax}` : `${job.salaryMin}+`) : 'Negotiable')}
+                    {formatSalary(job)}
                   </div>
                 </div>
 

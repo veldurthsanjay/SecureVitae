@@ -150,13 +150,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
   };
 
   const onApplyClick = () => {
-    // 1. FIRST check eligibility mismatches — HARD BLOCK unqualified candidates immediately!
-    if (engine.ineligibilityMismatches.length > 0 && step !== 'eligibility-review') {
-      setStep('eligibility-review');
-      return;
-    }
-
-    // 2. Check knockout screening questions
+    // 1. Check knockout screening questions FIRST — candidate must answer recruiter questions
     const screeningQuestions = job.questions || [];
     for (let i = 0; i < screeningQuestions.length; i++) {
       const q = screeningQuestions[i];
@@ -180,7 +174,7 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
       }
     }
 
-    // 3. Check mandatory fields (Notice Period and CTCs)
+    // 2. Check mandatory fields FIRST (Notice Period and CTCs)
     if (engine.isNoticeMissing) {
       const errorMsg = "Please select your Notice Period.";
       engine.setError(errorMsg);
@@ -210,14 +204,20 @@ export function JobApplicationModal({ job, onClose, onSuccess }: JobApplicationM
       return;
     }
 
-    // 4. Gated by verification status
+    // 3. Identity Verification Gate SECOND — redirect unverified candidates once screening form is filled
     if (user?.role === 'jobseeker' && user.verificationStatus !== 'approved') {
       setStep('verify-gate');
       return;
     }
 
+    // 4. Eligibility Check THIRD — check hard criteria mismatches (Education / Experience / Skills)
+    if (engine.ineligibilityMismatches.length > 0 && step !== 'eligibility-review') {
+      setStep('eligibility-review');
+      return;
+    }
+
     // 5. Apply directly
-    checkVerificationAndProceed(engine.handleApply);
+    engine.handleApply();
   };
 
   // Scroll visibility for Footer

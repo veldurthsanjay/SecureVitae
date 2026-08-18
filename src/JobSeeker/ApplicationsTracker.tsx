@@ -249,8 +249,8 @@ export function ApplicationsTracker() {
                                 {/* Progress Line */}
                                 <motion.div
                                   initial={{ width: 0 }}
-                                  animate={{ width: `calc(${(stepIndex / (PIPELINE_STEPS.length - 1)) * 100}% - 16px)` }}
-                                  className="absolute top-[18px] left-8 h-[4px] bg-emerald-500 z-0 rounded-full shadow-[0_0_12px_rgba(16,185,129,0.5)]"
+                                  animate={{ width: `calc(${((stepIndex < PIPELINE_STEPS.length - 1 ? stepIndex + 0.5 : stepIndex) / (PIPELINE_STEPS.length - 1)) * 100}%)` }}
+                                  className="absolute top-[18px] left-8 h-[4px] bg-emerald-500 z-0 rounded-full shadow-[0_0_12px_rgba(16,185,129,0.6)]"
                                 />
 
                                 {PIPELINE_STEPS.map((step, idx) => {

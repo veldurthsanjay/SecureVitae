@@ -33,10 +33,40 @@ export function isJobExpired(job: any): boolean {
   return false;
 }
 
-export function getJobExpiryDate(job: any): string | null {
-  if (!job) return null;
-  if (job.isWalkIn && job.walkInDate) return job.walkInDate;
-  if (job.expiresAt) return job.expiresAt;
-  if (job.deadline) return job.deadline.split('T')[0];
-  return null;
+export function isWalkInDrive(job: any): boolean {
+  if (!job) return false;
+  return Boolean(
+    job.isWalkIn === true ||
+    job.isWalkIn === 'true' ||
+    job.walkInAddress ||
+    job.walkInDate ||
+    job.walkInDateTime ||
+    (job.interviewType && String(job.interviewType).toLowerCase().includes('walk')) ||
+    (job.jobType && String(job.jobType).toLowerCase().includes('walk')) ||
+    (job.title && String(job.title).toLowerCase().includes('walk-in'))
+  );
+}
+
+export function formatSalary(job: any): string {
+  if (!job) return 'Competitive Pay';
+
+  if (job.salaryMin && job.salaryMax) {
+    const curr = job.salaryCurrency === 'USD ($)' ? '$' : '₹';
+    return `${curr}${job.salaryMin} LPA – ${curr}${job.salaryMax} LPA`;
+  }
+
+  const sal = job.salary || '';
+  if (!sal) return 'Competitive Pay';
+
+  const str = String(sal).trim();
+  if (/lpa|month|annum|negotiable|competitive/i.test(str)) {
+    return str;
+  }
+
+  if (/^₹?\s*\d+/.test(str)) {
+    const hasRupee = str.includes('₹');
+    return `${hasRupee ? str : '₹ ' + str} LPA`;
+  }
+
+  return str;
 }

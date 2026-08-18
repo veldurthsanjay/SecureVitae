@@ -31,7 +31,18 @@ export function JobDetailsModal({
   isApplying = false,
   isApplied = false
 }: JobDetailsModalProps) {
-  if (job?.isWalkIn) {
+  const isWalkInDrive = Boolean(
+    job?.isWalkIn === true ||
+    job?.isWalkIn === 'true' ||
+    job?.walkInAddress ||
+    job?.walkInDate ||
+    job?.walkInDateTime ||
+    (job?.interviewType && String(job.interviewType).toLowerCase().includes('walk')) ||
+    (job?.jobType && String(job.jobType).toLowerCase().includes('walk')) ||
+    (job?.title && String(job.title).toLowerCase().includes('walk-in'))
+  );
+
+  if (isWalkInDrive) {
     return <WalkInJobDetailsModal job={job} isOpen={isOpen} onClose={onClose} />;
   }
   const { user } = useAuth();
@@ -239,7 +250,16 @@ export function JobDetailsModal({
 
                     const itemMap = new Map<string, any>();
                     rawItems.forEach(item => {
-                      if (item.value && item.value !== 'Not specified' && item.value !== 'Any' && !itemMap.has(item.label)) {
+                      const valStr = String(item.value || '').trim().toLowerCase();
+                      if (
+                        item.value &&
+                        valStr !== '' &&
+                        valStr !== 'any' &&
+                        valStr !== 'not specified' &&
+                        valStr !== 'null' &&
+                        valStr !== 'undefined' &&
+                        !itemMap.has(item.label)
+                      ) {
                         itemMap.set(item.label, item);
                       }
                     });

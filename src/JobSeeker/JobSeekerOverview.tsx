@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Briefcase, CheckCircle2, Calendar, ArrowRight, TrendingUp, ShieldCheck, Zap,
-  Sparkles, Target, Brain, ChevronDown, ChevronUp, AlertCircle, Star, Eye, Send, Award, Bookmark
+  Sparkles, Target, Brain, ChevronDown, ChevronUp, AlertCircle, Star, Eye, Send, Award, Bookmark, Building2
 } from 'lucide-react';
 import { Card } from '../Shared/Card';
 import { Badge } from '../Shared/Badge';
@@ -19,6 +19,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Job } from '../Shared/context/AuthContext';
 import { CompanyLogo } from '../Shared/components/CompanyLogo';
 import { VerifiedFlexModal } from './components/VerifiedFlexModal';
+import { isWalkInDrive, formatSalary } from '../Shared/lib/jobUtils';
 
 export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) => void }) {
   const navigate = useNavigate();
@@ -405,13 +406,18 @@ export function JobSeekerOverview({ onNavigate }: { onNavigate: (tab: string) =>
                         fallbackIcon={<Briefcase size={28} className="text-slate-400 group-hover:text-emerald-600 transition-colors" />}
                       />
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2 mb-1">
+                        <div className="flex items-center gap-2 mb-1 flex-wrap">
                           <h4 className="font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 transition-colors text-base md:text-lg leading-snug">
                             {job.title || 'Job Posting'}
                           </h4>
+                          {isWalkInDrive(job) && (
+                            <span className="px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider bg-emerald-600 text-white rounded-md shadow-sm flex items-center gap-1 shrink-0">
+                              <Building2 size={11} /> Walk-in Drive {(job as any).walkInDate ? `• ${(job as any).walkInDate}` : ''}
+                            </span>
+                          )}
                         </div>
                         <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400 truncate mb-2">
-                          {job.companyName || 'Verified Partner'} • {job.location || 'Remote'} • {job.salary || 'Competitive Pay'}
+                          {job.companyName || 'Verified Partner'} • {job.location || (job as any).city || 'Remote'} • {formatSalary(job)}
                         </p>
                         <div className="flex flex-wrap gap-2">
                           {skillMatch && (

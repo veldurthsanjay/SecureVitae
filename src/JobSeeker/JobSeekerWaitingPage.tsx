@@ -364,6 +364,15 @@ export default function JobSeekerWaitingPage() {
                 >
                   Refresh Status
                 </Button>
+                {searchParams.get('apply') && (
+                  <Button
+                    variant="outline"
+                    className="flex-1 py-3 sm:py-4 text-base sm:text-lg border-emerald-500 text-emerald-600 hover:bg-emerald-50"
+                    onClick={() => navigate(`/jobs?apply=${searchParams.get('apply')}`)}
+                  >
+                    ← Return to Job Application
+                  </Button>
+                )}
               </>
             )}
           </div>

@@ -35,13 +35,7 @@ export function EntryScreen({
 
   // Context-aware button actions & styling based on profile readiness
   const onApplyClick = () => {
-    // 1. FIRST check eligibility mismatches — HARD BLOCK unqualified candidates immediately!
-    if (engine.ineligibilityMismatches && engine.ineligibilityMismatches.length > 0) {
-      setStep('eligibility-review');
-      return;
-    }
-
-    // 2. Check knockout screening questions
+    // 1. Validate mandatory screening questions FIRST — candidate must answer recruiter questions
     const screeningQuestions = job.questions || [];
     for (let i = 0; i < screeningQuestions.length; i++) {
       const q = screeningQuestions[i];
@@ -58,7 +52,7 @@ export function EntryScreen({
       }
     }
 
-    // 3. Check mandatory fields (Notice Period and CTCs)
+    // 2. Validate mandatory fields FIRST (Notice Period and CTCs)
     if (engine.isNoticeMissing || engine.isSalaryMissing) {
       const errorMsg = engine.isNoticeMissing
         ? "Please select your Notice Period."
@@ -66,6 +60,18 @@ export function EntryScreen({
       engine.setError(errorMsg);
       showToastError(errorMsg);
       setStep('screening-pop');
+      return;
+    }
+
+    // 3. Identity Verification Gate SECOND — check verification status once form answers are provided
+    if (engine.user?.role === 'jobseeker' && engine.user?.verificationStatus !== 'approved') {
+      setStep('verify-gate');
+      return;
+    }
+
+    // 4. Eligibility Check THIRD — check hard criteria mismatches (Education / Experience / Skills)
+    if (engine.ineligibilityMismatches && engine.ineligibilityMismatches.length > 0) {
+      setStep('eligibility-review');
       return;
     }
 
