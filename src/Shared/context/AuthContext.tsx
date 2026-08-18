@@ -35,6 +35,7 @@ import { useMessagesProvider } from '../hooks/providers/useMessagesProvider';
 import { useAdminUsersProvider } from '../hooks/providers/useAdminUsersProvider';
 import { useNotificationsProvider, Notification } from '../hooks/providers/useNotificationsProvider';
 import { useRealtimeStore } from '../store/useRealtimeStore';
+import { isTestRecruiterEmail } from '../config/testRecruitersWhitelist';
 
 export type UserRole = 'jobseeker' | 'hr' | 'admin' | null;
 export type VerificationStatus = 'none' | 'pending' | 'approved' | 'rejected';
@@ -582,13 +583,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             let isBlocked = false;
             let blockReason = '';
 
-            // Validation 1: Block public domains for recruiters
+            // Validation 1: Block public domains for recruiters unless whitelisted for dev testing
             if (pendingRole === 'hr') {
-              const domain = email.split('@')[1]?.toLowerCase();
-              const blockedDomains = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'live.com', 'icloud.com', 'aol.com'];
-              if (domain && blockedDomains.includes(domain)) {
-                isBlocked = true;
-                blockReason = 'Recruiters cannot sign up using personal email accounts (like @gmail.com). Please use your corporate Google Workspace email.';
+              const isWhitelisted = isTestRecruiterEmail(email);
+              if (!isWhitelisted) {
+                const domain = email.split('@')[1]?.toLowerCase();
+                const blockedDomains = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'live.com', 'icloud.com', 'aol.com'];
+                if (domain && blockedDomains.includes(domain)) {
+                  isBlocked = true;
+                  blockReason = 'Recruiters cannot sign up using personal email accounts (like @gmail.com). Please use your corporate Google Workspace email.';
+                }
               }
             }
 
@@ -775,19 +779,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const finalRole = isAdmin ? 'admin' : (currentPendingRole || null);
 
       if (finalRole === 'hr' && firebaseUser.email) {
-        const domain = firebaseUser.email.split('@')[1]?.toLowerCase();
-        const blockedDomains = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'live.com', 'icloud.com', 'aol.com'];
-        if (domain && blockedDomains.includes(domain)) {
-          // Disabled automatic auth deletion per developer configuration:
-          // await firebaseUser.delete().catch(() => {});
-          await signOut(auth);
-          throw new Error('Recruiters cannot sign up using personal email accounts (like @gmail.com). Please use your corporate Google Workspace email.');
+        const isWhitelisted = isTestRecruiterEmail(firebaseUser.email);
+        if (!isWhitelisted) {
+          const domain = firebaseUser.email.split('@')[1]?.toLowerCase();
+          const blockedDomains = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'live.com', 'icloud.com', 'aol.com'];
+          if (domain && blockedDomains.includes(domain)) {
+            await firebaseUser.delete().catch(() => {});
+            await signOut(auth);
+            throw new Error('Recruiters cannot sign up using personal email accounts (like @gmail.com). Please use your corporate Google Workspace email.');
+          }
         }
 
         const isDisposable = await checkIsEmailDisposable(firebaseUser.email);
         if (isDisposable) {
-          // Disabled automatic auth deletion per developer configuration:
-          // await firebaseUser.delete().catch(() => {});
+          await firebaseUser.delete().catch(() => {});
           await signOut(auth);
           throw new Error('Temporary, fake, or disposable email addresses are not allowed. Please use a permanent company email.');
         }
