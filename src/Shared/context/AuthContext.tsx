@@ -864,7 +864,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isEmailVerified: false
       };
       await setDoc(doc(db, 'users', firebaseUser.uid), cleanData(newUser));
-      await sendVerificationEmail();
+      await sendVerificationEmail(firebaseUser);
       setUser(newUser);
       
       // Clear pending role after successful registration
@@ -876,14 +876,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const sendVerificationEmail = async () => {
-    if (auth.currentUser) {
+  const sendVerificationEmail = async (targetUser?: FirebaseUser | null) => {
+    const userToVerify = targetUser || auth.currentUser;
+    if (userToVerify) {
       try {
-        // Standard reliable Firebase verification email dispatch
-        await sendEmailVerification(auth.currentUser);
+        await sendEmailVerification(userToVerify);
+        console.info('[Auth] Verification email successfully sent to:', userToVerify.email);
       } catch (error: any) {
-        console.error('Error sending verification email:', error);
-        throw new Error(mapAuthError(error.code));
+        console.error('[Auth] Error sending verification email:', error);
+        if (auth.currentUser && auth.currentUser !== userToVerify) {
+          try {
+            await sendEmailVerification(auth.currentUser);
+          } catch (retryErr) {
+            console.error('[Auth] Retry verification email failed:', retryErr);
+          }
+        }
       }
     }
   };
