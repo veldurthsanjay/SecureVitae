@@ -602,8 +602,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             }
 
             if (isBlocked) {
-              // Delete the auth user and sign out to reject signup completely
-              await firebaseUser.delete().catch(() => {});
+              // Disabled automatic auth deletion per developer configuration:
+              // await firebaseUser.delete().catch(() => {});
               await signOut(auth);
               sessionStorage.setItem('auth_error_message', blockReason);
               setUser(null);
