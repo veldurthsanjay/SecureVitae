@@ -378,7 +378,7 @@ export default function LoginPage() {
     try {
       await resetPassword(email);
       trackEvent('password_reset_request');
-      setResetSuccess(`Verification link sent to ${email}. Please check your inbox and spam folder.`);
+      setResetSuccess(`A 6-digit security code & reset link have been sent to ${email}. Please check your inbox and spam folder.`);
       setIsResetMode(false);
     } catch (err: any) {
       setError(err.message || 'Failed to send reset email');

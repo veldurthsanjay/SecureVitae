@@ -209,6 +209,24 @@ export const sendAccountVerificationOtpEmail = async (to_email: string, to_name:
   }
 };
 
+export const sendPasswordResetOtpEmail = async (to_email: string, to_name: string, otp: string): Promise<void> => {
+  const subject = 'SecureVitae Password Reset Security Code';
+  const html = getHtmlTemplate(
+    'Password Reset Security Code',
+    to_name || 'Member',
+    `We received a request to reset the password for your Secure<span style="color: #10b981; font-weight: 600;">Vitae</span> account.<br><br>
+     Please enter the following 6-digit security code on the password reset page:<br>
+     <div style="text-align: center;"><span class="otp-code">${otp}</span></div>
+     This code will expire in 10 minutes. If you did not request a password reset, please ignore this email or contact support.`
+  );
+
+  try {
+    await sendEmail(to_email, subject, html);
+  } catch (error) {
+    console.error('[EmailService] Failed to send password reset OTP email:', error);
+  }
+};
+
 
 
 
