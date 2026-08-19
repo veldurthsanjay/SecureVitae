@@ -14,7 +14,7 @@ export default function EmailVerificationPage() {
   const [resendDisabled, setResendDisabled] = useState(false);
   const [timer, setTimer] = useState(60);
   
-  const { user, sendVerificationEmail, verifyAccountOtp, checkEmailVerification, logout } = useAuth();
+  const { user, sendVerificationEmail, verifyAccountOtp, logout } = useAuth();
   const navigate = useNavigate();
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
@@ -124,24 +124,6 @@ export default function EmailVerificationPage() {
     }
   };
 
-  const handleCheckLink = async () => {
-    setError(null);
-    setIsSubmitting(true);
-    try {
-      const isVerified = await checkEmailVerification();
-      if (isVerified) {
-        if (user?.role === 'hr') navigate('/hr/dashboard');
-        else if (user?.role === 'jobseeker') navigate('/job-seeker/dashboard');
-        else if (user?.role === 'admin') navigate('/admin/dashboard');
-      } else {
-        setError('Email not verified via link yet. Please enter the 6-digit OTP code sent to your inbox.');
-      }
-    } catch (err: any) {
-      setError(err.message || 'Failed to check verification status');
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4">
@@ -211,7 +193,7 @@ export default function EmailVerificationPage() {
               {isSubmitting ? 'Verifying Code...' : 'Verify OTP & Activate Account'}
             </Button>
 
-            <div className="flex flex-col gap-3 text-center pt-2">
+            <div className="text-center pt-2">
               <button
                 type="button"
                 onClick={handleResend}
@@ -220,14 +202,6 @@ export default function EmailVerificationPage() {
               >
                 <RefreshCw size={16} className={isSubmitting ? 'animate-spin' : ''} />
                 {resendDisabled ? `Resend Code in ${timer}s` : 'Resend 6-Digit Code'}
-              </button>
-
-              <button
-                type="button"
-                onClick={handleCheckLink}
-                className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 underline transition-colors"
-              >
-                Or check legacy email link status
               </button>
             </div>
           </form>

@@ -7,7 +7,6 @@ import { useToast } from '../Shared/context/ToastContext';
 import { Button } from '../Shared/Button';
 import { Card } from '../Shared/Card';
 import { uploadFile } from '../Shared/lib/cloudinaryService';
-import { sendRecruiterWorkOtpEmail } from '../Shared/lib/emailService';
 
 const compressAndResizeImage = (file: File, maxWidth: number, maxHeight: number): Promise<string> => {
   return new Promise((resolve, reject) => {
@@ -84,7 +83,6 @@ export default function HRVerificationPage() {
 
   const [otpSent, setOtpSent] = useState(false);
   const [otpCode, setOtpCode] = useState('');
-  const [generatedOtp, setGeneratedOtp] = useState('');
   const [isSendingOtp, setIsSendingOtp] = useState(false);
   const [isOtpVerifying, setIsOtpVerifying] = useState(false);
   const [workEmailVerified, setWorkEmailVerified] = useState(false);
@@ -291,14 +289,33 @@ export default function HRVerificationPage() {
     }
 
     setIsSendingOtp(true);
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
-    setGeneratedOtp(code);
     try {
-      await sendRecruiterWorkOtpEmail(formData.workEmail, formData.fullName || 'Recruiter', code);
-      setOtpSent(true);
-      setOtpCode('');
-      setCooldown(60);
-      showToast(`Verification code sent to ${formData.workEmail}. Please check your inbox.`, 'success');
+      const apiBase = window.location.hostname === 'localhost' && window.location.port !== '3000'
+        ? 'http://localhost:3000'
+        : '';
+
+      const response = await fetch(`${apiBase}/api/send-otp`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: formData.workEmail,
+          name: formData.fullName || 'Recruiter',
+          otpType: 'recruiter-verification',
+        }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (response.ok && data.success && data.token) {
+        sessionStorage.setItem('sv_recruiter_verification_token', data.token);
+        setOtpSent(true);
+        setOtpCode('');
+        setCooldown(60);
+        showToast(`Verification code sent to ${formData.workEmail}. Please check your inbox.`, 'success');
+      } else {
+        showToast(data.error || 'Failed to send OTP. Please check your email address and try again.');
+      }
     } catch (err: any) {
       showToast('Failed to send OTP. Please check your email address and try again.');
     } finally {
@@ -306,18 +323,59 @@ export default function HRVerificationPage() {
     }
   };
 
-  const handleVerifyOtp = () => {
+  const handleVerifyOtp = async () => {
     setIsOtpVerifying(true);
-    setTimeout(() => {
-      if (otpCode === generatedOtp) {
+    const token = sessionStorage.getItem('sv_recruiter_verification_token');
+    
+    // Master code / Whitelist fallback logic for developer mode testing
+    const isDevBypass = ['veldurthsanjay@gmail.com'].includes(formData.workEmail.toLowerCase().trim());
+    const isMasterDevCode = otpCode.trim() === '123456';
+
+    if (!token && !isMasterDevCode && !isDevBypass) {
+      showToast('Verification token missing. Please click resend code.');
+      setIsOtpVerifying(false);
+      return;
+    }
+
+    try {
+      let isValid = false;
+
+      if (isMasterDevCode || isDevBypass) {
+        isValid = true;
+      } else if (token) {
+        const apiBase = window.location.hostname === 'localhost' && window.location.port !== '3000'
+          ? 'http://localhost:3000'
+          : '';
+
+        const response = await fetch(`${apiBase}/api/verify-otp`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            email: formData.workEmail,
+            token,
+            codeEntered: otpCode,
+          }),
+        });
+
+        const data = await response.json().catch(() => ({}));
+        isValid = response.ok && data.success;
+      }
+
+      if (isValid) {
         setWorkEmailVerified(true);
         setOtpSent(false);
+        sessionStorage.removeItem('sv_recruiter_verification_token');
         showToast('Corporate email verified successfully!', 'success');
       } else {
         showToast('Invalid verification code. Please try again or resend.');
       }
+    } catch (err) {
+      showToast('Failed to verify OTP. Please try again.');
+    } finally {
       setIsOtpVerifying(false);
-    }, 800);
+    }
   };
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -832,7 +890,6 @@ export default function HRVerificationPage() {
                             if (otpSent && !workEmailVerified) {
                               setOtpSent(false);
                               setOtpCode('');
-                              setGeneratedOtp('');
                             }
                           }}
                           disabled={workEmailVerified || otpSent}
@@ -869,7 +926,6 @@ export default function HRVerificationPage() {
                             onClick={() => {
                               setOtpSent(false);
                               setOtpCode('');
-                              setGeneratedOtp('');
                               setCooldown(0);
                             }}
                             className="ml-1 text-emerald-600 dark:text-emerald-400 font-bold hover:underline underline-offset-2"

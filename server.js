@@ -504,6 +504,114 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
       res.status(500).json({ error: err.message || "Failed to send email" });
     }
   });
+  app.post("/api/send-otp", async (req, res) => {
+    try {
+      const { email, name, otpType } = req.body;
+      if (!email || typeof email !== "string") {
+        return res.status(400).json({ error: "Email is required" });
+      }
+      const otp = Math.floor(1e5 + Math.random() * 9e5).toString();
+      const expiresAt = Date.now() + 10 * 60 * 1e3;
+      const tokenPayload = {
+        email: email.toLowerCase().trim(),
+        codeHash: crypto.createHash("sha256").update(otp).digest("hex"),
+        expiresAt,
+        otpType: otpType || "account-verification"
+      };
+      const token = jwt.sign(tokenPayload, JWT_SECRET, { expiresIn: "10m" });
+      const apiKey = process.env.VITE_RESEND_API_KEY;
+      if (!apiKey) {
+        console.error("[SendOTP] Resend API key not configured on server");
+        return res.status(500).json({ error: "Resend API key not configured on server" });
+      }
+      let subject = "SecureVitae Verification Code";
+      let title = "Verification Code";
+      let message = "Please enter the following 6-digit verification code:";
+      if (otpType === "password-reset") {
+        subject = "SecureVitae Password Reset Code";
+        title = "Reset Your Password";
+        message = "A password reset request was made for your SecureVitae account. Please use the following 6-digit code to complete the request:";
+      } else if (otpType === "recruiter-verification") {
+        subject = "SecureVitae Recruiter Verification OTP";
+        title = "Verify Company Recruiter Identity";
+        message = "Please use the following 6-digit code to verify your official company recruiter email address:";
+      } else if (otpType === "candidate-verification") {
+        subject = "SecureVitae Employment Verification OTP";
+        title = "Verify Seeker Identity / Education";
+        message = "Please use the following 6-digit code to verify your personal/academic/employment email address:";
+      } else {
+        subject = "SecureVitae Account Verification Code";
+        title = "Verify Your Account";
+        message = "Thank you for registering on SecureVitae. Please enter the following 6-digit verification code to activate your account:";
+      }
+      const emailHtml = `
+        <!DOCTYPE html>
+        <html>
+          <body style="font-family: Arial, sans-serif; background-color: #0f172a; color: #cbd5e1; margin: 0; padding: 40px;">
+            <div style="max-width: 560px; margin: 0 auto; background-color: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 32px;">
+              <h2 style="color: #ffffff; margin-bottom: 24px;">${title}</h2>
+              <p>Hello ${name || "there"},</p>
+              <p>${message}</p>
+              <div style="text-align: center; margin: 30px 0;">
+                <span style="font-family: monospace; font-size: 32px; font-weight: 800; color: #10b981; background-color: #0f172a; border: 1px solid #334155; padding: 12px 24px; border-radius: 12px; letter-spacing: 0.15em;">${otp}</span>
+              </div>
+              <p style="font-size: 13px; color: #64748b;">This code will expire in 10 minutes. If you did not make this request, please ignore this email.</p>
+            </div>
+          </body>
+        </html>
+      `;
+      const response = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${apiKey}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          from: "SecureVitae <noreply@securevitae.in>",
+          to: [email],
+          subject,
+          html: emailHtml
+        })
+      });
+      if (!response.ok) {
+        const responseData = await response.json().catch(() => ({}));
+        console.error("[SendOTP] Resend API error:", responseData);
+        return res.status(response.status).json(responseData);
+      }
+      res.json({ success: true, token });
+    } catch (err) {
+      console.error("[SendOTP] System exception:", err);
+      res.status(500).json({ error: err.message || "Failed to send OTP" });
+    }
+  });
+  app.post("/api/verify-otp", async (req, res) => {
+    try {
+      const { email, token, codeEntered } = req.body;
+      if (!email || !token || !codeEntered) {
+        return res.status(400).json({ error: "Email, token, and verification code are required" });
+      }
+      let decoded;
+      try {
+        decoded = jwt.verify(token, JWT_SECRET);
+      } catch (jwtErr) {
+        return res.status(400).json({ error: "Invalid or expired verification token. Please click Resend Code." });
+      }
+      if (decoded.email !== email.toLowerCase().trim()) {
+        return res.status(400).json({ error: "Verification token email mismatch" });
+      }
+      if (Date.now() > decoded.expiresAt) {
+        return res.status(400).json({ error: "Verification code has expired. Please click Resend Code." });
+      }
+      const inputHash = crypto.createHash("sha256").update(codeEntered.trim()).digest("hex");
+      if (decoded.codeHash !== inputHash) {
+        return res.status(400).json({ error: "Invalid verification code. Please try again." });
+      }
+      res.json({ success: true });
+    } catch (err) {
+      console.error("[VerifyOTP] Exception:", err);
+      res.status(500).json({ error: err.message || "Verification failed" });
+    }
+  });
   app.post("/api/check-disposable", async (req, res) => {
     try {
       const { email } = req.body;

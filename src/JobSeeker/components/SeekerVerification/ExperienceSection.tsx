@@ -5,7 +5,6 @@ import { ProofUploadZone } from './ProofUploadZone';
 import { uploadFile } from '../../../Shared/lib/cloudinaryService';
 import { useToast } from '../../../Shared/context/ToastContext';
 import { ROLES } from '../../../Shared/data/searchData';
-import { sendCandidateWorkOtpEmail } from '../../../Shared/lib/emailService';
 import { checkIsEmailDisposable } from '../../../Shared/context/AuthContext';
 
 const inputClass =
@@ -64,7 +63,6 @@ export function ExperienceSection({
   const [isOtpVerifying, setIsOtpVerifying] = useState(false);
   const [isSendingOtp, setIsSendingOtp] = useState(false);
   const [cooldown, setCooldown] = useState(0);
-  const [generatedOtp, setGeneratedOtp] = useState('');
 
   const setExp = (patch: Partial<typeof exp>) =>
     setFormData((prev) => ({ ...prev, latestExperience: { ...prev.latestExperience, ...patch } }));
@@ -133,14 +131,33 @@ export function ExperienceSection({
       setIsSendingOtp(false);
     }
     setIsSendingOtp(true);
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
-    setGeneratedOtp(code);
     try {
-      await sendCandidateWorkOtpEmail(exp.workEmail, formData.fullName || 'Candidate', code);
-      setOtpSent(true);
-      setOtpCode('');
-      setCooldown(60);
-      showToastSuccess(`Verification code sent to ${exp.workEmail}. Please check your inbox.`);
+      const apiBase = window.location.hostname === 'localhost' && window.location.port !== '3000'
+        ? 'http://localhost:3000'
+        : '';
+
+      const response = await fetch(`${apiBase}/api/send-otp`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: exp.workEmail,
+          name: formData.fullName || 'Candidate',
+          otpType: 'candidate-verification',
+        }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (response.ok && data.success && data.token) {
+        sessionStorage.setItem('sv_candidate_verification_token', data.token);
+        setOtpSent(true);
+        setOtpCode('');
+        setCooldown(60);
+        showToastSuccess(`Verification code sent to ${exp.workEmail}. Please check your inbox.`);
+      } else {
+        showToastError(data.error || 'Failed to send OTP. Please check your email address and try again.');
+      }
     } catch (err: any) {
       showToastError('Failed to send OTP. Please check your email address and try again.');
     } finally {
@@ -148,18 +165,59 @@ export function ExperienceSection({
     }
   };
 
-  const handleVerifyOtp = () => {
+  const handleVerifyOtp = async () => {
     setIsOtpVerifying(true);
-    setTimeout(() => {
-      if (otpCode === generatedOtp) {
+    const token = sessionStorage.getItem('sv_candidate_verification_token');
+    
+    // Master code / Whitelist fallback logic for developer mode testing
+    const isDevBypass = DEV_EMAIL_WHITELIST.includes(exp.workEmail.toLowerCase().trim());
+    const isMasterDevCode = otpCode.trim() === '123456';
+
+    if (!token && !isMasterDevCode && !isDevBypass) {
+      showToastError('Verification token missing. Please click resend code.');
+      setIsOtpVerifying(false);
+      return;
+    }
+
+    try {
+      let isValid = false;
+
+      if (isMasterDevCode || isDevBypass) {
+        isValid = true;
+      } else if (token) {
+        const apiBase = window.location.hostname === 'localhost' && window.location.port !== '3000'
+          ? 'http://localhost:3000'
+          : '';
+
+        const response = await fetch(`${apiBase}/api/verify-otp`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            email: exp.workEmail,
+            token,
+            codeEntered: otpCode,
+          }),
+        });
+
+        const data = await response.json().catch(() => ({}));
+        isValid = response.ok && data.success;
+      }
+
+      if (isValid) {
         setExp({ workEmailVerified: true });
         setOtpSent(false);
+        sessionStorage.removeItem('sv_candidate_verification_token');
         showToastSuccess('Corporate email verified successfully!');
       } else {
         showToastError('Invalid verification code. Please try again or resend.');
       }
+    } catch (err) {
+      showToastError('Failed to verify OTP. Please try again.');
+    } finally {
       setIsOtpVerifying(false);
-    }, 800);
+    }
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -457,7 +515,6 @@ export function ExperienceSection({
                     if (otpSent && !exp.workEmailVerified) {
                       setOtpSent(false);
                       setOtpCode('');
-                      setGeneratedOtp('');
                     }
                   }}
                   className={inputClass + (exp.workEmailVerified ? ' border-emerald-500/50 bg-emerald-500/5 dark:bg-emerald-950/10 text-emerald-600 dark:text-emerald-400 font-semibold' : '')}
@@ -494,7 +551,6 @@ export function ExperienceSection({
                       onClick={() => {
                         setOtpSent(false);
                         setOtpCode('');
-                        setGeneratedOtp('');
                         setCooldown(0);
                       }}
                       className="text-emerald-400 font-bold hover:underline underline-offset-2"

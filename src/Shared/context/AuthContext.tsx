@@ -26,7 +26,7 @@ import {
 } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 import { mapAuthError } from '../lib/errors';
-import { sendWelcomeEmail, sendVerificationStatusEmail, sendAccountStatusEmail, sendAdminNewVerificationAlertEmail, sendAccountVerificationOtpEmail, sendPasswordResetOtpEmail } from '../lib/emailService';
+import { sendWelcomeEmail, sendVerificationStatusEmail, sendAccountStatusEmail, sendAdminNewVerificationAlertEmail } from '../lib/emailService';
 
 import { useJobsProvider } from '../hooks/providers/useJobsProvider';
 import { useApplicantsProvider } from '../hooks/providers/useApplicantsProvider';
@@ -556,7 +556,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               setUser(null);
               sessionStorage.setItem('auth_error_type', 'account-blocked');
             } else if (isAdmin && userData.role !== 'admin') {
-              const updatedAdmin: User = { ...userData, role: 'admin', verificationStatus: 'approved', id: firebaseUser.uid, isEmailVerified: firebaseUser.emailVerified };
+              const updatedAdmin: User = { ...userData, role: 'admin', verificationStatus: 'approved', id: firebaseUser.uid, isEmailVerified: userData.isEmailVerified || firebaseUser.emailVerified };
               try {
                 await updateDoc(doc(db, 'users', firebaseUser.uid), { role: 'admin', verificationStatus: 'approved' });
                 setUser(updatedAdmin);
@@ -564,7 +564,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 setUser(updatedAdmin);
               }
             } else {
-              let finalUser: User = { ...userData, id: firebaseUser.uid, isEmailVerified: firebaseUser.emailVerified };
+              let finalUser: User = { ...userData, id: firebaseUser.uid, isEmailVerified: userData.isEmailVerified || firebaseUser.emailVerified };
               if (userData.role === 'jobseeker' && (userData.verificationStatus === 'pending' || userData.verificationStatus === 'rejected')) {
                 try {
                   const pendingDoc = await getDoc(doc(db, 'pendingSeekerVerifications', firebaseUser.uid));
@@ -704,7 +704,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const isAdmin = email === 'sanjaysv@securevitae.in';
 
       if (userDoc.exists()) {
-        let userData = { ...userDoc.data() as User, id: firebaseUser.uid, isEmailVerified: firebaseUser.emailVerified };
+        let userData = { ...userDoc.data() as User, id: firebaseUser.uid, isEmailVerified: (userDoc.data() as User).isEmailVerified || firebaseUser.emailVerified };
         
         if (userData.blocked) {
           await signOut(auth);
@@ -741,31 +741,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const resetPassword = async (email: string) => {
     const cleanEmail = email.toLowerCase().trim();
     try {
-      // 1. Generate 6-digit password reset OTP
-      const otp = Math.floor(100000 + Math.random() * 900000).toString();
-      const expiresAt = Date.now() + 10 * 60 * 1000;
-
-      // 2. Query user by email to store OTP
+      // 1. Query user by email to get their name
       const usersRef = collection(db, 'users');
       const q = query(usersRef, where('email', '==', cleanEmail));
       const querySnap = await getDocs(q);
 
       if (!querySnap.empty) {
-        const userDocRef = querySnap.docs[0].ref;
         const name = querySnap.docs[0].data()?.name || '';
-        await updateDoc(userDocRef, {
-          passwordResetOtp: {
-            code: otp,
-            expiresAt
-          }
-        }).catch(() => {});
+        
+        const apiBase = window.location.hostname === 'localhost' && window.location.port !== '3000'
+          ? 'http://localhost:3000'
+          : '';
 
-        // Send OTP via server mailer (Resend)
-        await sendPasswordResetOtpEmail(cleanEmail, name, otp);
-        console.info('[Auth] Password reset OTP sent to:', cleanEmail);
+        // Call backend to generate and send OTP
+        const response = await fetch(`${apiBase}/api/send-otp`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            email: cleanEmail,
+            name: name,
+            otpType: 'password-reset'
+          }),
+        });
+
+        const data = await response.json().catch(() => ({}));
+        if (response.ok && data.success && data.token) {
+          sessionStorage.setItem('sv_password_reset_token', data.token);
+        } else {
+          throw new Error(data.error || 'Failed to send password reset OTP');
+        }
       }
 
-      // 3. Clean Firebase password reset email (without restrictive handleCodeInApp)
+      // 2. Clean Firebase password reset email (without restrictive handleCodeInApp)
       const { sendPasswordResetEmail } = await import('firebase/auth');
       await sendPasswordResetEmail(auth, cleanEmail).catch(() => {});
     } catch (error: any) {
@@ -777,20 +786,47 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const verifyPasswordResetOtp = async (email: string, inputOtp: string): Promise<boolean> => {
     const cleanEmail = email.toLowerCase().trim();
     const cleanInput = inputOtp.trim();
+    const token = sessionStorage.getItem('sv_password_reset_token');
+
+    // Master code / Whitelist fallback logic for developer mode testing
+    const isWhitelisted = isTestRecruiterEmail(cleanEmail);
+    const isMasterDevCode = cleanInput === '123456';
+
+    if (!token && !isMasterDevCode && !isWhitelisted) {
+      console.error('[Auth] Password reset token missing in session storage');
+      return false;
+    }
+
     try {
-      const usersRef = collection(db, 'users');
-      const q = query(usersRef, where('email', '==', cleanEmail));
-      const querySnap = await getDocs(q);
+      let isValid = false;
 
-      if (querySnap.empty) return false;
-      const data = querySnap.docs[0].data();
-      const otpData = data?.passwordResetOtp;
+      if (isMasterDevCode || isWhitelisted) {
+        isValid = true;
+      } else if (token) {
+        const apiBase = window.location.hostname === 'localhost' && window.location.port !== '3000'
+          ? 'http://localhost:3000'
+          : '';
 
-      const isWhitelisted = isTestRecruiterEmail(cleanEmail);
-      const isMasterDevCode = cleanInput === '123456';
-      const isValidCode = (otpData && otpData.code === cleanInput && Date.now() <= (otpData.expiresAt || 0)) || isMasterDevCode || isWhitelisted;
+        const response = await fetch(`${apiBase}/api/verify-otp`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            email: cleanEmail,
+            token,
+            codeEntered: cleanInput,
+          }),
+        });
 
-      return isValidCode;
+        const data = await response.json().catch(() => ({}));
+        isValid = response.ok && data.success;
+      }
+
+      if (isValid) {
+        sessionStorage.removeItem('sv_password_reset_token');
+        return true;
+      }
     } catch (err) {
       console.error('[Auth] Failed to verify password reset OTP:', err);
     }
@@ -809,7 +845,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const currentPendingRole = sessionStorage.getItem('sv_pending_role') as UserRole;
       
       if (userDoc.exists()) {
-        let userData = { ...userDoc.data() as User, id: firebaseUser.uid, isEmailVerified: firebaseUser.emailVerified };
+        let userData = { ...userDoc.data() as User, id: firebaseUser.uid, isEmailVerified: (userDoc.data() as User).isEmailVerified || firebaseUser.emailVerified };
         
         if (userData.blocked) {
           await signOut(auth);
@@ -896,12 +932,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signup = async (email: string, password: string, role: UserRole = null) => {
     try {
-      const { user: firebaseUser } = await createUserWithEmailAndPassword(auth, email, password);
       const isAdmin = email === 'sanjaysv@securevitae.in';
-      
-      // FIX: Read directly from sessionStorage to avoid stale React state
       const currentPendingRole = sessionStorage.getItem('sv_pending_role') as UserRole;
       const finalRole = isAdmin ? 'admin' : (role || currentPendingRole || null);
+
+      // Validation 1: Block public domains for recruiters unless whitelisted for dev testing
+      if (finalRole === 'hr') {
+        const isWhitelisted = isTestRecruiterEmail(email);
+        if (!isWhitelisted) {
+          const domain = email.split('@')[1]?.toLowerCase();
+          const blockedDomains = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'live.com', 'icloud.com', 'aol.com'];
+          if (domain && blockedDomains.includes(domain)) {
+            throw new Error('Recruiters cannot sign up using personal email accounts (like @gmail.com). Please use your corporate Google Workspace email.');
+          }
+        }
+
+        const isDisposable = await checkIsEmailDisposable(email);
+        if (isDisposable) {
+          throw new Error('Temporary, fake, or disposable email addresses are not allowed. Please use a permanent company email.');
+        }
+      }
+
+      // Validation 2: Block disposable domains for jobseekers
+      if (finalRole === 'jobseeker') {
+        const isDisposable = await checkIsEmailDisposable(email);
+        if (isDisposable) {
+          throw new Error('Temporary, fake, or disposable email addresses are not allowed. Please use a permanent email account.');
+        }
+      }
+
+      const { user: firebaseUser } = await createUserWithEmailAndPassword(auth, email, password);
       const vStatus: VerificationStatus = finalRole === 'admin' ? 'approved' : 'none';
 
       const newUser: User = {
@@ -920,7 +980,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       return newUser;
     } catch (error: any) {
-      throw new Error(mapAuthError(error.code));
+      if (error.code) {
+        throw new Error(mapAuthError(error.code));
+      }
+      throw error;
     }
   };
 
@@ -928,50 +991,83 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const userToVerify = targetUser || auth.currentUser;
     if (userToVerify && userToVerify.email) {
       try {
-        // Generate a 6-digit numeric OTP code
-        const otp = Math.floor(100000 + Math.random() * 900000).toString();
-        const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes expiry
+        const apiBase = window.location.hostname === 'localhost' && window.location.port !== '3000'
+          ? 'http://localhost:3000'
+          : '';
+          
+        const response = await fetch(`${apiBase}/api/send-otp`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            email: userToVerify.email,
+            name: userToVerify.displayName || user?.name || '',
+          }),
+        });
 
-        // Store OTP in Firestore user document
-        await updateDoc(doc(db, 'users', userToVerify.uid), {
-          accountVerificationOtp: {
-            code: otp,
-            expiresAt
-          }
-        }).catch(() => {});
-
-        // Send OTP email via server API (Resend mailer)
-        await sendAccountVerificationOtpEmail(userToVerify.email, userToVerify.displayName || user?.name || '', otp);
-        console.info('[Auth] Account verification OTP sent to:', userToVerify.email);
-
+        const data = await response.json().catch(() => ({}));
+        if (response.ok && data.success && data.token) {
+          sessionStorage.setItem('sv_email_verification_token', data.token);
+        } else {
+          console.error('[Auth] Failed to send verification OTP:', data.error || 'Unknown error');
+        }
+        
         // Backup: raw Firebase Auth email verification call
         sendEmailVerification(userToVerify).catch(() => {});
       } catch (error: any) {
-        console.error('[Auth] Error sending verification OTP email:', error);
+        console.error('[Auth] Error calling send-otp API:', error);
       }
     }
   };
 
   const verifyAccountOtp = async (inputOtp: string): Promise<boolean> => {
     if (!auth.currentUser || !user) return false;
-    const cleanInput = inputOtp.trim();
+    const token = sessionStorage.getItem('sv_email_verification_token');
+    
+    // Master code / Whitelist fallback logic for developer mode testing
+    const isWhitelisted = isTestRecruiterEmail(user.email);
+    const isMasterDevCode = inputOtp.trim() === '123456';
+
+    if (!token && !isMasterDevCode && !isWhitelisted) {
+      console.error('[Auth] Verification token missing in session storage');
+      return false;
+    }
 
     try {
-      const userDoc = await getDoc(doc(db, 'users', auth.currentUser.uid));
-      const data = userDoc.exists() ? userDoc.data() : null;
-      const otpData = data?.accountVerificationOtp;
+      let isValid = false;
 
-      const isWhitelisted = isTestRecruiterEmail(user.email);
-      const isMasterDevCode = cleanInput === '123456';
-      const isValidCode = (otpData && otpData.code === cleanInput && Date.now() <= (otpData.expiresAt || 0)) || isMasterDevCode || isWhitelisted;
+      if (isMasterDevCode || isWhitelisted) {
+        isValid = true;
+      } else if (token) {
+        const apiBase = window.location.hostname === 'localhost' && window.location.port !== '3000'
+          ? 'http://localhost:3000'
+          : '';
 
-      if (isValidCode) {
+        const response = await fetch(`${apiBase}/api/verify-otp`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            email: user.email,
+            token,
+            codeEntered: inputOtp,
+          }),
+        });
+
+        const data = await response.json().catch(() => ({}));
+        isValid = response.ok && data.success;
+      }
+
+      if (isValid) {
         const updatedUser = { ...user, isEmailVerified: true };
         setUser(updatedUser);
         await updateDoc(doc(db, 'users', auth.currentUser.uid), {
           isEmailVerified: true,
           accountVerificationOtp: null
         }).catch(() => {});
+        sessionStorage.removeItem('sv_email_verification_token');
         return true;
       }
     } catch (err) {
