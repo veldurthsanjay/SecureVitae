@@ -52,23 +52,7 @@ export function WalkInDriveBuilder({ onClose }: WalkInDriveBuilderProps) {
   const skillRef = useRef<HTMLDivElement>(null);
 
   const [formData, setFormData] = useState(() => {
-    const savedData = localStorage.getItem('sv_walkin_builder_data');
-    if (savedData) {
-      try {
-        const parsed = JSON.parse(savedData);
-        return {
-          ...parsed,
-          companyName: parsed.companyName || user?.companyDetails?.companyName || '',
-          companyWebsite: parsed.companyWebsite || user?.companyDetails?.website || '',
-          companyLinkedin: parsed.companyLinkedin || user?.companyDetails?.linkedin || '',
-          walkInContactPerson: parsed.walkInContactPerson || user?.name || '',
-          walkInContactPhone: parsed.walkInContactPhone || user?.phone || '',
-        };
-      } catch (e) {
-        console.error("Error restoring walkin draft:", e);
-      }
-    }
-    return {
+    const defaultData = {
       title: '',
       companyType: 'Corporate / Product',
       companyName: user?.companyDetails?.companyName || '',
@@ -95,6 +79,27 @@ export function WalkInDriveBuilder({ onClose }: WalkInDriveBuilderProps) {
       responsibilities: '',
       requirements: '',
     };
+
+    const savedData = localStorage.getItem('sv_walkin_builder_data');
+    if (savedData) {
+      try {
+        const parsed = JSON.parse(savedData);
+        if (parsed && typeof parsed === 'object') {
+          return {
+            ...defaultData,
+            ...parsed,
+            companyName: parsed.companyName || defaultData.companyName,
+            companyWebsite: parsed.companyWebsite || defaultData.companyWebsite,
+            companyLinkedin: parsed.companyLinkedin || defaultData.companyLinkedin,
+            walkInContactPerson: parsed.walkInContactPerson || defaultData.walkInContactPerson,
+            walkInContactPhone: parsed.walkInContactPhone || defaultData.walkInContactPhone,
+          };
+        }
+      } catch (e) {
+        console.error("Error restoring walkin draft:", e);
+      }
+    }
+    return defaultData;
   });
 
   useEffect(() => {

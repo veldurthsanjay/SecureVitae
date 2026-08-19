@@ -59,11 +59,13 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState<number>(() => {
     const savedStep = localStorage.getItem('sv_job_builder_step');
-    return savedStep ? parseInt(savedStep, 10) : 1;
+    const parsed = savedStep ? parseInt(savedStep, 10) : 1;
+    return (parsed >= 1 && parsed <= 6) ? parsed : 1;
   });
   const [maxStepReached, setMaxStepReached] = useState<number>(() => {
     const savedStep = localStorage.getItem('sv_job_builder_step');
-    return savedStep ? parseInt(savedStep, 10) : 1;
+    const parsed = savedStep ? parseInt(savedStep, 10) : 1;
+    return (parsed >= 1 && parsed <= 6) ? parsed : 1;
   });
 
   React.useEffect(() => {
@@ -79,22 +81,7 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
   const [limitTimeLeft, setLimitTimeLeft] = useState(0);
   const [limitMessage, setLimitMessage] = useState('');
   const [formData, setFormData] = useState<JobFormData>(() => {
-    const savedData = localStorage.getItem('sv_job_builder_data');
-    if (savedData) {
-      try {
-        const parsed = JSON.parse(savedData);
-        return {
-          ...parsed,
-          companyName: parsed.companyName || user?.companyDetails?.companyName || '',
-          companyWebsite: parsed.companyWebsite || user?.companyDetails?.website || '',
-          companyLogo: parsed.companyLogo || user?.companyDetails?.logoImage || '',
-          contactVisibility: parsed.contactVisibility || '',
-        };
-      } catch (e) {
-        console.error("Error parsing saved job builder draft:", e);
-      }
-    }
-    return {
+    const defaultData: JobFormData = {
       companyType: '',
       companyName: user?.companyDetails?.companyName || '',
       companyWebsite: user?.companyDetails?.website || '',
@@ -141,8 +128,32 @@ export function SmartJobBuilder({ onClose, onPublish: onPublishProp }: SmartJobB
       benefits: [],
       targetGraduationYears: [],
       joiningTimeline: '',
-      languages: []
+      languages: [],
+      jobReferenceId: '',
+      externalApplyUrl: '',
+      hideContactDetails: false,
+      interviewSteps: []
     };
+
+    const savedData = localStorage.getItem('sv_job_builder_data');
+    if (savedData) {
+      try {
+        const parsed = JSON.parse(savedData);
+        if (parsed && typeof parsed === 'object') {
+          return {
+            ...defaultData,
+            ...parsed,
+            companyName: parsed.companyName || defaultData.companyName,
+            companyWebsite: parsed.companyWebsite || defaultData.companyWebsite,
+            companyLogo: parsed.companyLogo || defaultData.companyLogo,
+            contactVisibility: parsed.contactVisibility || '',
+          };
+        }
+      } catch (e) {
+        console.error("Error parsing saved job builder draft:", e);
+      }
+    }
+    return defaultData;
   });
 
   // Persist step changes
