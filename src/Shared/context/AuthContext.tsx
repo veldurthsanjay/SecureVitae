@@ -7,7 +7,6 @@ import {
   GoogleAuthProvider,
   signInWithPopup,
   User as FirebaseUser,
-  sendEmailVerification,
   getRedirectResult,
   signInWithRedirect,
   updatePassword
@@ -1007,8 +1006,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           console.error('[Auth] Failed to send verification OTP:', data.error || 'Unknown error');
         }
         
-        // Backup: raw Firebase Auth email verification call
-        sendEmailVerification(userToVerify).catch(() => {});
+
       } catch (error: any) {
         console.error('[Auth] Error calling send-otp API:', error);
       }

@@ -679,16 +679,22 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
       const emailHtml = `
         <!DOCTYPE html>
         <html>
-          <body style="font-family: Arial, sans-serif; background-color: #0f172a; color: #cbd5e1; margin: 0; padding: 40px;">
-            <div style="max-width: 560px; margin: 0 auto; background-color: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 32px;">
-              <h2 style="color: #ffffff; margin-bottom: 24px;">${title}</h2>
-              <p>Hello ${name || 'there'},</p>
-              <p>${message}</p>
+          <body style="margin: 0; padding: 0; background-color: #0f172a;">
+            <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #0f172a; padding: 40px 20px;">
+              <tr>
+                <td align="center" valign="top">
+                  <div style="max-width: 560px; text-align: left; background-color: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 32px; font-family: Arial, sans-serif;">
+                    <h2 style="color: #ffffff; font-size: 22px; font-weight: bold; margin: 0 0 20px 0; padding: 0;">${title}</h2>
+                    <p style="color: #cbd5e1; font-size: 15px; line-height: 1.6; margin: 0 0 16px 0;">Hello ${name || 'there'},</p>
+                    <p style="color: #cbd5e1; font-size: 15px; line-height: 1.6; margin: 0 0 24px 0;">${message}</p>
               <div style="text-align: center; margin: 30px 0;">
-                <span style="font-family: monospace; font-size: 32px; font-weight: 800; color: #10b981; background-color: #0f172a; border: 1px solid #334155; padding: 12px 24px; border-radius: 12px; letter-spacing: 0.15em;">${otp}</span>
+                <span style="display: inline-block; font-family: monospace; font-size: 32px; font-weight: 800; color: #10b981; background-color: #0f172a; border: 1px solid #334155; padding: 12px 24px; border-radius: 12px; letter-spacing: 0.15em;">${otp}</span>
               </div>
               <p style="font-size: 13px; color: #64748b;">This code will expire in 10 minutes. If you did not make this request, please ignore this email.</p>
-            </div>
+                  </div>
+                </td>
+              </tr>
+            </table>
           </body>
         </html>
       `;
