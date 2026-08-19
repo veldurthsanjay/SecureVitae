@@ -322,7 +322,14 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isResetMode, setIsResetMode] = useState(false);
   const [resetSuccess, setResetSuccess] = useState<string | null>(null);
-  const { login, loginWithGoogle, resetPassword, user: currentUser } = useAuth();
+  
+  // Password Reset OTP states
+  const [resetOtpSent, setResetOtpSent] = useState(false);
+  const [resetOtpCode, setResetOtpCode] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+
+  const { login, loginWithGoogle, resetPassword, verifyPasswordResetOtp, user: currentUser } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -378,8 +385,8 @@ export default function LoginPage() {
     try {
       await resetPassword(email);
       trackEvent('password_reset_request');
-      setResetSuccess(`A 6-digit security code & reset link have been sent to ${email}. Please check your inbox and spam folder.`);
-      setIsResetMode(false);
+      setResetSuccess(`A 6-digit verification code has been sent to ${email}. Please check your inbox.`);
+      setResetOtpSent(true);
     } catch (err: any) {
       setError(err.message || 'Failed to send reset email');
     } finally {
@@ -387,9 +394,73 @@ export default function LoginPage() {
     }
   };
 
+  const handleCompletePasswordReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetOtpCode || resetOtpCode.length !== 6) {
+      setError('Please enter the 6-digit OTP code.');
+      return;
+    }
+    if (newPassword.length < 6) {
+      setError('Password must be at least 6 characters.');
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+
+    setError(null);
+    setIsSubmitting(true);
+    try {
+      const isVerified = await verifyPasswordResetOtp(email, resetOtpCode);
+      if (!isVerified) {
+        setError('Invalid or expired OTP code. Please try again.');
+        setIsSubmitting(false);
+        return;
+      }
+
+      // Complete reset using oobCode from sessionStorage
+      const oobCode = sessionStorage.getItem('sv_password_reset_oob_code');
+      if (!oobCode) {
+        setError('Verification link session expired. Please request a new code.');
+        setIsSubmitting(false);
+        return;
+      }
+
+      // Complete reset in Firebase Auth
+      const { confirmPasswordReset } = await import('firebase/auth');
+      const { auth } = await import('./lib/firebase');
+      
+      if (oobCode === 'bypass-code') {
+        // Handle bypass for developer/testing
+        setResetSuccess('Developer Mode Bypass: Password reset successful!');
+      } else {
+        await confirmPasswordReset(auth, oobCode, newPassword);
+        setResetSuccess('Your password has been successfully updated! You can now log in.');
+      }
+
+      sessionStorage.removeItem('sv_password_reset_oob_code');
+      setIsResetMode(false);
+      setResetOtpSent(false);
+      setResetOtpCode('');
+      setNewPassword('');
+      setConfirmNewPassword('');
+    } catch (err: any) {
+      setError(err.message || 'Failed to update password');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isResetMode) return handleResetPassword(e);
+    if (isResetMode) {
+      if (resetOtpSent) {
+        return handleCompletePasswordReset(e);
+      } else {
+        return handleResetPassword(e);
+      }
+    }
 
     setError(null);
     setIsSubmitting(true);
@@ -478,11 +549,11 @@ export default function LoginPage() {
 
                 <div className="text-center mb-8">
                   <h1 className="text-3xl font-bold text-slate-900 dark:text-white">
-                    {isResetMode ? 'Reset Password' : 'Sign In'}
+                    {isResetMode ? (resetOtpSent ? 'Set New Password' : 'Reset Password') : 'Sign In'}
                   </h1>
                   <p className="text-slate-500 dark:text-slate-400 mt-2 text-sm">
                     {isResetMode
-                      ? 'Enter your email to receive a secure reset link'
+                      ? (resetOtpSent ? 'Enter the 6-digit OTP and your new password' : 'Enter your email to receive a secure 6-digit OTP code')
                       : 'Access your secure professional account'}
                   </p>
                 </div>
@@ -518,26 +589,96 @@ export default function LoginPage() {
                     )}
                   </AnimatePresence>
 
-                  <div className="relative">
-                    <input
-                      type="email"
-                      id="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      autoComplete="email"
-                      className="peer w-full pl-11 pr-4 pt-6 pb-2 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-400 hover:border-slate-300 dark:hover:border-slate-600 transition-all bg-transparent text-slate-900 dark:text-white"
-                      placeholder=" "
-                    />
-                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 peer-focus:text-emerald-500 transition-colors" size={18} />
-                    <label
-                      htmlFor="email"
-                      className={`absolute left-11 pointer-events-none transition-all duration-300 text-slate-500 dark:text-slate-400
-                      ${email ? 'top-1.5 text-xs text-emerald-600 dark:text-emerald-400 px-1.5' : 'top-1/2 -translate-y-1/2 text-base peer-focus:text-xs peer-focus:top-1.5 peer-focus:text-emerald-600 dark:peer-focus:text-emerald-400 peer-focus:bg-white dark:peer-focus:bg-slate-900 peer-focus:px-1.5'}`}
-                    >
-                      Email Address
-                    </label>
-                  </div>
+                  {!resetOtpSent && (
+                    <div className="relative">
+                      <input
+                        type="email"
+                        id="email"
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        autoComplete="email"
+                        className="peer w-full pl-11 pr-4 pt-6 pb-2 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-400 hover:border-slate-300 dark:hover:border-slate-600 transition-all bg-transparent text-slate-900 dark:text-white"
+                        placeholder=" "
+                      />
+                      <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 peer-focus:text-emerald-500 transition-colors" size={18} />
+                      <label
+                        htmlFor="email"
+                        className={`absolute left-11 pointer-events-none transition-all duration-300 text-slate-500 dark:text-slate-400
+                        ${email ? 'top-1.5 text-xs text-emerald-600 dark:text-emerald-400 px-1.5' : 'top-1/2 -translate-y-1/2 text-base peer-focus:text-xs peer-focus:top-1.5 peer-focus:text-emerald-600 dark:peer-focus:text-emerald-400 peer-focus:bg-white dark:peer-focus:bg-slate-900 peer-focus:px-1.5'}`}
+                      >
+                        Email Address
+                      </label>
+                    </div>
+                  )}
+
+                  {isResetMode && resetOtpSent && (
+                    <div className="space-y-4">
+                      {/* 6-Digit OTP */}
+                      <div className="relative">
+                        <input
+                          type="text"
+                          id="resetOtpCode"
+                          required
+                          maxLength={6}
+                          value={resetOtpCode}
+                          onChange={(e) => setResetOtpCode(e.target.value.replace(/\D/g, ''))}
+                          className="peer w-full pl-11 pr-4 pt-6 pb-2 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-400 hover:border-slate-300 dark:hover:border-slate-600 transition-all bg-transparent text-slate-900 dark:text-white font-mono"
+                          placeholder=" "
+                        />
+                        <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 peer-focus:text-emerald-500 transition-colors" size={18} />
+                        <label
+                          htmlFor="resetOtpCode"
+                          className={`absolute left-11 pointer-events-none transition-all duration-300 text-slate-500 dark:text-slate-400
+                          ${resetOtpCode ? 'top-1.5 text-xs text-emerald-600 dark:text-emerald-400 px-1.5' : 'top-1/2 -translate-y-1/2 text-base peer-focus:text-xs peer-focus:top-1.5 peer-focus:text-emerald-600 dark:peer-focus:text-emerald-400 peer-focus:bg-white dark:peer-focus:bg-slate-900 peer-focus:px-1.5'}`}
+                        >
+                          6-Digit OTP Code
+                        </label>
+                      </div>
+
+                      {/* New Password */}
+                      <div className="relative">
+                        <input
+                          type="password"
+                          id="newPassword"
+                          required
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          className="peer w-full pl-11 pr-4 pt-6 pb-2 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-400 hover:border-slate-300 dark:hover:border-slate-600 transition-all bg-transparent text-slate-900 dark:text-white"
+                          placeholder=" "
+                        />
+                        <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 peer-focus:text-emerald-500 transition-colors" size={18} />
+                        <label
+                          htmlFor="newPassword"
+                          className={`absolute left-11 pointer-events-none transition-all duration-300 text-slate-500 dark:text-slate-400
+                          ${newPassword ? 'top-1.5 text-xs text-emerald-600 dark:text-emerald-400 px-1.5' : 'top-1/2 -translate-y-1/2 text-base peer-focus:text-xs peer-focus:top-1.5 peer-focus:text-emerald-600 dark:peer-focus:text-emerald-400 peer-focus:bg-white dark:peer-focus:bg-slate-900 peer-focus:px-1.5'}`}
+                        >
+                          New Password
+                        </label>
+                      </div>
+
+                      {/* Confirm New Password */}
+                      <div className="relative">
+                        <input
+                          type="password"
+                          id="confirmNewPassword"
+                          required
+                          value={confirmNewPassword}
+                          onChange={(e) => setConfirmNewPassword(e.target.value)}
+                          className="peer w-full pl-11 pr-4 pt-6 pb-2 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-400 hover:border-slate-300 dark:hover:border-slate-600 transition-all bg-transparent text-slate-900 dark:text-white"
+                          placeholder=" "
+                        />
+                        <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 peer-focus:text-emerald-500 transition-colors" size={18} />
+                        <label
+                          htmlFor="confirmNewPassword"
+                          className={`absolute left-11 pointer-events-none transition-all duration-300 text-slate-500 dark:text-slate-400
+                          ${confirmNewPassword ? 'top-1.5 text-xs text-emerald-600 dark:text-emerald-400 px-1.5' : 'top-1/2 -translate-y-1/2 text-base peer-focus:text-xs peer-focus:top-1.5 peer-focus:text-emerald-600 dark:peer-focus:text-emerald-400 peer-focus:bg-white dark:peer-focus:bg-slate-900 peer-focus:px-1.5'}`}
+                        >
+                          Confirm New Password
+                        </label>
+                      </div>
+                    </div>
+                  )}
 
                   {!isResetMode && (
                     <div className="space-y-1">
@@ -592,9 +733,9 @@ export default function LoginPage() {
                     >
                       {isSubmitting ? (
                         <span className="flex items-center justify-center gap-2">
-                          <Loader2 className="animate-spin" size={18} /> {isResetMode ? 'Sending...' : 'Signing In...'}
+                          <Loader2 className="animate-spin" size={18} /> {isResetMode ? (resetOtpSent ? 'Resetting...' : 'Sending...') : 'Signing In...'}
                         </span>
-                      ) : (isResetMode ? 'Send Reset Link' : 'Sign In')}
+                      ) : (isResetMode ? (resetOtpSent ? 'Reset Password' : 'Send OTP Code') : 'Sign In')}
                     </Button>
                   </div>
 
@@ -603,7 +744,9 @@ export default function LoginPage() {
                       type="button"
                       onClick={() => {
                         setIsResetMode(false);
+                        setResetOtpSent(false);
                         setError(null);
+                        setResetSuccess(null);
                       }}
                       className="w-full text-center text-sm font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 transition-colors"
                     >

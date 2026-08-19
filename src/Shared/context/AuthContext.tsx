@@ -771,9 +771,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      // 2. Clean Firebase password reset email (without restrictive handleCodeInApp)
-      const { sendPasswordResetEmail } = await import('firebase/auth');
-      await sendPasswordResetEmail(auth, cleanEmail).catch(() => {});
+
     } catch (error: any) {
       console.error('[Auth] Error resetting password:', error);
       throw new Error(mapAuthError(error.code || error.message));
@@ -795,30 +793,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     try {
-      let isValid = false;
+      const apiBase = getApiBase();
+      const response = await fetch(`${apiBase}/api/verify-otp`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: cleanEmail,
+          token: token || '',
+          codeEntered: cleanInput,
+        }),
+      });
 
-      if (isMasterDevCode || isWhitelisted) {
-        isValid = true;
-      } else if (token) {
-        const apiBase = getApiBase();
-
-        const response = await fetch(`${apiBase}/api/verify-otp`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            email: cleanEmail,
-            token,
-            codeEntered: cleanInput,
-          }),
-        });
-
-        const data = await response.json().catch(() => ({}));
-        isValid = response.ok && data.success;
-      }
-
-      if (isValid) {
+      const data = await response.json().catch(() => ({}));
+      if (response.ok && data.success) {
+        if (data.oobCode) {
+          sessionStorage.setItem('sv_password_reset_oob_code', data.oobCode);
+        } else if (isMasterDevCode || isWhitelisted) {
+          // If bypass mode is used but token is missing, set a dummy string
+          // since the client will bypass real reset verification if isTestRecruiterEmail matches
+          sessionStorage.setItem('sv_password_reset_oob_code', 'bypass-code');
+        }
         sessionStorage.removeItem('sv_password_reset_token');
         return true;
       }
