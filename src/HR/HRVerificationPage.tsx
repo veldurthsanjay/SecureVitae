@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { ShieldCheck, Building, Mail, UserCheck, Globe, Linkedin, ArrowLeft, Info, AlertTriangle, Check, User, Loader2, ChevronRight, MapPin, ExternalLink } from 'lucide-react';
-import { useAuth } from '../Shared/context/AuthContext';
+import { useAuth, getApiBase } from '../Shared/context/AuthContext';
 import { useToast } from '../Shared/context/ToastContext';
 import { Button } from '../Shared/Button';
 import { Card } from '../Shared/Card';
@@ -290,9 +290,7 @@ export default function HRVerificationPage() {
 
     setIsSendingOtp(true);
     try {
-      const apiBase = window.location.hostname === 'localhost' && window.location.port !== '3000'
-        ? 'http://localhost:3000'
-        : '';
+      const apiBase = getApiBase();
 
       const response = await fetch(`${apiBase}/api/send-otp`, {
         method: 'POST',
@@ -343,9 +341,7 @@ export default function HRVerificationPage() {
       if (isMasterDevCode || isDevBypass) {
         isValid = true;
       } else if (token) {
-        const apiBase = window.location.hostname === 'localhost' && window.location.port !== '3000'
-          ? 'http://localhost:3000'
-          : '';
+        const apiBase = getApiBase();
 
         const response = await fetch(`${apiBase}/api/verify-otp`, {
           method: 'POST',

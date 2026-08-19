@@ -40,7 +40,7 @@ import { isTestRecruiterEmail } from '../config/testRecruitersWhitelist';
 export type UserRole = 'jobseeker' | 'hr' | 'admin' | null;
 export type VerificationStatus = 'none' | 'pending' | 'approved' | 'rejected';
 
-const getApiBase = (): string => {
+export const getApiBase = (): string => {
   const envUrl = (import.meta as any).env?.VITE_API_BASE_URL;
   if (envUrl) return envUrl;
   
@@ -749,9 +749,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!querySnap.empty) {
         const name = querySnap.docs[0].data()?.name || '';
         
-        const apiBase = window.location.hostname === 'localhost' && window.location.port !== '3000'
-          ? 'http://localhost:3000'
-          : '';
+        const apiBase = getApiBase();
 
         // Call backend to generate and send OTP
         const response = await fetch(`${apiBase}/api/send-otp`, {
@@ -803,9 +801,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (isMasterDevCode || isWhitelisted) {
         isValid = true;
       } else if (token) {
-        const apiBase = window.location.hostname === 'localhost' && window.location.port !== '3000'
-          ? 'http://localhost:3000'
-          : '';
+        const apiBase = getApiBase();
 
         const response = await fetch(`${apiBase}/api/verify-otp`, {
           method: 'POST',
@@ -991,9 +987,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const userToVerify = targetUser || auth.currentUser;
     if (userToVerify && userToVerify.email) {
       try {
-        const apiBase = window.location.hostname === 'localhost' && window.location.port !== '3000'
-          ? 'http://localhost:3000'
-          : '';
+        const apiBase = getApiBase();
           
         const response = await fetch(`${apiBase}/api/send-otp`, {
           method: 'POST',
@@ -1040,9 +1034,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (isMasterDevCode || isWhitelisted) {
         isValid = true;
       } else if (token) {
-        const apiBase = window.location.hostname === 'localhost' && window.location.port !== '3000'
-          ? 'http://localhost:3000'
-          : '';
+        const apiBase = getApiBase();
 
         const response = await fetch(`${apiBase}/api/verify-otp`, {
           method: 'POST',

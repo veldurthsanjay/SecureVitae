@@ -5,7 +5,7 @@ import { ProofUploadZone } from './ProofUploadZone';
 import { uploadFile } from '../../../Shared/lib/cloudinaryService';
 import { useToast } from '../../../Shared/context/ToastContext';
 import { ROLES } from '../../../Shared/data/searchData';
-import { checkIsEmailDisposable } from '../../../Shared/context/AuthContext';
+import { checkIsEmailDisposable, getApiBase } from '../../../Shared/context/AuthContext';
 
 const inputClass =
   'w-full px-4 py-3 bg-white dark:bg-slate-950 border border-emerald-500/30 dark:border-emerald-500/20 rounded-xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all dark:text-white';
@@ -132,9 +132,7 @@ export function ExperienceSection({
     }
     setIsSendingOtp(true);
     try {
-      const apiBase = window.location.hostname === 'localhost' && window.location.port !== '3000'
-        ? 'http://localhost:3000'
-        : '';
+      const apiBase = getApiBase();
 
       const response = await fetch(`${apiBase}/api/send-otp`, {
         method: 'POST',
@@ -185,9 +183,7 @@ export function ExperienceSection({
       if (isMasterDevCode || isDevBypass) {
         isValid = true;
       } else if (token) {
-        const apiBase = window.location.hostname === 'localhost' && window.location.port !== '3000'
-          ? 'http://localhost:3000'
-          : '';
+        const apiBase = getApiBase();
 
         const response = await fetch(`${apiBase}/api/verify-otp`, {
           method: 'POST',
