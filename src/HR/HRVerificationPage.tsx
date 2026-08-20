@@ -238,54 +238,48 @@ export default function HRVerificationPage() {
       return;
     }
 
-    // Developer-only bypass — exact email addresses that skip corporate domain enforcement
-    const DEV_EMAIL_WHITELIST = ['veldurthsanjay@gmail.com'];
-    const isDevBypass = DEV_EMAIL_WHITELIST.includes(emailLower);
-
     const blockedDomains = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'live.com', 'icloud.com', 'aol.com'];
 
-    if (!isDevBypass) {
-      // Check official email domain
-      const officialDomain = formData.officialEmail.split('@')[1]?.toLowerCase();
-      if (officialDomain && blockedDomains.includes(officialDomain)) {
-        showToast(`Invalid Company Email! You cannot use a free public email provider (@${officialDomain}) for official company registration.`);
+    // Check official email domain
+    const officialDomain = formData.officialEmail.split('@')[1]?.toLowerCase();
+    if (officialDomain && blockedDomains.includes(officialDomain)) {
+      showToast(`Invalid Company Email! You cannot use a free public email provider (@${officialDomain}) for official company registration.`);
+      return;
+    }
+
+    // Check work email domain
+    if (blockedDomains.includes(domain)) {
+      showToast('Personal email addresses are not allowed. Please use your official corporate work email.');
+      return;
+    }
+
+    // Domain consistency: both emails must share the same domain
+    if (officialDomain && officialDomain !== domain) {
+      showToast(`Domain Mismatch! Your Work Email must belong to the same company domain as the Official Company Email (@${officialDomain}).`);
+      return;
+    }
+
+    // Company name in domain check
+    const coreCompany = getCoreCompanyName(formData.companyName);
+    if (coreCompany) {
+      const officialEmailDomain = formData.officialEmail.toLowerCase().split('@')[1] || '';
+      if (!officialEmailDomain.includes(coreCompany)) {
+        showToast(`Security Alert: Official Company Email domain (@${officialEmailDomain}) does not contain your Company Name ("${formData.companyName}").`);
         return;
       }
-
-      // Check work email domain
-      if (blockedDomains.includes(domain)) {
-        showToast('Personal email addresses are not allowed. Please use your official corporate work email.');
+      if (!domain.includes(coreCompany)) {
+        showToast(`Security Alert: Your Work Email domain (@${domain}) does not contain your Company Name ("${formData.companyName}").`);
         return;
       }
+    }
 
-      // Domain consistency: both emails must share the same domain
-      if (officialDomain && officialDomain !== domain) {
-        showToast(`Domain Mismatch! Your Work Email must belong to the same company domain as the Official Company Email (@${officialDomain}).`);
-        return;
-      }
-
-      // Company name in domain check
-      const coreCompany = getCoreCompanyName(formData.companyName);
-      if (coreCompany) {
-        const officialEmailDomain = formData.officialEmail.toLowerCase().split('@')[1] || '';
-        if (!officialEmailDomain.includes(coreCompany)) {
-          showToast(`Security Alert: Official Company Email domain (@${officialEmailDomain}) does not contain your Company Name ("${formData.companyName}").`);
-          return;
-        }
-        if (!domain.includes(coreCompany)) {
-          showToast(`Security Alert: Your Work Email domain (@${domain}) does not contain your Company Name ("${formData.companyName}").`);
-          return;
-        }
-      }
-
-      // Name consistency: work email username must include first or last name
-      const localPart = formData.workEmail.split('@')[0]?.toLowerCase() || '';
-      const nameParts = formData.fullName.toLowerCase().split(/[^a-z0-9]+/).filter(p => p.length >= 2);
-      const hasNameMatch = nameParts.length === 0 || nameParts.some(part => localPart.includes(part));
-      if (!hasNameMatch) {
-        showToast(`Security Verification Failed: The work email username ("${localPart}") must contain either your first name or last name (from "${formData.fullName}").`);
-        return;
-      }
+    // Name consistency: work email username must include first or last name
+    const localPart = formData.workEmail.split('@')[0]?.toLowerCase() || '';
+    const nameParts = formData.fullName.toLowerCase().split(/[^a-z0-9]+/).filter(p => p.length >= 2);
+    const hasNameMatch = nameParts.length === 0 || nameParts.some(part => localPart.includes(part));
+    if (!hasNameMatch) {
+      showToast(`Security Verification Failed: The work email username ("${localPart}") must contain either your first name or last name (from "${formData.fullName}").`);
+      return;
     }
 
     setIsSendingOtp(true);
@@ -325,11 +319,10 @@ export default function HRVerificationPage() {
     setIsOtpVerifying(true);
     const token = sessionStorage.getItem('sv_recruiter_verification_token');
     
-    // Master code / Whitelist fallback logic for developer mode testing
-    const isDevBypass = ['veldurthsanjay@gmail.com'].includes(formData.workEmail.toLowerCase().trim());
-    const isMasterDevCode = otpCode.trim() === '123456';
+    // Master code fallback logic for developer mode testing
+    const isMasterDevCode = import.meta.env.DEV && otpCode.trim() === '123456';
 
-    if (!token && !isMasterDevCode && !isDevBypass) {
+    if (!token && !isMasterDevCode) {
       showToast('Verification token missing. Please click resend code.');
       setIsOtpVerifying(false);
       return;
@@ -338,7 +331,7 @@ export default function HRVerificationPage() {
     try {
       let isValid = false;
 
-      if (isMasterDevCode || isDevBypass) {
+      if (isMasterDevCode) {
         isValid = true;
       } else if (token) {
         const apiBase = getApiBase();

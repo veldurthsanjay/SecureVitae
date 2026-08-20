@@ -34,7 +34,6 @@ import { useMessagesProvider } from '../hooks/providers/useMessagesProvider';
 import { useAdminUsersProvider } from '../hooks/providers/useAdminUsersProvider';
 import { useNotificationsProvider, Notification } from '../hooks/providers/useNotificationsProvider';
 import { useRealtimeStore } from '../store/useRealtimeStore';
-import { isTestRecruiterEmail } from '../config/testRecruitersWhitelist';
 
 export type UserRole = 'jobseeker' | 'hr' | 'admin' | null;
 export type VerificationStatus = 'none' | 'pending' | 'approved' | 'rejected';
@@ -584,16 +583,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             let isBlocked = false;
             let blockReason = '';
 
-            // Validation 1: Block public domains for recruiters unless whitelisted for dev testing
+            // Validation 1: Block public domains for recruiters
             if (pendingRole === 'hr') {
-              const isWhitelisted = isTestRecruiterEmail(email);
-              if (!isWhitelisted) {
-                const domain = email.split('@')[1]?.toLowerCase();
-                const blockedDomains = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'live.com', 'icloud.com', 'aol.com'];
-                if (domain && blockedDomains.includes(domain)) {
-                  isBlocked = true;
-                  blockReason = 'Recruiters cannot sign up using personal email accounts (like @gmail.com). Please use your corporate Google Workspace email.';
-                }
+              const domain = email.split('@')[1]?.toLowerCase();
+              const blockedDomains = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'live.com', 'icloud.com', 'aol.com'];
+              if (domain && blockedDomains.includes(domain)) {
+                isBlocked = true;
+                blockReason = 'Recruiters cannot sign up using personal email accounts (like @gmail.com). Please use your corporate Google Workspace email.';
               }
             }
 
@@ -783,11 +779,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const cleanInput = inputOtp.trim();
     const token = sessionStorage.getItem('sv_password_reset_token');
 
-    // Master code / Whitelist fallback logic for developer mode testing
-    const isWhitelisted = isTestRecruiterEmail(cleanEmail);
-    const isMasterDevCode = cleanInput === '123456';
+    // Master code fallback logic for developer mode testing
+    const isMasterDevCode = import.meta.env.DEV && cleanInput === '123456';
 
-    if (!token && !isMasterDevCode && !isWhitelisted) {
+    if (!token && !isMasterDevCode) {
       console.error('[Auth] Password reset token missing in session storage');
       return false;
     }
@@ -810,9 +805,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (response.ok && data.success) {
         if (data.oobCode) {
           sessionStorage.setItem('sv_password_reset_oob_code', data.oobCode);
-        } else if (isMasterDevCode || isWhitelisted) {
+        } else if (isMasterDevCode) {
           // If bypass mode is used but token is missing, set a dummy string
-          // since the client will bypass real reset verification if isTestRecruiterEmail matches
+          // since the client will bypass real reset verification
           sessionStorage.setItem('sv_password_reset_oob_code', 'bypass-code');
         }
         sessionStorage.removeItem('sv_password_reset_token');
@@ -854,15 +849,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const finalRole = isAdmin ? 'admin' : (currentPendingRole || null);
 
       if (finalRole === 'hr' && firebaseUser.email) {
-        const isWhitelisted = isTestRecruiterEmail(firebaseUser.email);
-        if (!isWhitelisted) {
-          const domain = firebaseUser.email.split('@')[1]?.toLowerCase();
-          const blockedDomains = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'live.com', 'icloud.com', 'aol.com'];
-          if (domain && blockedDomains.includes(domain)) {
-            await firebaseUser.delete().catch(() => {});
-            await signOut(auth);
-            throw new Error('Recruiters cannot sign up using personal email accounts (like @gmail.com). Please use your corporate Google Workspace email.');
-          }
+        const domain = firebaseUser.email.split('@')[1]?.toLowerCase();
+        const blockedDomains = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'live.com', 'icloud.com', 'aol.com'];
+        if (domain && blockedDomains.includes(domain)) {
+          await firebaseUser.delete().catch(() => {});
+          await signOut(auth);
+          throw new Error('Recruiters cannot sign up using personal email accounts (like @gmail.com). Please use your corporate Google Workspace email.');
         }
 
         const isDisposable = await checkIsEmailDisposable(firebaseUser.email);
@@ -927,15 +919,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const currentPendingRole = sessionStorage.getItem('sv_pending_role') as UserRole;
       const finalRole = isAdmin ? 'admin' : (role || currentPendingRole || null);
 
-      // Validation 1: Block public domains for recruiters unless whitelisted for dev testing
+      // Validation 1: Block public domains for recruiters
       if (finalRole === 'hr') {
-        const isWhitelisted = isTestRecruiterEmail(email);
-        if (!isWhitelisted) {
-          const domain = email.split('@')[1]?.toLowerCase();
-          const blockedDomains = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'live.com', 'icloud.com', 'aol.com'];
-          if (domain && blockedDomains.includes(domain)) {
-            throw new Error('Recruiters cannot sign up using personal email accounts (like @gmail.com). Please use your corporate Google Workspace email.');
-          }
+        const domain = email.split('@')[1]?.toLowerCase();
+        const blockedDomains = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'live.com', 'icloud.com', 'aol.com'];
+        if (domain && blockedDomains.includes(domain)) {
+          throw new Error('Recruiters cannot sign up using personal email accounts (like @gmail.com). Please use your corporate Google Workspace email.');
         }
 
         const isDisposable = await checkIsEmailDisposable(email);
@@ -1013,11 +1002,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!auth.currentUser || !user) return false;
     const token = sessionStorage.getItem('sv_email_verification_token');
     
-    // Master code / Whitelist fallback logic for developer mode testing
-    const isWhitelisted = isTestRecruiterEmail(user.email);
-    const isMasterDevCode = inputOtp.trim() === '123456';
+    // Master code fallback logic for developer mode testing
+    const isMasterDevCode = import.meta.env.DEV && inputOtp.trim() === '123456';
 
-    if (!token && !isMasterDevCode && !isWhitelisted) {
+    if (!token && !isMasterDevCode) {
       console.error('[Auth] Verification token missing in session storage');
       return false;
     }
@@ -1025,7 +1013,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       let isValid = false;
 
-      if (isMasterDevCode || isWhitelisted) {
+      if (isMasterDevCode) {
         isValid = true;
       } else if (token) {
         const apiBase = getApiBase();

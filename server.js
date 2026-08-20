@@ -646,10 +646,10 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
       if (Date.now() > decoded.expiresAt) {
         return res.status(400).json({ error: "Verification code has expired. Please click Resend Code." });
       }
-      const isMasterCode = codeEntered.trim() === "123456";
-      const isWhitelisted = email.toLowerCase().trim() === "veldurthsanjay@gmail.com";
+      const isDev = process.env.NODE_ENV !== "production";
+      const isMasterCode = isDev && codeEntered.trim() === "123456";
       const inputHash = crypto.createHash("sha256").update(codeEntered.trim()).digest("hex");
-      if (decoded.codeHash !== inputHash && !isMasterCode && !isWhitelisted) {
+      if (decoded.codeHash !== inputHash && !isMasterCode) {
         return res.status(400).json({ error: "Invalid verification code. Please try again." });
       }
       res.json({ success: true, oobCode: decoded.oobCode });

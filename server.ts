@@ -798,11 +798,11 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
       }
 
       // Check code matching using SHA-256 hash match, allowing '123456' as master code
-      const isMasterCode = codeEntered.trim() === '123456';
-      const isWhitelisted = email.toLowerCase().trim() === 'veldurthsanjay@gmail.com';
+      const isDev = process.env.NODE_ENV !== 'production';
+      const isMasterCode = isDev && codeEntered.trim() === '123456';
 
       const inputHash = crypto.createHash('sha256').update(codeEntered.trim()).digest('hex');
-      if (decoded.codeHash !== inputHash && !isMasterCode && !isWhitelisted) {
+      if (decoded.codeHash !== inputHash && !isMasterCode) {
         return res.status(400).json({ error: "Invalid verification code. Please try again." });
       }
 

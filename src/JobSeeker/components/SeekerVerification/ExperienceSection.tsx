@@ -81,8 +81,6 @@ export function ExperienceSection({
     return re.test(email);
   };
 
-  // Developer-only bypass — exact email addresses that skip corporate domain enforcement
-  const DEV_EMAIL_WHITELIST = ['veldurthsanjay@gmail.com'];
 
   // Known personal / free-tier email providers that are NOT valid corporate work emails
   const PERSONAL_DOMAINS = new Set([
@@ -105,8 +103,8 @@ export function ExperienceSection({
     const emailLower = exp.workEmail.toLowerCase().trim();
     const domain = emailLower.split('@')[1] || '';
 
-    // Allow dev whitelist or freshers to bypass domain restrictions
-    if (!exp.isFresher && !DEV_EMAIL_WHITELIST.includes(emailLower)) {
+    // Allow freshers to bypass domain restrictions
+    if (!exp.isFresher) {
       if (PERSONAL_DOMAINS.has(domain)) {
         showToastError('Personal email addresses are not allowed. Please use your official corporate work email (e.g. you@yourcompany.com).');
         return;
@@ -167,11 +165,10 @@ export function ExperienceSection({
     setIsOtpVerifying(true);
     const token = sessionStorage.getItem('sv_candidate_verification_token');
     
-    // Master code / Whitelist fallback logic for developer mode testing
-    const isDevBypass = DEV_EMAIL_WHITELIST.includes(exp.workEmail.toLowerCase().trim());
-    const isMasterDevCode = otpCode.trim() === '123456';
+    // Master code fallback logic for developer mode testing
+    const isMasterDevCode = import.meta.env.DEV && otpCode.trim() === '123456';
 
-    if (!token && !isMasterDevCode && !isDevBypass) {
+    if (!token && !isMasterDevCode) {
       showToastError('Verification token missing. Please click resend code.');
       setIsOtpVerifying(false);
       return;
@@ -180,7 +177,7 @@ export function ExperienceSection({
     try {
       let isValid = false;
 
-      if (isMasterDevCode || isDevBypass) {
+      if (isMasterDevCode) {
         isValid = true;
       } else if (token) {
         const apiBase = getApiBase();
