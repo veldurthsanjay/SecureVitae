@@ -547,15 +547,19 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
           oobCode = urlObj.searchParams.get("oobCode") || "";
         }
       }
+      const hash2 = await bcrypt.hash(otp, 10);
+      pendingOtps.set(email.toLowerCase().trim(), {
+        hash: hash2,
+        expiresAt,
+        attempts: 0,
+        otpType: otpType || "account-verification",
+        oobCode: oobCode || void 0
+      });
       const tokenPayload = {
         email: email.toLowerCase().trim(),
-        codeHash: crypto.createHash("sha256").update(otp).digest("hex"),
         expiresAt,
         otpType: otpType || "account-verification"
       };
-      if (oobCode) {
-        tokenPayload.oobCode = oobCode;
-      }
       const token = jwt.sign(tokenPayload, JWT_SECRET, { expiresIn: "10m" });
       const apiKey = process.env.VITE_RESEND_API_KEY;
       if (!apiKey) {
@@ -643,16 +647,28 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
       if (decoded.email !== email.toLowerCase().trim()) {
         return res.status(400).json({ error: "Verification token email mismatch" });
       }
-      if (Date.now() > decoded.expiresAt) {
+      const emailKey = email.toLowerCase().trim();
+      const record = pendingOtps.get(emailKey);
+      if (!record) {
+        return res.status(400).json({ error: "No pending verification code found. Please request a new one." });
+      }
+      if (Date.now() > record.expiresAt) {
+        pendingOtps.delete(emailKey);
         return res.status(400).json({ error: "Verification code has expired. Please click Resend Code." });
       }
       const isDev = process.env.NODE_ENV !== "production";
       const isMasterCode = isDev && codeEntered.trim() === "123456";
-      const inputHash = crypto.createHash("sha256").update(codeEntered.trim()).digest("hex");
-      if (decoded.codeHash !== inputHash && !isMasterCode) {
+      const isValid = await bcrypt.compare(codeEntered.trim(), record.hash);
+      if (!isValid && !isMasterCode) {
+        record.attempts += 1;
+        if (record.attempts >= 5) {
+          pendingOtps.delete(emailKey);
+          return res.status(400).json({ error: "Too many failed attempts. Please request a new code." });
+        }
         return res.status(400).json({ error: "Invalid verification code. Please try again." });
       }
-      res.json({ success: true, oobCode: decoded.oobCode });
+      pendingOtps.delete(emailKey);
+      res.json({ success: true, oobCode: record.oobCode });
     } catch (err) {
       console.error("[VerifyOTP] Exception:", err);
       res.status(500).json({ error: err.message || "Verification failed" });

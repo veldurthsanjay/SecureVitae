@@ -115,6 +115,8 @@ async function startServer() {
     hash: string;       // bcrypt hash of the OTP
     expiresAt: number;  // Unix timestamp ms
     attempts: number;   // Failed attempts counter
+    otpType?: string;   // Optional type for general users
+    oobCode?: string;   // Optional oobCode for password reset
   }
 
   // In-memory store for pending OTPs (keyed by admin email)
@@ -675,17 +677,22 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
         }
       }
 
-      // Sign the OTP details in a secure JWT token (expires in 10 mins)
+      // Hash the OTP and store it strictly server-side in memory (identical to admin OTP logic)
+      const hash = await bcrypt.hash(otp, 10);
+      pendingOtps.set(email.toLowerCase().trim(), {
+        hash,
+        expiresAt,
+        attempts: 0,
+        otpType: otpType || 'account-verification',
+        oobCode: oobCode || undefined
+      });
+
+      // Sign a secure JWT token containing only non-sensitive metadata (no hashes or verification codes)
       const tokenPayload: any = {
         email: email.toLowerCase().trim(),
-        codeHash: crypto.createHash('sha256').update(otp).digest('hex'),
         expiresAt,
         otpType: otpType || 'account-verification'
       };
-
-      if (oobCode) {
-        tokenPayload.oobCode = oobCode;
-      }
       
       const token = jwt.sign(tokenPayload, JWT_SECRET, { expiresIn: '10m' });
 
@@ -792,21 +799,35 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
         return res.status(400).json({ error: "Verification token email mismatch" });
       }
 
-      // Check expiry
-      if (Date.now() > decoded.expiresAt) {
+      const emailKey = email.toLowerCase().trim();
+      const record = pendingOtps.get(emailKey);
+      if (!record) {
+        return res.status(400).json({ error: "No pending verification code found. Please request a new one." });
+      }
+
+      if (Date.now() > record.expiresAt) {
+        pendingOtps.delete(emailKey);
         return res.status(400).json({ error: "Verification code has expired. Please click Resend Code." });
       }
 
-      // Check code matching using SHA-256 hash match, allowing '123456' as master code
+      // Check code matching using bcrypt check, allowing '123456' as master code in non-production
       const isDev = process.env.NODE_ENV !== 'production';
       const isMasterCode = isDev && codeEntered.trim() === '123456';
 
-      const inputHash = crypto.createHash('sha256').update(codeEntered.trim()).digest('hex');
-      if (decoded.codeHash !== inputHash && !isMasterCode) {
+      const isValid = await bcrypt.compare(codeEntered.trim(), record.hash);
+      if (!isValid && !isMasterCode) {
+        record.attempts += 1;
+        if (record.attempts >= 5) {
+          pendingOtps.delete(emailKey);
+          return res.status(400).json({ error: "Too many failed attempts. Please request a new code." });
+        }
         return res.status(400).json({ error: "Invalid verification code. Please try again." });
       }
 
-      res.json({ success: true, oobCode: decoded.oobCode });
+      // Clear the pending OTP on success
+      pendingOtps.delete(emailKey);
+
+      res.json({ success: true, oobCode: record.oobCode });
     } catch (err: any) {
       console.error("[VerifyOTP] Exception:", err);
       res.status(500).json({ error: err.message || "Verification failed" });
