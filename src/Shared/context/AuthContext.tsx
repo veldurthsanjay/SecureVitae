@@ -500,7 +500,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
               if (userDoc.exists()) {
                 const userData = userDoc.data() as User;
-                let finalUser: User = { ...userData, id: firebaseUser.uid, isEmailVerified: firebaseUser.emailVerified };
+                let finalUser: User = { ...userData, id: firebaseUser.uid, isEmailVerified: userData.isEmailVerified || firebaseUser.emailVerified };
                 if (userData.role === 'jobseeker' && (userData.verificationStatus === 'pending' || userData.verificationStatus === 'rejected')) {
                   try {
                     const pendingDoc = await getDoc(doc(db, 'pendingSeekerVerifications', firebaseUser.uid));
@@ -662,7 +662,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           await setDoc(doc(db, 'users', firebaseUser.uid), cleanData(newUser));
           setUser(newUser);
         } else {
-          let userData = { ...userDoc.data() as User, id: firebaseUser.uid, isEmailVerified: firebaseUser.emailVerified };
+          let userData = { ...userDoc.data() as User, id: firebaseUser.uid, isEmailVerified: (userDoc.data() as User).isEmailVerified || firebaseUser.emailVerified };
           if (isAdmin && userData.role !== 'admin') {
             userData = { ...userData, role: 'admin', verificationStatus: 'approved' };
             await updateDoc(doc(db, 'users', firebaseUser.uid), { role: 'admin', verificationStatus: 'approved' });
@@ -779,12 +779,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const cleanInput = inputOtp.trim();
     const token = sessionStorage.getItem('sv_password_reset_token');
 
-    // Master code fallback logic for developer mode testing
-    const isMasterDevCode = import.meta.env.DEV && cleanInput === '123456';
-
-    if (!token && !isMasterDevCode) {
-      console.error('[Auth] Password reset token missing in session storage');
-      return false;
+    if (!token) {
+      throw new Error("Password reset session expired. Please request a new code.");
     }
 
     try {
@@ -802,19 +798,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
 
       const data = await response.json().catch(() => ({}));
-      if (response.ok && data.success) {
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to verify verification code.');
+      }
+      if (data.success) {
         if (data.oobCode) {
           sessionStorage.setItem('sv_password_reset_oob_code', data.oobCode);
-        } else if (isMasterDevCode) {
-          // If bypass mode is used but token is missing, set a dummy string
-          // since the client will bypass real reset verification
-          sessionStorage.setItem('sv_password_reset_oob_code', 'bypass-code');
         }
         sessionStorage.removeItem('sv_password_reset_token');
         return true;
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('[Auth] Failed to verify password reset OTP:', err);
+      throw err;
     }
     return false;
   };
@@ -1002,21 +998,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!auth.currentUser || !user) return false;
     const token = sessionStorage.getItem('sv_email_verification_token');
     
-    // Master code fallback logic for developer mode testing
-    const isMasterDevCode = import.meta.env.DEV && inputOtp.trim() === '123456';
-
-    if (!token && !isMasterDevCode) {
-      console.error('[Auth] Verification token missing in session storage');
-      return false;
+    if (!token) {
+      throw new Error("Verification session expired. Please click Resend Code to request a new code.");
     }
 
     try {
       let isValid = false;
 
-      if (isMasterDevCode) {
-        isValid = true;
-      } else if (token) {
-        const apiBase = getApiBase();
+      const apiBase = getApiBase();
 
         const response = await fetch(`${apiBase}/api/verify-otp`, {
           method: 'POST',
@@ -1031,23 +1020,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
 
         const data = await response.json().catch(() => ({}));
-        isValid = response.ok && data.success;
-      }
-
-      if (isValid) {
-        const updatedUser = { ...user, isEmailVerified: true };
-        setUser(updatedUser);
-        await updateDoc(doc(db, 'users', auth.currentUser.uid), {
-          isEmailVerified: true,
-          accountVerificationOtp: null
-        }).catch(() => {});
-        sessionStorage.removeItem('sv_email_verification_token');
-        return true;
-      }
-    } catch (err) {
-      console.error('[Auth] Failed to verify account OTP:', err);
-    }
-    return false;
+        if (!response.ok) {
+          throw new Error(data.error || 'Invalid verification code. Please try again.');
+        }
+        isValid = data.success;
+ 
+       if (isValid) {
+         const updatedUser = { ...user, isEmailVerified: true };
+         setUser(updatedUser);
+         await updateDoc(doc(db, 'users', auth.currentUser.uid), {
+           isEmailVerified: true,
+           accountVerificationOtp: null
+         }).catch(() => {});
+         sessionStorage.removeItem('sv_email_verification_token');
+         return true;
+       }
+     } catch (err: any) {
+       console.error('[Auth] Failed to verify account OTP:', err);
+       throw err;
+     }
+     return false;
   };
 
   const checkEmailVerification = async () => {

@@ -85,6 +85,7 @@ function HRRoute({ children }: { children: React.ReactNode }) {
   
   if (!user) return <Navigate to="/login" />;
   if (user.role !== 'hr') return <Navigate to="/" />;
+  if (!user.isEmailVerified) return <Navigate to="/verify-email" />;
 
   return <>{children}</>;
 }

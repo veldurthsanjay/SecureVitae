@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { ShieldCheck, Building, Mail, UserCheck, Globe, Linkedin, ArrowLeft, Info, AlertTriangle, Check, User, Loader2, ChevronRight, MapPin, ExternalLink } from 'lucide-react';
+import { ShieldCheck, Building, Mail, UserCheck, Globe, Linkedin, ArrowLeft, Info, AlertTriangle, Check, User, Loader2, ChevronRight, MapPin, ExternalLink, Lock } from 'lucide-react';
 import { useAuth, getApiBase } from '../Shared/context/AuthContext';
 import { useToast } from '../Shared/context/ToastContext';
 import { Button } from '../Shared/Button';
@@ -87,6 +87,7 @@ export default function HRVerificationPage() {
   const [isOtpVerifying, setIsOtpVerifying] = useState(false);
   const [workEmailVerified, setWorkEmailVerified] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+  const [lockoutTimeLeft, setLockoutTimeLeft] = useState(0);
 
   const [step, setStep] = useState(() => {
     const saved = localStorage.getItem('hr_verification_step');
@@ -205,6 +206,34 @@ export default function HRVerificationPage() {
   };
 
   useEffect(() => {
+    const expiresAt = sessionStorage.getItem('sv_hr_lockout_expires_at');
+    if (expiresAt) {
+      const remainingMs = parseInt(expiresAt, 10) - Date.now();
+      if (remainingMs > 0) {
+        setLockoutTimeLeft(Math.ceil(remainingMs / 1000));
+      } else {
+        sessionStorage.removeItem('sv_hr_lockout_expires_at');
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    let interval: any;
+    if (lockoutTimeLeft > 0) {
+      interval = setInterval(() => {
+        setLockoutTimeLeft((prev) => {
+          if (prev <= 1) {
+            sessionStorage.removeItem('sv_hr_lockout_expires_at');
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    }
+    return () => clearInterval(interval);
+  }, [lockoutTimeLeft]);
+
+  useEffect(() => {
     if (cooldown > 0) {
       const timer = setTimeout(() => setCooldown(cooldown - 1), 1000);
       return () => clearTimeout(timer);
@@ -319,10 +348,7 @@ export default function HRVerificationPage() {
     setIsOtpVerifying(true);
     const token = sessionStorage.getItem('sv_recruiter_verification_token');
     
-    // Master code fallback logic for developer mode testing
-    const isMasterDevCode = import.meta.env.DEV && otpCode.trim() === '123456';
-
-    if (!token && !isMasterDevCode) {
+    if (!token) {
       showToast('Verification token missing. Please click resend code.');
       setIsOtpVerifying(false);
       return;
@@ -331,10 +357,7 @@ export default function HRVerificationPage() {
     try {
       let isValid = false;
 
-      if (isMasterDevCode) {
-        isValid = true;
-      } else if (token) {
-        const apiBase = getApiBase();
+      const apiBase = getApiBase();
 
         const response = await fetch(`${apiBase}/api/verify-otp`, {
           method: 'POST',
@@ -349,8 +372,19 @@ export default function HRVerificationPage() {
         });
 
         const data = await response.json().catch(() => ({}));
-        isValid = response.ok && data.success;
-      }
+        if (!response.ok) {
+          showToast(data.error || 'Invalid verification code. Please try again or resend.', 'error');
+          if (data.error?.includes('lockout active') || data.error?.includes('Too many failed attempts')) {
+            const match = data.error.match(/wait (\d+) minute/);
+            const minutes = match ? parseInt(match[1], 10) : 5;
+            const expiryTime = Date.now() + minutes * 60 * 1000;
+            sessionStorage.setItem('sv_hr_lockout_expires_at', expiryTime.toString());
+            setLockoutTimeLeft(minutes * 60);
+          }
+          setIsOtpVerifying(false);
+          return;
+        }
+        isValid = data.success;
 
       if (isValid) {
         setWorkEmailVerified(true);
@@ -358,7 +392,7 @@ export default function HRVerificationPage() {
         sessionStorage.removeItem('sv_recruiter_verification_token');
         showToast('Corporate email verified successfully!', 'success');
       } else {
-        showToast('Invalid verification code. Please try again or resend.');
+        showToast('Invalid verification code. Please try again or resend.', 'error');
       }
     } catch (err) {
       showToast('Failed to verify OTP. Please try again.');
@@ -927,13 +961,14 @@ export default function HRVerificationPage() {
                             type="text"
                             maxLength={6}
                             value={otpCode}
+                            disabled={lockoutTimeLeft > 0}
                             onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                            className="w-32 text-center py-2 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 font-bold text-lg tracking-widest text-slate-900 dark:text-white"
+                            className="w-32 text-center py-2 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 font-bold text-lg tracking-widest text-slate-900 dark:text-white disabled:opacity-50"
                             placeholder="------"
                           />
                           <Button
                             type="button"
-                            disabled={isOtpVerifying || otpCode.length !== 6}
+                            disabled={isOtpVerifying || otpCode.length !== 6 || lockoutTimeLeft > 0}
                             onClick={handleVerifyOtp}
                             className="px-5 rounded-xl font-semibold bg-emerald-600 hover:bg-emerald-700 text-white"
                           >
@@ -941,7 +976,7 @@ export default function HRVerificationPage() {
                           </Button>
                           <Button
                             type="button"
-                            disabled={isSendingOtp || cooldown > 0}
+                            disabled={isSendingOtp || cooldown > 0 || lockoutTimeLeft > 0}
                             onClick={handleSendOtp}
                             variant="outline"
                             className="px-4 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold text-sm"
@@ -949,6 +984,14 @@ export default function HRVerificationPage() {
                             {isSendingOtp ? 'Sending...' : cooldown > 0 ? `Resend (${cooldown}s)` : 'Resend'}
                           </Button>
                         </div>
+                        {lockoutTimeLeft > 0 && (
+                          <div className="p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-900/30 rounded-xl flex items-center gap-2 max-w-sm mt-2">
+                            <Lock size={14} className="text-amber-600 dark:text-amber-400 shrink-0" />
+                            <p className="text-xs text-amber-600 dark:text-amber-400 font-semibold">
+                              Security Lockout Active: Try again in {Math.floor(lockoutTimeLeft / 60)}m {lockoutTimeLeft % 60}s.
+                            </p>
+                          </div>
+                        )}
                       </motion.div>
                     )}
 

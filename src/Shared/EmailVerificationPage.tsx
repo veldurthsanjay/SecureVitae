@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { ShieldCheck, ArrowLeft, RefreshCw, Mail, CheckCircle2, KeyRound } from 'lucide-react';
+import { ShieldCheck, ArrowLeft, RefreshCw, Mail, CheckCircle2, KeyRound, Lock } from 'lucide-react';
 import { useAuth } from './context/AuthContext';
 import { Button } from './Button';
 import { Card } from './Card';
@@ -13,10 +13,39 @@ export default function EmailVerificationPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [resendDisabled, setResendDisabled] = useState(false);
   const [timer, setTimer] = useState(60);
+  const [lockoutTimeLeft, setLockoutTimeLeft] = useState<number>(0);
   
   const { user, sendVerificationEmail, verifyAccountOtp, logout } = useAuth();
   const navigate = useNavigate();
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+
+  useEffect(() => {
+    const expiresAt = sessionStorage.getItem('sv_lockout_expires_at');
+    if (expiresAt) {
+      const remainingMs = parseInt(expiresAt, 10) - Date.now();
+      if (remainingMs > 0) {
+        setLockoutTimeLeft(Math.ceil(remainingMs / 1000));
+      } else {
+        sessionStorage.removeItem('sv_lockout_expires_at');
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    let interval: any;
+    if (lockoutTimeLeft > 0) {
+      interval = setInterval(() => {
+        setLockoutTimeLeft((prev) => {
+          if (prev <= 1) {
+            sessionStorage.removeItem('sv_lockout_expires_at');
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    }
+    return () => clearInterval(interval);
+  }, [lockoutTimeLeft]);
 
   useEffect(() => {
     if (!user) {
@@ -103,6 +132,13 @@ export default function EmailVerificationPage() {
       }
     } catch (err: any) {
       setError(err.message || 'Verification failed. Please try again.');
+      if (err.message?.includes('lockout active') || err.message?.includes('Too many failed attempts')) {
+        const match = err.message.match(/wait (\d+) minute/);
+        const minutes = match ? parseInt(match[1], 10) : 5;
+        const expiryTime = Date.now() + minutes * 60 * 1000;
+        sessionStorage.setItem('sv_lockout_expires_at', expiryTime.toString());
+        setLockoutTimeLeft(minutes * 60);
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -177,17 +213,27 @@ export default function EmailVerificationPage() {
                     inputMode="numeric"
                     maxLength={6}
                     value={digit}
+                    disabled={lockoutTimeLeft > 0}
                     onChange={(e) => handleOtpChange(index, e.target.value)}
                     onKeyDown={(e) => handleKeyDown(index, e)}
-                    className="w-12 h-14 text-center text-xl font-bold rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:focus:ring-emerald-400 transition-all shadow-sm"
+                    className="w-12 h-14 text-center text-xl font-bold rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:focus:ring-emerald-400 transition-all shadow-sm disabled:opacity-50"
                   />
                 ))}
               </div>
             </div>
 
+            {lockoutTimeLeft > 0 && (
+              <div className="p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-900/30 rounded-xl flex items-center gap-3">
+                <Lock size={18} className="text-amber-600 dark:text-amber-400 shrink-0" />
+                <p className="text-sm text-amber-600 dark:text-amber-400 font-medium">
+                  Security Lockout Active. Please wait {Math.floor(lockoutTimeLeft / 60)}m {lockoutTimeLeft % 60}s.
+                </p>
+              </div>
+            )}
+
             <Button
               type="submit"
-              disabled={isSubmitting || otp.join('').length !== 6}
+              disabled={isSubmitting || otp.join('').length !== 6 || lockoutTimeLeft > 0}
               className="w-full py-4 rounded-xl font-bold shadow-lg shadow-emerald-600/20"
             >
               {isSubmitting ? 'Verifying Code...' : 'Verify OTP & Activate Account'}
@@ -197,7 +243,7 @@ export default function EmailVerificationPage() {
               <button
                 type="button"
                 onClick={handleResend}
-                disabled={resendDisabled || isSubmitting}
+                disabled={resendDisabled || isSubmitting || lockoutTimeLeft > 0}
                 className="text-sm font-semibold text-emerald-600 hover:text-emerald-700 disabled:text-slate-400 transition-colors flex items-center justify-center gap-2 mx-auto"
               >
                 <RefreshCw size={16} className={isSubmitting ? 'animate-spin' : ''} />

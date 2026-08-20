@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Briefcase, AlertCircle, ShieldCheck } from 'lucide-react';
+import { Briefcase, AlertCircle, ShieldCheck, Lock } from 'lucide-react';
 import { VerificationFormData } from './types';
 import { ProofUploadZone } from './ProofUploadZone';
 import { uploadFile } from '../../../Shared/lib/cloudinaryService';
@@ -63,9 +63,38 @@ export function ExperienceSection({
   const [isOtpVerifying, setIsOtpVerifying] = useState(false);
   const [isSendingOtp, setIsSendingOtp] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+  const [lockoutTimeLeft, setLockoutTimeLeft] = useState(0);
 
   const setExp = (patch: Partial<typeof exp>) =>
     setFormData((prev) => ({ ...prev, latestExperience: { ...prev.latestExperience, ...patch } }));
+
+  React.useEffect(() => {
+    const expiresAt = sessionStorage.getItem('sv_seeker_lockout_expires_at');
+    if (expiresAt) {
+      const remainingMs = parseInt(expiresAt, 10) - Date.now();
+      if (remainingMs > 0) {
+        setLockoutTimeLeft(Math.ceil(remainingMs / 1000));
+      } else {
+        sessionStorage.removeItem('sv_seeker_lockout_expires_at');
+      }
+    }
+  }, []);
+
+  React.useEffect(() => {
+    let interval: any;
+    if (lockoutTimeLeft > 0) {
+      interval = setInterval(() => {
+        setLockoutTimeLeft((prev) => {
+          if (prev <= 1) {
+            sessionStorage.removeItem('sv_seeker_lockout_expires_at');
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    }
+    return () => clearInterval(interval);
+  }, [lockoutTimeLeft]);
 
   React.useEffect(() => {
     if (cooldown === 0) return;
@@ -165,10 +194,7 @@ export function ExperienceSection({
     setIsOtpVerifying(true);
     const token = sessionStorage.getItem('sv_candidate_verification_token');
     
-    // Master code fallback logic for developer mode testing
-    const isMasterDevCode = import.meta.env.DEV && otpCode.trim() === '123456';
-
-    if (!token && !isMasterDevCode) {
+    if (!token) {
       showToastError('Verification token missing. Please click resend code.');
       setIsOtpVerifying(false);
       return;
@@ -177,10 +203,7 @@ export function ExperienceSection({
     try {
       let isValid = false;
 
-      if (isMasterDevCode) {
-        isValid = true;
-      } else if (token) {
-        const apiBase = getApiBase();
+      const apiBase = getApiBase();
 
         const response = await fetch(`${apiBase}/api/verify-otp`, {
           method: 'POST',
@@ -195,8 +218,19 @@ export function ExperienceSection({
         });
 
         const data = await response.json().catch(() => ({}));
-        isValid = response.ok && data.success;
-      }
+        if (!response.ok) {
+          showToastError(data.error || 'Invalid verification code. Please try again or resend.');
+          if (data.error?.includes('lockout active') || data.error?.includes('Too many failed attempts')) {
+            const match = data.error.match(/wait (\d+) minute/);
+            const minutes = match ? parseInt(match[1], 10) : 5;
+            const expiryTime = Date.now() + minutes * 60 * 1000;
+            sessionStorage.setItem('sv_seeker_lockout_expires_at', expiryTime.toString());
+            setLockoutTimeLeft(minutes * 60);
+          }
+          setIsOtpVerifying(false);
+          return;
+        }
+        isValid = data.success;
 
       if (isValid) {
         setExp({ workEmailVerified: true });
@@ -557,12 +591,13 @@ export function ExperienceSection({
                       maxLength={6}
                       placeholder="••••••"
                       value={otpCode}
+                      disabled={lockoutTimeLeft > 0}
                       onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                      className="bg-slate-900 border border-slate-800 text-white rounded-xl px-4 py-2 w-full text-center font-mono text-lg tracking-[0.5em] focus:outline-none focus:border-emerald-500"
+                      className="bg-slate-905 border border-slate-800 text-white rounded-xl px-4 py-2 w-full text-center font-mono text-lg tracking-[0.5em] focus:outline-none focus:border-emerald-500 disabled:opacity-50"
                     />
                     <button
                       type="button"
-                      disabled={otpCode.length !== 6 || isOtpVerifying}
+                      disabled={otpCode.length !== 6 || isOtpVerifying || lockoutTimeLeft > 0}
                       onClick={handleVerifyOtp}
                       className="px-6 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs uppercase tracking-widest transition-all disabled:opacity-50 shrink-0"
                     >
@@ -570,13 +605,21 @@ export function ExperienceSection({
                     </button>
                     <button
                       type="button"
-                      disabled={isSendingOtp || cooldown > 0}
+                      disabled={isSendingOtp || cooldown > 0 || lockoutTimeLeft > 0}
                       onClick={handleSendOtp}
                       className="px-4 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 font-bold text-xs uppercase tracking-widest hover:border-emerald-500 hover:text-white transition-all disabled:opacity-30 shrink-0"
                     >
                       {isSendingOtp ? '...' : cooldown > 0 ? `${cooldown}s` : 'Resend'}
                     </button>
                   </div>
+                  {lockoutTimeLeft > 0 && (
+                    <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl flex items-center gap-2 mt-2">
+                      <Lock size={14} className="text-amber-500 shrink-0" />
+                      <p className="text-[11px] text-amber-500 font-semibold">
+                        Security Lockout Active: Try again in {Math.floor(lockoutTimeLeft / 60)}m {lockoutTimeLeft % 60}s.
+                      </p>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

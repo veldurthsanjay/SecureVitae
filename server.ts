@@ -632,9 +632,18 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
         return res.status(400).json({ error: "Email is required" });
       }
 
+      // Check lockout status
+      const emailKey = email.toLowerCase().trim();
+      const lockTime = lockouts.get(emailKey);
+      if (lockTime && Date.now() < lockTime) {
+        const remainingMs = lockTime - Date.now();
+        const minutes = Math.ceil(remainingMs / (60 * 1000));
+        return res.status(423).json({ error: `Too many failed attempts. Please wait ${minutes} minute(s) before requesting a new code.` });
+      }
+
       // Generate a 6-digit verification code
       const otp = Math.floor(100000 + Math.random() * 900000).toString();
-      const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes expiry
+      const expiresAt = Date.now() + 5 * 60 * 1000; // 5 minutes expiry
 
       // For password-reset, fetch the out-of-band link/code from Firebase without sending email
       let oobCode = "";
@@ -694,7 +703,7 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
         otpType: otpType || 'account-verification'
       };
       
-      const token = jwt.sign(tokenPayload, JWT_SECRET, { expiresIn: '10m' });
+      const token = jwt.sign(tokenPayload, JWT_SECRET, { expiresIn: '5m' });
 
       // Send the email using the Resend configuration already set up
       const apiKey = process.env.VITE_RESEND_API_KEY;
@@ -800,6 +809,15 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
       }
 
       const emailKey = email.toLowerCase().trim();
+
+      // Check lockout status
+      const lockTime = lockouts.get(emailKey);
+      if (lockTime && Date.now() < lockTime) {
+        const remainingMs = lockTime - Date.now();
+        const minutes = Math.ceil(remainingMs / (60 * 1000));
+        return res.status(423).json({ error: `Too many failed attempts. Security lockout active. Please wait ${minutes} minute(s).` });
+      }
+
       const record = pendingOtps.get(emailKey);
       if (!record) {
         return res.status(400).json({ error: "No pending verification code found. Please request a new one." });
@@ -810,18 +828,16 @@ Return ONLY a raw JSON object matching the exact structure below (do not wrap in
         return res.status(400).json({ error: "Verification code has expired. Please click Resend Code." });
       }
 
-      // Check code matching using bcrypt check, allowing '123456' as master code in non-production
-      const isDev = process.env.NODE_ENV !== 'production';
-      const isMasterCode = isDev && codeEntered.trim() === '123456';
-
+      // Check code matching using bcrypt check
       const isValid = await bcrypt.compare(codeEntered.trim(), record.hash);
-      if (!isValid && !isMasterCode) {
+      if (!isValid) {
         record.attempts += 1;
         if (record.attempts >= 5) {
           pendingOtps.delete(emailKey);
-          return res.status(400).json({ error: "Too many failed attempts. Please request a new code." });
+          lockouts.set(emailKey, Date.now() + 5 * 60 * 1000); // 5 minutes lockout
+          return res.status(423).json({ error: "Too many failed attempts. Security lockout active for 5 minutes." });
         }
-        return res.status(400).json({ error: "Invalid verification code. Please try again." });
+        return res.status(400).json({ error: `Invalid verification code. Please try again.` });
       }
 
       // Clear the pending OTP on success
