@@ -1029,8 +1029,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
          const updatedUser = { ...user, isEmailVerified: true };
          setUser(updatedUser);
          await updateDoc(doc(db, 'users', auth.currentUser.uid), {
-           isEmailVerified: true,
-           accountVerificationOtp: null
+           isEmailVerified: true
          }).catch(() => {});
          sessionStorage.removeItem('sv_email_verification_token');
          return true;
