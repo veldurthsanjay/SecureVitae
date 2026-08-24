@@ -165,6 +165,12 @@ export function ApplicationsTracker() {
                         </div>
                       )}
 
+                      {isRejected && (
+                        <div className="px-6 py-2 bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 text-white text-[10px] sm:text-xs font-black uppercase text-center tracking-widest flex items-center justify-center gap-2">
+                          <Sparkles size={14} /> KEEP GOING — EVERY REDIRECTION IS A SETUP FOR A COMEBACK!
+                        </div>
+                      )}
+
                       {!isOffer && app.status === 'interview' && appInterviews.length > 0 && (
                         <div className="px-6 py-2 bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-[10px] font-black text-center tracking-widest flex items-center justify-center gap-2 uppercase">
                           <Video size={14} /> Interview Scheduled — Check details below
