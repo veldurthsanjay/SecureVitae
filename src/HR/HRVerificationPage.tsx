@@ -267,30 +267,32 @@ export default function HRVerificationPage() {
       return;
     }
 
+    const isDevBypass = ['admin@securevitae.in'].includes(emailLower);
+
     const blockedDomains = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'live.com', 'icloud.com', 'aol.com'];
 
     // Check official email domain
     const officialDomain = formData.officialEmail.split('@')[1]?.toLowerCase();
-    if (officialDomain && blockedDomains.includes(officialDomain)) {
+    if (!isDevBypass && officialDomain && blockedDomains.includes(officialDomain)) {
       showToast(`Invalid Company Email! You cannot use a free public email provider (@${officialDomain}) for official company registration.`);
       return;
     }
 
     // Check work email domain
-    if (blockedDomains.includes(domain)) {
+    if (!isDevBypass && blockedDomains.includes(domain)) {
       showToast('Personal email addresses are not allowed. Please use your official corporate work email.');
       return;
     }
 
     // Domain consistency: both emails must share the same domain
-    if (officialDomain && officialDomain !== domain) {
+    if (!isDevBypass && officialDomain && officialDomain !== domain) {
       showToast(`Domain Mismatch! Your Work Email must belong to the same company domain as the Official Company Email (@${officialDomain}).`);
       return;
     }
 
     // Company name in domain check
     const coreCompany = getCoreCompanyName(formData.companyName);
-    if (coreCompany) {
+    if (!isDevBypass && coreCompany) {
       const officialEmailDomain = formData.officialEmail.toLowerCase().split('@')[1] || '';
       if (!officialEmailDomain.includes(coreCompany)) {
         showToast(`Security Alert: Official Company Email domain (@${officialEmailDomain}) does not contain your Company Name ("${formData.companyName}").`);
@@ -306,7 +308,7 @@ export default function HRVerificationPage() {
     const localPart = formData.workEmail.split('@')[0]?.toLowerCase() || '';
     const nameParts = formData.fullName.toLowerCase().split(/[^a-z0-9]+/).filter(p => p.length >= 2);
     const hasNameMatch = nameParts.length === 0 || nameParts.some(part => localPart.includes(part));
-    if (!hasNameMatch) {
+    if (!isDevBypass && !hasNameMatch) {
       showToast(`Security Verification Failed: The work email username ("${localPart}") must contain either your first name or last name (from "${formData.fullName}").`);
       return;
     }
@@ -444,7 +446,7 @@ export default function HRVerificationPage() {
     const officialDomain = formData.officialEmail.split('@')[1]?.toLowerCase();
     const workDomain = formData.workEmail.split('@')[1]?.toLowerCase();
     const emailLower = formData.workEmail.toLowerCase().trim();
-    const isDevBypass = ['veldurthsanjay@gmail.com'].includes(emailLower);
+    const isDevBypass = ['admin@securevitae.in'].includes(emailLower);
     
     const blockedDomains = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'live.com', 'icloud.com', 'aol.com'];
 
@@ -498,7 +500,7 @@ export default function HRVerificationPage() {
       }
     }
 
-    if (officialDomain && blockedDomains.includes(officialDomain)) {
+    if (!isDevBypass && officialDomain && blockedDomains.includes(officialDomain)) {
       showToast(`Invalid Company Email! You cannot use a free public email provider (@${officialDomain}) for official company registration.`);
       return;
     }
