@@ -714,7 +714,7 @@ export function WalkInDriveBuilder({ onClose }: WalkInDriveBuilderProps) {
               </div>
 
               <h3 className="text-2xl font-black text-slate-900 dark:text-white mb-3">
-                Walk-in Drive is Live! 🚀
+                Walk-in Drive is Live!
               </h3>
 
               <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400 mb-6 uppercase tracking-wider">
