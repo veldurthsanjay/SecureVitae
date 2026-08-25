@@ -21,8 +21,8 @@ service cloud.firestore {
 
     // Users collection
     match /users/{userId} {
-      // Allow authenticated users to get individual profile, restrict collection listing to HR and Admin
-      allow get: if signedIn();
+      // Allow anyone to get individual profile to support QR code scans, restrict collection listing to HR and Admin
+      allow get: if true;
       allow list: if getRole() == 'hr' || getRole() == 'admin';
       allow write: if isOwner(userId) || getRole() == 'admin';
       

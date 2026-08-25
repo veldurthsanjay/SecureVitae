@@ -753,8 +753,8 @@ export function FormFlowStep({
                   }}
                   className="w-4 h-4 text-emerald-600 focus:ring-emerald-500 cursor-pointer rounded"
                 />
-                <label htmlFor="willing-relocate" className="text-xs text-slate-700 dark:text-slate-350 font-bold cursor-pointer select-none">
-                  Willing to relocate for this role (suppresses location mismatches)
+                <label htmlFor="willing-relocate" className="text-xs text-slate-700 dark:text-slate-355 font-bold cursor-pointer select-none">
+                  I am open to relocating for this role
                 </label>
               </div>
             </div>

@@ -1100,6 +1100,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       sessionStorage.removeItem('admin_session_token');
       sessionStorage.removeItem('admin_logging_in');
       await signOut(auth);
+      // Hard redirect to login page for clean state and route redirection
+      window.location.href = '/login';
     } catch (error) {
       console.error('Error logging out:', error);
     }
