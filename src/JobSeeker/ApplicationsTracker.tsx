@@ -166,7 +166,7 @@ export function ApplicationsTracker() {
                       )}
 
                       {isRejected && (
-                        <div className="px-6 py-2 bg-gradient-to-r from-violet-600 via-fuchsia-500 to-pink-500 text-white text-[10px] sm:text-xs font-black uppercase text-center tracking-widest flex items-center justify-center gap-2">
+                        <div className="px-6 py-2 bg-gradient-to-r from-indigo-600 via-purple-500 to-pink-500 text-white text-[10px] sm:text-xs font-black uppercase text-center tracking-widest flex items-center justify-center gap-2">
                           <Sparkles size={14} /> KEEP GOING — EVERY REDIRECTION IS A SETUP FOR A COMEBACK!
                         </div>
                       )}

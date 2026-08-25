@@ -92,9 +92,6 @@ export const ScreeningPopScreen: React.FC<ScreeningPopScreenProps> = ({
           )}
 
           {job.questions && job.questions.map((q: any, idx: number) => {
-            const isQuestionPending = !(engine.answers[idx] || '').trim();
-            if (!isQuestionPending) return null;
-
             return (
               <div key={idx} className="space-y-1.5 p-2.5 bg-slate-55 dark:bg-slate-955 border border-slate-200 dark:border-slate-800 rounded-xl">
                 <div className="flex items-center gap-1.5 flex-wrap">
