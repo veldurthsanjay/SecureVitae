@@ -9,6 +9,8 @@ import { ErrorBoundary } from './Shared/components/ErrorBoundary';
 import { useAnalytics } from './Shared/hooks/useAnalytics';
 import { FloatingSupportWidget } from './Shared/components/FloatingSupportWidget';
 import { HelmetProvider } from 'react-helmet-async';
+import { PostHogProvider } from './Shared/components/PostHogProvider';
+
 
 const LandingPage = lazy(() => import('./Shared/LandingPage'));
 const SEOJobPage = lazy(() => import('./Shared/SEOJobPage'));
@@ -152,7 +154,8 @@ export default function App() {
   const isOffline = useNetworkStatus();
 
   return (
-    <HelmetProvider>
+    <PostHogProvider>
+      <HelmetProvider>
       <ErrorBoundary>
         <ThemeProvider>
           <ToastProvider>
@@ -251,5 +254,6 @@ export default function App() {
       </ThemeProvider>
       </ErrorBoundary>
     </HelmetProvider>
+  </PostHogProvider>
   );
 }
