@@ -1,7 +1,7 @@
 import React from 'react';
 
 interface ContentRendererProps {
-  content: string;
+  content: any;
   className?: string;
 }
 
@@ -41,9 +41,18 @@ function sanitizeHtml(html: string): string {
 export function ContentRenderer({ content, className = "" }: ContentRendererProps) {
   if (!content) return null;
 
+  let contentStr = '';
+  if (typeof content === 'string') {
+    contentStr = content;
+  } else if (Array.isArray(content)) {
+    contentStr = content.join('\n');
+  } else {
+    contentStr = String(content);
+  }
+
   // If it contains HTML tags, sanitize and render safely
-  if (/<[a-z][\s\S]*>/i.test(content)) {
-    const safeHtml = sanitizeHtml(content);
+  if (/<[a-z][\s\S]*>/i.test(contentStr)) {
+    const safeHtml = sanitizeHtml(contentStr);
     return (
       <div
         className={`prose prose-sm dark:prose-invert max-w-none text-slate-600 dark:text-slate-400 
@@ -56,7 +65,7 @@ export function ContentRenderer({ content, className = "" }: ContentRendererProp
   }
 
   // Plain text — split on newlines and render as paragraphs/bullets
-  const lines = content.split('\n').filter(l => l.trim());
+  const lines = contentStr.split('\n').filter(l => l.trim());
   return (
     <ul className={`list-disc pl-5 space-y-1.5 text-slate-600 dark:text-slate-400 text-sm md:text-base ${className}`}>
       {lines.map((line, i) => (

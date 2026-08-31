@@ -48,7 +48,7 @@ export const Step1Overview: React.FC<StepProps> = ({ formData, handleInputChange
 
             <div className="space-y-2">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                    <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                    <label htmlFor="title" className="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
                         <Briefcase size={16} className="text-emerald-500" />
                         Job Title
                     </label>
@@ -65,6 +65,8 @@ export const Step1Overview: React.FC<StepProps> = ({ formData, handleInputChange
                 </div>
                 <div className="relative" ref={titleRef}>
                     <input
+                        id="title"
+                        name="title"
                         value={formData.title}
                         onChange={e => {
                             handleInputChange('title', e.target.value);
@@ -101,11 +103,13 @@ export const Step1Overview: React.FC<StepProps> = ({ formData, handleInputChange
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <div className="space-y-2">
-                    <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                    <label htmlFor="industry" className="text-sm font-semibold text-slate-700 dark:text-slate-300">
                         Industry
                     </label>
                     <div className="relative">
                         <select
+                            id="industry"
+                            name="industry"
                             value={formData.industry}
                             onChange={e => handleInputChange('industry', e.target.value)}
                             className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 appearance-none transition-all dark:text-slate-200 font-bold"
@@ -118,11 +122,13 @@ export const Step1Overview: React.FC<StepProps> = ({ formData, handleInputChange
                 </div>
 
                 <div className="space-y-2">
-                    <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                    <label htmlFor="department" className="text-sm font-semibold text-slate-700 dark:text-slate-300">
                         Department
                     </label>
                     <div className="relative">
                         <select
+                            id="department"
+                            name="department"
                             value={formData.department}
                             onChange={e => handleInputChange('department', e.target.value)}
                             className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 appearance-none transition-all dark:text-slate-200 font-bold"
@@ -135,11 +141,13 @@ export const Step1Overview: React.FC<StepProps> = ({ formData, handleInputChange
                 </div>
 
                 <div className="space-y-2">
-                    <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                    <label htmlFor="workMode" className="text-sm font-semibold text-slate-700 dark:text-slate-300">
                         Job Mode
                     </label>
                     <div className="relative">
                         <select
+                            id="workMode"
+                            name="workMode"
                             value={formData.workMode}
                             onChange={e => handleInputChange('workMode', e.target.value)}
                             className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 appearance-none transition-all dark:text-slate-200 font-bold"
@@ -154,13 +162,15 @@ export const Step1Overview: React.FC<StepProps> = ({ formData, handleInputChange
 
             {(formData.workMode === 'On-site' || formData.workMode === 'Hybrid') && (
                 <div className="space-y-2">
-                    <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                    <label htmlFor="city" className="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
                         <MapPin size={16} className="text-emerald-500" />
                         Job Location
                         <span className="text-[10px] font-bold text-amber-500 bg-amber-50 dark:bg-amber-900/20 px-2 py-0.5 rounded-md uppercase tracking-wider">Required for {formData.workMode}</span>
                     </label>
                     <div className="relative" ref={cityRef}>
                         <input
+                            id="city"
+                            name="city"
                             value={formData.city}
                             onChange={e => {
                                 handleInputChange('city', e.target.value);
@@ -198,11 +208,13 @@ export const Step1Overview: React.FC<StepProps> = ({ formData, handleInputChange
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="space-y-2">
-                    <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                    <label htmlFor="type" className="text-sm font-semibold text-slate-700 dark:text-slate-300">
                         Job Type
                     </label>
                     <div className="relative">
                         <select
+                            id="type"
+                            name="type"
                             value={formData.type}
                             onChange={e => handleInputChange('type', e.target.value)}
                             className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 appearance-none transition-all dark:text-slate-200 font-bold"
@@ -215,11 +227,13 @@ export const Step1Overview: React.FC<StepProps> = ({ formData, handleInputChange
                 </div>
 
                 <div className="space-y-2">
-                    <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                    <label htmlFor="noticePeriod" className="text-sm font-semibold text-slate-700 dark:text-slate-300">
                         Notice Period
                     </label>
                     <div className="relative">
                         <select
+                            id="noticePeriod"
+                            name="noticePeriod"
                             value={formData.noticePeriod}
                             onChange={e => handleInputChange('noticePeriod', e.target.value)}
                             className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 appearance-none transition-all dark:text-slate-200 font-bold"
@@ -232,10 +246,12 @@ export const Step1Overview: React.FC<StepProps> = ({ formData, handleInputChange
                 </div>
 
                 <div className="space-y-2">
-                    <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                    <label htmlFor="openings" className="text-sm font-semibold text-slate-700 dark:text-slate-300">
                         No. of Openings
                     </label>
                     <input
+                        id="openings"
+                        name="openings"
                         type="number"
                         min="1"
                         value={formData.openings}
@@ -249,12 +265,14 @@ export const Step1Overview: React.FC<StepProps> = ({ formData, handleInputChange
 
             <div className="grid grid-cols-1 gap-6">
                 <div className="space-y-2">
-                    <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                    <label htmlFor="experienceMin" className="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
                         Experience Required (Years)
                     </label>
                     <div className="flex items-center gap-3">
                         <div className="relative flex-1">
                             <input
+                                id="experienceMin"
+                                name="experienceMin"
                                 placeholder="Min"
                                 type="number"
                                 min="0"
@@ -268,6 +286,8 @@ export const Step1Overview: React.FC<StepProps> = ({ formData, handleInputChange
                         <span className="text-slate-300 dark:text-slate-600">—</span>
                         <div className="relative flex-1">
                             <input
+                                id="experienceMax"
+                                name="experienceMax"
                                 placeholder="Max"
                                 type="number"
                                 min="0"
@@ -289,9 +309,11 @@ export const Step1Overview: React.FC<StepProps> = ({ formData, handleInputChange
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Quick Select Range</label>
+                        <label htmlFor="quickSalary" className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Quick Select Range</label>
                         <div className="relative">
                             <select
+                                id="quickSalary"
+                                name="quickSalary"
                                 onChange={e => {
                                     const val = e.target.value;
                                     if (val === 'Negotiable' || val === '50+ LPA') {
@@ -315,9 +337,11 @@ export const Step1Overview: React.FC<StepProps> = ({ formData, handleInputChange
                     </div>
 
                     <div className="space-y-2">
-                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Custom / Exact Range (in LPA)</label>
+                        <label htmlFor="salaryMin" className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Custom / Exact Range (in LPA)</label>
                         <div className="flex items-center gap-3">
                             <input
+                                id="salaryMin"
+                                name="salaryMin"
                                 placeholder="Min"
                                 type="number"
                                 value={formData.salaryMin}
@@ -327,6 +351,8 @@ export const Step1Overview: React.FC<StepProps> = ({ formData, handleInputChange
                             />
                             <span className="text-slate-300 dark:text-slate-600">—</span>
                             <input
+                                id="salaryMax"
+                                name="salaryMax"
                                 placeholder="Max"
                                 type="number"
                                 value={formData.salaryMax}
@@ -335,6 +361,8 @@ export const Step1Overview: React.FC<StepProps> = ({ formData, handleInputChange
                                 className="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all dark:text-slate-200 font-bold"
                             />
                             <select
+                                id="salaryCurrency"
+                                name="salaryCurrency"
                                 value={formData.salaryCurrency}
                                 onChange={e => handleInputChange('salaryCurrency', e.target.value)}
                                 className="w-[80px] px-2 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 appearance-none transition-all dark:text-slate-200 text-xs font-bold"
