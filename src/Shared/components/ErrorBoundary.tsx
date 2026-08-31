@@ -32,6 +32,15 @@ export class ErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, info) {
+    try {
+      localStorage.setItem('sv_last_error', JSON.stringify({
+        message: error?.message || 'Unknown error',
+        stack: error?.stack || '',
+        componentStack: info?.componentStack || ''
+      }));
+    } catch (e) {
+      // Ignore storage errors
+    }
     if (import.meta.env.DEV) {
       console.error('ErrorBoundary caught:', error, info);
     }
@@ -39,10 +48,18 @@ export class ErrorBoundary extends React.Component {
 
   handleReset() {
     this.setState({ hasError: false, errorMessage: '' });
+    localStorage.removeItem('sv_posting_type');
+    localStorage.removeItem('sv_walkin_builder_data');
+    localStorage.removeItem('sv_job_builder_step');
+    localStorage.removeItem('sv_job_builder_data');
     window.location.href = '/';
   }
 
   handleReload() {
+    localStorage.removeItem('sv_posting_type');
+    localStorage.removeItem('sv_walkin_builder_data');
+    localStorage.removeItem('sv_job_builder_step');
+    localStorage.removeItem('sv_job_builder_data');
     window.location.reload();
   }
 
